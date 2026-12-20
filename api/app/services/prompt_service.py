@@ -2,6 +2,7 @@
 Service for generating LLM prompts.
 """
 from app.services.lemma_service.generation_context import LemmaGenerationContext
+from app.services.lemma_service.word_details import details_prompt
 
 # Map language code (as stored in DB) to full language name.
 LANGUAGE_CODE_TO_NAME = {
@@ -124,24 +125,17 @@ LANGUAGE_CODE_TO_NAME = {
     "zu": "Zulu",
 }
 
-WORD_TYPE_TO_POS_HINT = {
-    "noun": "noun",
-    "verb": "verb",
-    "adjective": "adjective",
-    "adverb": "adverb",
-    "preposition": "preposition",
-    "conjunction": "conjunction",
-    "determiner": "determiner",
-    "pronoun": "pronoun",
-    "exclamation": "interjection",
-    "number": "numeral",
-    "modal verb": "modal verb",
-    "auxiliary verb": "auxiliary",
-    "infinitive marker": "particle",
+_WORD_CONVENTIONS = {
+    "de": "Capitalize nouns and keep separable prefixes attached in infinitives.",
+    "fr": "Keep required reflexives (se souvenir) and elision.",
+    "es": "Keep pronominal endings and written accents.",
+    "nl": "Use infinitives with separable prefixes attached.",
+    "ru": "Preserve aspect and reflexivity. Use nominative noun forms.",
+    "jp": "Use plain dictionary forms and customary kanji/kana spelling.",
+    "ko": "Use dictionary forms in 다 for verbs and descriptive verbs.",
+    "ar": "For verbs use the conventional third-person masculine singular perfect form.",
+    "zh": "Avoid incidental classifiers and aspect particles.",
 }
-
-_LEMMA_JSON_RULES_HEADER = """You are a language learning assistant.
-Return ONLY valid JSON (no markdown, no explanations)."""
 
 # Dynamic source material is appended after this delimiter (static prefix first for implicit caching).
 _LEMMA_SOURCE_DELIM = "\n\n---\n\nSource to translate:\n\n"
@@ -151,12 +145,6 @@ _LEMMA_POS_ALLOWED = (
     "article, numeral, conjunction, particle, interjection, auxiliary, modal verb, "
     "classifier, other"
 )
-
-
-def _pos_hint(context: LemmaGenerationContext) -> str:
-    if not context.word_type:
-        return ""
-    return WORD_TYPE_TO_POS_HINT.get(context.word_type.lower(), context.word_type)
 
 
 def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, str]:
@@ -177,24 +165,19 @@ def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, st
     return ",\n".join(script_lines), default_script_code
 
 
-_VARIANT_RULES = """- lemma_word.variant: null unless, for this one meaning, the target language has a second word
-  a learner must know as well, in one of these four cases only (the headword is always the first form):
-  feminine: a person noun with a female form of the same word; headword male, variant female (Lehrer / Lehrerin),
-  never a different word (boy / girl).
-  perfective: in a language with verbal aspect (Slavic, Baltic, Georgian…), EVERY verb that has a common
-  aspect partner gets it; headword imperfective, variant perfective (делать / сделать, писать / написать).
-  Never change the headword to fit this: when the usual headword is already perfective, or its imperfective
-  is a rare iterative form, give no variant. Skip partners that only add "a little" or "for a while".
-  formal: a pronoun, possessive or greeting with a separate formal or polite form; headword informal (tu / vous).
-  vehicle: EVERY verb of motion (go, come, leave, arrive, cross, bring, take…) whose language uses a different
-  verb for moving by vehicle; headword on foot, variant by vehicle (идти / ехать, gehen / fahren).
-  The variant text is a bare dictionary form, never the headword itself. Synonyms, other meanings,
-  inflected forms and plurals are not variants."""
+_VARIANT_RULES = """- lemma_word.variant: null unless a common, distinct dictionary form pairs with this sense as below.
+  First form below is the headword, second the variant. Never distort the primary choice to supply a variant. If uncertain use null. No synonyms, plurals or inflections.
+  feminine: male person noun → female counterpart of the same word (Lehrer / Lehrerin, never boy / girl).
+  perfective: include every common imperfective → perfective pair (писать / написать).
+  Skip already perfective headwords, rare iteratives and partners merely adding "a little" or "for a while".
+  formal: informal pronoun, possessive or greeting → polite counterpart (tu / vous).
+  vehicle: for any motion verb distinguishing travel on foot → by vehicle, include that pair (идти / ехать)."""
 
 
 def _lemma_word_json_lines(
     language_name: str,
     *,
+    code: str,
     has_gender: bool,
     has_multiple_articles: bool,
 ) -> str:
@@ -211,16 +194,29 @@ def _lemma_word_json_lines(
     lines.append(
         f'    "variant": {{"kind": "feminine | perfective | formal | vehicle", "text": "second {language_name} form"}} or null'
     )
+    if details := details_prompt(code):
+        lines.append(details)
     return ",\n".join(lines)
 
 
-def _capability_rules(*, has_gender: bool, has_multiple_articles: bool) -> str:
-    rules = []
-    if has_gender:
-        rules.append("- For lemma_word.gender, use only the listed allowed values or null.")
-    if has_multiple_articles:
-        rules.append("- Keep lemma_word.article lowercase and definite; use null where not applicable.")
-    return "\n".join(rules)
+def _word_rules(code: str) -> str:
+    convention = f" {_WORD_CONVENTIONS[code]}" if code in _WORD_CONVENTIONS else ""
+    return f"""- Translate the English headword using its definition when given. Preserve register.
+  Use English POS, topic and example to disambiguate. Ignore incidental details.
+- Choose one idiomatic equivalent a native teacher would teach first. Among accurate options prefer
+  common neutral usage in the requested variety. Prefer a single word if equally natural, otherwise
+  an established expression. Avoid literal calques and descriptive paraphrases when an equivalent exists.
+  Different concepts can share a headword. Never vary synonyms just for variety.
+- Use the conventional dictionary headword (normally singular nouns, citation forms of verbs and positive adjectives).
+  Preserve spelling, case, diacritics, required reflexives, particles and complements.{convention}
+- Omit leading articles and determiners unless integral to the expression or themselves the headword.
+  Give no alternatives or annotations in script text.
+- Report actual target POS in lowercase English even if different: {_LEMMA_POS_ALLOWED}.
+- Match IPA and metadata to that choice. Use CEFR only to guide the definition and example.
+  Define this sense starting with a capital letter. Write the example entirely in the target language.
+  Adapt the English example only if natural. The target example MUST contain the translated headword or a natural
+  inflected or conjugated form of that same word, never a substitute.
+{_VARIANT_RULES}"""
 
 
 def build_lemma_static_user_prefix(
@@ -248,16 +244,14 @@ def build_lemma_static_user_prefix(
         else "pronunciation in standard IPA symbols"
     )
     script_lines_str, default_script_code = _format_script_json_lines(scripts)
-    capability_rules_str = _capability_rules(
-        has_gender=has_gender,
-        has_multiple_articles=has_multiple_articles,
-    )
     kind = (entry_kind or "").strip().lower()
     is_word = kind == "word"
 
     if is_word:
+        role = "Edit a bilingual learner's dictionary."
         lemma_word_lines_str = _lemma_word_json_lines(
             name,
+            code=code,
             has_gender=has_gender,
             has_multiple_articles=has_multiple_articles,
         )
@@ -271,19 +265,9 @@ def build_lemma_static_user_prefix(
 {lemma_word_lines_str}
   }}
 }}"""
-        task_rules = (
-            "- Translate the English dictionary headword in the source section below the delimiter.\n"
-            "- Return headword script texts, IPA, a learner definition, and lemma_word metadata.\n"
-            "- description must define the translated headword for learners and start with a capital letter.\n"
-            "- lemma_word.example_sentence must be written entirely in the target language and MUST "
-            "contain the translated headword (the default scripts[].text, or a natural inflected/"
-            "conjugated form of that same word). Do not write an example that only describes the "
-            "meaning, uses a synonym, or keeps the English word.\n"
-            "- Keep lemma_word.pos in English lowercase. Preferred values: "
-            f"{_LEMMA_POS_ALLOWED}.\n"
-            f"{_VARIANT_RULES}"
-        )
+        task_rules = _word_rules(code)
     else:
+        role = "Translate English phrases and sentences for language learners."
         json_block = f"""{{
   "scripts": [
 {script_lines_str}
@@ -292,21 +276,16 @@ def build_lemma_static_user_prefix(
   "description": "in {name}, one or two short learner-facing sentences (about 25 words max total) explaining a grammatical feature of the phrase"
 }}"""
         task_rules = (
-            "- Translate the English phrase in the source section below the delimiter.\n"
-            "- Return script texts, IPA, and a grammar-focused description. Do not return lemma_word.\n"
-            "- description must stay grammar-focused (do not define lexical meaning only) and start with a capital letter."
+            "- Translate the complete phrase naturally, preserving meaning, tone, tense and negation.\n"
+            "- Keep all grammatically required words, including articles and determiners.\n"
+            "- Start the grammar explanation with a capital letter."
         )
 
-    shared_rules = f"""- Target language: {language_spec}.
-- Return one row for each requested script_code; keep script_code values exactly as requested.
-- The default script is "{default_script_code}".
-- Keep each scripts[].text as the bare headword only (no leading articles/determiners).
-{capability_rules_str}"""
-
     return (
-        f"{_LEMMA_JSON_RULES_HEADER}\n\n"
-        f"JSON shape for {language_spec}:\n{json_block}\n\n"
-        f"Rules:\n{task_rules}\n{shared_rules}"
+        f"{role}\nReturn ONLY valid JSON matching this shape for {language_spec}:\n{json_block}\n\n"
+        f"Rules:\n{task_rules}\n"
+        "- Render the same translation once per requested script_code, keeping codes unchanged.\n"
+        f'- The default script is "{default_script_code}".'
     )
 
 
@@ -336,22 +315,6 @@ def build_lemma_dynamic_user_suffix(
             parts.append(f"Example sentence (English): {context.example_sentence}")
         parts.append(f"Headword: {context.term}")
         parts.append(f"Translate this headword to {language_spec}.")
-        pos_hint = _pos_hint(context)
-        if pos_hint:
-            parts.append(
-                f"Set lemma_word.pos to `{pos_hint}` unless the target language requires "
-                "a more specific English POS label from the allowed list."
-            )
-        if context.example_sentence:
-            parts.append(
-                "Adapt lemma_word.example_sentence from the English example when possible, "
-                "but write it entirely in the target language."
-            )
-        parts.append(
-            f"lemma_word.example_sentence MUST contain the {name} translation of "
-            f'"{context.term}" (or a natural inflected/conjugated form of that translation). '
-            "Do not omit the word."
-        )
     else:
         if context.description:
             parts.append(f"Context (English, for disambiguation only): {context.description}")

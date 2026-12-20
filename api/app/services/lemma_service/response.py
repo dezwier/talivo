@@ -60,6 +60,7 @@ def build_lemma_response(
                 article=lemma.word_features.article,
                 example_sentence=lemma.word_features.example_sentence,
                 variant_kind=lemma.word_features.variant_kind,
+                details=lemma.word_features.details,
                 variant_text=lemma.word_features.variant_text,
             )
             if lemma.word_features is not None

@@ -34,6 +34,7 @@ class LemmaWordData(BaseModel):
     # A second form this meaning needs: feminine | perfective | formal | vehicle (LemmaWordVariantKind)
     variant_kind: Optional[str] = None
     variant_text: Optional[str] = None
+    details: Optional[dict[str, str]] = None
 
 
 class LemmaResponse(BaseModel):

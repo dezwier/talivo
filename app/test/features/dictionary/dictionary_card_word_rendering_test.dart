@@ -159,9 +159,11 @@ void main() {
         'concept_id': 4,
         'language_code': 'lt',
         'translation': 'eiti',
+        'ipa': 'ɛɪtʲɪ',
         'entry_kind': 'word',
         'lemma_word': {
           'pos': 'verb',
+          'details': {'present_3': 'eina', 'past_3': 'ėjo'},
           'variant_kind': 'vehicle',
           'variant_text': 'važiuoti',
         },
@@ -177,6 +179,7 @@ void main() {
         ),
       );
 
+      expect(find.text('/ɛɪtʲɪ/ · verb · eina, ėjo'), findsOneWidget);
       expect(find.text('by vehicle: važiuoti'), findsOneWidget);
     });
 

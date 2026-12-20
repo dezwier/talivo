@@ -6,7 +6,7 @@ import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
-/// One-line metadata for a word lemma (gender / article / part-of-speech).
+/// One-line metadata for a word lemma (gender / article / part-of-speech / details).
 ///
 /// Returned in display order using the same vocabulary as the rendered card.
 /// Returns null when nothing displayable was assembled.
@@ -49,6 +49,9 @@ String? dictionaryCardWordMetadataLine(
   final pos = lemmaWord.pos?.trim();
   if (pos != null && pos.isNotEmpty) {
     metaSegments.add(pos);
+  }
+  if (lemmaWord.details.isNotEmpty) {
+    metaSegments.add(lemmaWord.details.join(', '));
   }
   if (metaSegments.isEmpty) return null;
   return metaSegments.join(' · ');

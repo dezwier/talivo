@@ -42,7 +42,7 @@ from app.services.ai_model_service import admin_models, pick_version
 logger = logging.getLogger(__name__)
 
 TEXT_FIELDS = ("ipa", "description")
-WORD_FIELDS = ("pos", "gender", "article", "example_sentence", "variant_kind", "variant_text")
+WORD_FIELDS = ("pos", "gender", "article", "example_sentence", "variant_kind", "variant_text", "details")
 _CHUNK = 1000
 
 
@@ -87,7 +87,10 @@ def content_from_llm(session: Session, llm_data: dict, script_texts: dict[str, s
         "entry_kind": entry_kind,
         "scripts": {str(ids[code]): text.strip() for code, text in script_texts.items() if code in ids},
         "word": (
-            {key: _value(word.get(key)) for key in WORD_FIELDS}
+            {
+                key: _value(word.get(key)) for key in WORD_FIELDS
+                if key != "details" or word.get(key)
+            }
             if entry_kind == LemmaEntryKind.WORD.value and isinstance(word, dict)
             else None
         ),
@@ -176,13 +179,26 @@ def overlay(canonical: dict[str, Any], contents: Sequence[dict[str, Any]], picke
     if scripts:
         out["scripts"] = scripts
     canonical_word, picked_word = canonical.get("word"), picked.get("word")
-    if canonical_word and picked_word and _same(picked.get("entry_kind"), canonical.get("entry_kind")):
+    same_kind_word = picked_word and _same(picked.get("entry_kind"), canonical.get("entry_kind"))
+    if canonical_word and not same_kind_word and canonical_word.get("details"):
+        out["word"] = {"details": None}
+    if canonical_word and same_kind_word:
         same_kind = [c for c in contents if _same(c.get("entry_kind"), canonical.get("entry_kind"))]
         word = {
             key: picked_word.get(key)
             for key in WORD_FIELDS
-            if take(picked_word.get(key), canonical_word.get(key), [(c.get("word") or {}).get(key) for c in same_kind])
+            if key != "details"
+            and take(picked_word.get(key), canonical_word.get(key), [(c.get("word") or {}).get(key) for c in same_kind])
         }
+        # Details are generated only. A rerun may add them to a previously empty
+        # canonical row. Never carry them onto an edited headword or an older version.
+        details = picked_word.get("details")
+        for sid, text in (canonical.get("scripts") or {}).items():
+            shown = scripts.get(sid, text)
+            if sid in picked_scripts and str(shown).casefold() != str(picked_scripts[sid]).casefold():
+                details = None
+        if details != canonical_word.get("details"):
+            word["details"] = details
         if word:
             out["word"] = word
     return out

@@ -107,6 +107,9 @@ class DictionaryCardLemmaWord {
   final String? variantKind;
   final String? variantText;
 
+  /// Language-specific forms or categories, in the order supplied by the API.
+  final List<String> details;
+
   DictionaryCardLemmaWord({
     this.pos,
     this.gender,
@@ -114,6 +117,7 @@ class DictionaryCardLemmaWord {
     this.exampleSentence,
     this.variantKind,
     this.variantText,
+    this.details = const [],
   });
 
   static DictionaryCardLemmaWord? fromJsonNullable(Map<String, dynamic>? json) {
@@ -124,6 +128,7 @@ class DictionaryCardLemmaWord {
     final exampleSentence = (json['example_sentence'] as String?)?.trim();
     final variantKind = (json['variant_kind'] as String?)?.trim().toLowerCase();
     final variantText = (json['variant_text'] as String?)?.trim();
+    final details = json['details'];
     final hasVariant = variantKind != null &&
         variantKind.isNotEmpty &&
         variantText != null &&
@@ -135,6 +140,11 @@ class DictionaryCardLemmaWord {
       exampleSentence: (exampleSentence == null || exampleSentence.isEmpty)
           ? null
           : exampleSentence,
+      details: [
+        if (details is Map)
+          for (final value in details.values.whereType<String>())
+            if (value.trim().isNotEmpty) value.trim(),
+      ],
       variantKind: hasVariant ? variantKind : null,
       variantText: hasVariant ? variantText : null,
     );

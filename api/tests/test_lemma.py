@@ -25,7 +25,10 @@ from app.services.lemma_service.script import (
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
 )
-from app.services.lemma_service.service import create_or_update_lemma_from_llm_data, validate_llm_lemma_data
+from app.services.lemma_service.service import (
+    create_or_update_lemma_from_llm_data,
+    validate_llm_lemma_data,
+)
 from app.services.prompt_service import (
     _LEMMA_SOURCE_DELIM,
     build_lemma_static_user_prefix,
@@ -206,7 +209,7 @@ def test_lemma_static_prefix_lists_requested_scripts():
     assert '"script_code": "kanji"' in static
     assert '"script_code": "latin_translit"' in static
     assert 'default script is "kanji"' in static.lower()
-    assert "Do not return lemma_word" in static
+    assert "lemma_word" not in static
 
 
 def test_lemma_user_prompt_static_before_dynamic():
@@ -256,8 +259,9 @@ def test_lemma_user_prompt_word_includes_lexicon_context():
     assert "CEFR level: A1" in dynamic
     assert "Example sentence (English):" in dynamic
     assert "Part of speech: noun" in dynamic
-    assert 'lemma_word.example_sentence MUST contain the French translation of "cat"' in dynamic
-    assert dynamic.strip().endswith("Do not omit the word.")
+    assert "Definition (English): a small animal with fur" in dynamic
+    assert "actual target POS" in static
+    assert "Set lemma_word.pos" not in dynamic
     assert "Headword: cat" in dynamic
     assert dynamic.index("Headword: cat") > dynamic.index("Part of speech: noun")
     assert "Translate this headword" in dynamic
@@ -269,7 +273,24 @@ def test_lemma_user_prompt_word_requires_headword_in_example_without_english_exa
     prompt = build_lemma_user_prompt(context, "nl", scripts=scripts)
     dynamic = prompt.split(_LEMMA_SOURCE_DELIM, 1)[1]
     assert "Example sentence (English):" not in dynamic
-    assert 'lemma_word.example_sentence MUST contain the Dutch (Flemish) translation of "house"' in dynamic
+    assert "Dutch (Flemish)" in dynamic
+    assert "MUST contain the translated headword" in prompt
+    assert "separable prefixes" in prompt
+
+
+def test_sentence_prompt_excludes_dictionary_rules_even_with_gender_and_articles():
+    prompt = build_lemma_user_prompt(
+        LemmaGenerationContext(term="The cat is on the wall."),
+        "fr",
+        scripts=[{"script_code": "latin", "script_name": "Latin", "is_default": True}],
+        has_gender=True,
+        has_multiple_articles=True,
+    )
+    assert "including articles and determiners" in prompt
+    assert "grammar" in prompt
+    assert "lemma_word" not in prompt
+    assert "headword" not in prompt
+    assert "reflexives" not in prompt
 
 
 def test_validate_llm_lemma_data_capitalizes_description():
@@ -657,7 +678,6 @@ def test_build_lemma_script_payloads_excludes_hidden_scripts(test_user):
 
 def test_build_script_prompt_metadata_includes_hidden_scripts(test_user):
     """Lemma generation prompts include hidden auxiliary scripts like hiragana."""
-    user, _ = test_user
     with Session(engine) as session:
         ensure_japanese_scripts(session)
 

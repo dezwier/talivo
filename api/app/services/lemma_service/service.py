@@ -25,6 +25,7 @@ from app.services.lemma_service.script import (
     validate_and_collect_script_texts,
 )
 from app.services.lemma_service.versions import content_from_llm, store_version
+from app.services.lemma_service.word_details import word_details
 from app.utils.ipa import normalize_ipa
 from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized
 
@@ -210,6 +211,7 @@ def _sync_lemma_word(
     existing_word.gender = LemmaGender(gender_value) if gender_value is not None else None
     existing_word.article = lemma_word_data.get("article")
     existing_word.example_sentence = lemma_word_data.get("example_sentence")
+    existing_word.details = lemma_word_data.get("details")
     existing_word.variant_kind = lemma_word_data.get("variant_kind")
     existing_word.variant_text = lemma_word_data.get("variant_text")
     session.add(existing_word)
@@ -314,6 +316,7 @@ def validate_llm_lemma_data(
             "gender": gender,
             "article": article,
             "example_sentence": example_sentence,
+            "details": word_details(language_code, pos, lemma_word_payload.get("details")),
             "variant_kind": variant_kind,
             "variant_text": variant_text,
         }

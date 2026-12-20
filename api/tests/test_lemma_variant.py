@@ -76,6 +76,7 @@ def test_variant_is_stored_and_returned(client: TestClient, test_user):
                 "scripts": [{"script_code": "latin", "text": "eiti"}],
                 "lemma_word": {
                     "pos": "verb",
+                    "details": {"past_3": "ėjo", "present_3": "eina"},
                     "example_sentence": "Aš einu namo.",
                     "variant": {"kind": "vehicle", "text": "važiuoti"},
                 },
@@ -91,6 +92,7 @@ def test_variant_is_stored_and_returned(client: TestClient, test_user):
             updated_by_user_id=user.id,
         )
         word = session.get(LemmaWord, lemma.id)
+        assert list(word.details.values()) == ["eina", "ėjo"]
         assert (word.variant_kind, word.variant_text) == ("vehicle", "važiuoti")
         concept_id = concept.id
 
@@ -99,3 +101,32 @@ def test_variant_is_stored_and_returned(client: TestClient, test_user):
     lemma_word = response.json()[0]["lemma_word"]
     assert lemma_word["variant_kind"] == "vehicle"
     assert lemma_word["variant_text"] == "važiuoti"
+    assert lemma_word["details"] == {"present_3": "eina", "past_3": "ėjo"}
+
+
+def test_language_specific_details_are_word_only():
+    for code, kind in [("lt", "word"), ("lt", "sentence"), ("fr", "word")]:
+        prompt = build_lemma_static_user_prefix(target_language=code, scripts=[], entry_kind=kind)
+        assert ("present_3" in prompt and "past_3" in prompt) == (code == "lt" and kind == "word")
+
+    payload = _word("eiti", None)
+    word = payload["lemma_word"]
+    word["details"] = {"present_3": "eina", "past_3": "ėjo"}
+    assert validate_llm_lemma_data(payload, "lt")["lemma_word"]["details"] is None
+    word["pos"] = "verb"
+    assert validate_llm_lemma_data(payload, "fr")["lemma_word"]["details"] is None
+    for invalid in [None, "eina", {"past_3": "ėjo"}, {"present_3": " ", "past_3": "ėjo"}]:
+        word["details"] = invalid
+        assert validate_llm_lemma_data(payload, "lt")["lemma_word"]["details"] is None
+
+
+def test_details_follow_the_displayed_headword_on_rerun():
+    from app.services.lemma_service.versions import overlay
+
+    details = {"present_3": "eina", "past_3": "ėjo"}
+    old = {"entry_kind": "word", "scripts": {"1": "Eiti"}, "word": {"pos": "verb"}}
+    new = {**old, "word": {"pos": "verb", "details": details}}
+    assert overlay(old, [new], new)["word"]["details"] == details
+    assert overlay(new, [old], old)["word"]["details"] is None
+    edited = {**old, "scripts": {"1": "Bėgti"}}
+    assert "details" not in overlay(edited, [old, new], new).get("word", {})
