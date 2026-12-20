@@ -62,7 +62,7 @@ void main() {
     await _pumpDrawer(tester, showTheory: true);
 
     expect(_structure(tester), ['Language', 'Cards', 'Learn', 'Theory', 'Profile']);
-    final help = tester.widget<Text>(find.textContaining('from Vocabulary to Theory')).data!;
+    final help = tester.widget<Text>(find.textContaining('from Vocab to Theory')).data!;
     expect(help, contains('board of small grammar cards'));
     expect(help, contains('Tap a square to read its card'));
     expect(help, contains('theory cards you learned'));
