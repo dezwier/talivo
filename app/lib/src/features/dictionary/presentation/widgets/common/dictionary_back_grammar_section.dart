@@ -3,17 +3,18 @@ import 'dart:async' show unawaited;
 import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/first_learner_notice.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Grammatical breakdown for the learning lemma (explanations in profile native), shown on dictionary card back.
+///
+/// Without one the back shows the native lemma instead (see
+/// `_explanationBackLacksBreakdown`); this section then only fetches a
+/// breakdown the server has, or shows a spinner while one is being made.
 ///
 /// [optimisticBreakdown] is owned by [DictionaryItemWidget] state so it survives flipping the card away from the back.
 /// It belongs to one lemma: the parent passes it only while [learningCard] is still that lemma, so a
@@ -55,7 +56,6 @@ class DictionaryBackGrammarSection extends StatefulWidget {
 
 class _DictionaryBackGrammarSectionState
     extends State<DictionaryBackGrammarSection> {
-  bool _generating = false;
   String? _lastAutoFetchKey;
 
   /// The server has no breakdown of [DictionaryBackGrammarSection.learningCard] yet.
@@ -80,7 +80,7 @@ class _DictionaryBackGrammarSectionState
   void _explainIfMissing() {
     final card = widget.learningCard;
     if (!widget.isShown || !_serverHasNone || card == null) return;
-    if (_generating || widget.isAwaitingGeneratedLemma) return;
+    if (widget.isAwaitingGeneratedLemma) return;
     if (_hasVisibleBreakdown()) return;
     FirstLearnerNotice.missingBreakdown(context, card.languageCode);
   }
@@ -93,7 +93,7 @@ class _DictionaryBackGrammarSectionState
   }
 
   Future<void> _autoFetchAndShowBreakdownIfReady() async {
-    if (!mounted || widget.isAwaitingGeneratedLemma || _generating) return;
+    if (!mounted || widget.isAwaitingGeneratedLemma) return;
     if (_hasVisibleBreakdown()) return;
     final card = widget.learningCard;
     if (card == null || card.id == 0 || !_isGrammarBreakdownEntryKind) return;
@@ -122,7 +122,7 @@ class _DictionaryBackGrammarSectionState
         _explainIfMissing();
       }
     } catch (_) {
-      // Best effort; user can still tap manually.
+      // Best effort: the back keeps the native lemma.
     }
   }
 
@@ -132,70 +132,11 @@ class _DictionaryBackGrammarSectionState
     return k == 'word' || k == 'sentence';
   }
 
-  Future<void> _onGenerate(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final dailyLimitText = l10n?.grammarBreakdownDailyLimitReached ??
-        'Daily limit reached. Resets at midnight in your timezone.';
-    final loadErrorText = l10n?.grammarBreakdownLoadError ??
-        'Could not load language feature breakdown';
-    final card = widget.learningCard;
-    if (card == null || card.id == 0 || !_isGrammarBreakdownEntryKind) return;
-    final auth = context.read<AuthProvider?>();
-    final user = auth?.currentUser;
-    if (user == null) {
-      AppSnackbar.showError(
-        context,
-        l10n?.grammarBreakdownSignInRequired ??
-            'Sign in to see language feature breakdown',
-      );
-      return;
-    }
-
-    final nativeNorm = user.langNative.trim().toLowerCase();
-    final phraseNorm = card.languageCode.trim().toLowerCase();
-    if (nativeNorm.isNotEmpty && phraseNorm == nativeNorm) {
-      AppSnackbar.showError(
-        context,
-        l10n?.grammarBreakdownPhraseLanguageMismatch ??
-            'Add a lemma in your learning language so explanations can stay in your native language.',
-      );
-      return;
-    }
-
-    setState(() => _generating = true);
-    try {
-      final result = await GrammarBreakdownService.getBreakdown(
-        lemmaId: card.id,
-        explanationLanguageCode: user.langNative,
-        userId: user.id,
-        forceRefresh: false,
-      );
-      if (!mounted) return;
-      widget.onBreakdownGenerated(card.id, result);
-      setState(() => _generating = false);
-      unawaited(widget.onRefreshConcept());
-    } on ApiException catch (e) {
-      if (!context.mounted) return;
-      final msg = e.message.toLowerCase();
-      if (msg.contains('limit') || msg.contains('403')) {
-        AppSnackbar.showError(context, dailyLimitText);
-      } else {
-        AppSnackbar.showError(context, loadErrorText);
-      }
-      if (mounted) setState(() => _generating = false);
-    } catch (_) {
-      if (!context.mounted) return;
-      AppSnackbar.showError(context, loadErrorText);
-      if (mounted) setState(() => _generating = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider?>();
     final card = widget.learningCard;
-    final loggedIn = auth?.currentUser != null;
     final missingCardButAwaiting = card == null && widget.isAwaitingGeneratedLemma;
     final hiddenForNonGrammarKind =
         card != null && !_isGrammarBreakdownEntryKind && !widget.isAwaitingGeneratedLemma;
@@ -206,7 +147,7 @@ class _DictionaryBackGrammarSectionState
         widget.optimisticBreakdown ?? card?.grammarBreakdown;
     final items =
         effectiveBreakdown?.breakdown ?? const <GrammarBreakdownItem>[];
-    final isBusy = _generating || widget.isAwaitingGeneratedLemma;
+    final isBusy = widget.isAwaitingGeneratedLemma;
     if (!isBusy && items.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         unawaited(_autoFetchAndShowBreakdownIfReady());
@@ -233,48 +174,18 @@ class _DictionaryBackGrammarSectionState
       );
     }
 
+    // No breakdown: the card's back shows the native lemma instead, so this
+    // only says one is on its way (a lemma being made, then its breakdown).
+    if (!isBusy) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Align(
-        alignment: Alignment.center,
-        child: OutlinedButton.icon(
-          onPressed: (!isBusy && loggedIn)
-              ? () => _onGenerate(context)
-              : null,
-          icon: isBusy
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: theme.colorScheme.primary,
-                  ),
-                )
-              : Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 16,
-                  color: theme.colorScheme.primary,
-                ),
-          label: Text(
-            AppLocalizations.of(context)?.createGenerateButtonLabel ??
-                'Generate',
-            style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w500,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          style: OutlinedButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            side: BorderSide(
-              color: theme.colorScheme.primary.withValues(alpha: 0.35),
-            ),
-            backgroundColor:
-                theme.colorScheme.primary.withValues(alpha: 0.06),
-            shape: const StadiumBorder(),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 6,
-            ),
+      child: Center(
+        child: SizedBox(
+          width: 16,
+          height: 16,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: theme.colorScheme.primary,
           ),
         ),
       ),

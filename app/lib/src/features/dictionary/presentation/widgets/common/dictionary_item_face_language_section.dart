@@ -76,6 +76,28 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
       presentationMode,
     );
 
+    if (isExplanationFace && _explanationBackLacksBreakdown()) {
+      // Nothing to explain yet: the native lemma, laid out as the front lays
+      // out the learning one. The grammar section stays to fetch a breakdown
+      // the server has, and shows nothing until there is one.
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildLanguageSection(
+            context,
+            card: card,
+            languageCode: languageCode,
+            faceIdentity: faceIdentity,
+            includeTutorialWrappers: includeTutorialWrappers,
+            presentationMode: DictionaryFacePresentationMode.immersion,
+            forceMutedTitle: forceMutedTitle,
+          ),
+          _hubLearningLemmaGrammarSection(context),
+        ],
+      );
+    }
+
     if (isExplanationFace) {
       const explanationWordTitleScale = 1.18;
       bool asymBackLemmaExtraInfo(String rowLangCode) {

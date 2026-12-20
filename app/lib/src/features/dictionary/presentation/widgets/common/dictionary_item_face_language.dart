@@ -45,33 +45,46 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
     return cardCodes.first;
   }
 
+  /// The learning lemma whose breakdown the explanation back shows.
+  DictionaryCard? _learningLemmaForBackGrammar() {
+    final user = context.read<AuthProvider?>()?.currentUser;
+    return widget.item.learningLemmaForGrammarBreakdown(
+      userLangLearning: user?.langLearning,
+      userLangNative: user?.langNative,
+      targetLanguageCodeFallback: widget.targetLanguageCode,
+    );
+  }
+
+  /// A lemma, or the breakdown that follows it, is being made for this card.
+  bool _isAwaitingBackGrammar() =>
+      widget.isLemmaGenerationInProgress ||
+      _generatingMissingLemmaKeys
+          .any((key) => key.startsWith('${widget.item.conceptId}_')) ||
+      _isAwaitingAutoGrammarForConcept(widget.item.conceptId);
+
+  /// No breakdown of the learning lemma in the user's native language yet, and
+  /// none on its way: the explanation back then shows the native lemma as the
+  /// front shows the learning one.
+  bool _explanationBackLacksBreakdown() {
+    final learningCard = _learningLemmaForBackGrammar();
+    final breakdown = _optimisticGrammarBreakdownFor(learningCard?.id) ??
+        learningCard?.grammarBreakdown;
+    if (breakdown != null && breakdown.breakdown.isNotEmpty) return false;
+    return !_isAwaitingBackGrammar();
+  }
+
   /// Learning-lemma breakdown on the explanation back (hub Cards learning stack).
   Widget _hubLearningLemmaGrammarSection(BuildContext context) {
-    return Builder(
-      builder: (context) {
-        final user = context.read<AuthProvider?>()?.currentUser;
-        final isMissingLemmaGeneratingForConcept = _generatingMissingLemmaKeys
-            .any((key) => key.startsWith('${widget.item.conceptId}_'));
-        final isAwaitingAutoGrammarForConcept =
-            _isAwaitingAutoGrammarForConcept(widget.item.conceptId);
-        final learningCard = widget.item.learningLemmaForGrammarBreakdown(
-          userLangLearning: user?.langLearning,
-          userLangNative: user?.langNative,
-          targetLanguageCodeFallback: widget.targetLanguageCode,
-        );
-        return DictionaryBackGrammarSection(
-          learningCard: learningCard,
-          isShown: _reportedPhysicalBackFaceVisible,
-          optimisticBreakdown: _optimisticGrammarBreakdownFor(learningCard?.id),
-          isAwaitingGeneratedLemma: widget.isLemmaGenerationInProgress ||
-              isMissingLemmaGeneratingForConcept ||
-              isAwaitingAutoGrammarForConcept,
-          onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
-          onRefreshConcept: () async {
-            final cb = widget.onRefreshConcept;
-            if (cb != null) await cb(widget.item.conceptId);
-          },
-        );
+    final learningCard = _learningLemmaForBackGrammar();
+    return DictionaryBackGrammarSection(
+      learningCard: learningCard,
+      isShown: _reportedPhysicalBackFaceVisible,
+      optimisticBreakdown: _optimisticGrammarBreakdownFor(learningCard?.id),
+      isAwaitingGeneratedLemma: _isAwaitingBackGrammar(),
+      onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
+      onRefreshConcept: () async {
+        final cb = widget.onRefreshConcept;
+        if (cb != null) await cb(widget.item.conceptId);
       },
     );
   }

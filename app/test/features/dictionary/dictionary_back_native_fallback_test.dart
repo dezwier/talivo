@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
@@ -11,18 +12,25 @@ import 'package:provider/provider.dart';
 import '../../support/pump_app.dart';
 
 void main() {
-  // The turn's spring wobbles for about 2 s after the card has landed; a lifted
-  // (turning) card ignores taps, so Generate must work once the card looks still.
-  testWidgets('Generate on the back works right after the card turned', (tester) async {
+  Future<int Function()> pumpTurnedCard(
+    WidgetTester tester, {
+    GrammarBreakdownResult? breakdown,
+  }) async {
     final auth = AuthProvider()
       ..debugSetCurrentUserForTest(User(
         id: 1, username: 'tester', email: 'tester@example.com', langNative: 'en',
-        createdAt: '2026-01-01T00:00:00Z',
+        langLearning: 'nl', createdAt: '2026-01-01T00:00:00Z',
       ));
     addTearDown(auth.dispose);
     final item = PairedDictionaryItem(conceptId: 42, cards: [
-      DictionaryCard(id: 1, conceptId: 42, languageCode: 'en', translation: 'house', entryKind: 'word'),
-      DictionaryCard(id: 2, conceptId: 42, languageCode: 'nl', translation: 'huis', entryKind: 'word'),
+      DictionaryCard(
+        id: 1, conceptId: 42, languageCode: 'en', translation: 'house',
+        description: 'a building people live in', entryKind: 'word',
+      ),
+      DictionaryCard(
+        id: 2, conceptId: 42, languageCode: 'nl', translation: 'huis',
+        entryKind: 'word', grammarBreakdown: breakdown,
+      ),
     ]);
     var turns = 0;
     await tester.pumpWidget(localizedApp(
@@ -59,17 +67,34 @@ void main() {
     ));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('dictionary_face_front_nl_immersion_visible')));
-    for (var i = 0; i < 18; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(turns, 1);
-
-    final generate = find.widgetWithText(OutlinedButton, 'Generate').hitTestable();
-    expect(generate, findsOneWidget, reason: 'the turned card should take taps by now');
-    await tester.tap(generate);
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(turns, 1, reason: 'the tap turned the card back');
+    return () => turns;
+  }
+
+  // The nightly jobs make breakdowns for the pairs users have; until then the
+  // back shows the native lemma as the front shows the learning one.
+  testWidgets('without a breakdown the back shows the native lemma, as the front', (tester) async {
+    final turns = await pumpTurnedCard(tester);
+    expect(turns(), 1);
+
+    expect(find.widgetWithText(OutlinedButton, 'Generate'), findsNothing);
+    expect(find.text('a building people live in').hitTestable(), findsOneWidget,
+        reason: 'the native lemma is laid out as on the front, description included');
+    expect(find.textContaining('huis').hitTestable(), findsNothing,
+        reason: 'no learning row: that is the explanation layout');
+  });
+
+  testWidgets('with a breakdown the back explains the learning lemma', (tester) async {
+    await pumpTurnedCard(
+      tester,
+      breakdown: const GrammarBreakdownResult(breakdown: [
+        GrammarBreakdownItem(wordGroup: 'Gender', explanation: 'neuter: het huis'),
+      ]),
+    );
+
+    expect(find.textContaining('neuter: het huis').hitTestable(), findsOneWidget);
+    expect(find.text('a building people live in').hitTestable(), findsNothing);
   });
 }
