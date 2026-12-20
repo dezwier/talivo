@@ -10,11 +10,6 @@ LEVEL_SIZE = 100
 LEVEL_COUNTS = dict.fromkeys(LEVELS, LEVEL_SIZE)
 # How much reviewing a card's bit needs (TheoryCard.repetition).
 REPETITIONS = ("once", "drill")
-# The rule both the catalog prompt and the repetition job (course_service/repetition.py) judge by.
-REPETITION_RULE = """  "drill" for a core rule the learner must apply without thinking, in nearly every sentence, and
-  that speakers of {native_name} get wrong (a case ending, a verb ending, agreement, word order);
-  it takes practice. "once" for a bit that is understood and remembered from one card (a letter or
-  sound, a fixed phrase, a fact about the language, a rare form). Most cards are "once"."""
 
 _PROMPT = """You are planning part of a {learning_name} course for speakers of {native_name}, in a language-learning
 app. The course is a deck of theory cards, and you plan its {level} cards now.
@@ -56,7 +51,10 @@ Each card:
   (the card writer gets only this), about {learning_name}.
 - example: one short natural {learning_name} sentence, at most 45 characters, that shows the point.
 - repetition: how much reviewing the bit needs, judged against the whole course:
-{repetition_rule}{after_rule}
+  "drill" for a core rule the learner must apply without thinking, in nearly every sentence, and
+  that speakers of {native_name} get wrong (a case ending, a verb ending, agreement, word order);
+  it takes practice. "once" for a bit that is understood and remembered from one card (a letter or
+  sound, a fixed phrase, a fact about the language, a rare form). Most cards are "once".{after_rule}
 
 Return ONLY JSON (no markdown, no fences, no commentary):
 {"features":[{"name":"morphology.article.definite_lo",{after_field}"cefr":"{level}","description":"...","example":"...","repetition":"once"}]}"""
@@ -106,7 +104,6 @@ def build_course_catalog_prompt(
         .replace("{task}", _TOPUP_TASK if topup else _TASK)
         .replace("{after_rule}", _AFTER_RULE if topup else "")
         .replace("{after_field}", '"after":"...",' if topup else "")
-        .replace("{repetition_rule}", REPETITION_RULE)
     )
     values = {
         "{earlier_names}": ", ".join(earlier_names) if earlier_names else _NO_EARLIER,

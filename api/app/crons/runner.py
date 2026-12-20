@@ -31,7 +31,6 @@ from app.crons.jobs import (
     notifications,
     theory_card,
     theory_catalog,
-    theory_repetition,
     trophies,
     vocab_breakdown,
     vocab_image,
@@ -99,16 +98,6 @@ def _run_theory_card(params: dict[str, Any]) -> int:
     )
 
 
-def _run_theory_repetition(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    return theory_repetition.run_repetition_job(
-        pairs=_optional_str_list(p.get("pairs")),
-        native=_optional_str(p.get("native")),
-        learning=_optional_str(p.get("learning")),
-        dry_run=bool(p.get("dry_run", False)),
-    )
-
-
 def _prefill_params(params: dict[str, Any]) -> dict[str, Any]:
     """The prefill jobs' params: max_items, dry_run, and topics and languages as lists (null or
     an empty list: all)."""
@@ -151,7 +140,6 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "vocab_breakdown": _run_vocab_breakdown,
     "theory_catalog": _run_theory_catalog,
     "theory_card": _run_theory_card,
-    "theory_repetition": _run_theory_repetition,
 }
 
 

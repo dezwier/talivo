@@ -164,18 +164,11 @@ Two jobs make it (`theory_catalog` and `theory_card` are off, `enabled: false`, 
 Work that failed in the last week goes after all other work, in both. `--max 0` makes
 none.
 
-- `theory_repetition` (on; 05:30, `learning: fr`): judges once/drill (`theory_card.repetition`)
-  for catalog cards made before the catalog prompt judged it, one model call per pair, generation
-  and level (`course_service/repetition.py`); each level is stored when judged, a card the answer
-  left out is asked again next run, a card with a repetition (hand-judged ones too) never. Nothing
-  left to judge: no call.
-
 ```bash
 python -m app.crons.jobs.theory_catalog --pairs en-it
 python -m app.crons.jobs.theory_catalog --native nl --learning it --dry-run
 python -m app.crons.jobs.theory_card --pairs en-it --max 20
 python -m app.crons.jobs.theory_card --pairs en-lt --cefr A1 --batch 25 --max 25
-python -m app.crons.jobs.theory_repetition --learning fr --dry-run
 ```
 
 All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default: lfd-llm's) and are recorded
