@@ -283,6 +283,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final wordMetadataLine = isWordLemma
         ? dictionaryCardWordMetadataLine(
             widget.card.lemmaWord,
+            l10n: AppLocalizations.of(context)!,
             showGender: widget.showGender,
             showArticle: widget.showArticle,
           )
@@ -291,10 +292,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             widget.showTitle &&
             widget.customTitleBuilder == null &&
             !widget.isEditing
-        ? dictionaryCardVariantLine(
-            widget.card.lemmaWord,
-            AppLocalizations.of(context)!,
-          )
+        ? dictionaryCardVariantLine(widget.card)
         : null;
     final hasIpaString =
         widget.showIpa && normalizeIpa(widget.card.ipa).isNotEmpty;

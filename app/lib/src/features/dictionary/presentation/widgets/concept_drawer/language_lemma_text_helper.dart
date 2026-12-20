@@ -1,10 +1,37 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/providers/app_language_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
+
+/// POS is interface metadata. Keep the API's canonical English value for logic.
+String _posLabel(String pos, AppLocalizations l10n) => switch (pos) {
+      'noun' => l10n.lemmaPosNoun,
+      'proper noun' => l10n.lemmaPosProperNoun,
+      'pronoun' => l10n.lemmaPosPronoun,
+      'verb' => l10n.lemmaPosVerb,
+      'adjective' => l10n.lemmaPosAdjective,
+      'adverb' => l10n.lemmaPosAdverb,
+      'adposition' => l10n.lemmaPosAdposition,
+      'preposition' => l10n.lemmaPosPreposition,
+      'postposition' => l10n.lemmaPosPostposition,
+      'determiner' => l10n.lemmaPosDeterminer,
+      'article' => l10n.lemmaPosArticle,
+      'numeral' => l10n.lemmaPosNumeral,
+      'conjunction' => l10n.lemmaPosConjunction,
+      'coordinating conjunction' => l10n.lemmaPosCoordinatingConjunction,
+      'subordinating conjunction' => l10n.lemmaPosSubordinatingConjunction,
+      'particle' => l10n.lemmaPosParticle,
+      'interjection' => l10n.lemmaPosInterjection,
+      'auxiliary' => l10n.lemmaPosAuxiliary,
+      'modal verb' => l10n.lemmaPosModalVerb,
+      'classifier' => l10n.lemmaPosClassifier,
+      'other' => l10n.lemmaPosOther,
+      _ => pos,
+    };
 
 /// One-line metadata for a word lemma (gender / article / part-of-speech / details).
 ///
@@ -12,6 +39,7 @@ import 'package:archipelago/src/utils/text_utils.dart';
 /// Returns null when nothing displayable was assembled.
 String? dictionaryCardWordMetadataLine(
   DictionaryCardLemmaWord? lemmaWord, {
+  required AppLocalizations l10n,
   required bool showGender,
   required bool showArticle,
 }) {
@@ -48,7 +76,7 @@ String? dictionaryCardWordMetadataLine(
   }
   final pos = lemmaWord.pos?.trim();
   if (pos != null && pos.isNotEmpty) {
-    metaSegments.add(pos);
+    metaSegments.add(_posLabel(pos, l10n));
   }
   if (lemmaWord.details.isNotEmpty) {
     metaSegments.add(lemmaWord.details.join(', '));
@@ -68,17 +96,27 @@ String? dictionaryCardVariantLabel(String kind, AppLocalizations l10n) {
   };
 }
 
-/// A word lemma's second form as one line: "female: mokytoja". Null when there is none.
-String? dictionaryCardVariantLine(
-  DictionaryCardLemmaWord? lemmaWord,
-  AppLocalizations l10n,
-) {
-  final kind = lemmaWord?.variantKind;
-  final text = lemmaWord?.variantText;
+final _cardLocales = {
+  for (final locale in AppLocalizations.supportedLocales)
+    locale.toString(): locale,
+};
+final _cardLocaleCodes = _cardLocales.keys.toList(growable: false);
+
+/// Variant labels on the immersion face use the lemma language. Where there
+/// is no matching translation, show the related form without a foreign label.
+String? dictionaryCardVariantLine(DictionaryCard card) {
+  if (card.variantInBreakdown) return null;
+  final kind = card.lemmaWord?.variantKind;
+  final text = card.lemmaWord?.variantText;
   if (kind == null || text == null) return null;
-  final label = dictionaryCardVariantLabel(kind, l10n);
-  if (label == null) return null;
-  return '$label: $text';
+  final uiCode = AppLanguageProvider.uiLanguageOf(
+    card.languageCode.toLowerCase(),
+    _cardLocaleCodes,
+  );
+  final locale = _cardLocales[uiCode];
+  if (locale == null) return '→ $text';
+  final label = dictionaryCardVariantLabel(kind, lookupAppLocalizations(locale));
+  return label == null ? null : '$label: $text';
 }
 
 /// Gender/article visibility for a lemma language (matches dictionary card faces).
@@ -101,6 +139,7 @@ String? dictionaryCardVariantLine(
 /// Combined IPA + word-metadata line for lesson/workout lemma JSON (dictionary title row).
 String? lemmaJsonIpaAndWordMetadataLine(
   Map<String, dynamic> lemma, {
+  required AppLocalizations l10n,
   required bool showGender,
   required bool showArticle,
 }) {
@@ -110,6 +149,7 @@ String? lemmaJsonIpaAndWordMetadataLine(
           DictionaryCardLemmaWord.fromJsonNullable(
             lemma['lemma_word'] as Map<String, dynamic>?,
           ),
+          l10n: l10n,
           showGender: showGender,
           showArticle: showArticle,
         )

@@ -116,6 +116,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
     final wordMetadataLine = isWordLemma
         ? dictionaryCardWordMetadataLine(
             card.lemmaWord,
+            l10n: AppLocalizations.of(context)!,
             showGender: showGender,
             showArticle: showArticle,
           )
@@ -125,7 +126,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
         wordMetadataLine != null &&
         wordMetadataLine.isNotEmpty;
     final variantLine = isWordLemma
-        ? dictionaryCardVariantLine(card.lemmaWord, AppLocalizations.of(context)!)
+        ? dictionaryCardVariantLine(card)
         : null;
     final metaText = [
       if (variantLine != null) variantLine,

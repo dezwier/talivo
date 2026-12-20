@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
@@ -141,6 +142,7 @@ class _SelectableConceptCardWidgetState
     );
     final learningIpaMetadataLine = lemmaJsonIpaAndWordMetadataLine(
       widget.learningLemma,
+      l10n: AppLocalizations.of(context)!,
       showGender: grammarVisibility.showGender,
       showArticle: grammarVisibility.showArticle,
     );

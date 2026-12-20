@@ -87,3 +87,17 @@ def test_split_breakdown_batch_answer_keys_lists_by_id():
     answer = {"items": [{"id": 7, "notes": [1]}, {"id": "8", "notes": [2]}, {"notes": [3]}, "x"]}
     assert split_breakdown_batch_answer(answer, "word") == {7: [1], 8: [2]}
     assert split_breakdown_batch_answer({"items": [{"id": 9, "groups": [4]}]}, "sentence") == {9: [4]}
+
+
+def test_lithuanian_aspect_guidance_is_selective_and_word_only():
+    from app.services.prompt_service import build_grammar_breakdown_batch_prompt, build_lemma_static_user_prefix
+
+    for code, kind in [("lt", "word"), ("lt", "sentence"), ("ru", "word")]:
+        lemma = build_lemma_static_user_prefix(target_language=code, scripts=[], entry_kind=kind)
+        single = build_grammar_breakdown_user_prompt("valgyti", code, "nl", kind)
+        batch = build_grammar_breakdown_batch_prompt(
+            [(1, "valgyti", "eat")], entry_kind=kind, phrase_language_code=code, explanation_language_code="nl",
+        )
+        for prompt in [lemma, single, batch]:
+            assert ("valgyti / suvalgyti" in prompt) == (code == "lt" and kind == "word")
+        assert ("include every common imperfective" in lemma) == (code == "ru")

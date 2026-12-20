@@ -165,10 +165,18 @@ def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, st
     return ",\n".join(script_lines), default_script_code
 
 
-_VARIANT_RULES = """- lemma_word.variant: null unless a common, distinct dictionary form pairs with this sense as below.
+_PERFECTIVE_RULES = {
+    "lt": "only a common verb marking completion of this same action (valgyti / suvalgyti). "
+          "If a prefix changes the lexical meaning or no clear counterpart exists, omit it.",
+}
+
+
+def _variant_rules(code: str) -> str:
+    perfective = _PERFECTIVE_RULES.get(code, "include every common imperfective → perfective pair (писать / написать).")
+    return f"""- lemma_word.variant: null unless a common, distinct dictionary form pairs with this sense as below.
   First form below is the headword, second the variant. Never distort the primary choice to supply a variant. If uncertain use null. No synonyms, plurals or inflections.
   feminine: male person noun → female counterpart of the same word (Lehrer / Lehrerin, never boy / girl).
-  perfective: include every common imperfective → perfective pair (писать / написать).
+  perfective: {perfective}
   Skip already perfective headwords, rare iteratives and partners merely adding "a little" or "for a while".
   formal: informal pronoun, possessive or greeting → polite counterpart (tu / vous).
   vehicle: for any motion verb distinguishing travel on foot → by vehicle, include that pair (идти / ехать)."""
@@ -216,7 +224,7 @@ def _word_rules(code: str) -> str:
   Define this sense starting with a capital letter. Write the example entirely in the target language.
   Adapt the English example only if natural. The target example MUST contain the translated headword or a natural
   inflected or conjugated form of that same word, never a substitute.
-{_VARIANT_RULES}"""
+{_variant_rules(code)}"""
 
 
 def build_lemma_static_user_prefix(
@@ -373,6 +381,14 @@ def build_grammar_breakdown_static_user_prefix(
             "Never return an empty list. No markdown.\n\n"
             '{"notes": [{"feature": "...", "explanation": "..."}, ...]}'
         )
+        aspect_note = ""
+        if phrase_code == "lt":
+            aspect_note = (
+                "For a verb with a common counterpart expressing completion of the same action, "
+                "use one note to quote both infinitives and explain the difference in context "
+                "(e.g. valgyti / suvalgyti). Skip uncertain pairs and prefixes that change the meaning. "
+                "Do not confuse completion with past tense.\n"
+            )
         return f"""You write notes about one word for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
 
 Analyse the headword in the section below the delimiter. When its meaning is given, write about the word in that meaning (other meanings only as a note on look-alikes).
@@ -387,7 +403,7 @@ Give 2–4 notes, the most interesting first: what a curious learner would be gl
 Plain grammar facts (plural, diminutive, gender, article) only when they are irregular or surprising, or when nothing else is worth noting. Be concrete: quote the collocation, the other meaning, the source word. Never invent: leave out an etymology or meaning you are not sure of. Skip what the translation already says.
 
 Rules:
-- BOTH "feature" and "explanation" are written entirely in {expl_lang_name}. Do not draft them in {phrase_lang_name}; you may quote the headword, a collocation or a word form in {phrase_lang_name} inside "explanation".
+{aspect_note}- BOTH "feature" and "explanation" are written entirely in {expl_lang_name}. Do not draft them in {phrase_lang_name}; you may quote the headword, a collocation or a word form in {phrase_lang_name} inside "explanation".
 
 {json_footer}"""
 

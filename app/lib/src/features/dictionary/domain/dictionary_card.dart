@@ -31,6 +31,17 @@ class DictionaryCard {
     this.grammarBreakdown,
   });
 
+  /// Most variants sit under the headword. These need context in the notes.
+  static const _breakdownVariants = {
+    'lt': {'perfective'},
+  };
+
+  bool get variantInBreakdown =>
+      entryKind == 'word' &&
+      (_breakdownVariants[languageCode.toLowerCase()]
+              ?.contains(lemmaWord?.variantKind) ??
+          false);
+
   /// Parses [script_texts]. When no row has non-empty [DictionaryCardScriptText.text]
   /// (common on lesson/workout lemmas), builds one row from lemma-level [script_name],
   /// [script_code], [learning_font_size], and [translation] so dictionary / discovery

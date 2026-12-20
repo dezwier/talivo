@@ -1,6 +1,8 @@
 import 'dart:async' show unawaited;
 
 import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helper.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
@@ -132,6 +134,36 @@ class _DictionaryBackGrammarSectionState
     return k == 'word' || k == 'sentence';
   }
 
+  /// Older notes may predate the aspect prompt. Keep the saved pair visible
+  /// without changing cached notes or replacing the native fallback on an empty back.
+  List<GrammarBreakdownItem> _withVariant(
+    DictionaryCard? card,
+    List<GrammarBreakdownItem> items,
+  ) {
+    if (card == null || !card.variantInBreakdown) return items;
+    final word = card.lemmaWord!;
+    final text = word.variantText;
+    if (text == null || text.isEmpty) return items;
+    final counterpart = text.toLowerCase();
+    if (items.any((item) =>
+        item.wordGroup.toLowerCase().contains(counterpart) ||
+        item.explanation.toLowerCase().contains(counterpart))) {
+      return items;
+    }
+    final label = dictionaryCardVariantLabel(
+      word.variantKind!,
+      AppLocalizations.of(context)!,
+    );
+    if (label == null) return items;
+    return [
+      ...items,
+      GrammarBreakdownItem(
+        wordGroup: label,
+        explanation: '${card.translation} → $text',
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -159,7 +191,9 @@ class _DictionaryBackGrammarSectionState
       final isAdmin = user?.isAdmin ?? false;
       final lemmaId = card?.id ?? 0;
       final explLang = user?.langNative.trim().toLowerCase() ?? '';
-      final bullets = GrammarBreakdownBulletsColumn(items: items);
+      final bullets = GrammarBreakdownBulletsColumn(
+        items: _withVariant(card, items),
+      );
       if (!isAdmin || user == null || explLang.isEmpty || lemmaId == 0) {
         return bullets;
       }
