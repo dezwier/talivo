@@ -47,7 +47,7 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     }
     if (_learning != null &&
         _native != null &&
-        _learning!.code == _native!.code) {
+        !_native!.canPairWith(_learning!)) {
       _learning = null;
     }
   }
@@ -60,7 +60,7 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
 
   bool get _canSubmit {
     if (_native == null || _learning == null) return false;
-    return _native!.code != _learning!.code;
+    return _native!.canPairWith(_learning!);
   }
 
   Future<void> _onContinue() async {
@@ -161,7 +161,8 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                         if (lang == null) return;
                         setState(() {
                           _native = lang;
-                          if (_learning?.code == lang.code) {
+                          final learning = _learning;
+                          if (learning != null && !lang.canPairWith(learning)) {
                             _learning = null;
                           }
                         });
@@ -175,7 +176,8 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                       hint: l10n.authSelectLearningLanguage,
                       value: _learning,
                       onChanged: (lang) => setState(() => _learning = lang),
-                      languages: languages,
+                      // Not the native language, nor a variant of it.
+                      languages: languagesPairableWith(languages, _native?.code),
                       isLoading: isLoading,
                       sortMetrics: activityProvider.sortMetrics,
                     ),

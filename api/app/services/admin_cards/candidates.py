@@ -58,6 +58,7 @@ from app.services.breakdown_visibility import (
     newest_text_clause,
     visible_breakdown_clause,
 )
+from app.services.language_variants import pair_allowed, variant_groups
 
 LemmaState = Literal["current", "older", "human", "missing"]
 JobKind = Literal["image", "lemma", "breakdown"]
@@ -244,6 +245,7 @@ def breakdown_candidates(
         ).all()
     }
     users = pair_users(session)
+    groups = variant_groups(session)
     speakers = language_speakers(session)
     topics = topic_order(session, f, [cid for _lid, cid, _lang, _nw in lemmas])
 
@@ -252,7 +254,7 @@ def breakdown_candidates(
         for lemma_id, cid, lang, _newest in rows:
             for native in natives:
                 n = users.get((lang, native), 0)
-                if native == lang or (n > 0) != with_users:
+                if not pair_allowed(native, lang, groups) or (n > 0) != with_users:
                     continue
                 rank = shown.get((lemma_id, native))
                 if _wanted(sel, sel_rank, rank, newest_rank):
@@ -299,9 +301,10 @@ def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, s
     ).all():
         noted[(str(lang), str(native))].append((bool(newest), int(rank), int(n)))
     out: dict[tuple[str, str], dict[str, int]] = {}
+    groups = variant_groups(session)
     for lang, counts in lemma_counts.items():
         for native in natives:
-            if native == lang:
+            if not pair_allowed(native, lang, groups):
                 continue
             rows = noted.get((lang, native), [])
             makeable = counts[True] - sum(n for newest, _r, n in rows if newest)

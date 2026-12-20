@@ -30,6 +30,7 @@ from app.services.course_service.pairs import (
     user_counts_by_pair,
 )
 from app.services.language_availability_service import get_enabled_language_codes
+from app.services.language_variants import pair_allowed, variant_groups
 
 CardState = Literal["current", "older", "missing"]
 _STATE_ORDER: dict[str, int] = {"missing": 0, "older": 1, "current": 2}
@@ -76,7 +77,8 @@ def needs_generation(session: Session, pair: CoursePair, *, older: bool = False)
 def course_pairs(session: Session, *, users_only: bool = True) -> list[CoursePair]:
     """The user language pairs; without ``users_only`` also the pairs that have a catalog but no
     user (an admin run with its "only pairs with users" off)."""
-    pairs = list_user_language_pairs(session)
+    groups = variant_groups(session)
+    pairs = [p for p in list_user_language_pairs(session) if pair_allowed(p.native, p.learning, groups)]
     if users_only:
         return pairs
     known = set(pairs)
@@ -84,18 +86,24 @@ def course_pairs(session: Session, *, users_only: bool = True) -> list[CoursePai
         select(TheoryCard.native_language_code, TheoryCard.learning_language_code).distinct()
     ).all():
         pair = CoursePair(native=native, learning=learning)
-        if pair not in known:
+        if pair not in known and pair_allowed(native, learning, groups):
             known.add(pair)
             pairs.append(pair)
     return pairs
 
 
 def every_pair(session: Session) -> list[CoursePair]:
-    """Every pair of two different enabled languages whose native language is a living one
-    (nobody speaks an ancient or fictional language natively)."""
+    """Every allowed pair of enabled languages (two different ones, not two variants of one)
+    whose native language is a living one (nobody speaks an ancient or fictional language
+    natively)."""
     codes = sorted(c for c in get_enabled_language_codes(session) if len(c) == 2 and c.isalpha())
     living = set(session.exec(select(Language.code).where(Language.category == "living")).all())
-    return [CoursePair(native=n, learning=t) for n in codes if n in living for t in codes if n != t]
+    groups = variant_groups(session)
+    return [
+        CoursePair(native=n, learning=t)
+        for n in codes if n in living
+        for t in codes if pair_allowed(n, t, groups)
+    ]
 
 
 def _latest_catalogs(session: Session) -> dict[tuple[str, str], tuple[str, dict[str, int]]]:
@@ -152,7 +160,11 @@ def catalog_pairs(
     ``model`` (the admin's model filter): ``MISSING_MODEL`` only pairs without a catalog, a model
     only pairs whose catalog it made (none for the current one). Pairs whose catalog failed within
     ``RECENT_FAILURE`` go last."""
-    pairs = list(among) if among is not None else course_pairs(session, users_only=users_only)
+    if among is not None:
+        groups = variant_groups(session)
+        pairs = [p for p in among if pair_allowed(p.native, p.learning, groups)]
+    else:
+        pairs = course_pairs(session, users_only=users_only)
     if among is None and not users_only:
         known = set(pairs)
         pairs += [p for p in every_pair(session) if p not in known]

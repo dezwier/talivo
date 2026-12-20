@@ -4,6 +4,7 @@ from sqlmodel import Session, select
 
 from app.core.exceptions import ValidationError
 from app.models.models import Language
+from app.services.language_variants import ensure_pair_allowed
 
 __all__ = [
     "ensure_can_be_native",
@@ -30,3 +31,4 @@ def ensure_valid_language_codes(
         learning_lang_row = session.exec(select(Language).where(Language.code == lang_learning)).first()
         if not learning_lang_row:
             raise ValidationError(f"Invalid language code: {lang_learning}")
+        ensure_pair_allowed(session, lang_native, lang_learning)

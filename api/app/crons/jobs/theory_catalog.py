@@ -59,6 +59,7 @@ from app.services.course_service.pairs import (
     parse_pair_stem,
 )
 from app.services.course_service.queue import catalog_pairs, needs_generation
+from app.services.language_variants import pair_allowed, variant_groups
 from app.services.llm_service import call_llm_json
 
 logger = logging.getLogger(__name__)
@@ -206,7 +207,11 @@ def _resolve(
             older=older,
             users_only=False,  # the user pairs first, then the others
         )
-    return [p for p in chosen if needs_generation(session, p, older=older)]
+    groups = variant_groups(session)
+    return [
+        p for p in chosen
+        if pair_allowed(p.native, p.learning, groups) and needs_generation(session, p, older=older)
+    ]
 
 
 def run_catalog_job(
@@ -280,6 +285,10 @@ def run_items_job(
             pair = None
             try:
                 pair = parse_pair_stem(stem)
+                if not pair_allowed(pair.native, pair.learning, variant_groups(session)):
+                    print(f"{stem} pairs a language with itself or a variant of it. Skipped.", flush=True)
+                    pair = None
+                    continue
                 if not needs_generation(session, pair, older=True):
                     print(f"{stem} has a current generation of {LEVEL_COUNTS[LEVELS[0]]} per level. Skipped.", flush=True)
                     continue

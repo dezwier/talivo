@@ -25,7 +25,12 @@ Future<void> showLearningLanguagePicker(BuildContext context, {Rect? anchor}) as
     final code = await showLearningLanguagePopup(
       context,
       anchor: anchor,
-      languages: languages,
+      // Not the native language, nor a variant of it.
+      languages: languagesPairableWith(
+        languages,
+        auth.currentUser?.langNative,
+        keep: current,
+      ),
       selectedCode: current,
       sortMetrics: context.read<LanguageActivityProvider>().sortMetrics,
     );

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel
 
@@ -11,6 +11,7 @@ class LanguageResponse(BaseModel):
     has_multiple_articles: bool
     has_tts: bool
     category: str = "living"
+    variant_group: Optional[str] = None
 
     class Config:
         from_attributes = True
