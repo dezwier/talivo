@@ -142,7 +142,7 @@ def lemma_states(session: Session, f: CardsFilter, *, refresh: set | None = None
             states[key] = state
     if not f.prompt_status and not f.entry_kinds and sel in (None, MISSING):
         # With ``user_languages``: only where a user of the language has one of the concept's topics.
-        has = topic_users(session) if f.user_languages else None
+        has = topic_users(session, f.topic_ids) if f.user_languages else None
         for cid in session.exec(concept_ids_query(f)).scalars():
             for lang in langs:
                 if has is None or has.of_language(int(cid), lang) > 0:
@@ -193,7 +193,7 @@ def _lemma_model_ranks(session: Session, f: CardsFilter) -> dict[tuple[int, str]
 def lemma_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
     """(concept_id, language); with ``user_languages`` (the nightly jobs) only in languages some
     user speaks or learns."""
-    has = topic_users(session)
+    has = topic_users(session, f.topic_ids)
     refresh: set = set()
     typed = typed_to_make(session, f)
     pairs = [
@@ -299,7 +299,7 @@ def breakdown_candidates(
         shown[(int(lemma_id), str(native))] = int(rank)
         if is_stale:
             stale.add((int(lemma_id), str(native)))
-    has = topic_users(session)
+    has = topic_users(session, f.topic_ids)
     groups = variant_groups(session)
     speakers = language_speakers(session)
     topics = topic_order(session, f, [cid for _lid, cid, _lang, _nw in lemmas])

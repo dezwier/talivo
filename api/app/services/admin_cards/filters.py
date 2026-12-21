@@ -124,7 +124,7 @@ def lemma_clauses(f: CardsFilter) -> list:
     if f.entry_kinds:
         clauses.append(Lemma.entry_kind.in_(f.entry_kinds))
     if f.user_languages:
-        clauses.append(lemma_has_users())
+        clauses.append(lemma_has_users(f.topic_ids))
     return clauses
 
 
@@ -138,10 +138,13 @@ def followed_topics():
     return select(UserTopic.topic_id).where(_follows())
 
 
-def lemma_has_users():
-    """On ``Lemma``: some user who speaks or learns its language has one of its concept's topics."""
+def lemma_has_users(topic_ids: tuple[int, ...] = ()):
+    """On ``Lemma``: some user who speaks or learns its language has one of its concept's topics;
+    with ``topic_ids`` (the topic filter) one of those: a concept that is also on another topic
+    does not count for the users of that other topic."""
     lang = func.lower(Lemma.language_code)
     return exists().where(
+        *([ConceptTopic.topic_id.in_(topic_ids)] if topic_ids else []),
         ConceptTopic.concept_id == Lemma.concept_id, UserTopic.topic_id == ConceptTopic.topic_id, _follows(),
         User.id == UserTopic.user_id,
         or_(func.lower(func.trim(User.lang_native)) == lang, func.lower(func.trim(User.lang_learning)) == lang),
@@ -167,7 +170,8 @@ class TopicUsers:
         return max((topics.get(t, 0) for t in self.concept_topics.get(concept_id, ())), default=0)
 
 
-def topic_users(session: Session) -> TopicUsers:
+def topic_users(session: Session, topic_ids: tuple[int, ...] = ()) -> TopicUsers:
+    """With ``topic_ids`` (the topic filter) a concept's topics are only those of them."""
     native = func.lower(func.trim(func.coalesce(User.lang_native, "")))
     learning = func.lower(func.trim(func.coalesce(User.lang_learning, "")))
     languages: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
@@ -181,7 +185,10 @@ def topic_users(session: Session) -> TopicUsers:
         for code in {str(n), str(lang)} - {""}:
             languages[code][int(topic_id)] += int(count)
     concept_topics: dict[int, list[int]] = defaultdict(list)
-    for concept_id, topic_id in session.exec(select(ConceptTopic.concept_id, ConceptTopic.topic_id)).all():
+    on_topics = select(ConceptTopic.concept_id, ConceptTopic.topic_id)
+    if topic_ids:
+        on_topics = on_topics.where(ConceptTopic.topic_id.in_(topic_ids))
+    for concept_id, topic_id in session.exec(on_topics).all():
         concept_topics[int(concept_id)].append(int(topic_id))
     return TopicUsers(languages, pairs, concept_topics)
 

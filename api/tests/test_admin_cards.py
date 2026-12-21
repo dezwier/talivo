@@ -271,6 +271,25 @@ def test_row_users_are_the_users_of_the_language_who_have_the_topic(client: Test
     assert pairs[("A1.1 Vocab", "en", "nl")] == 1 and pairs[("A1.2 Vocab", "en", "nl")] == 3
 
 
+def test_a_concept_on_two_topics_counts_for_a_pack_only_by_that_packs_users(client: TestClient, world):
+    """house is also on a second pack nobody Dutch or French follows: with "only languages and
+    topics with users" that pack has no rows, though the same users follow house's other topic."""
+    with Session(engine) as session:
+        second = Topic(name="A1.3 Vocab", visibility="public", word_type="words")
+        session.add(second)
+        session.flush()
+        session.add(ConceptTopic(concept_id=world.house, topic_id=second.id, position=1))
+        session.commit()
+        _follower(session, "de", "it", second.id)
+        topics = [world.topic, second.id]
+        scoped = CardsFilter.build(topic_ids=[second.id], user_languages=True)
+        assert lemma_candidates(session, scoped) == []
+    lemmas = _get(client, world, "/lemmas/stats", topic_id=topics, user_languages=True)
+    assert {r["topic"] for r in lemmas["by_language_topic"]} == {"A1.1 Vocab"}
+    cards = _get(client, world, "/cards/stats", topic_id=topics, user_languages=True)
+    assert {p["topic"] for p in cards["topic_pairs"] if p["total"]} == {"A1.1 Vocab"}
+
+
 def test_users_by_pair_and_language_count_users(client: TestClient):
     from app.services.admin_cards.filters import users_by_language, users_by_pair
 
