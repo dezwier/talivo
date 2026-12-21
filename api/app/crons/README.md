@@ -117,10 +117,13 @@ on with those no user has, up to that many (`app/crons/prefill_scope.py`). An an
 language is never an explanation language (nobody's native language). Each run's note in Ops lists
 what it made per language (pair), new or for a newer model.
 
-With several topics picked, the Cards tab's lemma and card charts show a row per language (pair)
-and pack in that order (`by_language_topic`, `topic_pairs` in `app/services/admin_cards/levels.py`):
-languages (pairs) with users first, then pack by pack, then more users. A row's button runs the
-same work list under that one topic and language (pair); a concept on two picked packs counts in both rows.
+The Cards tab's lemma and card charts list their rows in that order too: a row (a language or
+pair; with several topics picked, a language or pair and pack) stands where its first item is in
+the nightly job's work list, and rows the job has nothing to make for come last (`order`,
+`by_language_topic`, `topic_pairs` in `app/services/admin_cards/levels.py`). The tab's model and
+prompt filters and prompt versions never move a row: they are the view's, for manual runs. A row's
+button runs the work list under that one topic and language (pair); a concept on two picked packs
+counts in both rows.
 
 ### Image prefill
 

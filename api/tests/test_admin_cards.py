@@ -670,13 +670,23 @@ def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestCli
 
     lemmas = _get(client, world, "/lemmas/stats", topic_id=topics)
     rows = lemmas["by_language_topic"]
-    # Public packs in level order, then the private one; within a pack the language with more users.
-    assert [(r["topic"], r["key"]) for r in rows] == [
-        ("A1.1 Vocab", "fr"), ("A1.1 Vocab", "nl"), ("A1.2 Vocab", "fr"), ("A1.2 Vocab", "nl"),
-        ("A1.0 Mine", "fr"), ("A1.0 Mine", "nl"),
+    # As the nightly job makes them: cat in French (missing, A1.1; also on the private pack), house
+    # in French (another model's, also on A1.2), then dog (missing, A1.2). Rows it has nothing to
+    # make for come last: public packs in level order, then the private one.
+    expected = [
+        ("A1.1 Vocab", "fr"), ("A1.0 Mine", "fr"), ("A1.2 Vocab", "fr"), ("A1.2 Vocab", "nl"),
+        ("A1.1 Vocab", "nl"), ("A1.0 Mine", "nl"),
     ]
+    assert [(r["topic"], r["key"]) for r in rows] == expected
+    assert [r["order"] for r in rows] == list(range(6))
+    assert {r["key"]: r["order"] for r in lemmas["by_language"]} == {"fr": 0, "nl": 1}
+    # Prompt versions and the model filter are the view's: they never move a row.
+    for view in ({"stale_prompts": True}, {"prompt_status": "untracked"}, {"model": current_model("text")}):
+        again = _get(client, world, "/lemmas/stats", topic_id=topics, **view)["by_language_topic"]
+        assert [(r["topic"], r["key"]) for r in again] == [e for e in expected if e in {(r["topic"], r["key"]) for r in again}]
     by = {(r["topic_id"], r["key"]): r for r in rows}
-    assert by[(world.topic, "nl")] == {**one["by_language"][1], "topic_id": world.topic, "topic": "A1.1 Vocab"}
+    alone = {**one["by_language"][1], "topic_id": world.topic, "topic": "A1.1 Vocab"}
+    assert {**by[(world.topic, "nl")], "order": 0} == {**alone, "order": 0}
     second_nl = by[(second_id, "nl")]
     assert (second_nl["current"], second_nl["missing"], second_nl["prompt_untracked"]) == (1, 1, 1)  # house, dog
     # The whole filter counts a concept once; the packs each count theirs.
@@ -685,8 +695,15 @@ def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestCli
 
     cards = _get(client, world, "/cards/stats", topic_id=topics)
     pairs = cards["topic_pairs"]
-    assert {(p["topic_id"], p["language"], p["native"]) for p in pairs} >= {(world.topic, "nl", "en"), (second_id, "nl", "en")}
-    assert [p["topic"] for p in pairs] == sorted((p["topic"] for p in pairs), key=["A1.1 Vocab", "A1.2 Vocab", "A1.0 Mine"].index)
+    # The job would write cat's Dutch notes (on A1.1 and on the private pack): those rows first,
+    # then the rows it has nothing to make for, pack by pack.
+    assert [(p["topic"], p["language"], p["native"]) for p in pairs] == [
+        ("A1.1 Vocab", "nl", "en"), ("A1.0 Mine", "nl", "en"),
+        ("A1.1 Vocab", "fr", "en"), ("A1.1 Vocab", "fr", "nl"),
+        ("A1.2 Vocab", "fr", "en"), ("A1.2 Vocab", "fr", "nl"), ("A1.2 Vocab", "nl", "en"),
+    ]
+    assert [p["order"] for p in pairs] == list(range(len(pairs)))
+    assert {(p["language"], p["native"]): p["order"] for p in cards["pairs"]} == {("nl", "en"): 0, ("fr", "en"): 1, ("fr", "nl"): 2}
 
     with Session(engine) as session:
         scope = CardsFilter.build(topic_ids=topics, languages=SCOPE["language"], natives=SCOPE["native"])

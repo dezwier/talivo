@@ -26,9 +26,11 @@ from app.models.models import (
     Topic,
 )
 from app.services.admin_cards.candidates import (
+    breakdown_candidates,
     count_breakdown_candidates,
     count_breakdown_pairs,
     count_image_candidates,
+    lemma_candidates,
     lemma_states,
     typed_to_make,
 )
@@ -131,17 +133,57 @@ def _packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]:
     return sorted(packs, key=lambda p: (p[2], p[0]))
 
 
-def _per_pack(session: Session, f: CardsFilter, rows_of, order) -> list[dict[str, Any]]:
-    """``rows_of`` under each of the filter's packs alone, each row with its pack, in the
-    generators' order: languages (pairs) some user has first, then pack by pack, then ``order``
-    (more users, then more speakers). A concept on two of the packs counts in both: a row is what
-    its generate button (the filters with that one topic) works on."""
-    out: list[tuple[tuple, dict[str, Any]]] = []
+def _nightly(f: CardsFilter) -> CardsFilter:
+    """The filters as a nightly job has them: no model or prompt filter, and prompt versions make
+    nothing stale. The rows are ordered by this, whatever the view narrows to."""
+    return replace(f, stale_prompts=False, prompt_status="", model="")
+
+
+def _first_places(items: list[tuple], keys_of) -> dict:
+    """Row key -> the place of its first item in the work list ``items``."""
+    first: dict = {}
+    for place, item in enumerate(items):
+        for key in keys_of(item):
+            first.setdefault(key, place)
+    return first
+
+
+def _in_order(rows: list[tuple[tuple, Any, dict[str, Any]]], first: dict, *, sort: bool) -> list[dict[str, Any]]:
+    """(tie-break, key, row) -> the rows, each with ``order``: its place when the rows go as a
+    nightly job would make them: by the first item of the row in the job's work list
+    (``priority``: users, public topic, level, missing before older, more users), rows the job
+    has nothing to make for last, by their tie-break. With ``sort`` the rows come in that order."""
+    ranked = sorted(range(len(rows)), key=lambda i: (first.get(rows[i][1], float("inf")), rows[i][0]))
+    place = {i: n for n, i in enumerate(ranked)}
+    return [{**rows[i][2], "order": place[i]} for i in (ranked if sort else range(len(rows)))]
+
+
+def _per_pack(session: Session, f: CardsFilter, rows_of, tie_break, key_of, first: dict) -> list[dict[str, Any]]:
+    """``rows_of`` under each of the filter's packs alone, each row with its pack, in the order a
+    nightly job would make them (``_in_order``). A concept on two of the packs counts in both: a
+    row is what its generate button (the filters with that one topic) works on."""
+    out: list[tuple[tuple, Any, dict[str, Any]]] = []
     for topic_id, name, pack_order in _packs(session, f):
         for row in rows_of(replace(f, topic_ids=(topic_id,))):
-            users, rest = order(row)
-            out.append(((0 if users > 0 else 1, pack_order, topic_id, -users, *rest), {**row, "topic_id": topic_id, "topic": name}))
-    return [row for _key, row in sorted(out, key=lambda item: item[0])]
+            users, rest = tie_break(row)
+            out.append((
+                (0 if users > 0 else 1, pack_order, topic_id, -users, *rest), (topic_id, key_of(row)),
+                {**row, "topic_id": topic_id, "topic": name},
+            ))
+    return _in_order(out, first, sort=True)
+
+
+def _pack_keys(session: Session, f: CardsFilter, column) -> dict[int, list[int]]:
+    """``column`` (a concept's or a lemma's id) -> the picked topics it is on, when several are."""
+    if len(f.topic_ids) < 2:
+        return {}
+    stmt = select(column, ConceptTopic.topic_id).where(ConceptTopic.topic_id.in_(f.topic_ids))
+    if column is Lemma.id:
+        stmt = stmt.join(Lemma, Lemma.concept_id == ConceptTopic.concept_id)
+    out: dict[int, list[int]] = defaultdict(list)
+    for key, topic_id in session.exec(stmt).all():
+        out[int(key)].append(int(topic_id))
+    return out
 
 
 def _lemma_rows(session: Session, f: CardsFilter, names: dict, users: dict, speakers: dict) -> list[dict[str, Any]]:
@@ -215,15 +257,26 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     ).all()
     states = ("current", "older", "human", "missing")
     totals = {s: sum(row[s] for row in rows) for s in states}
+    # The nightly job's work list places the rows (``_in_order``).
+    work = lemma_candidates(session, _nightly(f))
+    packs = _pack_keys(session, f, ConceptTopic.concept_id)
+
+    def tie_break(row: dict[str, Any]) -> tuple:
+        return (row["users_native"] + row["users_learning"], (-row["speakers"], row["name"]))
+
     return {
         "total": sum(totals.values()) - totals["missing"],  # lemmas that exist; missing ones apart
         "states": totals,
         "text_model": text_model(f),
-        "by_language": rows,
-        # With several topics picked: a row per language and pack, in the generators' order.
+        "by_language": _in_order(
+            [((0 if tie_break(r)[0] > 0 else 1, -tie_break(r)[0], *tie_break(r)[1]), r["key"], r) for r in rows],
+            _first_places(work, lambda item: [item[1]]), sort=False,
+        ),
+        # With several topics picked: a row per language and pack.
         "by_language_topic": _per_pack(
-            session, f, lambda one: _lemma_rows(session, one, names, users, speakers),
-            lambda row: (row["users_native"] + row["users_learning"], (-row["speakers"], row["name"])),
+            session, f, lambda one: _lemma_rows(session, one, names, users, speakers), tie_break,
+            lambda row: row["key"],
+            _first_places(work, lambda item: [(topic, item[1]) for topic in packs.get(item[0], [])]),
         ),
         "by_entry_kind": [{"key": str(getattr(k, "value", k)), "count": int(n)} for k, n in kinds],
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
@@ -287,18 +340,32 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         .group_by(writer).order_by(func.count(GrammarBreakdown.id).desc())
     ).all()
     total, current, older = (sum(int(p[key]) for p in pairs) for key in ("total", "current", "older"))
+    # The nightly job's work list places the rows (``_in_order``); only pairs some user has are
+    # listed (the others follow, by speakers: every lemma in every language is too much to list).
+    work = breakdown_candidates(session, replace(_nightly(f), user_languages=True))
+    packs = _pack_keys(session, f, Lemma.id)
+
+    def tie_break(row: dict[str, Any]) -> tuple:
+        return (
+            row["users"],
+            (-speakers.get(row["language"], 0), -speakers.get(row["native"], 0), row["language"], row["native"]),
+        )
+
+    def pair(row: dict[str, Any]) -> tuple[str, str]:
+        return (row["language"], row["native"])
+
     return {
         "total": total,
         "states": {"current": current, "older": older, "missing": total - current - older},
         "text_model": text_model(f),
-        "pairs": pairs,
-        # With several topics picked: a row per pair and pack, in the generators' order.
+        "pairs": _in_order(
+            [((0 if tie_break(p)[0] > 0 else 1, -tie_break(p)[0], *tie_break(p)[1]), pair(p), p) for p in pairs],
+            _first_places(work, lambda item: [(item[1], item[2])]), sort=False,
+        ),
+        # With several topics picked: a row per pair and pack.
         "topic_pairs": _per_pack(
-            session, f, lambda one: _card_pairs(session, one, users),
-            lambda row: (
-                row["users"],
-                (-speakers.get(row["language"], 0), -speakers.get(row["native"], 0), row["language"], row["native"]),
-            ),
+            session, f, lambda one: _card_pairs(session, one, users), tie_break, pair,
+            _first_places(work, lambda item: [(topic, (item[1], item[2])) for topic in packs.get(item[0], [])]),
         ),
         "language_names": {code: names.get(code, code.upper()) for p in pairs for code in (p["language"], p["native"])},
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
