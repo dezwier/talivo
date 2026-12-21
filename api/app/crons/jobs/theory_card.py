@@ -57,8 +57,9 @@ def _work(session: Session, *, pairs: list[str] | None, native: str | None, lear
     stems = {f"{p.native}-{p.learning}" for p in (parse_pair_stem(s) for s in pairs or [])}
     natives = sorted({s.split("-")[0] for s in stems}) or ([native] if native else [])
     learnings = sorted({s.split("-")[1] for s in stems}) or ([learning] if learning else [])
-    ids = card_candidates(  # the user pairs' cards first, then the others'
-        session, natives=natives, learnings=learnings, cefr=cefr or (), users_only=False,
+    # Only the pairs and levels users are in; pairs named one by one are taken whole.
+    ids = card_candidates(
+        session, natives=natives, learnings=learnings, cefr=cefr or (), users_only=not stems,
     )
     if not stems:
         return ids

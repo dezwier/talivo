@@ -209,7 +209,7 @@ def _resolve(
             natives=[native] if native else (),
             learnings=[learning] if learning else (),
             older=older,
-            users_only=False,  # the user pairs first, then the others
+            users_only=True,  # never a pair no user has: those only from the admin, by their row
         )
     groups = variant_groups(session)
     return [

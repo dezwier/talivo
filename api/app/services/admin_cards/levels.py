@@ -282,6 +282,14 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         "by_entry_kind": [{"key": str(getattr(k, "value", k)), "count": int(n)} for k, n in kinds],
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(row["to_make"] for row in rows),
+        # What the tab's own Generate button makes: only what users have (a row's button makes
+        # the rest of its row).
+        "candidates_users": sum(
+            row["to_make"]
+            for row in (rows if f.user_languages else _lemma_rows(
+                session, replace(f, user_languages=True), names, users, speakers,
+            ))
+        ),
     }
 
 
@@ -370,4 +378,9 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         "language_names": {code: names.get(code, code.upper()) for p in pairs for code in (p["language"], p["native"])},
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(p["to_make"] for p in pairs),
+        # What the tab's own Generate button makes: only what users have.
+        "candidates_users": sum(
+            p["to_make"]
+            for p in (pairs if f.user_languages else _card_pairs(session, replace(f, user_languages=True), users))
+        ),
     }

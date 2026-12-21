@@ -471,9 +471,9 @@ def test_languages_without_users_follow_with_more_speakers_first(client: TestCli
         ]
 
 
-def test_the_nightly_prefills_go_on_without_users_when_there_is_room(client: TestClient, world, monkeypatch):
-    """A run that would run out of work in languages with users goes on with the others, as far as
-    it can use (twice its max: made plus failed); one with enough work keeps to its users."""
+def test_the_nightly_prefills_never_make_what_no_user_has(client: TestClient, world):
+    """A scheduled run keeps to the languages on topics their users have, also when it runs out
+    of work; the rest is made only from the admin, by its row. The tab's own button counts the same."""
     from app.crons.prefill_scope import scheduled_filter, scheduled_items
 
     with Session(engine) as session:
@@ -486,12 +486,15 @@ def test_the_nightly_prefills_go_on_without_users_when_there_is_room(client: Tes
         f = scheduled_filter(session, languages=["nl", "fr"])
         users = lemma_candidates(session, f)
         everything = lemma_candidates(session, replace(f, user_languages=False))
-    assert users and len(everything) > len(users) and everything[:len(users)] == users
-    assert scheduled_items("lemma", languages=["nl", "fr"]) == users
-    for max_items in range(1, len(everything) + 1):
-        room = 2 * max_items
-        expected = users if len(users) >= room else everything[:room]
-        assert scheduled_items("lemma", languages=["nl", "fr"], max_items=max_items) == expected
+        topics = [world.topic, own.id]
+    assert users and len(everything) > len(users)
+    for max_items in (None, 1, len(everything)):
+        assert scheduled_items("lemma", languages=["nl", "fr"], max_items=max_items) == users
+    stats = _get(client, world, "/lemmas/stats", topic_id=topics)
+    scoped = _get(client, world, "/lemmas/stats", topic_id=topics, user_languages=True)
+    assert stats["candidates"] > stats["candidates_users"] == scoped["candidates"] == scoped["candidates_users"]
+    cards = _get(client, world, "/cards/stats", topic_id=topics)
+    assert cards["candidates_users"] == _get(client, world, "/cards/stats", topic_id=topics, user_languages=True)["candidates"]
 
 
 def test_breakdowns_without_users_stop_at_the_limit(client: TestClient, world):

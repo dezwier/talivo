@@ -344,6 +344,9 @@ def test_job_notes_every_card_of_a_failed_batch_call_and_goes_on(monkeypatch, ca
     with Session(engine) as session:
         ids = _three(session)
         a2 = [_card(session, "en", "it", step, "A2") for step in (4, 5)]
+        # Someone reached A2: the job makes a level only where users are.
+        session.add(UserTheoryCard(user_id=make_user(session).id, theory_card_id=a2[0]))
+        session.commit()
     calls: list[str] = []
     _batch_llm(monkeypatch, [ValueError("no JSON"), {"4": _payload(), "5": _payload()}], calls)
     assert job.run_cards_job() == 1
@@ -353,6 +356,17 @@ def test_job_notes_every_card_of_a_failed_batch_call_and_goes_on(monkeypatch, ca
         assert all(session.get(TheoryCard, i).card_failed_at is not None for i in ids)
     assert capsys.readouterr().out.count("batch call ValueError: no JSON") == 3
     assert "made 2, failed 3" in take_run_summary()
+
+
+def test_the_job_never_makes_a_level_or_pair_no_user_is_in(monkeypatch):
+    with Session(engine) as session:
+        ids = _three(session)
+        a2 = _card(session, "en", "it", 4, "A2")  # nobody reached A2
+        other = _card(session, "nl", "it", 1, "A1")  # nobody has nl-it
+        assert job._work(session, pairs=None, native=None, learning=None, cefr=None) == ids
+        # A pair named one by one (the admin's row) is taken whole.
+        assert job._work(session, pairs=["nl-it"], native=None, learning=None, cefr=None) == [other]
+        assert a2 not in job._work(session, pairs=None, native="en", learning="it", cefr=None)
 
 
 def test_batches_group_by_pair_and_level_in_step_order(monkeypatch):
