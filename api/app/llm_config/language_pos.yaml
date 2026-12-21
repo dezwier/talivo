@@ -131,14 +131,14 @@ languages:
       forms: distinct object form of a personal subject pronoun
       variants: [formal]
   is:
-    noun:
+    noun: &is_noun
       fields: [genitive_singular, nominative_plural]
       forms: genitive singular, nominative plural if both exist, indefinite
       genders: [masculine, feminine, neuter]
-    verb:
+    verb: &is_verb
       fields: [present_3sg, past_3sg, supine]
       forms: 3rd singular present, 3rd singular past, supine, no subject
-    adjective:
+    adjective: &is_adjective
       fields: [feminine, neuter]
       forms: strong feminine, neuter nominative singular
   fr:
@@ -346,13 +346,25 @@ languages:
       convention: Use the infinitive.
   am:
     noun: *en_noun
+    verb: &am_verb
+      fields: [imperfect_3ms]
+      forms: 3rd masculine singular simple imperfect
+      convention: Use third-person masculine singular perfect.
   sq:
     noun:
       fields: [definite_singular, indefinite_plural]
       forms: definite singular, indefinite plural for countable nouns
       convention: Use indefinite nominative singular unless plural-only.
+    verb:
+      fields: [aorist_1sg, participle]
+      forms: 1st singular aorist (simple past), participle
+      convention: Use 1st singular present.
   hy:
     noun: *af_noun
+    verb:
+      fields: [aorist_3sg]
+      forms: 3rd singular aorist
+      convention: Use the infinitive.
   xh:
     noun: &xh_noun
       fields: [plural]
@@ -363,8 +375,9 @@ languages:
     noun: *xh_noun
   'no':
     noun:
-      fields: [plural]
-      forms: usual plural for this countable sense only, indefinite
+      fields: [definite_singular, plural]
+      forms: definite singular, indefinite plural for this countable sense only
+      genders: [masculine, feminine, neuter]
     verb:
       fields: [preterite, past_participle]
       forms: preterite, past participle without auxiliary
@@ -382,7 +395,7 @@ languages:
       forms: Gulf present, 3rd masculine singular
       convention: Use spoken Gulf 3rd masculine singular past, never substitute MSA.
   hi:
-    noun:
+    noun: &hi_noun
       fields: [direct_plural]
       forms: direct plural if distinct
       variants: [feminine]
@@ -470,3 +483,145 @@ languages:
       single_words: true
     verb:
       convention: Avoid incidental aspect particles.
+  ca:
+    noun: *fr_noun
+    verb:
+      fields: [present_1sg, past_participle]
+      forms: 1st singular present, masculine singular past participle, no subject or auxiliary
+    adjective: *fr_adjective
+  ur:
+    noun: *hi_noun
+    adjective: *fr_adjective
+  pa:
+    noun: *hi_noun
+    adjective: *fr_adjective
+  mr:
+    noun:
+      fields: [direct_plural]
+      forms: direct plural if distinct
+      genders: [masculine, feminine, neuter]
+  gu:
+    noun:
+      genders: [masculine, feminine, neuter]
+  si:
+    noun: *af_noun
+    verb:
+      fields: [past]
+      forms: plain past tense
+  fa:
+    verb: &fa_verb
+      fields: [present_stem]
+      forms: present stem
+      convention: Use the infinitive.
+  tg:
+    verb: *fa_verb
+  ku:
+    verb: *fa_verb
+  ps:
+    noun:
+      fields: [plural]
+      forms: direct plural for this countable sense only
+      genders: [masculine, feminine]
+    verb: *fa_verb
+  cy:
+    noun: &cy_noun
+      fields: [plural]
+      forms: usual plural for this countable sense only
+      genders: [masculine, feminine]
+    verb:
+      fields: [preterite_1sg]
+      forms: 1st singular short-form preterite without pronoun
+      convention: Use the verbnoun.
+  ga:
+    noun: &ga_noun
+      fields: [genitive_singular, nominative_plural]
+      forms: genitive singular, nominative plural if both exist, no article
+      genders: [masculine, feminine]
+    verb: &ga_verb
+      fields: [verbal_noun, verbal_adjective]
+      forms: verbal noun, verbal adjective (past participle)
+      convention: Use the 2nd singular imperative.
+  gd:
+    noun: *ga_noun
+    verb: *ga_verb
+  mt:
+    noun: *cy_noun
+    verb:
+      fields: [imperfect_3ms]
+      forms: 3rd masculine singular imperfect
+      convention: Use third-person masculine singular perfect.
+    adjective: *fr_adjective
+  bh:
+    noun:
+      fields: [plural]
+      forms: absolute plural if attested
+      genders: [masculine, feminine]
+    verb:
+      fields: [imperfect_3ms]
+      forms: 3rd masculine singular imperfect of the same stem
+      convention: Use third-person masculine singular perfect.
+  ti:
+    noun: *af_noun
+    verb: *am_verb
+  'on':
+    noun: *is_noun
+    verb: *is_verb
+    adjective: *is_adjective
+  oe:
+    noun:
+      fields: [genitive_singular, nominative_plural]
+      forms: genitive singular, nominative plural if both exist
+      genders: [masculine, feminine, neuter]
+    verb:
+      fields: [past_3sg, past_plural, past_participle]
+      forms: 3rd singular past, plural past, past participle
+      convention: Use the infinitive.
+  cu:
+    noun: *ru_noun
+    verb:
+      fields: [present_1sg, present_2sg]
+      forms: 1st singular, 2nd singular present
+      convention: Use the infinitive.
+    adjective: *ru_adjective
+  sa:
+    noun:
+      fields: [stem]
+      forms: uninflected stem
+      genders: [masculine, feminine, neuter]
+    verb: &sa_verb
+      fields: [root, past_participle]
+      forms: verbal root without the root sign, past passive participle stem
+      convention: Use 3rd singular present.
+  pi:
+    noun:
+      genders: [masculine, feminine, neuter]
+    verb: *sa_verb
+  ka:
+    noun:
+      fields: [genitive]
+      forms: singular genitive only if the stem changes
+    verb:
+      fields: [present_3sg, future_3sg, aorist_3sg]
+      forms: 3rd singular present, future, aorist
+      convention: Use the verbal noun (masdar).
+  eu:
+    verb:
+      fields: [imperfective_participle, future_participle]
+      forms: imperfective participle, future participle
+      convention: Use the perfective participle.
+  ha:
+    noun: *cy_noun
+  so:
+    noun: *cy_noun
+  om:
+    noun: *af_noun
+  ta:
+    verb: &ta_verb
+      fields: [past_participle]
+      forms: past adverbial (conjunctive) participle
+  ml:
+    verb: *ta_verb
+  te:
+    verb: *ta_verb
+  kn:
+    verb: *ta_verb

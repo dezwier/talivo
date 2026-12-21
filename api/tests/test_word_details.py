@@ -180,6 +180,43 @@ def test_response_placement_and_stale_variant():
         ("zu", "noun", ["abantu"], ["plural"]),
         ("eg", "verb", ["بيكتب"], ["present_3ms"]),
         ("ae", "verb", ["يكتب"], ["present_3ms"]),
+        ("ca", "verb", ["faig", "fet"], ["present_1sg", "past_participle"]),
+        ("ur", "noun", ["لڑکے"], ["direct_plural"]),
+        ("fa", "verb", ["رو"], ["present_stem"]),
+        ("ps", "noun", ["پیشوګانې"], ["plural"]),
+        ("cy", "verb", ["arhosais"], ["preterite_1sg"]),
+        ("ga", "verb", ["briseadh", "briste"], ["verbal_noun", "verbal_adjective"]),
+        ("gd", "noun", ["coin", "coin"], ["genitive_singular", "nominative_plural"]),
+        ("mt", "noun", ["kotba"], ["plural"]),
+        ("on", "verb", ["ferr", "fór", "farit"], ["present_3sg", "past_3sg", "supine"]),
+        (
+            "oe",
+            "verb",
+            ["dranc", "druncon", "druncen"],
+            ["past_3sg", "past_plural", "past_participle"],
+        ),
+        ("cu", "verb", ["nesǫ", "neseši"], ["present_1sg", "present_2sg"]),
+        ("sa", "verb", ["pā", "pīta"], ["root", "past_participle"]),
+        ("pi", "verb", ["gam", "gata"], ["root", "past_participle"]),
+        ("bh", "verb", ["יִכְתֹּב"], ["imperfect_3ms"]),
+        (
+            "ka",
+            "verb",
+            ["აკეთებს", "გააკეთებს", "გააკეთა"],
+            ["present_3sg", "future_3sg", "aorist_3sg"],
+        ),
+        ("sq", "verb", ["bëra", "bërë"], ["aorist_1sg", "participle"]),
+        ("hy", "verb", ["տեսավ"], ["aorist_3sg"]),
+        ("am", "verb", ["ይበላል"], ["imperfect_3ms"]),
+        ("ti", "verb", ["ይበልዕ"], ["imperfect_3ms"]),
+        ("no", "noun", ["huset", "hus"], ["definite_singular", "plural"]),
+        ("eu", "verb", ["aurkitzen", "aurkituko"], ["imperfective_participle", "future_participle"]),
+        ("ha", "noun", ["karnuka"], ["plural"]),
+        ("so", "noun", ["buugaag"], ["plural"]),
+        ("ta", "verb", ["வந்து"], ["past_participle"]),
+        ("ml", "verb", ["വന്ന്"], ["past_participle"]),
+        ("si", "verb", ["ගියා"], ["past"]),
+        ("mr", "noun", ["कुत्रे"], ["direct_plural"]),
         ("ar", "verb", ["يكتب"], ["imperfect_3ms"]),
         ("pd", "verb", ["بكتب"], ["present_3ms"]),
         ("jp", "verb", ["一段"], ["class"]),
@@ -201,6 +238,7 @@ def test_rejects_mislabeled_forms_and_cross_language_leaks():
     assert word_details("en", "verb", ["went / gone", "gone"]) is None
     assert "五段" not in _prompt("adjective", "jp")
     assert "Palestinian" not in _prompt("verb", "ar")
+    assert "neuter" in _prompt("noun", "gu") and '"details"' not in _prompt("noun", "gu")
     assert "Egyptian" in _prompt("verb", "eg") and "Palestinian" not in _prompt("verb", "eg")
     assert "hat or ist" in _prompt("verb", "de") and "heeft or is" in _prompt("verb", "nd")
     for code in ("be", "bg", "sl"):
