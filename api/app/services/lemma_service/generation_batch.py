@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass
 
 from lfd_llm.client import LLMUnavailable
@@ -190,7 +191,7 @@ def generate_lemmas_batched_sync(
     total_usage: dict | None = None
     with ThreadPoolExecutor(max_workers=max(1, parallel_calls)) as pool:
         futures = [
-            pool.submit(_run_chunk, language, kind, prefix, chunk, replace_existing, version_of)
+            pool.submit(copy_context().run, _run_chunk, language, kind, prefix, chunk, replace_existing, version_of)
             for kind, prefix, chunk in jobs
         ]
         for future in futures:

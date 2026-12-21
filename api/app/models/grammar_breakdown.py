@@ -31,7 +31,8 @@ class GrammarBreakdown(SQLModel, table=True):
     # JSON array: word lemmas [{"feature": "...", "explanation": "..."}, ...];
     # phrase/sentence lemmas [{"word_group": "...", "explanation": "..."}, ...]
     explanation: str
-    # The model that wrote it (versions before versioning: gpt-5-mini).
+    # Key of the source lemma version. Older rows did not record a separate writer.
+    generated_by: Optional[str] = Field(default=None, max_length=64)
     model: str = Field(default="gpt-5-mini", max_length=64)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 

@@ -172,12 +172,13 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     langs = lemma_languages(session, f)
     lang_col = func.lower(Lemma.language_code)
     sel = made_by(f)
+    writer = func.coalesce(GrammarBreakdown.generated_by, GrammarBreakdown.model)
     models = [] if sel == MISSING else session.exec(
-        select(GrammarBreakdown.model, func.count(GrammarBreakdown.id))
+        select(writer, func.count(GrammarBreakdown.id))
         .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
         .where(*lemma_clauses(f), lang_col.in_(langs), visible_breakdown_clause())
         .where(*([GrammarBreakdown.model == sel] if sel else []))
-        .group_by(GrammarBreakdown.model).order_by(func.count(GrammarBreakdown.id).desc())
+        .group_by(writer).order_by(func.count(GrammarBreakdown.id).desc())
     ).all()
     total, current, older = int(totals["total"]), int(totals["current"]), int(totals["older"])
 

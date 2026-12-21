@@ -12,6 +12,7 @@ from typing import Any, Optional
 from lfd_llm import Usage
 
 from app.core.llm import SLOW_TIMEOUT_S, get_llm, get_slow_llm
+from app.services.generation_models import writer
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ def call_llm_json(
         prompt,
         feature=feature,
         system=system_instruction,
-        model=model,
+        model=model or writer(feature),
         user_id=user_id,
         max_output_tokens=max_output_tokens,
         reasoning=reasoning,

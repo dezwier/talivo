@@ -6,6 +6,7 @@ import concurrent.futures
 import sys
 import time
 from collections.abc import Callable
+from contextvars import copy_context
 from dataclasses import dataclass
 from typing import TypeVar
 
@@ -58,7 +59,7 @@ def run_with_cancel_poll(
         return fn(), False
 
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-    future = pool.submit(fn)
+    future = pool.submit(copy_context().run, fn)
     try:
         while True:
             if should_cancel():

@@ -16,6 +16,7 @@ from app.crons.config import cron_settings, load_cron_config, yaml_jobs
 from app.crons.topic_filter import topic_level_key
 from app.models.models import Language, Topic, User
 from app.services.admin_cards.filters import language_names
+from app.services.generation_models import MODEL_JOBS, choices, default_model
 from app.services.language_availability_service import get_enabled_language_codes
 from app.services.ops_status_service import ops_figures
 from app.services.platform_config import get_config
@@ -51,11 +52,17 @@ def _param_options() -> dict[str, dict[str, list[dict[str, str]]]]:
         languages = session.exec(select(Language.code, Language.name).order_by(Language.name)).all()
     topics = [{"value": n, "label": n} for n in sorted({n for n in names if n}, key=topic_level_key)]
     langs = [{"value": code, "label": f"{name} ({code})"} for code, name in languages if code in enabled]
-    return {
+    options = {
         "vocab_image": {"topics": topics},
         "vocab_lemma": {"topics": topics, "languages": langs},
         "vocab_breakdown": {"topics": topics, "languages": langs},
     }
+    for job in MODEL_JOBS:
+        options.setdefault(job, {})["generation_model"] = [
+            {"value": "", "label": f"Default ({default_model(job)})"},
+            *[{"value": model, "label": model} for model in choices(job)],
+        ]
+    return options
 
 
 router = admin_router(

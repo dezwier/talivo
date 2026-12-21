@@ -476,3 +476,29 @@ def test_the_nightly_prefills_list_what_the_generate_buttons_would(client: TestC
         assert scheduled_items("lemma", topics=["A1.1 Vocab"], languages=["nl", "fr"]) == lemma_candidates(session, f)
         with pytest.raises(ValueError):
             scheduled_filter(session, topics=["No Such Topic"])
+
+
+def test_breakdown_writer_does_not_change_lemma_version(client, world, monkeypatch):
+    from app.services.generation_models import using_model, writer
+    from app.services.grammar_breakdown_service import batch, get_existing_breakdown
+
+    note = {"feature": "Plural", "explanation": "huizen"}
+    seen = []
+
+    def fake_call(prompt, **kwargs):
+        seen.append(writer(kwargs["feature"]))
+        return {"items": [{"id": world.house_nl, "notes": [note]}]}, {"model_name": "gpt-6-luna"}
+
+    monkeypatch.setattr(batch, "call_llm_json", fake_call)
+    monkeypatch.setattr(batch, "breakdown_source", lambda *_: ("huis", "house", None))
+    with using_model("vocab_breakdown", "gpt-6-luna"):
+        done, _ = batch.generate_breakdowns_batched([(world.house_nl, "en")], overwrite=True)
+    assert done == {(world.house_nl, "en")} and seen == ["gpt-6-luna"]
+    with Session(engine) as session:
+        assert get_existing_breakdown(session, world.house_nl, "en") == [note]
+        assert get_existing_breakdown(session, world.house_nl, "en", order=[LEGACY_MODEL]) is None
+    data = _get(client, world, "/cards/stats")
+    assert {"key": "gpt-6-luna", "count": 1} in data["by_model"]
+    assert data["candidates"] == 1
+    page = _get(client, world, "/cards/rows", state="current")
+    assert page["items"][0]["writers"] == ["gpt-6-luna"]

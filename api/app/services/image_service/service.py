@@ -28,6 +28,7 @@ from app.core.llm import get_llm
 from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
 from app.services.ai_model_service import current_model
+from app.services.generation_models import writer
 from app.services.image_service.prompting import build_image_prompt
 from app.services.image_service.versions import (
     IMAGE_CONTENT_TYPE,
@@ -107,7 +108,9 @@ def generate_concept_image(prompt: str, *, user_id: Any = None) -> tuple[bytes, 
         InfrastructureError: If image generation fails
     """
     try:
-        result = get_llm().image(prompt, feature="vocab_image", size="1024x1024", user_id=user_id)
+        result = get_llm().image(
+            prompt, feature="vocab_image", model=writer("vocab_image"), size="1024x1024", user_id=user_id,
+        )
     except LLMError as e:
         logger.error("Image generation failed: %s", e)
         raise InfrastructureError(f"Failed to generate image: {e}") from e

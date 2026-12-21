@@ -28,6 +28,7 @@ from app.core.jobs import ADMIN_QUEUE, admin_jobs, admin_worker_stopping
 from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
 from app.services.course_service.queue import card_candidates, catalog_pairs
+from app.services.generation_models import resolve_model, using_model
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +170,10 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
     capture = _LogCapture(append_log)
     try:
         # One run at a time per worker (threads=1): this redirects the process's stdout.
-        with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture):
+        with (
+            contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture),
+            using_model(job_type, payload.get("generation_model")),
+        ):
             exit_code = _run_prefill_job(
                 job_type, items, should_cancel=should_cancel, log_line=append_log, on_item=progress.item,
             )
@@ -203,6 +207,7 @@ def _run(job: Job) -> dict[str, Any]:
         "job_type": job_type_of(payload["job_type"]),
         "status": job.status,
         "max_items": payload["max_items"],
+        "generation_model": payload.get("generation_model"),
         "candidate_count": payload.get("candidate_count", total),
         "total": total,
         "done": int(progress.get("done", 0)),
@@ -235,6 +240,7 @@ async def start_run(
     max_items: int,
     filters: CardsFilter,
     admin_user_id: int,
+    generation_model: str | None = None,
 ) -> dict[str, Any]:
     job_type = job_type_of(job_type)
     if job_type not in JOB_KINDS:
@@ -243,12 +249,15 @@ async def start_run(
     if active is not None:
         raise DuplicateRunError(f"{job_type} is already running (run_id={active.id})")
 
-    candidates = await asyncio.to_thread(_candidates, job_type, filters)
+    selected = resolve_model(job_type, generation_model)
+    with using_model(job_type, selected):
+        candidates = await asyncio.to_thread(_candidates, job_type, filters)
     if not candidates:
         raise ValueError("Nothing to generate under these filters")
     items = [list(item) for item in candidates[:max_items]]
     payload = {
         "job_type": job_type,
+        "generation_model": selected,
         "max_items": max_items,
         "candidate_count": len(candidates),
         "admin_user_id": admin_user_id,

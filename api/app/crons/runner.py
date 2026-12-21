@@ -132,14 +132,24 @@ def _run_vocab_lemma(params: dict[str, Any]) -> int:
     return vocab_lemma.run_prefill_job(**_prefill_params(params))
 
 
+def _with_model(job: str, handler: Callable[[dict[str, Any]], int]) -> Callable[[dict[str, Any]], int]:
+    from app.services.generation_models import using_model
+
+    def run(params: dict[str, Any]) -> int:
+        with using_model(job, params.get("generation_model")):
+            return handler(params)
+
+    return run
+
+
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
-    "vocab_image": _run_vocab_image,
-    "vocab_lemma": _run_vocab_lemma,
-    "vocab_breakdown": _run_vocab_breakdown,
-    "theory_catalog": _run_theory_catalog,
-    "theory_card": _run_theory_card,
+    "vocab_image": _with_model("vocab_image", _run_vocab_image),
+    "vocab_lemma": _with_model("vocab_lemma", _run_vocab_lemma),
+    "vocab_breakdown": _with_model("vocab_breakdown", _run_vocab_breakdown),
+    "theory_catalog": _with_model("theory_catalog", _run_theory_catalog),
+    "theory_card": _with_model("theory_card", _run_theory_card),
 }
 
 

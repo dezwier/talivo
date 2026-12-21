@@ -1,8 +1,7 @@
 """Which AI model's version of stored content a user sees.
 
-Every stored AI output (grammar breakdowns, concept images, lemma content, ...) keeps one
-version per model that made it, in a ``model`` column. Nothing is overwritten when a new
-model comes along: a rerun adds that model's version next to the older ones.
+Concept images and lemmas keep one version per model in the ``model`` column.
+Breakdowns are keyed by source lemma version and record their writer separately.
 
 The admin keeps two ordered lists, newest first (lfd_config ``ai_text_models`` and
 ``ai_image_models``). Which model's content people see is the admin's choice alone: everyone
@@ -17,6 +16,7 @@ from __future__ import annotations
 from typing import Callable, Iterable, Literal, Optional, Sequence, TypeVar
 
 from app.core.llm import get_llm
+from app.services.generation_models import version_override
 
 ModelKind = Literal["text", "image"]
 T = TypeVar("T")
@@ -45,6 +45,8 @@ def default_image_models() -> list[str]:
 
 def current_model(kind: ModelKind) -> str:
     """The model new content of this kind is made with."""
+    if override := version_override(kind):
+        return override
     llm = get_llm()
     return llm.image_model if kind == "image" else llm.model
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 
 from sqlmodel import Session, select
 
@@ -19,6 +20,7 @@ from app.core.database import engine
 from app.models.models import Lemma
 from app.services.ai_model_service import current_model
 from app.services.breakdown_visibility import newest_text_clause
+from app.services.generation_models import writer
 from app.services.grammar_breakdown_service.service import (
     GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS,
     _parse_valid_breakdown_items,
@@ -81,15 +83,15 @@ def _run_chunk(
         logger.warning("grammar breakdown batch failed (%s->%s, %s items): %s",
                        lemma_language, explanation_language, len(chunk), e)
         return set(), None
-    made_by = str((usage or {}).get("model_name") or current_model("text"))
+    made_by = str((usage or {}).get("model_name") or writer("vocab_breakdown") or current_model("text"))
     by_id = split_breakdown_batch_answer(answer, entry_kind)
     done: set[Pair] = set()
     for lemma_id, _text, _meaning, _note in chunk:
         try:
             items = parse_llm_breakdown(by_id.get(lemma_id), entry_kind)
             with Session(engine) as session:
-                store_breakdown(session, lemma_id, explanation_language, entry_kind, items, made_by,
-                                replace=overwrite)
+                store_breakdown(session, lemma_id, explanation_language, entry_kind, items, current_model("text"),
+                                generated_by=made_by, replace=overwrite)
                 session.commit()
             done.add((lemma_id, explanation_language))
         except Exception as e:
@@ -144,7 +146,9 @@ def generate_breakdowns_batched(
     ]
     total_usage: dict | None = None
     with ThreadPoolExecutor(max_workers=max(1, parallel_calls)) as pool:
-        for chunk_done, usage in pool.map(lambda job: _run_chunk(*job), jobs):
+        futures = [pool.submit(copy_context().run, _run_chunk, *job) for job in jobs]
+        for future in futures:
+            chunk_done, usage = future.result()
             done |= chunk_done
             if usage:
                 total_usage = add_usage(total_usage, usage)

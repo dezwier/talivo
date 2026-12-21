@@ -298,3 +298,33 @@ def test_runs_of_a_removed_job_type_fail_and_are_left_out(client: TestClient, ad
     assert listed.status_code == 200 and run_id not in [item["id"] for item in listed.json()["items"]]
     assert client.get(f"{RUNS}/{run_id}", headers=headers).status_code == 404
     assert client.post(f"{RUNS}/{run_id}/cancel", headers=headers).status_code == 404
+
+
+def test_generation_model_is_frozen_on_queue_and_scoped_to_worker(client, admin_headers):
+    default = current_model("text")
+    run = _start(client, admin_headers, job_type="vocab_lemma", generation_model="gpt-6-luna")
+    assert run["generation_model"] == "gpt-6-luna"
+    assert admin_jobs.get(run["id"]).payload["generation_model"] == "gpt-6-luna"
+    assert current_model("text") == default
+    seen = []
+
+    def record_model(**kwargs):
+        seen.append(current_model("text"))
+        return 0
+
+    with patch("app.crons.jobs.vocab_lemma.run_prefill_job", side_effect=record_model):
+        _work()
+    assert seen == ["gpt-6-luna"]
+    assert current_model("text") == default
+
+
+def test_generation_options_and_invalid_combinations(client, admin_headers):
+    options = client.get("/api/v1/admin/generation-models", headers=admin_headers).json()
+    for name in ("theory_catalog", "theory_card", "vocab_breakdown", "vocab_lemma"):
+        assert "gpt-6-luna" in options[name]["choices"]
+    assert "gpt-6-luna" not in options["vocab_image"]["choices"]
+    for job, model in [("vocab_image", "gpt-6-luna"), ("vocab_lemma", "unlisted")]:
+        result = client.post(RUNS, json={"job_type": job, "generation_model": model}, headers=admin_headers)
+        assert result.status_code == 400
+    assert client.get("/api/v1/admin/cards/lemmas/stats", params={"generation_model": "gpt-6-luna"},
+                      headers=admin_headers).json()["text_model"] == "gpt-6-luna"

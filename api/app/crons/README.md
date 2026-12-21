@@ -16,6 +16,26 @@ python -m app.crons.runner --help
 python -m app.crons.jobs.vocab_lemma --help
 ```
 
+## Choosing a generation model
+
+In learnfromdata, **Config → Crons** saves a separate `generation_model` per scheduled
+job. **Config → Cards** and **Config → Theory** select the writer for a manual run,
+including row buttons. Manual runs keep their selection in the queue. They do not
+change the schedule or the model order used for reading cards.
+
+- A blank selection uses `OPENAI_MODEL` for text or `OPENAI_IMAGE_MODEL` for images.
+- The sidebar model filter selects existing work. The selector beside Generate
+  chooses the writer. Lemma and image candidates and theory counts follow that selection.
+- Breakdowns fill available gaps for the default lemma version. Switching the
+  writer leaves existing explanations alone. The `grammar_breakdown.model` key
+  stays tied to the source version so edits invalidate the correct notes.
+  `generated_by` identifies the writer. Older records fall back to their version key.
+- The choices are in [generation_models.py](../services/generation_models.py).
+  Update the shared price table and the admin palette when adding models.
+
+The [A1.1 comparison](../../../docs/a11-model-comparison.md) explains why Terra
+remains the default for both vocabulary jobs.
+
 ## Unified runner (preferred)
 
 Production and the usual local path. Schedules and params come from [`crons.yaml`](crons.yaml), then the admin's settings (lfd-jobs, table `lfd_cron_settings`, one row per job that differs), edited per job under Ops in the shared admin (private.learnfromdata.ai/admin/talivo/).

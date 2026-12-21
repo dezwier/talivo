@@ -12,7 +12,7 @@ from sqlmodel import Session
 from app.core.database import get_session
 from app.core.exceptions import InfrastructureError
 from app.core.security import get_current_admin_user
-from app.models.models import Concept, ConceptTopic, Language, Topic, User
+from app.models.models import Concept, ConceptImage, ConceptTopic, Language, LemmaVersion, Topic, User
 from app.schemas.admin import (
     AdminCronRunListResponse,
     AdminCronRunLogsResponse,
@@ -31,11 +31,13 @@ from app.services.admin_cron_run_service.service import (
     start_run,
 )
 from app.services.ai_model_service import admin_models, current_model
+from app.services.generation_models import MODEL_JOBS, choices, default_model, using_model
 from app.services.language_availability_service import get_enabled_language_codes
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 Level = Literal["concepts", "lemmas", "cards"]
+_LEVEL_JOBS = {"concepts": "vocab_image", "lemmas": "vocab_lemma", "cards": "vocab_breakdown"}
 
 
 def cards_filter(
@@ -97,29 +99,40 @@ def admin_cards_dimensions(
         "languages": languages,
         "text_model": current_model("text"),
         "image_model": current_model("image"),
-        "text_models": admin_models("text"),
-        "image_models": admin_models("image"),
+        "text_models": list(dict.fromkeys([*admin_models("text"), *distinct(LemmaVersion.model)])),
+        "image_models": list(dict.fromkeys([*admin_models("image"), *distinct(ConceptImage.model)])),
     }
+
+
+@router.get("/generation-models")
+def generation_models(_admin: User = Depends(get_current_admin_user)):
+    return {job: {"default": default_model(job), "choices": choices(job)} for job in MODEL_JOBS}
 
 
 @router.get("/cards/{level}/stats")
 def admin_cards_stats(
     level: Level,
+    generation_model: str | None = None,
     f: CardsFilter = Depends(cards_filter),
     _admin: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     """Charts and generate-button candidate counts for one level under the filters."""
-    if level == "concepts":
-        return levels.concept_level(session, f)
-    if level == "lemmas":
-        return levels.lemma_level(session, f)
-    return levels.card_level(session, f)
+    try:
+        with using_model(_LEVEL_JOBS[level], generation_model):
+            if level == "concepts":
+                return levels.concept_level(session, f)
+            if level == "lemmas":
+                return levels.lemma_level(session, f)
+            return levels.card_level(session, f)
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 @router.get("/cards/{level}/rows")
 def admin_cards_rows(
     level: Level,
+    generation_model: str | None = None,
     f: CardsFilter = Depends(cards_filter),
     sort_by: str = Query("id"),
     sort_dir: Literal["asc", "desc"] = Query("asc"),
@@ -131,15 +144,16 @@ def admin_cards_rows(
 ):
     """One page of the level's table."""
     try:
-        if level == "concepts":
-            items, total = tables.concept_rows(session, f, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit)
-        elif level == "lemmas":
-            items, total = tables.lemma_rows(session, f, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit)
-        else:
-            items, total = tables.card_rows(session, f, state=state, sort_dir=sort_dir, skip=skip, limit=limit)
+        with using_model(_LEVEL_JOBS[level], generation_model):
+            if level == "concepts":
+                items, total = tables.concept_rows(session, f, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit)
+            elif level == "lemmas":
+                items, total = tables.lemma_rows(session, f, sort_by=sort_by, sort_dir=sort_dir, skip=skip, limit=limit)
+            else:
+                items, total = tables.card_rows(session, f, state=state, sort_dir=sort_dir, skip=skip, limit=limit)
+            return {"items": items, "total": total}
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    return {"items": items, "total": total}
 
 
 @router.post("/cron-runs", response_model=AdminCronRunResponse)
@@ -152,6 +166,7 @@ async def admin_cron_run_start(
         filters = CardsFilter.build(**body.filters.model_dump())
         row = await start_run(
             job_type=body.job_type,
+            generation_model=body.generation_model,
             max_items=body.max_items,
             filters=filters,
             admin_user_id=current_user.id,

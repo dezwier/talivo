@@ -206,20 +206,20 @@ def card_rows(
             .where(Lemma.id.in_(ids or [literal(-1)]))
         ).all()
     }
-    stored: dict[tuple[int, str], list[tuple[str, Any]]] = defaultdict(list)
+    stored: dict[tuple[int, str], list[tuple[str, str, Any]]] = defaultdict(list)
     if ids:
-        for lid, lang, by_model, created in session.exec(
+        for lid, lang, by_model, writer, created in session.exec(
             select(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code),
-                   GrammarBreakdown.model, GrammarBreakdown.created_at)
+                   GrammarBreakdown.model, GrammarBreakdown.generated_by, GrammarBreakdown.created_at)
             .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
             .where(GrammarBreakdown.lemma_id.in_(ids), visible_breakdown_clause())
         ).all():
-            stored[(int(lid), str(lang))].append((str(by_model), created))
+            stored[(int(lid), str(lang))].append((str(by_model), str(writer or by_model), created))
     items = []
     for lemma_id, native_code in page:
         lemma, concept_term, default_text = lemmas[int(lemma_id)]
         made = stored.get((int(lemma_id), str(native_code)), [])
-        models = sorted(m for m, _ in made)
+        models = sorted(m for m, _, _ in made)
         items.append({
             "lemma_id": lemma.id,
             "concept_id": lemma.concept_id,
@@ -230,6 +230,7 @@ def card_rows(
             "entry_kind": str(getattr(lemma.entry_kind, "value", lemma.entry_kind)),
             "models": models,
             "state": "current" if model in models else "older" if models else "missing",
-            "created_at": max((c for _, c in made), default=None),
+            "writers": sorted({w for _, w, _ in made}),
+            "created_at": max((c for _, _, c in made), default=None),
         })
     return items, total

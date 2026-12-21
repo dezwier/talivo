@@ -15,6 +15,7 @@ from app.models.enums import LemmaEntryKind
 from app.models.models import GrammarBreakdown, Language, Lemma
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.ai_model_service import current_model, model_order, pick_version
+from app.services.generation_models import writer
 from app.services.lemma_service.script import get_default_script_text_for_lemma
 from app.services.lemma_service.versions import breakdown_content, versions_by_lemma
 from app.services.lemma_service.word_details import VariantNote, variant_note
@@ -419,10 +420,9 @@ def get_or_create_breakdown(
                 raise
             logger.warning("grammar breakdown lemma_id=%s: %s; asking again", lemma_id, e)
 
-    made_by = str(token_usage.get("model_name") or generating_model)
-    if target != generating_model:
-        made_by = target
-    return store_breakdown(session, lemma_id, explanation_language_code, entry_kind, items, made_by)
+    made_by = str(token_usage.get("model_name") or writer("vocab_breakdown") or generating_model)
+    return store_breakdown(session, lemma_id, explanation_language_code, entry_kind, items, target,
+                           generated_by=made_by)
 
 
 def breakdown_source(session: Session, lemma: Lemma, model: str) -> tuple[str, str | None, VariantNote | None]:
@@ -470,22 +470,24 @@ def store_breakdown(
     explanation_language_code: str,
     entry_kind: str,
     items: list[dict[str, str]],
-    made_by: str,
+    source_model: str,
     *,
     replace: bool = False,
+    generated_by: str | None = None,
 ) -> list[dict[str, str]]:
-    """Save ``items`` as ``made_by``'s version (the caller commits); a concurrent insert of the
-    same version is reused. With ``replace`` a stored version of ``made_by`` is overwritten."""
+    """Save ``items`` as ``source_model``'s version (the caller commits); a concurrent insert of the
+    same version is reused. With ``replace`` a stored version of ``source_model`` is overwritten."""
     if replace:
         stored = session.exec(
             select(GrammarBreakdown).where(
                 GrammarBreakdown.lemma_id == lemma_id,
                 GrammarBreakdown.explanation_language_code == explanation_language_code,
-                GrammarBreakdown.model == made_by,
+                GrammarBreakdown.model == source_model,
             )
         ).first()
         if stored is not None:
             stored.explanation = json.dumps(items, ensure_ascii=False)
+            stored.generated_by = generated_by or source_model
             stored.created_at = datetime.utcnow()
             session.add(stored)
             session.flush()
@@ -494,7 +496,8 @@ def store_breakdown(
         lemma_id=lemma_id,
         explanation_language_code=explanation_language_code,
         explanation=json.dumps(items, ensure_ascii=False),
-        model=made_by,
+        model=source_model,
+        generated_by=generated_by or source_model,
     )
     try:
         # Savepoint keeps caller transaction usable if concurrent writer inserted first.
@@ -507,7 +510,7 @@ def store_breakdown(
             select(GrammarBreakdown).where(
                 GrammarBreakdown.lemma_id == lemma_id,
                 GrammarBreakdown.explanation_language_code == explanation_language_code,
-                GrammarBreakdown.model == made_by,
+                GrammarBreakdown.model == source_model,
             )
         ).first()
         if existing_after_race:

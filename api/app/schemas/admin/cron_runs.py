@@ -38,6 +38,7 @@ class CardsFilterBody(BaseModel):
 
 
 class AdminCronRunStartRequest(BaseModel):
+    generation_model: str | None = None
     job_type: AdminCronJobType
     max_items: int = Field(100, ge=1, le=10000)
     filters: CardsFilterBody = Field(default_factory=CardsFilterBody)
@@ -46,6 +47,7 @@ class AdminCronRunStartRequest(BaseModel):
 class AdminCronRunResponse(BaseModel):
     id: str
     # Any job type: a run of a job since removed (theory_images) still lists.
+    generation_model: str | None = None
     job_type: str
     status: AdminCronRunStatus
     max_items: int

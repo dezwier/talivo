@@ -55,6 +55,7 @@ from app.crons.prefill_controls import PrefillRunContext
 from app.crons.prefill_scope import scheduled_items
 from app.crons.summary import made_summary, set_run_summary
 from app.models.concept import Concept
+from app.services.ai_model_service import current_model
 from app.services.lemma_service.generation import run_batch_lemma_generation_sync
 from app.services.lemma_service.generation_batch import (
     BATCH_SIZE,
@@ -99,7 +100,7 @@ def run(
 
     print("=== vocab_lemma: start overview ===", flush=True)
     print(db_target_line(settings.database_url), flush=True)
-    print(f"Lemma model: {get_llm().model}", flush=True)
+    print(f"Lemma model: {current_model('text')}", flush=True)
     print(f"Candidates: {n_candidates} ({label}{', rerun' if rerun else ''})", flush=True)
     _print_language_breakdown(candidates)
     print(
