@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from app.llm_config import load_config
+
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 # Every level is a pack of exactly this many cards (the packs that are sold), never more or fewer.
 LEVEL_SIZE = 100
@@ -11,78 +13,7 @@ LEVEL_COUNTS = dict.fromkeys(LEVELS, LEVEL_SIZE)
 # How much reviewing a card's bit needs (TheoryCard.repetition).
 REPETITIONS = ("once", "drill")
 
-_PROMPT = """You are planning part of a {learning_name} course for speakers of {native_name}, in a language-learning
-app. The course is a deck of theory cards, and you plan its {level} cards now.
-
-A theory card teaches one atomic bit: one fact, one form, or one contrast that a learner can state
-in 2–3 sentences (at most 260 characters) and show with a table of 2–4 rows and at most 3 columns,
-and 2–3 example sentences, beside a photo. Learners review each card on its own for weeks, so a card
-makes sense without the cards around it.
-
-Atomic means:
-- One form or one contrast per card. A paradigm becomes several cards: a tense is one card for the
-  singular persons and one for the plural; a case is one card per gender or number when the endings
-  differ; a rule and its exception are two cards.
-- Sounds and script: one sound, one letter group, or one stress rule per card.
-- Word order, questions, negation, register, politeness and common usage are bits too, not only
-  morphology.
-- Contrastive: what works as in {native_name} gets one short card; what is new or treacherous for
-  speakers of {native_name} (false friends, a missing category, a different word order) gets its own
-  cards.
-
-Order: the list is the learning path within {level}. A card relies only on cards before it. Order by
-what the learner needs next, not by category: mix nouns, verbs, word order and usage, so the learner
-soon builds whole sentences. Simpler first: singular before plural, present before past, regular
-before irregular.
-{level_rules}
-
-Cards before {level} (the learner knows them; do not repeat them, build on them):
-{earlier_names}
-
-{task}
-
-Each card:
-- name: category.topic.point, 2-4 lowercase ASCII snake_case segments, unique in the whole course.
-  category is one of: introduction, phonology, orthography, morphology, syntax, lexicon_semantics,
-  pragmatics, discourse. Cards on one topic share their first two segments
-  (morphology.article.definite_il, morphology.article.definite_lo).
-- cefr: {level}.
-- description: IN {native_name}, at most 160 characters: exactly which form or rule the card teaches
-  (the card writer gets only this), about {learning_name}.
-- example: one short natural {learning_name} sentence, at most 45 characters, that shows the point.
-- repetition: how much reviewing the bit needs, judged against the whole course:
-  "drill" for a core rule the learner must apply without thinking, in nearly every sentence, and
-  that speakers of {native_name} get wrong (a case ending, a verb ending, agreement, word order);
-  it takes practice. "once" for a bit that is understood and remembered from one card (a letter or
-  sound, a fixed phrase, a fact about the language, a rare form). Most cards are "once".{after_rule}
-
-Return ONLY JSON (no markdown, no fences, no commentary):
-{"features":[{"name":"morphology.article.definite_lo",{after_field}"cefr":"{level}","description":"...","example":"...","repetition":"once"}]}"""
-
-_TASK = """Write exactly {count} cards for {level}: the level is a pack of exactly {count}, no more, no fewer.
-When the bits of {level} run out, split topics finer (one person, one gender, one use per card) or add
-cards on usage, register and common mistakes at {level}; when there are more, keep the {count} the
-learner needs most."""
-
-_TOPUP_TASK = """{level} already has these {have} cards, in path order:
-{level_names}
-
-Write exactly {missing} MORE {level} cards, so that {level} has exactly {count}: bits of {level} the list
-above lacks (or splits of its broad cards into finer ones), none of them a card above or an earlier
-card."""
-
-_AFTER_RULE = """
-- after: the name of the card this one follows in the {level} path: one of the {level} cards above or
-  another new card, or "" to put it first in {level}."""
-
-_A1_RULES = (
-    "Open with 3-5 introduction cards (names starting with introduction.),\n"
-    "each one fact about {learning_name} a question can test (its family, its script, that nouns have a\n"
-    "gender, what is easy or hard for speakers of {native_name}), not an overview. Then sounds and script\n"
-    "if {learning_name} needs them."
-)
-_C2_RULES = "C2 is literary register, rare constructions and fine nuance."
-_NO_EARLIER = "none: this is the first level"
+_CATALOG = load_config("theory_catalog")
 
 
 def build_course_catalog_prompt(
@@ -96,17 +27,17 @@ def build_course_catalog_prompt(
 ) -> str:
     """The level's prompt: all ``count`` cards; with ``level_names`` (the level's cards so far, in
     order) the cards it still lacks, each with ``after``, its place in the path."""
-    rules = {"A1": _A1_RULES, "C2": _C2_RULES}.get(level, "")
+    rules = _CATALOG["levels"][level]
     have = len(level_names or [])
     topup = bool(level_names)
     text = (
-        _PROMPT.replace("{level_rules}", rules)
-        .replace("{task}", _TOPUP_TASK if topup else _TASK)
-        .replace("{after_rule}", _AFTER_RULE if topup else "")
+        _CATALOG["prompt"].replace("{level_rules}", rules)
+        .replace("{task}", _CATALOG["topup"] if topup else _CATALOG["task"])
+        .replace("{after_rule}", "\n" + _CATALOG["after"] if topup else "")
         .replace("{after_field}", '"after":"...",' if topup else "")
     )
     values = {
-        "{earlier_names}": ", ".join(earlier_names) if earlier_names else _NO_EARLIER,
+        "{earlier_names}": ", ".join(earlier_names) if earlier_names else _CATALOG["no_earlier"],
         "{level_names}": ", ".join(level_names or []),
         "{learning_name}": learning_name,
         "{native_name}": native_name,

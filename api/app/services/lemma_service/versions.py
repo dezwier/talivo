@@ -98,7 +98,8 @@ def content_from_llm(session: Session, llm_data: dict, script_texts: dict[str, s
     }
 
 
-def store_version(session: Session, lemma_id: int, model: str, content: dict[str, Any]) -> LemmaVersion:
+def store_version(session: Session, lemma_id: int, model: str, content: dict[str, Any],
+                  *, prompt_version: str | None = None) -> LemmaVersion:
     """Save ``model``'s version of a lemma, replacing only that model's. Caller commits.
 
     A grammar breakdown belongs to the lemma version of its model (it is shown with it), so
@@ -110,9 +111,10 @@ def store_version(session: Session, lemma_id: int, model: str, content: dict[str
     version = session.get(LemmaVersion, (lemma_id, model))
     if version is None:
         version = LemmaVersion(lemma_id=lemma_id, model=model, content=text)
-    elif version.content != text:
+    elif version.content != text or version.prompt_version != prompt_version:
         version.content = text
         version.created_at = datetime.utcnow()
+    version.prompt_version = prompt_version
     session.add(version)
     session.exec(delete(GrammarBreakdown).where(
         GrammarBreakdown.lemma_id == lemma_id, GrammarBreakdown.model == model,

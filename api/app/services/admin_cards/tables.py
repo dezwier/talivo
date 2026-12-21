@@ -27,10 +27,14 @@ from app.services.admin_cards.filters import (
     native_languages,
     text_model,
 )
+from app.services.admin_cards.prompt_filters import breakdown_prompt, lemma_prompt
 from app.services.admin_concept_service import fetch_concept_topics_batch
 from app.services.ai_model_service import current_model
 from app.services.breakdown_visibility import visible_breakdown_clause
-from app.services.concept_service.pack_order import pack_positions, pack_sort_key_subquery
+from app.services.concept_service.pack_order import (
+    pack_positions,
+    pack_sort_key_subquery,
+)
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
 
@@ -116,7 +120,7 @@ def concept_rows(
 def lemma_rows(
     session: Session, f: CardsFilter, *, sort_by: str, sort_dir: str, skip: int, limit: int,
 ) -> tuple[list[dict[str, Any]], int]:
-    where = [*lemma_clauses(f), func.lower(Lemma.language_code).in_(lemma_languages(session, f))]
+    where = [*lemma_clauses(f), *lemma_prompt(session, f), func.lower(Lemma.language_code).in_(lemma_languages(session, f))]
     sel = made_by(f)
     if sel == MISSING:
         where.append(literal(False))  # a missing lemma has no row
@@ -176,6 +180,8 @@ def card_rows(
     has_row = select(gb.id).where(
         gb.lemma_id == Lemma.id, func.lower(gb.explanation_language_code) == native, visible_breakdown_clause(gb),
     )
+    if f.prompt_status:
+        pairs = pairs.where(has_row.where(*breakdown_prompt(session, f)).exists())
     sel = made_by(f)
     if sel == MISSING:
         pairs = pairs.where(~has_row.exists())
@@ -212,7 +218,7 @@ def card_rows(
             select(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code),
                    GrammarBreakdown.model, GrammarBreakdown.generated_by, GrammarBreakdown.created_at)
             .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
-            .where(GrammarBreakdown.lemma_id.in_(ids), visible_breakdown_clause())
+            .where(GrammarBreakdown.lemma_id.in_(ids), visible_breakdown_clause(), *breakdown_prompt(session, f))
         ).all():
             stored[(int(lid), str(lang))].append((str(by_model), str(writer or by_model), created))
     items = []

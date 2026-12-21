@@ -11,175 +11,16 @@ from typing import Any, Optional
 
 from sqlmodel import Session, select
 
+from app.llm_config import load_config
 from app.models.theory_card import TheoryCard
 from app.services.course_service.naming import card_topic
 
-SAMPLE_CARD = {
-    "title": "il, lo or l' before a noun",
-    "key": "il · lo · l'",
-    "rule": "Masculine \"the\" is `il` before most consonants. It is `lo` before s + consonant, z, gn or ps, "
-            "and `l'` before a vowel. The sound that starts the next word decides, not its meaning.",
-    "table": {
-        "header": ["Article", "Before", "Example"],
-        "rows": [
-            ["il", "consonant", "il libro"],
-            ["lo", "s+cons., z, gn", "lo zaino"],
-            ["l'", "vowel", "l'amico"],
-        ],
-    },
-    "examples": [
-        {"text": "Il libro è sul tavolo.", "translation": "The book is on the table."},
-        {"text": "Lo zaino di Marco è pesante.", "translation": "Marco's backpack is heavy."},
-        {"text": "L'amico di Luca arriva oggi.", "translation": "Luca's friend arrives today."},
-    ],
-    "audio": False,
-    "words": ["libro", "tavolo", "zaino", "pesante", "amico", "arrivare", "oggi"],
-    "questions": [
-        {
-            "id": "zaino-article",
-            "type": "mcq",
-            "kind": "theory",
-            "prompt": "Which article goes before `zaino`?",
-            "explain": "`zaino` starts with z, which takes `lo`.",
-            "choices": [
-                {"id": "a", "text": "il"},
-                {"id": "b", "text": "lo"},
-                {"id": "c", "text": "l'"},
-                {"id": "d", "text": "la"},
-            ],
-            "correct_id": "b",
-        },
-        {
-            "id": "studente-close",
-            "type": "close",
-            "kind": "practice",
-            "prompt": "Fill in \"the\" (masculine).",
-            "explain": "s + consonant takes `lo`.",
-            "sentence": "___ studente legge.",
-            "correct": "Lo",
-        },
-        {
-            "id": "amico-correct",
-            "type": "mcq",
-            "kind": "practice",
-            "prompt": "Which is correct?",
-            "explain": "Before a vowel, `il` becomes `l'`.",
-            "choices": [
-                {"id": "a", "text": "il amico"},
-                {"id": "b", "text": "lo amico"},
-                {"id": "c", "text": "l'amico"},
-                {"id": "d", "text": "la amico"},
-            ],
-            "correct_id": "c",
-        },
-    ],
-}
-
-_RULES = """You write theory cards for a language-learning app. A theory card teaches one atomic bit of a
-language: one fact, one form, or one contrast. Learners review it for weeks: the front shows a photo,
-the key form in big type, the rule and, on most cards, a table; the back shows the examples
-and asks one question from the card's question bank, a different one each time. Every limit below is hard: a card over a
-limit is rejected and you are asked again.
-
-N is the learner's language, T the language they learn. Wrap every T word, form or phrase in single
-backticks in N text (example: `lo`), except in the title and the key; never mark T with italics or
-quotes.
-
-FRONT
-- "title": in N, at most 32 characters (about 5 words), plain text: no backticks in the title (T
-  forms in it stay bare). It names the bit: "lo before s + consonant".
-- "key": the T form or forms at a glance, at most 18 characters, shown big: "lo", "č = ch",
-  "esu · esi · yra". Bare T forms (no backticks), with a short "=" or " · " between them at most.
-  Count the separators too: for a paradigm too long for 18 characters, give its first forms or its
-  endings ("dirbu · dirbi", "-u · -i · -a"); the table shows the rest. Table cells are short forms
-  or words (at most 16 characters each, backticks not counted), never whole sentences.
-- "rule": in N, at most 260 characters and aim for 160 to 240: 2 or 3 full sentences (one sentence,
-  or two short ones, is too little): first what to do or how it works, then when, then the contrast,
-  the exception or a tip that helps to remember it. Say what to do, not
-  what the topic is: "Use `lo`, not `il`, before s + consonant." is a right first sentence; "This
-  card is about articles." is wrong.
-- "table": {"header": 2 or 3 cells, "rows": 2 to 4 rows of as many cells}; every cell at most 16
-  characters. Most cards have one: the forms side by side (a form and when it is used), or 2 to 4
-  T words that follow the rule with their meaning or how they sound (for a sound: words with it).
-  Every row teaches something; never capital against lower case, never a row that only repeats the
-  key. Null only when nothing fits (a greeting, a single fixed phrase).
-- The front's text (title, key, rule and the table's cells) is at most 480 characters together.
-
-BACK
-- "examples": 2 or 3 (3 when the rule allows) of {"text": a T sentence of at most 60 characters,
-  "translation": its N translation, at most 70 characters}: the rule in use, each showing it a
-  little differently.
-- Build the examples and the table's forms from WORDS YOU KNOW (below) where the rule allows; other
-  words only when the rule needs them.
-- "audio": true when the card is about sounds (pronunciation, stress, intonation): the app reads its
-  examples aloud. Otherwise false.
-- "words": the T words the card uses, in dictionary form.
-
-QUESTIONS (one at a time on the back)
-- "questions": as many distinct questions as this bit supports: 3 for a single fact, up to 12 for a
-  contrast with several forms. Never two questions on the same claim in other words.
-- Each question stands alone: the rule is on the other side of the card, out of sight.
-- Prompts and explanations in N. "explain" is one sentence, at most 120 characters, saying why the
-  answer is right.
-- Keep prompts at most 70 characters and multiple-choice options at most 24 where you can: those
-  questions can be printed on the card's back.
-- Types:
-  - "mcq": 4 "choices" [{"id", "text"}] and one "correct_id". For contrasts, the correct form, the
-    correct sentence, error spotting.
-  - "close": one T "sentence" with exactly one ___ and the one "correct" fill-in. For producing a
-    form in a new example. Always "practice".
-  - "match": 3 or 4 "pairs" [{"left": a T form, "right": its N use or gloss}]. For forms and uses.
-  - "order": 3 to 6 "tokens" and "correct" (the same tokens in the right order). Only for word order,
-    and only when one order is right.
-  Every question has "id" (a short slug, unique in the card), "type", "kind", "prompt", "explain".
-- Kinds: "theory" recalls the rule itself (which form, when X and not Y; no new sentence to produce);
-  "practice" applies it in a new example (fill in, pick the correct sentence, spot the error, put in
-  order). At least one theory question; practice in the majority when the rule can be applied.
-- Fair: exactly one right answer, which a learner who knows this card's rule gets right. Wrong
-  choices are mistakes a speaker of N would plausibly make (a wrong ending, N word order, a false
-  friend), of similar length, never absurd, never "all/none of the above". In "close", only one word
-  or form fits, and the prompt says what to fill in and gives the base word when it must be
-  inflected. Vocabulary from WORDS YOU KNOW where you can; only forms you are sure are correct."""
-
-CARD_PROMPT = _RULES + """
-
-Return ONLY JSON (no markdown, no fences, no commentary), in the shape of this sample, a card for
-English speakers learning Italian. Write yours for the pair below; its size is the size to aim for.
-{sample}
-
-THE CARD TO WRITE
-Pair: N = {native_name}; T = {learning_name}.
-Card: {name}, level {cefr}, step {step} of the course.
-What it teaches: {scope}
-Its example: {example}
-Cards before it on this topic (the learner knows them; do not repeat them): {before}
-Cards after it on this topic (leave these to their own cards): {after}
-WORDS YOU KNOW ({cefr} and below): {words}"""
-
-BATCH_PROMPT = _RULES + """
-
-You write {count} cards now, one for each entry under THE CARDS TO WRITE. Each card follows every
-rule above on its own: its own key, rule, table, examples and questions.
-
-Return ONLY one JSON object (no markdown, no fences, no commentary) keyed by each card's step, as a
-string: {"<step>": <card>, ...}, one card for every step below and no other key. Each card in the
-shape of this sample, a card for English speakers learning Italian; its size is the size to aim for,
-per card.
-{sample}
-
-THE CARDS TO WRITE
-Pair: N = {native_name}; T = {learning_name}. Level {cefr}.
-WORDS YOU KNOW ({cefr} and below): {words}
-
-{entries}"""
-
-_ENTRY = """Step {step}: {name}
-What it teaches: {scope}
-Its example: {example}
-Cards before it on this topic (the learner knows them; do not repeat them): {before}
-Cards after it on this topic (leave these to their own cards): {after}"""
-
-_RETRY = "Write the whole card again, as JSON in the same shape, within every limit."
+_CARD = load_config("theory_cards")
+SAMPLE_CARD = _CARD["sample"]
+CARD_PROMPT = _CARD["rules"] + "\n\n" + _CARD["single"]
+BATCH_PROMPT = _CARD["rules"] + "\n\n" + _CARD["batch"]
+_ENTRY = _CARD["entry"]
+_RETRY = _CARD["retry"]
 _SAME_TOPIC = 3
 _TOKEN = re.compile(
     r"\{(sample|native_name|learning_name|name|cefr|step|scope|example|before|after|words|count|entries)\}"
@@ -227,7 +68,7 @@ def _fill(template: str, values: dict[str, str]) -> str:
 
 
 def _sample() -> str:
-    return json.dumps(SAMPLE_CARD, ensure_ascii=False, indent=1)
+    return json.dumps(SAMPLE_CARD, ensure_ascii=False)
 
 
 def _card_values(card: TheoryCard, neighbours: CardNeighbours) -> dict[str, str]:

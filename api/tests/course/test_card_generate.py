@@ -1,6 +1,7 @@
 """The card prompt, its checks, storage and generation (the LLM is faked)."""
 import copy
 import json
+import re
 from datetime import datetime
 
 import pytest
@@ -8,7 +9,13 @@ from factories import ensure_lang, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Exercise, Lesson, TheoryCard, TheoryQuestion, UserTheoryCard
+from app.models.models import (
+    Exercise,
+    Lesson,
+    TheoryCard,
+    TheoryQuestion,
+    UserTheoryCard,
+)
 from app.services.course_service import card_generate as gen
 from app.services.course_service.card_prompt import (
     SAMPLE_CARD,
@@ -106,8 +113,9 @@ def test_prompt_sample_is_a_valid_card():
         card=TheoryCard(name="n", cefr="A1", step=1, scope="s", example="e"),
         neighbours=CardNeighbours([], []), words=[], native_name="English", learning_name="Italian",
     )
-    start = prompt.index("{\n \"title\"")
-    sample, _ = json.JSONDecoder().raw_decode(prompt[start:])
+    start = re.search(r'\{\s*"title"\s*:', prompt)
+    assert start
+    sample, _ = json.JSONDecoder().raw_decode(prompt[start.start():])
     valid = validate_card_payload(sample)
     assert len(valid.questions) == 3
 
@@ -151,6 +159,7 @@ def test_generate_retries_once_with_problems(monkeypatch):
         session.refresh(card)
         assert card.content["title"] == SAMPLE_CARD["title"]
         assert card.card_llm_model == "model-x"
+        assert card.card_prompt_version
         assert card.card_time_inserted is not None
         assert len(session.exec(select(TheoryQuestion).where(TheoryQuestion.theory_card_id == card.id)).all()) == 5
     assert len(prompts) == 2
@@ -277,6 +286,7 @@ def test_batch_of_three_is_one_call_and_three_cards(monkeypatch):
         assert sorted(result.made) == sorted(c.id for c in cards) and result.retry == {}
         for card in cards:
             session.refresh(card)
+            assert card.card_prompt_version
             assert card.content["key"] == SAMPLE_CARD["key"] and card.card_llm_model == "model-x"
             assert len(session.exec(select(TheoryQuestion).where(TheoryQuestion.theory_card_id == card.id)).all()) == 4
     assert len(calls) == 1

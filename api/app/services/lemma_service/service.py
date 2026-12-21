@@ -18,8 +18,12 @@ from app.models.enums import LemmaEntryKind, LemmaGender, LemmaWordVariantKind
 from app.models.lemma_word import LemmaWord
 from app.models.models import Concept, Language, Lemma
 from app.services.ai_model_service import current_model
-from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
-from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
+from app.services.grammar_breakdown_service.card_prefill import (
+    schedule_grammar_breakdown_prefill,
+)
+from app.services.grammar_breakdown_service.service import (
+    delete_all_breakdowns_for_lemma,
+)
 from app.services.lemma_service.script import (
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
@@ -232,12 +236,13 @@ def _new_llm_lemma(concept_id: int, language_code: str, llm_data: dict, touch_us
 
 
 def _save_llm_lemma_content(
-    session: Session, lemma_id: int, script_texts: dict, llm_data: dict, model: str
+    session: Session, lemma_id: int, script_texts: dict, llm_data: dict, model: str, prompt_version: str | None
 ) -> None:
     """Write an LLM result's script texts and word data onto the lemma, and keep it as
     ``model``'s version (lemma_service/versions.py)."""
     upsert_lemma_scripts(session, lemma_id, script_texts)
-    store_version(session, lemma_id, model, content_from_llm(session, llm_data, script_texts))
+    store_version(session, lemma_id, model, content_from_llm(session, llm_data, script_texts),
+                  prompt_version=prompt_version)
     _sync_lemma_word(
         session=session,
         lemma_id=lemma_id,
@@ -338,6 +343,7 @@ def create_or_update_lemma_from_llm_data(
     updated_by_user_id: Optional[int] = None,
     schedule_grammar_breakdown_prefill_enabled: bool = True,
     model: Optional[str] = None,
+    prompt_version: str | None = None,
 ) -> Lemma:
     """
     Create or update a lemma from LLM-generated data, kept as the version of ``model`` (the
@@ -418,7 +424,7 @@ def create_or_update_lemma_from_llm_data(
                 # Only this model's breakdowns are stale; other models' match their versions.
                 delete_all_breakdowns_for_lemma(session, existing_lemma.id, model=made_by)
                 session.add(existing_lemma)
-                _save_llm_lemma_content(session, existing_lemma.id, script_texts, llm_data, made_by)
+                _save_llm_lemma_content(session, existing_lemma.id, script_texts, llm_data, made_by, prompt_version)
                 session.commit()
                 session.refresh(existing_lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
@@ -438,7 +444,7 @@ def create_or_update_lemma_from_llm_data(
             try:
                 session.add(lemma)
                 session.flush()
-                _save_llm_lemma_content(session, lemma.id, script_texts, llm_data, made_by)
+                _save_llm_lemma_content(session, lemma.id, script_texts, llm_data, made_by, prompt_version)
                 session.commit()
                 session.refresh(lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
@@ -458,7 +464,7 @@ def create_or_update_lemma_from_llm_data(
     try:
         session.add(lemma)
         session.flush()
-        _save_llm_lemma_content(session, lemma.id, script_texts, llm_data, made_by)
+        _save_llm_lemma_content(session, lemma.id, script_texts, llm_data, made_by, prompt_version)
         session.commit()
         session.refresh(lemma)
         logger.info("Lemma created/updated for concept %d, language %s", concept_id, language_code)

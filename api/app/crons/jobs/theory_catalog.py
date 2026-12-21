@@ -134,7 +134,7 @@ def _fill_level(
     return [rows[name] for name in order]
 
 
-def _make_pair(session: Session, pair: CoursePair, names: tuple[str, str], *, dry_run: bool) -> None:
+def _make_pair(session: Session, pair: CoursePair, names: tuple[str, str], *, dry_run: bool, preserve: bool = False) -> None:
     """A new generation of the pair: every level exactly its size."""
     native_name, learning_name = names
     entries: list[Entry] = []
@@ -163,7 +163,7 @@ def _make_pair(session: Session, pair: CoursePair, names: tuple[str, str], *, dr
         entries=entries,
         llm_model=model,
     )
-    dropped = drop_replaced_generations(
+    dropped = [] if preserve else drop_replaced_generations(
         session, native=pair.native, learning=pair.learning, generation=generation, model=model
     )
     session.commit()
@@ -172,11 +172,11 @@ def _make_pair(session: Session, pair: CoursePair, names: tuple[str, str], *, dr
         print(f"  replaced generation(s) {', '.join(map(str, dropped))} of {model}: deleted", flush=True)
 
 
-def _process_pair(session: Session, pair: CoursePair, *, dry_run: bool) -> None:
+def _process_pair(session: Session, pair: CoursePair, *, dry_run: bool, preserve: bool = False) -> None:
     """Make the pair's next generation from scratch: every level exactly ``LEVEL_COUNTS``."""
     names = (language_name(session, pair.native), language_name(session, pair.learning))
     print(f"── {pair.stem} | N={names[0]} T={names[1]} ──", flush=True)
-    _make_pair(session, pair, names, dry_run=dry_run)
+    _make_pair(session, pair, names, dry_run=dry_run, preserve=preserve)
     if not dry_run:
         clear_catalog_failure(session, native=pair.native, learning=pair.learning)
         session.commit()
@@ -268,6 +268,7 @@ def run_catalog_job(
 def run_items_job(
     items: list[str],
     *,
+    rerun: bool = False,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
     on_item: Callable[[bool], None] | None = None,
@@ -289,10 +290,10 @@ def run_items_job(
                     print(f"{stem} pairs a language with itself or a variant of it. Skipped.", flush=True)
                     pair = None
                     continue
-                if not needs_generation(session, pair, older=True):
+                if not rerun and not needs_generation(session, pair, older=True):
                     print(f"{stem} has a current generation of {LEVEL_COUNTS[LEVELS[0]]} per level. Skipped.", flush=True)
                     continue
-                _process_pair(session, pair, dry_run=False)
+                _process_pair(session, pair, dry_run=False, preserve=rerun)
             except Exception as exc:
                 session.rollback()
                 if pair is not None:

@@ -12,6 +12,7 @@ from typing import Any, Literal, Optional
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from app.llm_config.versions import prompt_status
 from app.models.language import Language
 from app.models.theory_card import TheoryCard
 from app.schemas.course import CourseCoverageRow
@@ -106,7 +107,7 @@ def every_pair(session: Session) -> list[CoursePair]:
     ]
 
 
-def _latest_catalogs(session: Session) -> dict[tuple[str, str], tuple[str, dict[str, int]]]:
+def _latest_catalogs(session: Session, prompt_filter: str = "") -> dict[tuple[str, str], tuple[str, dict[str, int]]]:
     """(native, learning) -> the model that made the pair's latest generation ('' unknown) and its
     cards per CEFR level; pairs without a generation are left out. Two queries for every pair."""
     latest = (
@@ -119,10 +120,10 @@ def _latest_catalogs(session: Session) -> dict[tuple[str, str], tuple[str, dict[
         .subquery()
     )
     out: dict[tuple[str, str], tuple[str, dict[str, int]]] = {}
-    for native, learning, level, model, n in session.exec(
+    for native, learning, level, model, version, n in session.exec(
         select(
             TheoryCard.native_language_code, TheoryCard.learning_language_code, TheoryCard.cefr,
-            TheoryCard.catalog_llm_model, func.count(),
+            TheoryCard.catalog_llm_model, TheoryCard.catalog_prompt_version, func.count(),
         )
         .join(
             latest,
@@ -132,9 +133,11 @@ def _latest_catalogs(session: Session) -> dict[tuple[str, str], tuple[str, dict[
         )
         .group_by(
             TheoryCard.native_language_code, TheoryCard.learning_language_code, TheoryCard.cefr,
-            TheoryCard.catalog_llm_model,
+            TheoryCard.catalog_llm_model, TheoryCard.catalog_prompt_version,
         )
     ).all():
+        if prompt_filter and prompt_status(version) != prompt_filter:
+            continue
         known, counts = out.get((native, learning), ("", {}))
         counts[level] = counts.get(level, 0) + int(n)
         out[(native, learning)] = (known or model or "", counts)
@@ -150,6 +153,7 @@ def catalog_pairs(
     among: Sequence[CoursePair] | None = None,
     users_only: bool = True,
     model: str = "",
+    prompt_filter: str = "",
 ) -> list[CoursePair]:
     """User language pairs (or ``among``; without ``users_only`` every pair of enabled languages,
     and those with a catalog) that need a generation, the pairs some user has first: within those,
@@ -173,11 +177,13 @@ def catalog_pairs(
     if learnings:
         pairs = [p for p in pairs if p.learning in learnings]
     ranked = rank_pairs_by_busyness(session, pairs)
-    catalogs = _latest_catalogs(session)
+    catalogs = _latest_catalogs(session, prompt_filter)
     current = current_model("text")
 
     def needs(p: CoursePair) -> bool:
         made = catalogs.get((p.native, p.learning))
+        if prompt_filter:
+            return made is not None
         if made is None:
             return True
         return not fits_levels(made[1]) or (older and made[0] != current)
@@ -224,6 +230,7 @@ def _ordered(
     failed_at: Callable[[Any], Optional[datetime]],
     where: Callable[[Any], bool] = lambda row: True,
     users_only: bool = True,
+    latest_only: bool = False,
 ) -> list[int]:
     """Cards of each user pair's latest generation and of the older ones users are pinned to
     (without ``users_only`` also of pairs no user has, after all of the others) that are not
@@ -248,10 +255,12 @@ def _ordered(
         generations = live_generations(session, native=pair.native, learning=pair.learning)
         if not generations:
             continue
+        if latest_only:
+            generations = [max(generations)]
         rows = session.exec(
             select(
                 TheoryCard.id, TheoryCard.step, TheoryCard.cefr, TheoryCard.card_llm_model,
-                TheoryCard.card_failed_at,
+                TheoryCard.card_failed_at, TheoryCard.card_prompt_version,
             )
             .where(
                 TheoryCard.native_language_code == pair.native,
@@ -284,6 +293,7 @@ def card_candidates(
     cefr: Sequence[str] = (),
     users_only: bool = True,
     model: str = "",
+    prompt_filter: str = "",
 ) -> list[int]:
     """Cards of each user pair's latest generation (and of older ones users are pinned to) to
     make, in order: A1 first, then A2 and up; within a level missing, then another model's (the
@@ -295,14 +305,16 @@ def card_candidates(
     current = current_model("text")
 
     def wanted(row) -> bool:
+        if prompt_filter and (not row.card_llm_model or prompt_status(row.card_prompt_version) != prompt_filter):
+            return False
         if not model:
             return True
         return (row.card_llm_model or MISSING_MODEL) == model
 
     return _ordered(
         session, natives, learnings, cefr,
-        lambda row: _state(row.card_llm_model is not None, row.card_llm_model, current),
-        lambda row: row.card_failed_at, where=wanted, users_only=users_only,
+        lambda row: "older" if prompt_filter else _state(row.card_llm_model is not None, row.card_llm_model, current),
+        lambda row: row.card_failed_at, where=wanted, users_only=users_only, latest_only=bool(prompt_filter),
     )
 
 
@@ -327,27 +339,34 @@ def course_coverage(session: Session) -> list[CourseCoverageRow]:
     for (native, learning), generation in sorted(latest.items()):
         stem = f"{native}-{learning}"
         cards = session.exec(
-            select(TheoryCard.cefr, TheoryCard.catalog_llm_model, TheoryCard.card_llm_model).where(
+            select(TheoryCard.cefr, TheoryCard.catalog_llm_model, TheoryCard.card_llm_model,
+                   TheoryCard.catalog_prompt_version, TheoryCard.card_prompt_version).where(
                 TheoryCard.native_language_code == native,
                 TheoryCard.learning_language_code == learning,
                 TheoryCard.generation == generation,
             )
         ).all()
         by_level: dict[str, dict] = {}
-        for level, catalog_model, card_model in cards:
+        for level, catalog_model, card_model, catalog_ver, card_ver in cards:
             row = by_level.setdefault(
                 level,
-                {"catalog": catalog_model, "total": 0, "current": 0, "older": 0, "missing": 0, "models": {}},
+                {
+                    "catalog": catalog_model, "catalog_status": prompt_status(catalog_ver),
+                    "prompts": {}, "total": 0, "current": 0, "older": 0, "missing": 0, "models": {},
+                },
             )
             row["total"] += 1
             row[_state(card_model is not None, card_model, model)] += 1
             if card_model is not None:
+                writers = row["prompts"].setdefault(prompt_status(card_ver), {})
+                writers[card_model] = writers.get(card_model, 0) + 1
                 row["models"][card_model] = row["models"].get(card_model, 0) + 1
         for level in sorted(by_level, key=lambda x: _CEFR_ORDER.get(x.upper(), 99)):
             r = by_level[level]
             rows.append(
                 CourseCoverageRow(
                     stem=stem, native=native, learning=learning, cefr=level, generation=generation,
+                    catalog_prompt_status=r["catalog_status"], card_prompt_models=r["prompts"],
                     catalog_llm_model=r["catalog"], total=r["total"], current=r["current"],
                     older=r["older"], missing=r["missing"], card_models=r["models"], users=users.get(stem, 0),
                     speakers=speakers.get(native, 0) + speakers.get(learning, 0),

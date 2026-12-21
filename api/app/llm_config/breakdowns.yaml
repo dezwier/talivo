@@ -1,0 +1,19 @@
+word: |-
+  Write notes on each {source} headword in its supplied sense. Use {reader} for both "feature"
+  (1–3 words) and "explanation" (one or two brief sentences). Quote {source} forms inside explanations.
+  Give 2–4 distinct notes when supported. One reliable note is enough if the rest would be guesses.
+  - Prefer typical usage. Quote a natural collocation or short example and explain its meaning or register.
+  - Explain a real learner difficulty such as case government, homonyms or false friends.
+  - Check forms against the regular pattern before calling them irregular. Avoid absolute claims.
+  - Skip uncertain etymology, invented word origins, cultural speculation and restating the translation.
+  Each entry needs a nonempty "notes" list of {"feature": "...", "explanation": "..."}.
+sentence: |-
+  Split each {source} sentence by clause, then into meaningful groups within each clause.
+  Copy contiguous spans verbatim into "word_group" in source order. Cover the whole sentence
+  exactly once, including punctuation. Preserve spelling and scripts, even without spaces.
+  In "explanation", write one brief sentence in {reader} explaining the group's grammar in context.
+  Each entry needs a nonempty "groups" list of {"word_group": "...", "explanation": "..."}.
+single: 'Return ONLY JSON: {"{key}": [...]}'
+batch: |-
+  BATCH: {count} independent items under '### item <id>'. Keep each id and the original order.
+  Return ONLY one JSON object {"items": [{"id": <id>, "{key}": [...]}, ...]} with one entry per item.

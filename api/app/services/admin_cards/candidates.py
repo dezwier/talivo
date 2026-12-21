@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Literal
 
-from sqlalchemy import case, exists, func, select
+from sqlalchemy import case, exists, func, literal, select
 from sqlmodel import Session
 
 from app.models.models import (
@@ -51,6 +51,11 @@ from app.services.admin_cards.priority import (
     ordered,
     pair_users,
     topic_order,
+)
+from app.services.admin_cards.prompt_filters import (
+    breakdown_prompt,
+    lemma_versions,
+    target_prompt_matches,
 )
 from app.services.ai_model_service import current_model, model_order
 from app.services.breakdown_visibility import (
@@ -99,7 +104,7 @@ def image_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
 # --- Lemmas -------------------------------------------------------------------------------------
 
 
-def lemma_states(session: Session, f: CardsFilter) -> dict[tuple[int, str], LemmaState]:
+def lemma_states(session: Session, f: CardsFilter, *, refresh: set | None = None) -> dict[tuple[int, str], LemmaState]:
     """(concept_id, language) -> the state of that lemma against the newest model, for every
     matching concept and language in play, narrowed by the model filter (``made_by``). With an
     entry kind filter only existing lemmas count (a missing one has no kind)."""
@@ -107,23 +112,29 @@ def lemma_states(session: Session, f: CardsFilter) -> dict[tuple[int, str], Lemm
     langs = lemma_languages(session, f)
     has_any = exists().where(LemmaVersion.lemma_id == Lemma.id)
     has_newest = exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == newest)
+    conditions = lemma_versions(session, f)
     stmt = select(
         Lemma.concept_id,
         func.lower(Lemma.language_code),
         case((has_newest, 2), (has_any, 1), else_=0),
+        target_prompt_matches(conditions) if conditions else literal(False),
     ).where(*lemma_clauses(f), func.lower(Lemma.language_code).in_(langs))
-    if sel and sel != MISSING:
+    if f.prompt_status:
+        stmt = stmt.where(exists().where(LemmaVersion.lemma_id == Lemma.id, *conditions))
+    elif sel and sel != MISSING:
         stmt = stmt.where(exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == sel))
     rank = {2: "current", 1: "older", 0: "human"}
     order = ("current", "older", "human")
     states: dict[tuple[int, str], LemmaState] = {}
-    for concept_id, lang, score in session.exec(stmt).all():
+    for concept_id, lang, score, matched in session.exec(stmt).all():
         key = (int(concept_id), str(lang))
+        if matched and refresh is not None:
+            refresh.add(key)
         state = rank[int(score)]
         # Several lemmas of one pair (cards without a topic): the most made one counts.
         if key not in states or order.index(state) < order.index(states[key]):
             states[key] = state
-    if not f.entry_kinds and sel in (None, MISSING):
+    if not f.prompt_status and not f.entry_kinds and sel in (None, MISSING):
         for cid in session.exec(concept_ids_query(f)).scalars():
             for lang in langs:
                 states.setdefault((int(cid), lang), "missing")
@@ -155,9 +166,10 @@ def lemma_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
     """(concept_id, language); with ``user_languages`` (the nightly jobs) only in languages some
     user speaks or learns."""
     users = language_users(session)
+    refresh: set = set()
     pairs = [
-        (key, state) for key, state in lemma_states(session, f).items()
-        if to_make(state) and (users.get(key[1], 0) > 0 or not f.user_languages)
+        (key, state) for key, state in lemma_states(session, f, refresh=refresh).items()
+        if (to_make(state) or key in refresh) and (users.get(key[1], 0) > 0 or not f.user_languages)
     ]
     ranks = _lemma_model_ranks(session, f) if any(s == "older" for _k, s in pairs) else {}
     speakers = language_speakers(session)
@@ -185,7 +197,7 @@ def _filtered_lemmas(session: Session, f: CardsFilter) -> list[tuple[int, int, s
     ]
 
 
-def _shown_notes(f: CardsFilter, natives: list[str], langs: list[str]):
+def _shown_notes(session: Session, f: CardsFilter, natives: list[str], langs: list[str]):
     """Per (lemma, native) with notes a card shows: the shown model's rank, and whether the
     newest model wrote the lemma's text."""
     order = model_order("text")
@@ -201,7 +213,7 @@ def _shown_notes(f: CardsFilter, natives: list[str], langs: list[str]):
         )
         .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
         .where(*lemma_clauses(f), lang_col.in_(langs), native_col.in_(natives), native_col != lang_col)
-        .where(visible_breakdown_clause())
+        .where(visible_breakdown_clause(), *breakdown_prompt(session, f))
         .group_by(lang_col, native_col, GrammarBreakdown.lemma_id)
     )
 
@@ -241,7 +253,7 @@ def breakdown_candidates(
     shown = {
         (int(lemma_id), str(native)): int(rank)
         for _lang, native, lemma_id, rank, _newest in session.exec(
-            _shown_notes(f, natives, lemma_languages(session, f))
+            _shown_notes(session, f, natives, lemma_languages(session, f))
         ).all()
     }
     users = pair_users(session)
@@ -257,11 +269,15 @@ def breakdown_candidates(
                 if not pair_allowed(native, lang, groups) or (n > 0) != with_users:
                     continue
                 rank = shown.get((lemma_id, native))
-                if _wanted(sel, sel_rank, rank, newest_rank):
-                    out.append(Candidate(
-                        (lemma_id, lang, native), cid, rank is None, rank or 0, n, speakers.get(lang, 0),
-                        f"{lang}:{native}", speakers.get(native, 0),
-                    ))
+                if f.prompt_status:
+                    if rank is None or rank != newest_rank or (sel and rank != sel_rank):
+                        continue
+                elif not _wanted(sel, sel_rank, rank, newest_rank):
+                    continue
+                out.append(Candidate(
+                    (lemma_id, lang, native), cid, rank is None, rank or 0, n, speakers.get(lang, 0),
+                    f"{lang}:{native}", speakers.get(native, 0),
+                ))
         return out
 
     items = ordered(session, f, make(lemmas, True), topics)
@@ -293,7 +309,7 @@ def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, s
         .group_by(func.lower(Lemma.language_code), newest_text_clause())
     ).all():
         lemma_counts[str(lang)][bool(newest)] += int(n)
-    per_pair = _shown_notes(f, natives, langs).subquery()
+    per_pair = _shown_notes(session, f, natives, langs).subquery()
     noted: dict[tuple[str, str], list[tuple[bool, int, int]]] = defaultdict(list)
     for lang, native, newest, rank, n in session.exec(
         select(per_pair.c.lang, per_pair.c.native, per_pair.c.newest, per_pair.c.rank, func.count())
@@ -307,6 +323,16 @@ def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, s
             if not pair_allowed(native, lang, groups):
                 continue
             rows = noted.get((lang, native), [])
+            if f.prompt_status:
+                matches = [(nw, r, n) for nw, r, n in rows if not sel or r == sel_rank]
+                total = sum(n for _, _, n in matches)
+                if total:
+                    current = sum(n for _, r, n in matches if r == newest_rank)
+                    out[(lang, native)] = {
+                        "total": total, "current": current, "older": total - current,
+                        "to_make": sum(n for nw, r, n in matches if nw and r == newest_rank),
+                    }
+                continue
             makeable = counts[True] - sum(n for newest, _r, n in rows if newest)
             if sel is None:
                 total = counts[True] + counts[False]

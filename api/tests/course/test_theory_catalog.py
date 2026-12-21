@@ -431,3 +431,23 @@ def test_store_generation_keeps_repetition():
         session.commit()
         rows = session.exec(select(TheoryCard).order_by(TheoryCard.step)).all()
         assert [r.repetition for r in rows] == ["drill", None]
+
+
+def test_prompt_refresh_keeps_the_old_catalog_and_progress(monkeypatch):
+    from app.llm_config.versions import prompt_status
+    from app.services.course_service.queue import catalog_pairs
+
+    monkeypatch.setattr(job, "call_llm_json", _fake([]))
+    monkeypatch.setattr(job, "current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        _pair(session)
+        _old_catalog(session, {"A1": 2}, model="model-x")
+        _learner_on(session, 1)
+        assert catalog_pairs(session, users_only=False, prompt_filter="untracked")
+        assert not catalog_pairs(session, users_only=False, prompt_filter="outdated")
+    assert job.run_items_job(["en-it"], rerun=True) == 0
+    assert {r.generation for r in _rows()} == {1, 2}
+    assert all(prompt_status(r.catalog_prompt_version) == "current" for r in _rows(generation=2))
+    with Session(engine) as session:
+        assert _left(session) == (1, 1, 1, 1)
+        assert not catalog_pairs(session, users_only=False, prompt_filter="untracked")

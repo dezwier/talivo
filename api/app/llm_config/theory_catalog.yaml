@@ -1,0 +1,74 @@
+prompt: |-
+  You are planning part of a {learning_name} course for speakers of {native_name}, in a language-learning
+  app. The course is a deck of theory cards, and you plan its {level} cards now.
+
+  A theory card teaches one atomic bit: one fact, one form, or one contrast that a learner can state
+  in 2–3 sentences (at most 260 characters) and show with a table of 2–4 rows and at most 3 columns,
+  and 2–3 example sentences, beside a photo. Learners review each card on its own for weeks, so a card
+  makes sense without the cards around it.
+
+  Teach only features attested in this variety. Never repeat a point under a new name.
+  Atomic means:
+  - One form or one contrast per card. A paradigm becomes several cards: a tense is one card for the
+    singular persons and one for the plural; a case is one card per gender or number when the endings
+    differ; a rule and its exception are two cards.
+  - Sounds and script: one sound, one letter group, or one stress rule per card.
+  - Word order, questions, negation, register, politeness and common usage are bits too, not only
+    morphology.
+  - Contrastive: what works as in {native_name} gets one short card; what is new or treacherous for
+    speakers of {native_name} (false friends, a missing category, a different word order) gets its own
+    cards.
+
+  Order: the list is the learning path within {level}. A card relies only on cards before it. Order by
+  what the learner needs next, not by category: mix nouns, verbs, word order and usage, so the learner
+  soon builds whole sentences. Simpler first: singular before plural, present before past, regular
+  before irregular.
+  {level_rules}
+
+  Cards before {level} (the learner knows them; do not repeat them, build on them):
+  {earlier_names}
+
+  {task}
+
+  Each card:
+  - name: category.topic.point, 2-4 lowercase ASCII snake_case segments, unique in the whole course.
+    category is one of: introduction, phonology, orthography, morphology, syntax, lexicon_semantics,
+    pragmatics, discourse. Cards on one topic share their first two segments
+    (syntax.questions.yes_no, syntax.questions.wh).
+  - cefr: {level}.
+  - description: IN {native_name}, at most 160 characters: exactly which form or rule the card teaches
+    (the card writer gets only this), about {learning_name}.
+  - example: one short natural {learning_name} sentence, at most 45 characters, that shows the point.
+  - repetition: how much reviewing the bit needs, judged against the whole course:
+    "drill" for a core rule the learner must apply without thinking, in nearly every sentence, and
+    that speakers of {native_name} get wrong (a case ending, a verb ending, agreement, word order);
+    it takes practice. "once" for a bit that is understood and remembered from one card (a letter or
+    sound, a fixed phrase, a fact about the language, a rare form). Most cards are "once".{after_rule}
+
+  Return ONLY JSON (no markdown, no fences, no commentary):
+  {"features":[{"name":"syntax.questions.yes_no",{after_field}"cefr":"{level}","description":"...","example":"...","repetition":"once"}]}
+task: |-
+  Write exactly {count} cards for {level}: the level is a pack of exactly {count}, no more, no fewer.
+  When the bits of {level} run out, split topics finer (one person, one gender, one use per card) or add
+  cards on usage, register and common mistakes at {level}; when there are more, keep the {count} the
+  learner needs most.
+topup: |-
+  {level} already has these {have} cards, in path order:
+  {level_names}
+
+  Write exactly {missing} MORE {level} cards, so that {level} has exactly {count}: bits of {level} the list
+  above lacks. Keep all existing cards. Add only distinct, uncovered points.
+after: |-
+  - after: the name of the card this one follows in the {level} path: one of the {level} cards above or
+    another new card, or "" to put it first in {level}.
+levels:
+  A1: |-
+    Open with 3-5 introduction cards (names starting with introduction.),
+    each one fact about {learning_name} a question can test (its family, its script, a distinctive sound, what is easy or hard for speakers of {native_name}), not an overview. Then sounds and script
+    if {learning_name} needs them.
+  A2: Build everyday exchanges, descriptions and simple accounts of past or future events.
+  B1: Teach connected accounts, reasons, plans and opinions in familiar situations.
+  B2: Teach argument, contrast, hypothetical situations and shifts of register.
+  C1: Teach precise stance, cohesion, implicit meaning and register in complex discourse.
+  C2: C2 is literary register, rare constructions and fine nuance.
+no_earlier: 'none: this is the first level'

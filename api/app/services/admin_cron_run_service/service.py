@@ -79,13 +79,13 @@ def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
         if kind == "theory_catalog":
             pairs = catalog_pairs(
                 session, natives=filters.natives, learnings=filters.languages, older=True,
-                users_only=filters.user_languages, model=filters.model,
+                users_only=filters.user_languages, model=filters.model, prompt_filter=filters.prompt_status,
             )
             return [(p.stem,) for p in pairs]
         if kind == "theory_card":
             ids = card_candidates(
                 session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
-                users_only=filters.user_languages, model=filters.model,
+                users_only=filters.user_languages, model=filters.model, prompt_filter=filters.prompt_status,
             )
             return [(i,) for i in ids]
         return candidates_for(session, kind, filters)
@@ -174,9 +174,20 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
             contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture),
             using_model(job_type, payload.get("generation_model")),
         ):
+            refresh = {}
+            saved_filters = payload.get("filters") or {}
+            if saved_filters.get("prompt_status") and job_type != "vocab_image":
+                filters = CardsFilter.build(**saved_filters)
+                # A queued job may outlive a deployment or another refresh.
+                eligible = set(_candidates(job_type, filters))
+                for item in items:
+                    if item not in eligible:
+                        progress.item(True)
+                items = [item for item in items if item in eligible]
+                refresh["rerun"] = True
             exit_code = _run_prefill_job(
-                job_type, items, should_cancel=should_cancel, log_line=append_log, on_item=progress.item,
-            )
+                job_type, items, **refresh, should_cancel=should_cancel, log_line=append_log, on_item=progress.item,
+            ) if items else 0
     except Exception as exc:
         append_log(f"ERROR: {type(exc).__name__}: {exc}")
         exit_code = 1

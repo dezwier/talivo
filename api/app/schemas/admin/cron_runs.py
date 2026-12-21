@@ -1,6 +1,6 @@
 """Admin prefill runs (the Cards and Course tabs' generate buttons) and the Cards tab's filters.
 The Course tab's buttons send natives, languages (learning languages), cefr, user_languages and
-model; what the current model made is never made again (an older admin's overwrite is ignored)."""
+model and prompt status. Only a prompt filter can explicitly refresh current-model work."""
 
 from datetime import datetime
 from typing import Any, List, Literal, Optional
@@ -34,6 +34,7 @@ class CardsFilterBody(BaseModel):
         "", description="Lemma and card levels and the Course: '' everything, a text model only its work, "
         "'missing' only what no model made",
     )
+    prompt_status: Literal["", "outdated", "untracked"] = ""
     image_model: str = Field("", description="Concept level: '' everything, an image model only its images, 'missing' only concepts without one")
 
 

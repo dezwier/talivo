@@ -34,11 +34,13 @@ class TheoryCard(SQLModel, table=True):
     # How much reviewing the bit needs: "once" (one card is enough to know it) or "drill" (a core
     # rule the learner must apply without thinking, which takes practice). None: not judged yet.
     repetition: Optional[str] = Field(default=None, max_length=8)
+    catalog_prompt_version: str | None = Field(default=None)
     catalog_llm_model: str = Field(max_length=128)
     time_inserted: datetime = Field(default_factory=datetime.utcnow)
 
     # SQL NULL (not JSON 'null') without content; "has content" queries test card_llm_model.
     content: Optional[dict[str, Any]] = Field(default=None, sa_column=Column(JSON(none_as_null=True), nullable=True))
+    card_prompt_version: str | None = Field(default=None)
     card_llm_model: Optional[str] = Field(default=None, max_length=128)
     card_time_inserted: Optional[datetime] = None
     card_failed_at: Optional[datetime] = None  # the last failed try; cleared when the card is made

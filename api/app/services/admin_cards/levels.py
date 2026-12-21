@@ -39,9 +39,15 @@ from app.services.admin_cards.filters import (
     lemma_clauses,
     lemma_languages,
     made_by,
+    native_languages,
     text_model,
     users_by_language,
     users_by_pair,
+)
+from app.services.admin_cards.prompt_filters import (
+    breakdown_prompt,
+    lemma_prompt,
+    lemma_versions,
 )
 from app.services.ai_model_service import current_model
 from app.services.breakdown_visibility import visible_breakdown_clause
@@ -107,14 +113,16 @@ def concept_level(session: Session, f: CardsFilter) -> dict[str, Any]:
 
 
 def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
-    states = lemma_states(session, f)
+    refresh: set = set()
+    states = lemma_states(session, f, refresh=refresh)
+    refresh_counts = Counter(lang for _, lang in refresh)
     sel = made_by(f)
     names = language_names(session)
     by_lang: dict[str, Counter[str]] = defaultdict(Counter)
     for (_cid, lang), state in states.items():
         by_lang[lang][state] += 1
     langs = lemma_languages(session, f)
-    where = [*lemma_clauses(f), func.lower(Lemma.language_code).in_(langs)]
+    where = [*lemma_clauses(f), *lemma_prompt(session, f), func.lower(Lemma.language_code).in_(langs)]
     lang_col = func.lower(Lemma.language_code)
     audio = dict(session.exec(
         select(lang_col, func.count(Lemma.id)).where(*where, Lemma.audio_mtime.isnot(None)).group_by(lang_col)
@@ -123,7 +131,8 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     models = [] if sel == MISSING else session.exec(
         select(LemmaVersion.model, func.count(LemmaVersion.lemma_id))
         .join(Lemma, Lemma.id == LemmaVersion.lemma_id)
-        .where(*where, *([LemmaVersion.model == sel] if sel else []))
+        .where(*lemma_clauses(f), lang_col.in_(langs), *lemma_versions(session, f),
+               *([LemmaVersion.model == sel] if sel else []))
         .group_by(LemmaVersion.model).order_by(func.count(LemmaVersion.lemma_id).desc())
     ).all()
     users = users_by_language(session)
@@ -136,7 +145,9 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         """What the generate button makes in this language; with "only languages with users" on,
         nothing where no user has it."""
         spoken = sum(users.get(lang, {}).values())
-        return int(by_lang[lang]["missing"] + by_lang[lang]["older"]) if spoken or not f.user_languages else 0
+        count = by_lang[lang]["missing"] + by_lang[lang]["older"]
+        count += refresh_counts[lang]
+        return count if spoken or not f.user_languages else 0
 
     return {
         "total": sum(totals.values()) - totals["missing"],  # lemmas that exist; missing ones apart
@@ -176,7 +187,8 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     models = [] if sel == MISSING else session.exec(
         select(writer, func.count(GrammarBreakdown.id))
         .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
-        .where(*lemma_clauses(f), lang_col.in_(langs), visible_breakdown_clause())
+        .where(*lemma_clauses(f), lang_col.in_(langs), visible_breakdown_clause(), *breakdown_prompt(session, f))
+        .where(func.lower(GrammarBreakdown.explanation_language_code).in_(native_languages(session, f)))
         .where(*([GrammarBreakdown.model == sel] if sel else []))
         .group_by(writer).order_by(func.count(GrammarBreakdown.id).desc())
     ).all()

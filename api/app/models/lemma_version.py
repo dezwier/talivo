@@ -17,6 +17,7 @@ class LemmaVersion(SQLModel, table=True):
     __tablename__ = "lemma_version"
 
     lemma_id: int = Field(foreign_key="lemma.id", primary_key=True, ondelete="CASCADE")
+    prompt_version: str | None = Field(default=None)
     model: str = Field(primary_key=True, max_length=64)
     content: str
     created_at: datetime = Field(default_factory=datetime.utcnow)

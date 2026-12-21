@@ -33,7 +33,7 @@ New teaching languages are **enabled for native/learning selection by default**.
 
 ## 3. API code
 
-- **Prompts:** In `api/app/services/prompt_service.py`, add `<code>: "<Name>"` to `LANGUAGE_CODE_TO_NAME`.
+- **Prompts:** Add the precise variety to [languages.yaml](../api/app/llm_config/languages.yaml). Quote codes such as `"no"` and `"on"`.
 - **TTS (optional):** If the app should generate audio for this language, add entries in `api/app/services/audio_service.py` in:
   - `get_language_code_for_tts()` → `language_map`
   - `get_voice_name_for_language()` → `voice_map`  
@@ -41,7 +41,7 @@ New teaching languages are **enabled for native/learning selection by default**.
 
 ### Word cards
 
-Configure each target part of speech in [word_details.py](../api/app/services/lemma_service/word_details.py).
+Configure each target part of speech in [language_pos.yaml](../api/app/llm_config/language_pos.yaml).
 Use the Lithuanian entries as examples. Each lemma call includes the rules for the English POS hints
 in that chunk. Validation uses the actual translated POS. A change of category may therefore leave
 optional forms empty. Unconfigured categories get a standard dictionary card.
@@ -56,7 +56,7 @@ optional forms empty. Unconfigured categories get a standard dictionary card.
 - For a small closed set of labels, set `choices` as in Japanese. The prompt and validator
   share that list. Use `single_words` only for scripts and forms where every character
   is alphabetic. Some scripts use separate combining marks.
-- Use `_BASE` only for varieties with identical selection rules. The target variety in
+- Use `language_aliases` only for varieties with identical selection rules. The target variety in
   the prompt still determines spelling and usage. Keep dialect-specific forms separate,
   as in the Palestinian and Standard Arabic entries.
 - Add a prompt and validation case in [test_word_details.py](../api/tests/test_word_details.py).
@@ -89,7 +89,7 @@ Then run: `cd app && flutter gen-l10n`
 |------|--------|
 | Flag PNG (128px max) | `app/assets/languages/<code>.png`, `api/assets/images/languages/<code>.png` |
 | DB row | New migration in `api/alembic/versions/` → `alembic upgrade head` |
-| Prompt name | `api/app/services/prompt_service.py` → `LANGUAGE_CODE_TO_NAME` |
+| Prompt name | `api/app/llm_config/languages.yaml` |
 | TTS (optional) | `api/app/services/audio_service.py` → `language_map`, `voice_map` |
 | Flag in UI | `app/.../language_flag_widget.dart` → `_codesWithAssets` |
 | Display name | `app/.../language_display_name.dart` → new `case` + `l10n.langXy` |

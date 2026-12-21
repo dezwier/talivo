@@ -12,7 +12,15 @@ from sqlmodel import Session
 from app.core.database import get_session
 from app.core.exceptions import InfrastructureError
 from app.core.security import get_current_admin_user
-from app.models.models import Concept, ConceptImage, ConceptTopic, Language, LemmaVersion, Topic, User
+from app.models.models import (
+    Concept,
+    ConceptImage,
+    ConceptTopic,
+    Language,
+    LemmaVersion,
+    Topic,
+    User,
+)
 from app.schemas.admin import (
     AdminCronRunListResponse,
     AdminCronRunLogsResponse,
@@ -31,7 +39,12 @@ from app.services.admin_cron_run_service.service import (
     start_run,
 )
 from app.services.ai_model_service import admin_models, current_model
-from app.services.generation_models import MODEL_JOBS, choices, default_model, using_model
+from app.services.generation_models import (
+    MODEL_JOBS,
+    choices,
+    default_model,
+    using_model,
+)
 from app.services.language_availability_service import get_enabled_language_codes
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -50,13 +63,14 @@ def cards_filter(
     entry_kind: list[str] | None = Query(None, description="word / sentence"),
     user_languages: bool = Query(False, description="Only languages some user has as native or learning language"),
     model: str | None = Query(None, description="Lemmas and cards: a text model (only its work) or 'missing'; default everything"),
+    prompt_status: str = Query(""),
     image_model: str | None = Query(None, description="Concepts: an image model (only its images) or 'missing'; default everything"),
 ) -> CardsFilter:
     try:
         return CardsFilter.build(
             topic_ids=topic_id, cefr=cefr, word_types=word_type, term=term,
             languages=language, natives=native, entry_kinds=entry_kind,
-            user_languages=user_languages, model=model, image_model=image_model,
+            user_languages=user_languages, model=model, image_model=image_model, prompt_status=prompt_status,
         )
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e

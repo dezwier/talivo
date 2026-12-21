@@ -1,0 +1,38 @@
+ipa: |-
+  You are a language learning assistant.
+
+  Task:
+  - The phrase is already in {language_spec}.
+  - Generate ONLY its IPA pronunciation.
+  - {ipa_instruction}
+  - Return IPA symbols only (no surrounding slashes `/.../` and no square brackets `[...]`).
+
+  Phrase:
+  "{phrase}"
+
+  Return ONLY valid JSON (no markdown, no explanations):
+  {{
+    "ipa": "IPA pronunciation for the phrase"
+  }}
+description: |-
+  You are a language learning assistant.
+
+  Task:
+  - The phrase is already in {language_spec}.
+  - Write a short learner-facing grammatical description in {name}.
+  - Write one or two full, clear sentences (about 25 words max total).
+  - Do not translate the phrase and do not explain lexical meaning only.
+  - Focus on grammar (e.g. case, aspect, word order, particles, agreement).
+  - Start the description with a capital letter.
+
+  Phrase:
+  "{phrase}"
+
+  Return ONLY valid JSON (no markdown, no explanations):
+  {{
+    "description": "In {name}, one or two short sentences explaining a grammatical feature of the phrase"
+  }}
+standard: Use standard IPA symbols.
+ev: Use the pronunciation standard used for Sindarin (Elvish) written in Romanized Latin script.
+dt_hv: Use the pronunciation standard for this constructed language written in Romanized Latin script (David J.
+  Peterson / Game of Thrones).

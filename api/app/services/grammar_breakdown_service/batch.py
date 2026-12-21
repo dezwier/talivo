@@ -17,6 +17,7 @@ from contextvars import copy_context
 from sqlmodel import Session, select
 
 from app.core.database import engine
+from app.llm_config.versions import breakdown_version
 from app.models.models import Lemma
 from app.services.ai_model_service import current_model
 from app.services.breakdown_visibility import newest_text_clause
@@ -91,7 +92,9 @@ def _run_chunk(
             items = parse_llm_breakdown(by_id.get(lemma_id), entry_kind)
             with Session(engine) as session:
                 store_breakdown(session, lemma_id, explanation_language, entry_kind, items, current_model("text"),
-                                generated_by=made_by, replace=overwrite)
+                                generated_by=made_by, replace=overwrite, prompt_version=breakdown_version(
+                                    lemma_language, explanation_language, entry_kind, _note, batch=True,
+                                ))
                 session.commit()
             done.add((lemma_id, explanation_language))
         except Exception as e:

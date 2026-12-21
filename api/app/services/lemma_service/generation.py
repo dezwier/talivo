@@ -14,6 +14,7 @@ import os
 from sqlmodel import Session
 
 from app.core.database import engine
+from app.llm_config.versions import lemma_version
 from app.models.models import Language
 from app.schemas.lemma import (
     GenerateLemmaResponse,
@@ -107,6 +108,7 @@ def validate_and_store_lemma(
     entry_kind: str,
     concept_id: int | None,
     made_by: str,
+    prompt_version: str | None = None,
     replace_existing: bool = True,
     schedule_grammar_breakdown_prefill_enabled: bool = True,
     generate_audio: bool = True,
@@ -144,7 +146,7 @@ def validate_and_store_lemma(
         )
         with Session(engine) as session:
             content = content_from_llm(session, llm_data, script_texts)
-            store_version(session, version_of_lemma_id, made_by, content)
+            store_version(session, version_of_lemma_id, made_by, content, prompt_version=prompt_version)
             session.commit()
     elif concept_id is not None:
         with Session(engine) as session:
@@ -156,7 +158,7 @@ def validate_and_store_lemma(
                     llm_data=llm_data,
                     replace_existing=replace_existing,
                     schedule_grammar_breakdown_prefill_enabled=schedule_grammar_breakdown_prefill_enabled,
-                    model=made_by,
+                    model=made_by, prompt_version=prompt_version,
                 )
                 if generate_audio and should_generate_audio():
                     try:
@@ -241,6 +243,9 @@ def run_batch_lemma_generation_sync(
                 llm_data,
                 language=language,
                 entry_kind=generation_context.entry_kind,
+                prompt_version=lemma_version(
+                    language.code, generation_context, language.has_gender, language.has_multiple_articles,
+                ),
                 concept_id=concept_id,
                 made_by=(token_usage or {}).get("model_name") or current_model("text"),
                 replace_existing=replace_existing,

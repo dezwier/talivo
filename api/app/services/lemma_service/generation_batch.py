@@ -19,6 +19,7 @@ from lfd_llm.client import LLMUnavailable
 from sqlmodel import Session
 
 from app.core.database import engine
+from app.llm_config.versions import lemma_version
 from app.models.models import Language
 from app.services.ai_model_service import current_model
 from app.services.lemma_service.generation import validate_and_store_lemma
@@ -31,6 +32,7 @@ from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
 from app.services.prompt_service import (
     build_lemma_dynamic_user_suffix,
     build_lemma_static_user_prefix,
+    lemma_batch_instructions,
 )
 
 logger = logging.getLogger(__name__)
@@ -57,14 +59,7 @@ def build_batch_prompt(
     target_language: str,
 ) -> str:
     """The static rules once, then every card under its own ``### item <id>`` heading."""
-    head = (
-        f"{static_prefix}\n\n"
-        f"BATCH: below the delimiter are {len(items)} separate cards, each after a line "
-        "'### item <id>'. Apply every rule above to each card on its own; cards on nearby "
-        "meanings may need different words. Return ONE JSON object "
-        '{"items": [{"id": <id>, ...the JSON object described above for that card...}, ...]} '
-        "with exactly one entry per card, in the same order."
-    )
+    head = f"{static_prefix}\n\n{lemma_batch_instructions(len(items))}"
     body = "\n\n".join(
         f"### item {item_id}\n{build_lemma_dynamic_user_suffix(context, target_language)}"
         for item_id, context in items
@@ -123,6 +118,9 @@ def _run_chunk(
             entry_kind=entry_kind,
             concept_id=concept_id,
             made_by=made_by,
+            prompt_version=lemma_version(
+                language.code, _context, language.has_gender, language.has_multiple_articles, batch=True,
+            ),
             replace_existing=replace_existing,
             schedule_grammar_breakdown_prefill_enabled=False,
             generate_audio=False,

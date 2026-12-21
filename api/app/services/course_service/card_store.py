@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from app.llm_config.versions import card_version
 from app.models.models import TheoryCard, TheoryQuestion
 from app.services.course_service.card_validate import ValidCard
 
@@ -17,10 +18,11 @@ def payload_from_question(item: dict[str, Any]) -> dict[str, Any]:
     return {key: item[key] for key in _PAYLOAD_KEYS if key in item}
 
 
-def store_card(session: Session, card: TheoryCard, valid: ValidCard, *, llm_model: str) -> None:
+def store_card(session: Session, card: TheoryCard, valid: ValidCard, *, llm_model: str, mode: str = "single") -> None:
     """Set the card's content and its new question bank."""
     now = datetime.utcnow()
     card.content = valid.content.model_dump()
+    card.card_prompt_version = card_version(mode)
     card.card_llm_model = llm_model
     card.card_time_inserted = now
     session.add(card)

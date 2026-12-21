@@ -176,7 +176,7 @@ def test_catalog_items_job_makes_the_stems_that_still_need_one(monkeypatch):
 
     made: list[str] = []
     monkeypatch.setattr(
-        theory_catalog, "_process_pair", lambda session, pair, dry_run: made.append(pair.stem)
+        theory_catalog, "_process_pair", lambda session, pair, dry_run, preserve=False: made.append(pair.stem)
     )
     with Session(engine) as session:
         _three(session)
@@ -189,7 +189,7 @@ def test_catalog_items_job_makes_the_stems_that_still_need_one(monkeypatch):
     # a latest generation that is not 100 per level (nl-it's one card) is made again
     monkeypatch.undo()
     monkeypatch.setattr(
-        theory_catalog, "_process_pair", lambda session, pair, dry_run: made.append(pair.stem)
+        theory_catalog, "_process_pair", lambda session, pair, dry_run, preserve=False: made.append(pair.stem)
     )
     monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "m")
     made.clear()
@@ -414,3 +414,24 @@ def test_a_cancelled_run_lists_no_card_it_does_not_make(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert calls == ["batch"] and "alone:" not in out
     assert _made(ids) == [True, False, False]
+
+
+def test_prompt_filter_separates_catalog_and_card(monkeypatch):
+    from app.llm_config.versions import card_version
+    from app.services.course_service.queue import catalog_pairs, course_coverage
+
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "m")
+    with Session(engine) as session:
+        _pairs(session, "en-it:1")
+        first = _card(session, "en", "it", 1, "A1", model="m")
+        second = _card(session, "en", "it", 2, "A1", model="m")
+        _card(session, "en", "it", 3, "A1")
+        session.get(TheoryCard, first).card_prompt_version = "old"
+        session.get(TheoryCard, second).card_prompt_version = card_version()
+        session.commit()
+        assert card_candidates(session, prompt_filter="outdated") == [first]
+        assert not card_candidates(session, prompt_filter="untracked")
+        assert not catalog_pairs(session, prompt_filter="outdated")
+        row = course_coverage(session)[0]
+        assert row.catalog_prompt_status == "untracked"
+        assert row.card_prompt_models == {"current": {"m": 1}, "outdated": {"m": 1}}

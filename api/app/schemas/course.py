@@ -39,6 +39,8 @@ class CourseCoverageRow(BaseModel):
     cefr: str
     generation: int
     catalog_llm_model: str
+    catalog_prompt_status: str = ""
+    card_prompt_models: dict[str, dict[str, int]] = Field(default_factory=dict)
     total: int
     current: int
     older: int

@@ -220,6 +220,7 @@ def test_prefill_adds_the_current_models_version_without_touching_the_lemma():
     assert _versions(lemma_id)[OLD]["description"] == "Een zitmeubel."
     with Session(engine) as session:
         lemma = session.get(Lemma, lemma_id)
+        assert session.get(LemmaVersion, (lemma_id, NEW)).prompt_version
         assert lemma.description == "Een zitmeubel."  # canonical rows untouched
         assert session.exec(select(LemmaScript.text).where(LemmaScript.lemma_id == lemma_id)).all() == ["Bank"]
         assert session.exec(select(UserLemmaScript.leitner_bin)).all() == [3]

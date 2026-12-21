@@ -1,0 +1,310 @@
+language_aliases:
+  us: en
+  nd: nl
+  xl: es
+  br: pt
+pos_aliases:
+  exclamation: interjection
+  number: numeral
+  modal verb: verb
+  auxiliary verb: verb
+  auxiliary: verb
+  proper noun: noun
+variants:
+  feminine:
+    kind: feminine
+    instruction: male person noun → female form of same word, never a different word
+  formal:
+    kind: formal
+    instruction: informal → polite counterpart, only for the same sense and number
+  vehicle:
+    kind: vehicle
+    instruction: motion on foot → by vehicle, only an established pair
+  perfective:
+    kind: perfective
+    instruction: common imperfective → perfective pair, no added meaning or rare iteratives
+  lt_completion:
+    kind: perfective
+    instruction: only completion of the same action (valgyti / suvalgyti), skip changes of meaning
+    note: Quote both infinitives and contrast them in context only if the prefix adds completion without changing
+      meaning.
+defaults:
+  - languages: [be, bg, bs, cs, hr, mk, pl, sk, sl, sr, uk]
+    pos: [verb]
+    variants: [perfective, vehicle]
+  - languages: [ar, be, bg, bs, ca, cs, el, es, fr, he, hi, hr, it, lv, mk, nl, pl, pt, ro, sk, sl, sr, uk]
+    pos: [noun]
+    variants: [feminine]
+  - languages: [be, bg, bs, cs, de, es, fr, hi, hr, hu, it, ko, lv, mk, nl, pl, pt, ro, ru, sk, sl, sr, tr, uk]
+    pos: [pronoun, determiner, interjection]
+    variants: [formal]
+languages:
+  lt:
+    noun:
+      fields: [genitive_singular, nominative_plural]
+      forms: 'genitive singular, nominative plural. Singular-only: genitive singular, vns.; plural-only: genitive
+        plural, dgs. Keep plural-only headwords plural'
+      variants: [feminine]
+      convention: Use nominative singular unless plural-only.
+      number_forms:
+        dgs.:
+          - genitive_plural
+          - number
+        vns.:
+          - genitive_singular
+          - number
+      genders: [masculine, feminine, common]
+      single_words: true
+    verb:
+      fields: [present_3, past_3]
+      forms: 3rd person present, 3rd person simple past (not habitual), preserve reflexivity
+      variants: [vehicle, lt_completion]
+      convention: Use the infinitive. Prefer vehicle over perfective when both apply.
+      single_words: true
+    adjective:
+      fields: [feminine]
+      forms: feminine nominative singular, if distinct
+      convention: Use masculine nominative singular unless the sense requires otherwise.
+      single_words: true
+    pronoun:
+      fields: [genitive, accusative]
+      forms: genitive, accusative of this pronoun in the same gender and number if declinable
+      variants: [formal]
+      single_words: true
+    determiner: &lt_determiner
+      variants: [formal]
+    interjection: *lt_determiner
+  en:
+    noun: &en_noun
+      fields: [plural]
+      forms: irregular plural only, if countable in this sense
+    verb:
+      fields: [past, past_participle]
+      forms: simple past, past participle for irregular verbs only. Omit for modals
+      convention: Use the bare infinitive, retaining phrasal particles.
+    adjective: &en_adjective
+      fields: [comparative, superlative]
+      forms: irregular comparative, superlative only
+    pronoun: &en_pronoun
+      fields: [object]
+      forms: distinct object form of a personal subject pronoun
+  af:
+    noun: &af_noun
+      fields: [plural]
+      forms: usual plural for this countable sense only
+    verb:
+      fields: [past_participle]
+      forms: past participle without het if nontrivial
+    adjective:
+      fields: [attributive]
+      forms: attributive form only if distinct
+    pronoun: *en_pronoun
+  de:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only, no article
+      variants: [feminine]
+      convention: Capitalize nouns.
+      genders: [masculine, feminine, neuter]
+    verb:
+      fields: [present_3sg, preterite_3sg, past_participle]
+      forms: 3rd singular present, 3rd singular preterite, past participle without auxiliary
+      variants: [vehicle]
+      convention: Keep separable prefixes attached in infinitives.
+    adjective: *en_adjective
+    pronoun:
+      fields: [accusative, dative]
+      forms: personal pronoun accusative, dative
+      variants: [formal]
+  nl:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only, no article
+      variants: [feminine]
+    verb:
+      fields: [past_singular, past_participle]
+      forms: singular past, past participle without auxiliary
+      convention: Use infinitives with separable prefixes attached.
+    adjective: *en_adjective
+    pronoun:
+      fields: [object]
+      forms: distinct object form of a personal subject pronoun
+      variants: [formal]
+  is:
+    noun:
+      fields: [genitive_singular, nominative_plural]
+      forms: genitive singular, nominative plural if both exist, indefinite
+      genders: [masculine, feminine, neuter]
+    adjective:
+      fields: [feminine, neuter]
+      forms: strong feminine, neuter nominative singular
+  fr:
+    noun: &fr_noun
+      fields: [plural]
+      forms: irregular plural only, if countable in this sense
+      variants: [feminine]
+      genders: [masculine, feminine]
+    verb:
+      fields: [present_1sg, past_participle]
+      forms: 1st singular present, masculine singular past participle, no subject or auxiliary
+      convention: Keep required reflexives (se souvenir) and elision.
+    adjective: &fr_adjective
+      fields: [feminine]
+      forms: feminine singular only if distinct
+  es:
+    noun: *fr_noun
+    verb:
+      fields: [present_1sg, preterite_1sg, past_participle]
+      forms: 1st singular present, 1st singular preterite, past participle for irregular verbs only
+      convention: Keep pronominal endings and written accents.
+    adjective: *fr_adjective
+  pt:
+    noun: *fr_noun
+    verb:
+      fields: [present_1sg, preterite_1sg, past_participle]
+      forms: 1st singular present, 1st singular simple preterite, past participle for irregular verbs only
+    adjective: *fr_adjective
+  it:
+    noun: *fr_noun
+    verb:
+      fields: [present_1sg, past_participle]
+      forms: 1st singular present, masculine singular past participle for irregular verbs only
+    adjective: *fr_adjective
+  ru:
+    noun: &ru_noun
+      fields: [genitive_singular, nominative_plural]
+      forms: genitive singular, nominative plural if both exist
+      variants: [feminine]
+      convention: Use nominative noun forms.
+    verb: &ru_verb
+      fields: [nonpast_1sg]
+      forms: 1st singular present (simple future if perfective) without subject
+      variants: [perfective, vehicle]
+      convention: Preserve aspect and reflexivity. Prefer a motion pair where applicable.
+    adjective: &ru_adjective
+      fields: [feminine, neuter]
+      forms: feminine, neuter nominative singular if distinct
+  pl:
+    noun: *ru_noun
+    verb: *ru_verb
+    adjective: *ru_adjective
+  uk:
+    noun: *ru_noun
+    verb: *ru_verb
+    adjective: *ru_adjective
+  hr:
+    noun: *ru_noun
+    verb: &hr_verb
+      fields: [nonpast_1sg]
+      forms: 1st singular present without subject
+      variants: [perfective, vehicle]
+      convention: Preserve aspect and reflexivity. Prefer a motion pair where applicable.
+    adjective: *ru_adjective
+  bs:
+    noun: *ru_noun
+    verb: *hr_verb
+    adjective: *ru_adjective
+  sr:
+    noun: *ru_noun
+    verb: *hr_verb
+    adjective: *ru_adjective
+  sk:
+    noun: *ru_noun
+    verb: &sk_verb
+      fields: [nonpast_1sg]
+      forms: 1st singular present (future meaning if perfective) without subject
+      variants: [perfective, vehicle]
+      convention: Preserve aspect and reflexivity. Prefer a motion pair where applicable.
+    adjective: *ru_adjective
+  cs:
+    noun: *ru_noun
+    verb: *sk_verb
+    adjective: *ru_adjective
+  am:
+    noun: *en_noun
+  sq:
+    noun:
+      fields: [definite_singular, indefinite_plural]
+      forms: definite singular, indefinite plural for countable nouns
+      convention: Use indefinite nominative singular unless plural-only.
+  hy:
+    noun: *af_noun
+  xh:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only, include the full noun prefix
+  'no':
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only, indefinite
+    verb:
+      fields: [preterite, past_participle]
+      forms: preterite, past participle without auxiliary
+  tl:
+    verb:
+      fields: [completed, incomplete, contemplated]
+      forms: completed, incomplete, contemplated forms, keeping the same voice
+  ae:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only in Gulf speech
+      genders: [masculine, feminine]
+  hi:
+    noun:
+      fields: [direct_plural]
+      forms: direct plural if distinct
+      variants: [feminine]
+      genders: [masculine, feminine]
+    adjective: *fr_adjective
+  tr:
+    noun:
+      fields: [accusative]
+      forms: singular accusative only if the stem changes
+    verb:
+      fields: [aorist_3sg]
+      forms: positive 3rd singular aorist
+  ar:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only, indefinite
+      variants: [feminine]
+      genders: [masculine, feminine]
+    verb:
+      fields: [imperfect_3ms]
+      forms: 3rd masculine singular imperfect indicative
+      convention: Use third-person masculine singular perfect.
+    adjective: *fr_adjective
+  pd:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only in Palestinian speech
+      genders: [masculine, feminine]
+    verb:
+      fields: [present_3ms]
+      forms: Palestinian habitual present, 3rd masculine singular
+      convention: Use spoken Palestinian 3rd masculine singular past, never substitute MSA.
+    adjective: *fr_adjective
+  jp:
+    verb:
+      fields: [class]
+      forms: verb class
+      convention: Use plain dictionary forms and customary kanji/kana.
+      choices: [五段, 一段, 不規則]
+    adjective:
+      fields: [class]
+      forms: adjective class
+      choices: [い, な]
+  ko:
+    verb: &ko_verb
+      fields: [polite_present]
+      forms: everyday polite present in 요, no subject
+      convention: Use dictionary forms in 다.
+    adjective: *ko_verb
+  zh:
+    noun:
+      fields: [classifier]
+      forms: one typical measure word alone for a countable sense
+      convention: Keep classifiers out of the headword.
+      single_words: true
+    verb:
+      convention: Avoid incidental aspect particles.

@@ -36,6 +36,7 @@ class CardsFilter:
     # The concept level's: "" = every concept, an image model = only the concepts it drew,
     # MISSING = only concepts without any image. Generating always uses the newest image model.
     image_model: str = ""
+    prompt_status: str = ""
 
     @classmethod
     def build(cls, **values: Any) -> CardsFilter:
@@ -43,6 +44,9 @@ class CardsFilter:
         def codes(raw: Any) -> tuple[str, ...]:
             return tuple(sorted({str(c).strip().lower() for c in raw or [] if str(c).strip()}))
 
+        status = values.get("prompt_status") or ""
+        if status not in ("", "outdated", "untracked"):
+            raise ValueError("Invalid prompt status")
         kinds = codes(values.get("entry_kinds"))
         unknown = [k for k in kinds if k not in ENTRY_KINDS]
         if unknown:
@@ -57,6 +61,7 @@ class CardsFilter:
             entry_kinds=kinds,
             user_languages=bool(values.get("user_languages")),
             model=str(values.get("model") or "").strip(),
+            prompt_status=status,
             image_model=str(values.get("image_model") or "").strip(),
         )
 

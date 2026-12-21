@@ -33,6 +33,7 @@ class GrammarBreakdown(SQLModel, table=True):
     explanation: str
     # Key of the source lemma version. Older rows did not record a separate writer.
     generated_by: Optional[str] = Field(default=None, max_length=64)
+    prompt_version: str | None = Field(default=None)
     model: str = Field(default="gpt-5-mini", max_length=64)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 

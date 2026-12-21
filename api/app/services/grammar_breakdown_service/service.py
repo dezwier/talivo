@@ -10,6 +10,7 @@ from typing import Any, List, Optional, Sequence
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from app.llm_config.versions import breakdown_version
 from app.models.concept import Concept
 from app.models.enums import LemmaEntryKind
 from app.models.models import GrammarBreakdown, Language, Lemma
@@ -422,7 +423,9 @@ def get_or_create_breakdown(
 
     made_by = str(token_usage.get("model_name") or writer("vocab_breakdown") or generating_model)
     return store_breakdown(session, lemma_id, explanation_language_code, entry_kind, items, target,
-                           generated_by=made_by)
+                           generated_by=made_by, prompt_version=breakdown_version(
+                               lemma.language_code, explanation_language_code, entry_kind, note,
+                           ))
 
 
 def breakdown_source(session: Session, lemma: Lemma, model: str) -> tuple[str, str | None, VariantNote | None]:
@@ -474,6 +477,7 @@ def store_breakdown(
     *,
     replace: bool = False,
     generated_by: str | None = None,
+    prompt_version: str | None = None,
 ) -> list[dict[str, str]]:
     """Save ``items`` as ``source_model``'s version (the caller commits); a concurrent insert of the
     same version is reused. With ``replace`` a stored version of ``source_model`` is overwritten."""
@@ -487,6 +491,7 @@ def store_breakdown(
         ).first()
         if stored is not None:
             stored.explanation = json.dumps(items, ensure_ascii=False)
+            stored.prompt_version = prompt_version
             stored.generated_by = generated_by or source_model
             stored.created_at = datetime.utcnow()
             session.add(stored)
@@ -498,6 +503,7 @@ def store_breakdown(
         explanation=json.dumps(items, ensure_ascii=False),
         model=source_model,
         generated_by=generated_by or source_model,
+        prompt_version=prompt_version,
     )
     try:
         # Savepoint keeps caller transaction usable if concurrent writer inserted first.

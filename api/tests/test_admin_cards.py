@@ -495,6 +495,12 @@ def test_breakdown_writer_does_not_change_lemma_version(client, world, monkeypat
         done, _ = batch.generate_breakdowns_batched([(world.house_nl, "en")], overwrite=True)
     assert done == {(world.house_nl, "en")} and seen == ["gpt-6-luna"]
     with Session(engine) as session:
+        from sqlmodel import select
+
+        from app.llm_config.versions import prompt_status
+
+        stored = session.exec(select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == world.house_nl)).one()
+        assert prompt_status(stored.prompt_version) == "current"
         assert get_existing_breakdown(session, world.house_nl, "en") == [note]
         assert get_existing_breakdown(session, world.house_nl, "en", order=[LEGACY_MODEL]) is None
     data = _get(client, world, "/cards/stats")
@@ -502,3 +508,40 @@ def test_breakdown_writer_does_not_change_lemma_version(client, world, monkeypat
     assert data["candidates"] == 1
     page = _get(client, world, "/cards/rows", state="current")
     assert page["items"][0]["writers"] == ["gpt-6-luna"]
+
+
+def test_prompt_filters_match_versions_before_paging_and_counting(client, world):
+    from sqlmodel import select
+
+    from app.llm_config.versions import breakdown_version, lemma_version
+    from app.services.lemma_service.generation_context import LemmaGenerationContext
+
+    model = current_model("text")
+    f = CardsFilter.build(languages=["nl"], natives=["en"], prompt_status="outdated")
+    params = {"language": ["nl"], "native": ["en"]}
+    for level in ("lemmas", "cards"):
+        for path in ("stats", "rows"):
+            url = f"/{level}/{path}"
+            assert _get(client, world, url, **params, prompt_status="untracked")["total"] == 1
+            assert _get(client, world, url, **params, prompt_status="outdated")["total"] == 0
+
+    with Session(engine) as session:
+        lemma = session.get(LemmaVersion, (world.house_nl, model))
+        notes = session.exec(select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == world.house_nl)).one()
+        lemma.prompt_version = "old format"
+        notes.prompt_version = "old format"
+        session.commit()
+        assert lemma_candidates(session, f) == [(world.house, "nl")]
+        assert breakdown_candidates(session, f) == [(world.house_nl, "nl", "en")]
+        for level in ("lemmas", "cards"):
+            stats = _get(client, world, f"/{level}/stats", **params, prompt_status="outdated")
+            assert stats["total"] == stats["candidates"] == 1
+            assert _get(client, world, f"/{level}/rows", **params, prompt_status="outdated")["total"] == 1
+            assert _get(client, world, f"/{level}/stats", **params, prompt_status="outdated", model="missing")["total"] == 0
+        lemma.prompt_version = lemma_version("nl", LemmaGenerationContext("house", word_type="noun"), True, True)
+        notes.prompt_version = breakdown_version("nl", "en", "word", None)
+        session.add(LemmaVersion(lemma_id=world.house_nl, model=LEGACY_MODEL, content="{}", prompt_version="old"))
+        session.commit()
+        assert lemma_candidates(session, f) == []  # never overwrite a fresh target
+        assert breakdown_candidates(session, f) == []
+        assert _get(client, world, "/lemmas/stats", **params, prompt_status="outdated", model=model)["total"] == 0

@@ -8,6 +8,7 @@ from typing import Optional
 from sqlalchemy import delete, func, or_
 from sqlmodel import Session, col, select
 
+from app.llm_config.versions import catalog_version
 from app.models.course_catalog_failure import CourseCatalogFailure
 from app.models.exercise import Exercise
 from app.models.theory_card import TheoryCard
@@ -50,6 +51,7 @@ def store_generation(
                 example=example,
                 repetition=repetition,
                 catalog_llm_model=llm_model,
+                catalog_prompt_version=catalog_version(cefr),
             )
         )
     session.flush()

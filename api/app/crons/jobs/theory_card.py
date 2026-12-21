@@ -289,6 +289,7 @@ def run_cards_job(
 def run_items_job(
     items: list[int],
     *,
+    rerun: bool = False,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
     on_item: Callable[[bool], None] | None = None,
@@ -296,7 +297,7 @@ def run_items_job(
     """An admin run (the Course tab's button): exactly these card ids, each unless the current
     model made it in the meantime, batched like the nightly run."""
     ctx = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
-    return run_cards_job(ids=[int(i) for i in items], max_cards=None, ctx=ctx, skip_current=True)
+    return run_cards_job(ids=[int(i) for i in items], max_cards=None, ctx=ctx, skip_current=not rerun)
 
 
 def main() -> int:

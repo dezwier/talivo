@@ -98,6 +98,14 @@ key. Users and Ops are the shared `lfd-admin` router (`/api/v1/admin/lfd`,
 - Models are barrel-re-exported via `api/app/models/models.py`; import from
   there in new code.
 
+## LLM quality
+
+Treat [llm_config](api/app/llm_config/README.md) as a core product asset. Revisit
+lemma, breakdown, theory catalog and theory card prompts and the language × POS
+rules when changing models, adding languages, triaging repeated errors or planning
+a refresh. Fix recurring causes upstream, add regression cases and compare
+rendered prompts offline before paying for a benchmark or regenerating content.
+
 ## Course
 
 The Course is theory cards (`app/services/course_service/`). The old Course (grammar catalogs and articles) and its tables are gone (`211_drop_old_course`).

@@ -1,130 +1,14 @@
 """
 Service for generating LLM prompts.
 """
+from app.llm_config import LANGUAGE_CODE_TO_NAME, load_config
 from app.models.enums import LemmaGender
 from app.services.lemma_service.generation_context import LemmaGenerationContext
 from app.services.lemma_service.word_details import VariantNote, WordRule, prompt_rules
 
-# Map language code (as stored in DB) to full language name.
-LANGUAGE_CODE_TO_NAME = {
-    "af": "Afrikaans",
-    "ag": "Ancient Greek (Attic/Koine, polytonic Greek script) — not Modern Greek",
-    "am": "Amharic",
-    "ar": "Arabic (MSA) — Modern Standard Arabic (فصحى); formal written and broadcast Arabic",
-    "eg": "Arabic (Egyptian) — Egyptian Arabic dialect (مصري); everyday spoken Arabic of Egypt",
-    "pd": "Arabic (Palestinian) — Palestinian Arabic dialect; Levantine spoken Arabic of Palestine",
-    "sh": "Arabic (Levantine) — Levantine Arabic dialect (شامي); spoken Arabic of Lebanon, Syria, and Jordan",
-    "ma": "Arabic (Maghrebi) — Maghrebi Arabic dialect (دارجة); spoken Arabic of Morocco, Algeria, Tunisia, and Libya",
-    "ae": "Arabic (Gulf) — Gulf Arabic dialect (خليجي); spoken Arabic of the Arabian Gulf states",
-    "az": "Azerbaijani",
-    "be": "Belarusian",
-    "bg": "Bulgarian",
-    "bh": "Biblical Hebrew (Classical/Tiberian Hebrew, pointed Hebrew script) — not Modern Hebrew",
-    "bn": "Bengali",
-    "bo": "Tibetan",
-    "bs": "Bosnian",
-    "ca": "Catalan",
-    "cy": "Welsh",
-    "cs": "Czech",
-    "cu": "Old Church Slavonic (Old Bulgarian / Church Slavonic, Early Cyrillic) — not Modern Russian, Bulgarian, or Serbian",
-    "da": "Danish",
-    "dt": "Dothraki (constructed language from Game of Thrones / A Song of Ice and Fire by David J. Peterson, Romanized Latin script)",
-    "de": "German",
-    "ee": "Estonian",
-    "ev": "Sindarin (Elvish from J.R.R. Tolkien's Lord of the Rings, Romanized Latin script)",
-    "el": "Greek",
-    "eo": "Esperanto",
-    "en": "English (British)",
-    "us": "English (American)",
-    "fa": "Persian",
-    "es": "Spanish (Spain)",
-    "xl": "Spanish (Latin America)",
-    "eu": "Basque",
-    "fi": "Finnish",
-    "fr": "French",
-    "ga": "Irish (Gaelic)",
-    "gd": "Scottish Gaelic",
-    "gu": "Gujarati",
-    "ha": "Hausa",
-    "hi": "Hindi",
-    "hk": "Cantonese (Yue Chinese, Hong Kong; traditional Chinese characters)",
-    "hr": "Croatian",
-    "hv": "High Valyrian (constructed language from Game of Thrones / A Song of Ice and Fire by David J. Peterson, Romanized Latin script)",
-    "hu": "Hungarian",
-    "hy": "Armenian",
-    "ig": "Igbo",
-    "id": "Indonesian",
-    "ia": "Interlingua",
-    "is": "Icelandic",
-    "it": "Italian",
-    "km": "Khmer",
-    "kn": "Kannada",
-    "kk": "Kazakh",
-    "jv": "Javanese",
-    "jp": "Japanese",
-    "ka": "Georgian",
-    "ko": "Korean",
-    "ku": "Kurdish",
-    "ky": "Kyrgyz",
-    "lo": "Lao",
-    "lt": "Lithuanian",
-    "la": "Latin",
-    "lv": "Latvian",
-    "mg": "Malagasy",
-    "mi": "Māori (te reo Māori; New Zealand)",
-    "mk": "Macedonian",
-    "ml": "Malayalam",
-    "mn": "Mongolian",
-    "mr": "Marathi",
-    "ms": "Malay",
-    "mt": "Maltese",
-    "my": "Burmese",
-    "ne": "Nepali",
-    "nl": "Dutch (Flemish)",
-    "nd": "Dutch (Netherlands)",
-    "no": "Norwegian",
-    "oe": "Old English (Anglo-Saxon, West Saxon; Latin script with þ ð æ ƿ) — not Modern English or Early Modern/Shakespearean English",
-    "om": "Oromo",
-    "on": "Old Norse (Old West Norse / Old Icelandic; Latin script with þ ð æ ǫ) — not Modern Icelandic or Norwegian",
-    "or": "Odia",
-    "pa": "Punjabi",
-    "pi": "Pali (Pāli; Classical/Theravāda canonical language, Devanagari) — not Hindi or Sanskrit",
-    "pl": "Polish",
-    "ps": "Pashto",
-    "pt": "Portuguese (Portugal)",
-    "br": "Portuguese (Brazil)",
-    "ro": "Romanian",
-    "ru": "Russian",
-    "sa": "Sanskrit (संस्कृतम्; Classical Sanskrit, Devanagari) — not Hindi",
-    "sd": "Sindhi",
-    "he": "Hebrew",
-    "sw": "Swahili",
-    "si": "Sinhala",
-    "sk": "Slovak",
-    "sl": "Slovenian",
-    "so": "Somali",
-    "sq": "Albanian",
-    "sr": "Serbian",
-    "sv": "Swedish",
-    "ta": "Tamil",
-    "te": "Telugu",
-    "tl": "Filipino",
-    "th": "Thai",
-    "ti": "Tigrinya",
-    "tg": "Tajik",
-    "tk": "Turkmen",
-    "tr": "Turkish",
-    "uk": "Ukrainian",
-    "ur": "Urdu",
-    "uz": "Uzbek",
-    "vi": "Vietnamese",
-    "wu": "Wu (Shanghainese)",
-    "wy": "Literary Chinese (文言文 / Classical Chinese, traditional characters) — not Modern Mandarin",
-    "xh": "Xhosa",
-    "yo": "Yoruba",
-    "zh": "Mandarin Chinese",
-    "zu": "Zulu",
-}
+_LEMMAS = load_config("lemmas")
+_BREAKDOWNS = load_config("breakdowns")
+_REPAIRS = load_config("lemma_repairs")
 
 # Dynamic source material is appended after this delimiter (static prefix first for implicit caching).
 _LEMMA_SOURCE_DELIM = "\n\n---\n\nSource to translate:\n\n"
@@ -174,7 +58,7 @@ def _word_instructions(
         lines.append(f'    "variant": {{"kind": "{kinds}", "text": "second dictionary form"}}')
     if variants or has_details:
         optional = " and ".join(k for k, enabled in (("details", has_details), ("variant", variants)) if enabled)
-        instructions.append(f"Use {optional} only for the actual target POS. Omit if uncertain or inapplicable.")
+        instructions.append(_LEMMAS["optional"].format(fields=optional))
     for pos, rule in rules.items():
         parts = [rule.convention] if rule.convention else []
         if rule.forms:
@@ -187,17 +71,8 @@ def _word_instructions(
     return ",\n".join(lines), "\n".join(instructions)
 
 
-_WORD_RULES = f"""- Translate the English headword in its defined sense and register. Use POS, topic and example
-  to disambiguate. Ignore incidental details.
-- Choose one idiomatic equivalent a native teacher would teach first. Prefer common neutral usage
-  in this variety, a single word if equally natural, otherwise an established expression.
-  Avoid calques, paraphrases and needless synonym changes. Concepts may share a translation.
-- Use the conventional dictionary headword. Preserve spelling, case, diacritics, required reflexives,
-  particles and complements. No alternatives, annotations or nonessential leading articles/determiners.
-- Report actual target POS even if different: {_LEMMA_POS_ALLOWED}.
-- Match IPA and metadata to that choice. Use CEFR only for the definition and example.
-  Define this sense starting with a capital letter. Write the example entirely in the target language.
-  Adapt the source example only if natural. It MUST contain the translated headword or its natural inflection."""
+def lemma_batch_instructions(count: int) -> str:
+    return _LEMMAS["batch"].replace("{count}", str(count))
 
 
 def build_lemma_static_user_prefix(
@@ -218,19 +93,15 @@ def build_lemma_static_user_prefix(
     code = target_language.lower()
     name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
     language_spec = f"{name} (language code: {code})"
-    ipa_instruction = (
-        "IPA for how the Elvish word/phrase is pronounced (standard IPA symbols)"
-        if code == "ev"
-        else "IPA for how the word/phrase is pronounced (standard IPA symbols)"
-        if code in ("dt", "hv")
-        else "pronunciation in standard IPA symbols"
-    )
+    ipa_instruction = "pronunciation in standard IPA symbols"
+    if code in ("ev", "dt", "hv"):
+        ipa_instruction = _REPAIRS["ev" if code == "ev" else "dt_hv"]
     script_lines_str, default_script_code = _format_script_json_lines(scripts)
     kind = (entry_kind or "").strip().lower()
     is_word = kind == "word"
 
     if is_word:
-        role = "Edit a bilingual learner's dictionary."
+        role = _LEMMAS["word_role"]
         nouns = word_types is None or any(pos.lower() in ("noun", "proper noun") for pos in word_types)
         lemma_word_lines_str, extra = _word_instructions(
             name, prompt_rules(code, word_types),
@@ -247,27 +118,23 @@ def build_lemma_static_user_prefix(
 {lemma_word_lines_str}
   }}
 }}"""
-        task_rules = f"{_WORD_RULES}\n{extra}".rstrip()
+        rules = _LEMMAS["word_rules"].format(pos=_LEMMA_POS_ALLOWED)
+        task_rules = f"{rules}\n{extra}".rstrip()
     else:
-        role = "Translate English phrases and sentences for language learners."
+        role = _LEMMAS["sentence_role"]
         json_block = f"""{{
   "scripts": [
 {script_lines_str}
   ],
   "ipa": "{ipa_instruction}",
-  "description": "in {name}, one or two short learner-facing sentences (about 25 words max total) explaining a grammatical feature of the phrase"
+  "description": "in {name}, one or two short sentences (about 25 words max total) explaining a grammatical feature of the phrase"
 }}"""
-        task_rules = (
-            "- Translate the complete phrase naturally, preserving meaning, tone, tense and negation.\n"
-            "- Keep all grammatically required words, including articles and determiners.\n"
-            "- Start the grammar explanation with a capital letter."
-        )
+        task_rules = _LEMMAS["sentence_rules"]
 
+    shared = _LEMMAS["shared"].format(script=default_script_code)
     return (
-        f"{role}\nReturn ONLY valid JSON matching this shape for {language_spec}:\n{json_block}\n\n"
-        f"Rules:\n{task_rules}\n"
-        "- Render the same translation once per requested script_code, keeping codes unchanged.\n"
-        f'- The default script is "{default_script_code}".'
+        f"{role}\nUse only JSON. Card shape for {language_spec}:\n{json_block}\n\n"
+        f"Rules:\n{task_rules}\n{shared}"
     )
 
 
@@ -336,9 +203,10 @@ def build_grammar_breakdown_static_user_prefix(
     entry_kind: str,
     phrase_language_code: str,
     explanation_language_code: str,
+    batch_size: int | None = None,
 ) -> str:
     """
-    Stable leading user-prompt prefix for grammar breakdown (identical bytes per language pair).
+    Stable breakdown rules for one pair, entry kind and response format.
 
     Pair with ``build_grammar_breakdown_dynamic_user_suffix`` via ``build_grammar_breakdown_user_prompt``.
     """
@@ -348,53 +216,15 @@ def build_grammar_breakdown_static_user_prefix(
     expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
     kind = (entry_kind or "sentence").strip().lower()
 
-    if kind == "word":
-        json_footer = (
-            'Return ONLY a JSON object with one key, "notes": a list of 2–4 objects. Keys per object: '
-            '"feature" (short label, 1–3 words), "explanation" (one or two brief sentences). '
-            "Never return an empty list. No markdown.\n\n"
-            '{"notes": [{"feature": "...", "explanation": "..."}, ...]}'
-        )
-        return f"""You write notes about one word for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
-
-Analyse the headword in the section below the delimiter. When its meaning is given, write about the word in that meaning (other meanings only as a note on look-alikes).
-
-Give 2–4 notes, the most interesting first: what a curious learner would be glad to know and would not guess. Choose from, for example:
-- typical usage: the collocations, set phrases or idioms it lives in; the situations or register where natives use it (or avoid it)
-- etymology: where it comes from, when the story helps to remember it or links it to words the learner may know
-- homonyms and look-alikes: other meanings of the same form, words easily confused with it, false friends with {expl_lang_name}
-- a striking cultural or regional note (e.g. it is used differently in one country)
-- grammar that trips learners up: an irregular plural, gender exceptions, separable or irregular verb forms, a case it governs
-
-Plain grammar facts (plural, diminutive, gender, article) only when they are irregular or surprising, or when nothing else is worth noting. Be concrete: quote the collocation, the other meaning, the source word. Never invent: leave out an etymology or meaning you are not sure of. Skip what the translation already says.
-
-Rules:
-- BOTH "feature" and "explanation" are written entirely in {expl_lang_name}. Do not draft them in {phrase_lang_name}; you may quote the headword, a collocation or a word form in {phrase_lang_name} inside "explanation".
-
-{json_footer}"""
-
-    json_footer = (
-        f'Return ONLY a JSON object with one key, "groups": a list of objects with "word_group" '
-        f'(chunk in {phrase_lang_name}) and "explanation" (one brief sentence in {expl_lang_name}). '
-        "Never return an empty list. No markdown.\n\n"
-        '{"groups": [{"word_group": "...", "explanation": "..."}, ...]}'
-    )
-    task_rules = f"""Analyse the sentence in the section below the delimiter.
-
-Split by clause if there is more than one; inside each clause, group words that belong together. Each "word_group" is in {phrase_lang_name}. One short grammar note per group in {expl_lang_name}—keep explanations brief."""
-
-    swap_guard = (
-        f"Critical: do not swap JSON columns—\"word_group\" must be only {phrase_lang_name} "
-        f"(fragments from the text); each \"explanation\" must be a full grammar note in "
-        f"{expl_lang_name} only (the learner's language for notes), not in {phrase_lang_name}."
-    )
-    return f"""You write grammar notes for a learner. The text is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
-
-{task_rules}
-
-{swap_guard}
-
-{json_footer}"""
+    word = kind == "word"
+    rules = _BREAKDOWNS["word" if word else "sentence"]
+    rules = rules.replace("{source}", phrase_lang_name).replace("{reader}", expl_lang_name)
+    key = "notes" if word else "groups"
+    if batch_size is None:
+        envelope = _BREAKDOWNS["single"]
+    else:
+        envelope = _BREAKDOWNS["batch"].replace("{count}", str(batch_size))
+    return rules + "\n" + envelope.replace("{key}", key)
 
 
 def build_grammar_breakdown_dynamic_user_suffix(
@@ -434,7 +264,7 @@ def build_grammar_breakdown_user_prompt(
         phrase_language_code=phrase_language_code,
         explanation_language_code=explanation_language_code,
     )
-    if note and entry_kind == "word":
+    if note and (entry_kind or "").strip().lower() == "word":
         static_prefix += f"\nIf {note.rule.kind} supplied: {note.rule.note}"
     dynamic_suffix = build_grammar_breakdown_dynamic_user_suffix(
         phrase,
@@ -458,18 +288,11 @@ def build_grammar_breakdown_batch_prompt(
         entry_kind=entry_kind,
         phrase_language_code=phrase_language_code,
         explanation_language_code=explanation_language_code,
+        batch_size=len(items),
     )
-    key = "notes" if (entry_kind or "").strip().lower() == "word" else "groups"
-    if key == "notes":
+    if (entry_kind or "").strip().lower() == "word":
         for rule in dict.fromkeys(note.rule for _, _, _, note in items if note):
             static_prefix += f"\nIf {rule.kind} supplied: {rule.note}"
-    head = (
-        f"{static_prefix}\n\n"
-        f"BATCH: below the delimiter are {len(items)} separate items, each after a line "
-        "'### item <id>'. Apply every rule above to each item on its own. Return ONE JSON object "
-        f'{{"items": [{{"id": <id>, "{key}": [...as described above...]}}, ...]}} '
-        "with exactly one entry per item, in the same order."
-    )
     body = "\n\n".join(
         f"### item {item_id}\n"
         + build_grammar_breakdown_dynamic_user_suffix(
@@ -477,7 +300,7 @@ def build_grammar_breakdown_batch_prompt(
         )
         for item_id, text, meaning, note in items
     )
-    return f"{head}{_GRAMMAR_BREAKDOWN_SOURCE_DELIM}{body}"
+    return f"{static_prefix}{_GRAMMAR_BREAKDOWN_SOURCE_DELIM}{body}"
 
 
 def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:
@@ -485,28 +308,10 @@ def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:
     code = target_language.lower()
     name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
     language_spec = f"{name} (language code: {code})"
-    ipa_instruction = (
-        "Use the pronunciation standard used for Sindarin (Elvish) written in Romanized Latin script."
-        if code == "ev"
-        else "Use the pronunciation standard used for this constructed language written in Romanized Latin script (David J. Peterson / Game of Thrones)."
-        if code in ("dt", "hv")
-        else "Use standard IPA symbols."
+    standard = {"ev": "ev", "dt": "dt_hv", "hv": "dt_hv"}.get(code, "standard")
+    return _REPAIRS["ipa"].format(
+        language_spec=language_spec, ipa_instruction=_REPAIRS[standard], phrase=phrase
     )
-    return f"""You are a language learning assistant.
-
-Task:
-- The phrase is already in {language_spec}.
-- Generate ONLY its IPA pronunciation.
-- {ipa_instruction}
-- Return IPA symbols only (no surrounding slashes `/.../` and no square brackets `[...]`).
-
-Phrase:
-"{phrase}"
-
-Return ONLY valid JSON (no markdown, no explanations):
-{{
-  "ipa": "IPA pronunciation for the phrase"
-}}"""
 
 
 def generate_description_from_phrase_prompt(phrase: str, target_language: str) -> str:
@@ -514,20 +319,4 @@ def generate_description_from_phrase_prompt(phrase: str, target_language: str) -
     code = target_language.lower()
     name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
     language_spec = f"{name} (language code: {code})"
-    return f"""You are a language learning assistant.
-
-Task:
-- The phrase is already in {language_spec}.
-- Write a short learner-facing grammatical description in {name}.
-- Write one or two full, clear sentences (about 25 words max total).
-- Do not translate the phrase and do not explain lexical meaning only.
-- Focus on grammar (e.g. case, aspect, word order, particles, agreement).
-- Start the description with a capital letter.
-
-Phrase:
-"{phrase}"
-
-Return ONLY valid JSON (no markdown, no explanations):
-{{
-  "description": "In {name}, one or two short sentences explaining a grammatical feature of the phrase"
-}}"""
+    return _REPAIRS["description"].format(language_spec=language_spec, name=name, phrase=phrase)

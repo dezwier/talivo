@@ -99,7 +99,7 @@ def generate_card(session: Session, card: TheoryCard, problems: Optional[list[st
             problems = exc.problems
             text = prompt + "\n\n" + repair_suffix(problems)
             continue
-        store_card(session, card, valid, llm_model=current_model("text"))
+        store_card(session, card, valid, llm_model=current_model("text"), mode="retry" if problems else "single")
         return usage
     raise CardGenerationError(problems)
 
@@ -142,7 +142,7 @@ def generate_batch(session: Session, cards: list[TheoryCard]) -> BatchResult:
         except CardContentError as exc:
             result.retry[card.id] = exc.problems
             continue
-        store_card(session, card, valid, llm_model=model)
+        store_card(session, card, valid, llm_model=model, mode="batch")
         result.made.append(card.id)
     if not result.made:
         result.reply_shape = reply_shape(reply)

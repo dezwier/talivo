@@ -2,24 +2,12 @@
 
 from typing import Optional
 
+from app.llm_config import load_config
+
 # Delimiter: static image instructions first, variable term/meaning after (implicit-cache friendly).
 _IMAGE_SOURCE_DELIM = "\n\n---\n\nSubject to illustrate:\n\n"
 
-_IMAGE_STATIC_PREFIX = """Create a sharp, highly detailed realistic square photograph in the context of a language learning app. \
-Use crisp focus and clean edges; convey the meaning of the term below as clearly as possible.
-
-IMPORTANT: The image must contain NO TEXT, NO WORDS, NO LETTERS, NO WRITING, NO LABELS, \
-and NO WRITTEN SYMBOLS of any kind. The illustration should be purely visual and convey \
-meaning through imagery only.
-
-IMPORTANT: Full-bleed only. Fill the entire square to the last pixel on every side. \
-The image must contain NO BORDER, NO FRAME, NO MARGIN, NO MATTE, NO OUTLINE, \
-NO WHITE BORDER, NO BLACK BORDER, NO COLORED BORDER, NO WHITE BAR, NO BLACK BAR, \
-NO LETTERBOX, NO PILLARBOX, NO POLAROID EDGE, NO FILM REBATE, and NO EMPTY STRIP. \
-Do not draw a picture inside a picture, and do not place the photo on a canvas, wall, table, or album page. \
-Background and subject must continue to all four edges with zero padding.
-
-Make it realistic looking. Edge-to-edge photograph, no borders."""
+_IMAGE_STATIC_PREFIX = load_config("images")["concept"]
 
 
 def build_image_static_user_prefix() -> str:
