@@ -281,9 +281,11 @@ def _ordered(
 ) -> list[int]:
     """Cards of each pair's latest generation and of the older ones users are pinned to, in the
     levels that have users (``users_by_pair_level``; without ``users_only`` also the levels and
-    pairs no user has, after all of the others), that are not current, in order: the lower CEFR level first (as the Cards tab's packs); within a level
-    missing, then older (``state_of(row)``); within that the pair with the most users first, then
-    the most speakers of the learning language, then of the native one, then by step. Cards whose ``failed_at(row)`` is within
+    pairs no user has, after all of the others), that are not current, in order (as the Cards
+    tab's, ``admin_cards.priority``): the pair and level with the most users in that level first;
+    then the lower CEFR level; within a level missing, then older (``state_of(row)``); within
+    that the pair with the most users, then the most speakers of the learning language, then of
+    the native one, then by step. Cards whose ``failed_at(row)`` is within
     ``RECENT_FAILURE`` go after all others, in the same order. ``where`` drops rows from the list."""
     level_users = users_by_pair_level(session)
     pairs = rank_pairs_by_busyness(
@@ -320,7 +322,8 @@ def _ordered(
         for row in rows:
             if (levels and row.cefr.upper() not in levels) or not where(row):
                 continue
-            no_users = in_level.get(row.cefr.upper(), 0) == 0
+            level_count = in_level.get(row.cefr.upper(), 0)
+            no_users = level_count == 0
             if no_users and users_only:
                 continue
             state = state_of(row)
@@ -328,8 +331,8 @@ def _ordered(
                 continue
             keyed.append((
                 (
-                    _failed_recently(failed_at(row), now), no_users, _CEFR_ORDER.get(row.cefr.upper(), 99),
-                    _STATE_ORDER[state], place, row.step,
+                    _failed_recently(failed_at(row), now), no_users, -level_count,
+                    _CEFR_ORDER.get(row.cefr.upper(), 99), _STATE_ORDER[state], place, row.step,
                 ),
                 int(row.id),
             ))
@@ -348,10 +351,10 @@ def card_candidates(
     stale_prompts: bool = False,
 ) -> list[int]:
     """Cards of each user pair's latest generation (and of older ones users are pinned to) to
-    make, in order: A1 first, then A2 and up; within a level missing, then another model's (the
-    current model's are never made again); within that the pair with the most users first, then
-    the most speakers of the learning language, then of the native one, then by step; cards that
-    failed within a week last.
+    make, in order: the pair and level with the most users in that level first; then A1, then A2
+    and up; within a level missing, then another model's (the current model's are never made
+    again); within that the pair with the most users, then the most speakers of the learning
+    language, then of the native one, then by step; cards that failed within a week last.
     Without ``users_only`` (the job) also pairs no user has, after all of the user pairs' cards. ``model`` (the admin's model filter): ``MISSING_MODEL`` only missing cards, a model only
     the cards it made (none for the current one). ``stale_prompts`` (the admin's buttons): also the
     current model's cards not made with today's instructions, as another model's."""
@@ -440,7 +443,41 @@ def course_coverage(session: Session) -> list[CourseCoverageRow]:
                 CourseCoverageRow(
                     stem=stem, native=native, learning=learning, cefr="", generation=0,
                     catalog_llm_model="", total=0, current=0, older=0, missing=0, users=count,
-                    speakers=speakers.get(native, 0) + speakers.get(learning, 0),
+                    level_users=count, speakers=speakers.get(native, 0) + speakers.get(learning, 0),
                 )
             )
+    _place_rows(session, rows)
     return rows
+
+
+def _place_rows(session: Session, rows: list[CourseCoverageRow]) -> None:
+    """Sets each row's ``order``: where the nightly card job gets to it, by the first card of its
+    pair and level in the job's list (``card_candidates`` with every pair); rows it has nothing to
+    make for come after, in the same order (more users in the level, the lower level, the busier
+    pair)."""
+    first: dict[tuple[str, str], int] = {}
+    ids = card_candidates(session, users_only=False)
+    if ids:
+        where = {
+            int(i): (f"{n}-{t}", str(level or "").upper())
+            for i, n, t, level in session.exec(
+                select(
+                    TheoryCard.id, TheoryCard.native_language_code, TheoryCard.learning_language_code,
+                    TheoryCard.cefr,
+                ).where(TheoryCard.id.in_(ids))  # type: ignore[union-attr]
+            ).all()
+        }
+        for place, card_id in enumerate(ids):
+            first.setdefault(where[card_id], place)
+    pairs = {r.stem: CoursePair(native=r.native, learning=r.learning) for r in rows}
+    busy = {p.stem: n for n, p in enumerate(rank_pairs_by_busyness(session, list(pairs.values())))}
+
+    def key(r: CourseCoverageRow) -> tuple:
+        level = r.cefr.upper()
+        return (
+            first.get((r.stem, level), len(ids)), r.level_users == 0, -r.level_users,
+            _CEFR_ORDER.get(level, -1), busy.get(r.stem, 0),
+        )
+
+    for place, row in enumerate(sorted(rows, key=key)):
+        row.order = place

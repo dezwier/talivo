@@ -50,6 +50,8 @@ class CourseCoverageRow(BaseModel):
     users: int
     # Users in this level of the pair (queue.users_by_pair_level): everyone in A1, then who reached it.
     level_users: int = 0
+    # The row's place when the rows go as the nightly card job makes them (queue._place_rows).
+    order: int = 0
     speakers: int = 0  # of both languages together: breaks a tie in users
 
 

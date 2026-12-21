@@ -62,7 +62,7 @@ def test_candidates_order(monkeypatch):
         other = _card(session, "en", "nl", 1, "A1", generation=1)  # nobody learns en-nl
         # Every user of a pair is in A1; nobody reached A2 yet: its cards follow what users have,
         # with the pairs no user has (the job), and are left out with users_only.
-        a1 = [a["en-it", 1], a["en-it", 2], a["nl-it", 1], a["nl-it", 2], a["en-it", 4], a["nl-it", 4]]
+        a1 = [a["en-it", 1], a["en-it", 2], a["en-it", 4], a["nl-it", 1], a["nl-it", 2], a["nl-it", 4]]
         assert card_candidates(session) == a1
         assert card_candidates(session, users_only=False) == [*a1, other, a["en-it", 3], a["nl-it", 3]]
         assert {(r.stem, r.cefr): r.level_users for r in course_coverage(session) if r.stem != "en-nl"} == {
@@ -75,19 +75,24 @@ def test_candidates_order(monkeypatch):
         ids = card_candidates(session)
         assert other not in ids and a["en-it", 5] not in ids
         assert ids == [
-            # A1 first: missing, the pair with most users first; then older
-            a["en-it", 1], a["en-it", 2], a["nl-it", 1], a["nl-it", 2],
-            a["en-it", 4], a["nl-it", 4],
-            a["en-it", 3], a["nl-it", 3],  # then A2
+            # The level with most users first (en-it A1 has two): missing, then older
+            a["en-it", 1], a["en-it", 2], a["en-it", 4],
+            # One user each: A1 first (missing, then older), then A2, the busier pair first
+            a["nl-it", 1], a["nl-it", 2], a["nl-it", 4],
+            a["en-it", 3], a["nl-it", 3],
+        ]
+        # The table's rows stand as the job gets to them; a pair and level nobody has last.
+        assert [(r.stem, r.cefr) for r in sorted(course_coverage(session), key=lambda r: r.order)] == [
+            ("en-it", "A1"), ("nl-it", "A1"), ("en-it", "A2"), ("nl-it", "A2"), ("en-nl", "A1"),
         ]
         # Without users_only (the job) also a pair no user has, after all the user pairs' cards.
         assert card_candidates(session, users_only=False) == [*ids, other]
         assert card_candidates(session, natives=["nl"]) == [a["nl-it", 1], a["nl-it", 2], a["nl-it", 4], a["nl-it", 3]]
         assert card_candidates(session, cefr=["a2"]) == [a["en-it", 3], a["nl-it", 3]]
         # The model filter: only missing cards, only one model's, never the current model's.
-        assert card_candidates(session, model=MISSING_MODEL) == [*ids[:4], *ids[6:]]
+        assert card_candidates(session, model=MISSING_MODEL) == [i for i in ids if i not in (a["en-it", 4], a["nl-it", 4])]
         older_model = session.get(TheoryCard, a["en-it", 4]).card_llm_model
-        assert card_candidates(session, model=older_model) == ids[4:6]
+        assert card_candidates(session, model=older_model) == [a["en-it", 4], a["nl-it", 4]]
         assert card_candidates(session, model="new") == []
         assert card_state(session.get(TheoryCard, a["en-it", 4]), "new") == "older"
         assert card_state(session.get(TheoryCard, a["en-it", 5]), "new") == "current"

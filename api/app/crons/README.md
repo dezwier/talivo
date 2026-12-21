@@ -108,7 +108,8 @@ follow A1.1 only, so A1.2 is made for a language once one of its users adds it).
 
 The Course's theory cards follow the same idea per pair and CEFR level (`users_by_pair_level` in
 `app/services/course_service/queue.py`): every user of a pair is in A1, and in a higher level once
-they have one of its cards in their deck. A catalog has every level, so it stays per pair.
+they have one of its cards in their deck; the pair and level with the most users in that level
+goes first, then the lower level. A catalog has every level, so it stays per pair.
 
 0. a language or pair on topics its users have before what no user has;
 1. with users: more of them first, counting the users of the language or pair who follow or own
