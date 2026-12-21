@@ -39,6 +39,9 @@ class ApiClient {
     onUnauthorized: (response) => appSession.unauthorized(response),
     headers: ApiConfig.getDefaultHeaders,
     uploadTimeout: longTimeout, // caption uploads run an LLM
+    // One client for the app's life: requests reuse its connections (without one, every
+    // request opens and closes its own).
+    client: http.Client(),
   );
 
   /// The token goes in unless [skipAuth]; [authTokenOverride] replaces the stored one.

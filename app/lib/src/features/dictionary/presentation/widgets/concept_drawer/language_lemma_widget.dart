@@ -26,7 +26,6 @@ import 'package:provider/provider.dart';
 
 // Re-export sibling widgets and helpers so existing call sites that import this
 // hub keep resolving symbols without having to chase the new files.
-export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_overlay_header.dart';
 export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/missing_lemma_row.dart';
 export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helper.dart';
 
