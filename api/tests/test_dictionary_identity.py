@@ -96,3 +96,62 @@ def test_single_card_reads_need_the_card_to_be_visible(client):
         assert client.get(path.format(private_id)).status_code == 404
         assert client.get(path.format(public_id), headers=stranger_h).status_code == 200
         assert client.get(path.format(public_id)).status_code == 200
+
+
+def _widened(client: TestClient, headers: dict, *, user_id: int, term: str, public_topic_id: int) -> list:
+    """A preview of a public topic as another user, widened with the app's own-dictionary filters."""
+    config = {
+        "user_id": user_id,
+        "visible_languages": "en",
+        "topic_ids": str(public_topic_id),
+        "available_topic_ids": str(public_topic_id),
+        "include_without_topic": True,
+        "search": term,
+    }
+    response = client.post(
+        "/api/v1/dictionary",
+        json={"filter_config": config, "page": 1, "page_size": 20, "sort_by": "alphabetical"},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    return response.json()["items"]
+
+
+def test_a_public_topic_preview_never_shows_the_creators_other_cards(client: TestClient):
+    """Naming a public topic does not open the rest of that user's dictionary: not their cards
+    without a topic, not those in their private topics, logged in or out."""
+    owner_id, public_topic_id, _ = _owner_with_topic_card(TopicVisibility.PUBLIC)
+    loose = f"loose_{uuid.uuid4().hex[:8]}"
+    hidden = f"hidden_{uuid.uuid4().hex[:8]}"
+    with Session(engine) as session:
+        make_card(session, user_id=owner_id, term=loose)
+        private = Topic(name=f"t_{hidden}", visibility=TopicVisibility.PRIVATE)
+        session.add(private)
+        session.flush()
+        session.add(UserTopic(user_id=owner_id, topic_id=private.id, owner=True, liked=False, subscribed=False,
+                              shared=False, share_status=TopicShareStatus.NONE.value))
+        card = make_card(session, user_id=owner_id, term=hidden)
+        session.add(ConceptTopic(concept_id=session.get(Lemma, card.lemma_id).concept_id, topic_id=private.id))
+        session.commit()
+    stranger = bearer(make_user(prefix="stranger"))
+    for headers in ({}, stranger):
+        for term in (loose, hidden):
+            assert _widened(client, headers, user_id=owner_id, term=term, public_topic_id=public_topic_id) == []
+    # The owner's own widened view still has both.
+    for term in (loose, hidden):
+        assert _widened(client, bearer(owner_id), user_id=owner_id, term=term, public_topic_id=public_topic_id)
+
+
+def test_public_stats_ignore_the_callers_search(client: TestClient):
+    """/user-lemma-stats/public/{id}/summary answers the same whatever the caller searches for."""
+    owner_id, _, term = _owner_with_topic_card(TopicVisibility.PRIVATE)
+
+    def summary(search: str | None) -> dict:
+        response = client.post(
+            f"/api/v1/user-lemma-stats/public/{owner_id}/summary",
+            json={"filter_config": {"visible_languages": "en", "search": search}},
+        )
+        assert response.status_code == 200
+        return response.json()
+
+    assert summary(term) == summary("zzzz_no_such_card") == summary(None)

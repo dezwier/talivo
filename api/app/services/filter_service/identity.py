@@ -56,17 +56,27 @@ def effective_user_id(
 
 
 def resolve_filter_identity(session: Session, config: FilterConfig, viewer: Optional[User]) -> FilterConfig:
-    """``config`` with a ``user_id`` the viewer may use. As another user (a topic preview), only the
-    requested topics' cards: that user's progress filters and cards without a topic are dropped."""
+    """``config`` with a ``user_id`` the viewer may use. As another user (a topic preview, also
+    for a logged-out viewer), only the requested topics' cards: that user's progress filters, cards
+    without a topic and cards outside the "available" decks are dropped."""
     user_id = effective_user_id(session, config.user_id, config.topic_ids, viewer)
-    if user_id is None or viewer is None or user_id == viewer.id:
+    own = viewer.id if viewer is not None else None
+    if user_id is None or user_id == own:
         return config.model_copy(update={"user_id": user_id})
     return config.model_copy(
         update={
             "user_id": user_id,
             "include_without_topic": False,
+            "available_topic_ids": None,
             "leitner_bins": None,
             "learning_status": None,
             "only_own_concepts": None,
         }
     )
+
+
+def public_stats_filter(config: FilterConfig, user_id: int) -> FilterConfig:
+    """The filter for another user's public statistics: their id and the caller's languages only.
+    Search, topics and the rest are the caller's words about someone else's cards, so they are dropped
+    (counts by search text would tell what a private card says)."""
+    return FilterConfig(user_id=user_id, visible_languages=config.visible_languages)

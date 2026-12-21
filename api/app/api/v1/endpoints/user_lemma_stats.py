@@ -23,6 +23,7 @@ from app.schemas.user_lemma_script import (
     PracticeDailyResponse,
     SummaryStatsResponse,
 )
+from app.services.filter_service.identity import public_stats_filter
 from app.services.filter_service.queries import get_visible_language_codes
 from app.services.lemma_service.service import validate_language_codes
 from app.services.user_lemma_stats_service import (
@@ -93,6 +94,7 @@ def get_public_user_summary_stats(
     :attr:`CardsMadeStrategy.GLOBAL` (one count of concepts created by the
     user, applied to every language row).
     """
+    request.filter_config = public_stats_filter(request.filter_config, user_id)
     return build_summary_stats_response(
         session,
         user_id=user_id,
@@ -113,7 +115,7 @@ def get_public_user_exercises_daily(
     Returns minutes spent per language per day (calendar uses time only).
     """
     # Use the provided user_id (no authentication required for public stats)
-    request.filter_config.user_id = user_id
+    request.filter_config = public_stats_filter(request.filter_config, user_id)
 
     # Calendar uses time (minutes per language per day)
     if request.metric_type != "time":
