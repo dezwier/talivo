@@ -222,7 +222,7 @@ def test_deleting_a_concept_removes_every_clip():
     assert not any(f.exists() for f in [*files, legacy])
 
 
-def test_a_word_that_changed_keeps_no_clip_of_the_old_word(two_text_models, tts):
+def test_a_word_that_changed_keeps_no_clip_of_the_old_word(two_text_models, tts):  # noqa: F811
     """Made again with another word, a lemma loses the clips that say the old one (not the clip
     of the text it now shows), so the new word is spoken when it is next played."""
     concept_id, _user_id, lemma_id = _two_versions()  # shown: "Sofa"
