@@ -1,0 +1,60 @@
+# This app's CI, once a night instead of on every push (learnfromdata shared/ci/SPEC.md, "Nightly"):
+# the backend and Flutter tests when their code changed since it last passed, and Shared latest
+# (the app on learnfromdata's newest shared code, before `make shared` moves it there). `make
+# promote` starts it without Shared latest and waits for it: production gets only tested code.
+name: Nightly
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      shared:
+        description: Also Shared latest
+        type: boolean
+        default: true
+      shared-ref:
+        description: learnfromdata commit for Shared latest (full sha); empty means main
+        type: string
+        default: ""
+
+jobs:
+  plan:
+    uses: dezwier/learnfromdata/.github/workflows/app-nightly-plan.yml@main
+    with:
+      backend-paths: api .github/workflows/backend.yml
+      flutter-paths: app scripts/check_flutter_layering.py .github/workflows/flutter.yml
+      shared: ${{ github.event_name == 'schedule' || inputs.shared }}
+      shared-ref: ${{ inputs.shared-ref }}
+
+  backend:
+    needs: plan
+    if: needs.plan.outputs.backend-key != ''
+    uses: ./.github/workflows/backend.yml
+    with:
+      tested-key: ${{ needs.plan.outputs.backend-key }}
+
+  flutter:
+    needs: plan
+    if: needs.plan.outputs.flutter-key != ''
+    uses: ./.github/workflows/flutter.yml
+    with:
+      tested-key: ${{ needs.plan.outputs.flutter-key }}
+
+  shared-backend:
+    name: Shared latest backend
+    needs: plan
+    if: needs.plan.outputs.shared-backend-key != ''
+    uses: ./.github/workflows/backend.yml
+    with:
+      shared-ref: ${{ needs.plan.outputs.shared-sha }}
+      tested-key: ${{ needs.plan.outputs.shared-backend-key }}
+
+  shared-flutter:
+    name: Shared latest Flutter
+    needs: plan
+    if: needs.plan.outputs.shared-flutter-key != ''
+    uses: ./.github/workflows/flutter.yml
+    with:
+      shared-ref: ${{ needs.plan.outputs.shared-sha }}
+      tested-key: ${{ needs.plan.outputs.shared-flutter-key }}

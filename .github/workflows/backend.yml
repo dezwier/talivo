@@ -1,17 +1,19 @@
 # Calls the shared backend CI (learnfromdata shared/ci/SPEC.md).
+# Runs each night from nightly.yml (only when this code changed), on pull requests and by hand.
 name: Backend
 
 on:
-  push:
-    branches: [development]
-    paths: ["api/**", ".github/workflows/backend.yml"]
   pull_request:
     paths: ["api/**", ".github/workflows/backend.yml"]
   workflow_dispatch:
   workflow_call:
     inputs:
       shared-ref:
-        description: learnfromdata commit to run on instead of the pins (shared-latest.yml).
+        description: learnfromdata commit to run on instead of the pins (Shared latest, nightly.yml).
+        type: string
+        default: ""
+      tested-key:
+        description: Set by nightly.yml - remembered on success, so the next night skips the same code.
         type: string
         default: ""
 
@@ -20,6 +22,7 @@ jobs:
     uses: dezwier/learnfromdata/.github/workflows/app-backend.yml@main
     with:
       shared-ref: ${{ inputs.shared-ref }}
+      tested-key: ${{ inputs.tested-key }}
       directory: api
       install: pip install -q -r requirements.txt -r requirements-dev.txt
       checks: |

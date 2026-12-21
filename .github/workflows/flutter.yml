@@ -1,17 +1,19 @@
 # Calls the shared flutter CI (learnfromdata shared/ci/SPEC.md).
+# Runs each night from nightly.yml (only when this code changed), on pull requests and by hand.
 name: Flutter
 
 on:
-  push:
-    branches: [development]
-    paths: ["app/**", "scripts/check_flutter_layering.py", ".github/workflows/flutter.yml"]
   pull_request:
     paths: ["app/**", "scripts/check_flutter_layering.py", ".github/workflows/flutter.yml"]
   workflow_dispatch:
   workflow_call:
     inputs:
       shared-ref:
-        description: learnfromdata commit to run on instead of the pins (shared-latest.yml).
+        description: learnfromdata commit to run on instead of the pins (Shared latest, nightly.yml).
+        type: string
+        default: ""
+      tested-key:
+        description: Set by nightly.yml - remembered on success, so the next night skips the same code.
         type: string
         default: ""
 
@@ -20,6 +22,7 @@ jobs:
     uses: dezwier/learnfromdata/.github/workflows/app-flutter.yml@main
     with:
       shared-ref: ${{ inputs.shared-ref }}
+      tested-key: ${{ inputs.tested-key }}
       directory: app
       setup: mkdir -p assets/config && touch assets/config/api_key.txt
       checks: cd .. && python3 scripts/check_flutter_layering.py
