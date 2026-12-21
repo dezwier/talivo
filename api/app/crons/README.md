@@ -16,6 +16,13 @@ python -m app.crons.runner --help
 python -m app.crons.jobs.vocab_lemma --help
 ```
 
+## Staging
+
+Railway schedules the runner only in production. In staging the cron service exits
+without running any jobs. Staging also disables every schedule after loading the
+YAML defaults and database settings, including after a production data refresh.
+Manual admin generation runs use the separate admin worker.
+
 ## Choosing a generation model
 
 In learnfromdata, **Config → Crons** saves a separate `generation_model` per scheduled

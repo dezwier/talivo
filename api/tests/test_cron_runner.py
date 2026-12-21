@@ -18,6 +18,22 @@ _CRON_JOB_ORDER = [
 ]
 
 
+def test_staging_disables_defaults_and_copied_settings(monkeypatch):
+    from app.crons.config import cron_settings
+
+    monkeypatch.setattr(cron_settings, "overlay", lambda: {
+        "theory_card": {"enabled": True, "params": {"max_cards": 12}},
+    })
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT_NAME", "staging")
+    staging = load_cron_config().jobs
+    assert staging and not any(job.enabled for job in staging)
+    assert next(j for j in staging if j.id == "theory_card").params["max_cards"] == 12
+
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT_NAME", "production")
+    enabled = {job.id for job in load_cron_config().jobs if job.enabled}
+    assert {"notifications", "trophies", "vocab_lemma", "vocab_breakdown", "theory_card"} <= enabled
+
+
 def test_cron_yaml_job_order():
     assert [j.id for j in load_cron_config().jobs] == _CRON_JOB_ORDER
 

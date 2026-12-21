@@ -49,13 +49,14 @@ export default defineRailway((ctx) => {
     replicas: { [region]: 1 },
     networking: { privateNetworkEndpoint: "arq-worker-copy" },
   });
-  // Every scheduled job runs from app/crons (api/app/crons/crons.yaml); the runner starts the due ones.
+  // Keep the staging service but never schedule it. Railway may start an
+  // unscheduled service once on deployment, so staging exits without running jobs.
   const cron = service("cron", {
     source: talivo,
     build: dockerfile,
-    start: "python -m app.crons.runner",
+    start: staging ? "/bin/true" : "python -m app.crons.runner",
     replicas: { [region]: 1 },
-    deploy: { cronSchedule: "*/15 * * * *", restartPolicyType: "NEVER" },
+    deploy: { cronSchedule: staging ? null : "*/15 * * * *", restartPolicyType: "NEVER" },
     networking: { privateNetworkEndpoint: "trophy-cron" },
   });
 
