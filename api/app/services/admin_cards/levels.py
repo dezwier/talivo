@@ -404,10 +404,12 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
             _first_places(work, lambda item: [(item[1], item[2])]), sort=False,
         ),
         # A row per pair and pack (``_packs``).
-        "topic_pairs": _per_pack(
+        # Without picked topics only pairs with users on the pack (all the admin shows): every
+        # pair of every pack under a CEFR level is tens of thousands of rows.
+        "topic_pairs": [p for p in _per_pack(
             session, f, lambda one: _card_pairs(session, one, users_by_pair(session, one.topic_ids)), tie_break, pair,
             _first_places(work, lambda item: [(topic, (item[1], item[2])) for topic in packs.get(item[0], [])]),
-        ),
+        ) if f.topic_ids or p["users"] > 0],
         "language_names": {code: names.get(code, code.upper()) for p in pairs for code in (p["language"], p["native"])},
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(p["to_make"] for p in pairs),
