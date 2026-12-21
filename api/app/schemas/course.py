@@ -48,6 +48,8 @@ class CourseCoverageRow(BaseModel):
     # The made cards by the model that made them (the admin's model filter).
     card_models: dict[str, int] = Field(default_factory=dict)
     users: int
+    # Users in this level of the pair (queue.users_by_pair_level): everyone in A1, then who reached it.
+    level_users: int = 0
     speakers: int = 0  # of both languages together: breaks a tie in users
 
 

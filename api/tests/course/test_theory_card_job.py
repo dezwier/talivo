@@ -2,16 +2,22 @@
 import copy
 
 from factories import ensure_lang, make_user
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.database import engine
 from app.crons.jobs import theory_card as job
 from app.crons.summary import take_run_summary
 from app.models.models import Language, TheoryCard
+from app.models.user_theory_card import UserTheoryCard
 from app.services.course_service import card_generate as gen
 from app.services.course_service.card_generate import BatchResult
 from app.services.course_service.card_prompt import SAMPLE_CARD
-from app.services.course_service.queue import MISSING_MODEL, card_candidates, card_state
+from app.services.course_service.queue import (
+    MISSING_MODEL,
+    card_candidates,
+    card_state,
+    course_coverage,
+)
 
 QUEUE_MODEL = "app.services.course_service.queue.current_model"
 
@@ -54,6 +60,18 @@ def test_candidates_order(monkeypatch):
             a[pair, 5] = _card(session, native, "it", 5, "A1", generation=2, model="new")
         ensure_lang(session, "nl", "Dutch")
         other = _card(session, "en", "nl", 1, "A1", generation=1)  # nobody learns en-nl
+        # Every user of a pair is in A1; nobody reached A2 yet: its cards follow what users have,
+        # with the pairs no user has (the job), and are left out with users_only.
+        a1 = [a["en-it", 1], a["en-it", 2], a["nl-it", 1], a["nl-it", 2], a["en-it", 4], a["nl-it", 4]]
+        assert card_candidates(session) == a1
+        assert card_candidates(session, users_only=False) == [*a1, other, a["en-it", 3], a["nl-it", 3]]
+        assert {(r.stem, r.cefr): r.level_users for r in course_coverage(session) if r.stem != "en-nl"} == {
+            ("en-it", "A1"): 2, ("en-it", "A2"): 0, ("nl-it", "A1"): 1, ("nl-it", "A2"): 0,
+        }
+        # A user of each pair has an A2 card in their deck: A2 is a level with users.
+        for pair in ("en-it", "nl-it"):
+            session.add(UserTheoryCard(user_id=make_user(session).id, theory_card_id=a[pair, 3]))
+        session.commit()
         ids = card_candidates(session)
         assert other not in ids and a["en-it", 5] not in ids
         assert ids == [

@@ -1,7 +1,8 @@
 """What the course jobs work on: the pairs that need a catalog generation, and the cards to make.
 
-The jobs take every pair: first those some user has, then (when a run has room left) those no
-user has, in the same order with the speakers (of the learning language, then of the native one)
+"With users" is per pair and CEFR level for the cards (``users_by_pair_level``), per pair for a
+catalog (it has every level). The jobs take everything: first what users have, then (when a run
+has room left) what no user has, in the same order with the speakers (of the learning language, then of the native one)
 where users would count."""
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from sqlmodel import Session, select
 from app.llm_config.versions import prompt_status
 from app.models.language import Language
 from app.models.theory_card import TheoryCard
+from app.models.user_theory_card import UserTheoryCard
 from app.schemas.course import CourseCoverageRow
 from app.services.ai_model_service import current_model
 from app.services.course_service.catalog_store import (
@@ -37,6 +39,30 @@ CardState = Literal["current", "older", "missing"]
 _STATE_ORDER: dict[str, int] = {"missing": 0, "older": 1, "current": 2}
 _CEFR_ORDER = {level: i for i, level in enumerate(("A1", "A2", "B1", "B2", "C1", "C2"))}
 RECENT_FAILURE = timedelta(days=7)  # work that failed within this goes after all other work
+
+
+ENTRY_LEVEL = "A1"  # where every user of a pair starts
+
+
+def users_by_pair_level(session: Session) -> dict[str, dict[str, int]]:
+    """Pair stem -> CEFR level -> users in that level: every user of the pair in ``ENTRY_LEVEL``,
+    and in each level the users who have one of its cards in their deck (they got that far).
+    "With users" is per pair and level: A2 is a level with users once someone reached it."""
+    out: dict[str, dict[str, int]] = {
+        stem: {ENTRY_LEVEL: count} for stem, count in user_counts_by_pair(session).items()
+    }
+    for native, learning, level, count in session.exec(
+        select(
+            TheoryCard.native_language_code, TheoryCard.learning_language_code, TheoryCard.cefr,
+            func.count(func.distinct(UserTheoryCard.user_id)),
+        )
+        .join(UserTheoryCard, UserTheoryCard.theory_card_id == TheoryCard.id)
+        .group_by(TheoryCard.native_language_code, TheoryCard.learning_language_code, TheoryCard.cefr)
+    ).all():
+        levels = out.setdefault(f"{native}-{learning}", {})
+        key = str(level or "").upper()
+        levels[key] = max(levels.get(key, 0), int(count or 0))
+    return out
 
 
 def _failed_recently(failed_at: Optional[datetime], now: datetime) -> bool:
@@ -253,26 +279,27 @@ def _ordered(
     users_only: bool = True,
     latest_only: bool = False,
 ) -> list[int]:
-    """Cards of each user pair's latest generation and of the older ones users are pinned to
-    (without ``users_only`` also of pairs no user has, after all of the others) that are not
-    current, in order: the lower CEFR level first (as the Cards tab's packs); within a level
+    """Cards of each pair's latest generation and of the older ones users are pinned to, in the
+    levels that have users (``users_by_pair_level``; without ``users_only`` also the levels and
+    pairs no user has, after all of the others), that are not current, in order: the lower CEFR level first (as the Cards tab's packs); within a level
     missing, then older (``state_of(row)``); within that the pair with the most users first, then
     the most speakers of the learning language, then of the native one, then by step. Cards whose ``failed_at(row)`` is within
     ``RECENT_FAILURE`` go after all others, in the same order. ``where`` drops rows from the list."""
+    level_users = users_by_pair_level(session)
     pairs = rank_pairs_by_busyness(
         session,
         [
             p
-            for p in course_pairs(session, users_only=users_only)
+            for p in course_pairs(session, users_only=False)
             if (not natives or p.native in natives) and (not learnings or p.learning in learnings)
+            and (not users_only or level_users.get(p.stem))
         ],
     )
     levels = {c.strip().upper() for c in cefr if c and c.strip()}
     now = datetime.utcnow()
-    users = user_counts_by_pair(session)
     keyed: list[tuple[tuple, int]] = []
     for place, pair in enumerate(pairs):
-        no_users = users.get(pair.stem, 0) == 0
+        in_level = level_users.get(pair.stem, {})
         generations = live_generations(session, native=pair.native, learning=pair.learning)
         if not generations:
             continue
@@ -292,6 +319,9 @@ def _ordered(
         ).all()
         for row in rows:
             if (levels and row.cefr.upper() not in levels) or not where(row):
+                continue
+            no_users = in_level.get(row.cefr.upper(), 0) == 0
+            if no_users and users_only:
                 continue
             state = state_of(row)
             if state == "current":
@@ -351,6 +381,7 @@ def course_coverage(session: Session) -> list[CourseCoverageRow]:
     """Per pair and CEFR level of the pair's latest generation, the cards by state and by the model
     that made them; a user pair without a generation gets one empty row."""
     users = user_counts_by_pair(session)
+    level_users = users_by_pair_level(session)
     model = current_model("text")
     speakers = {
         code: int(n or 0) for code, n in session.exec(select(Language.code, Language.speakers)).all()
@@ -398,6 +429,7 @@ def course_coverage(session: Session) -> list[CourseCoverageRow]:
                     catalog_prompt_status=r["catalog_status"], card_prompt_models=r["prompts"],
                     catalog_llm_model=r["catalog"], total=r["total"], current=r["current"],
                     older=r["older"], missing=r["missing"], card_models=r["models"], users=users.get(stem, 0),
+                    level_users=level_users.get(stem, {}).get(level.upper(), 0),
                     speakers=speakers.get(native, 0) + speakers.get(learning, 0),
                 )
             )

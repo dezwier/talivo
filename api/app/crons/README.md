@@ -106,6 +106,10 @@ follow A1.1 only, so A1.2 is made for a language once one of its users adds it).
 (the tab lists only those while "Only languages and topics with users" is ticked);
 `app/services/admin_cards/priority.py` orders it:
 
+The Course's theory cards follow the same idea per pair and CEFR level (`users_by_pair_level` in
+`app/services/course_service/queue.py`): every user of a pair is in A1, and in a higher level once
+they have one of its cards in their deck. A catalog has every level, so it stays per pair.
+
 0. a language or pair on topics its users have before what no user has;
 1. concepts on a public topic first;
 2. the lower level first: A1.1 before A1.2 before A2 (with a topic filter, only its topics count);
