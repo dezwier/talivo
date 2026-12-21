@@ -28,6 +28,7 @@ from app.services.admin_cards.candidates import (
     count_breakdown_pairs,
     count_image_candidates,
     lemma_states,
+    typed_to_make,
 )
 from app.services.admin_cards.filters import (
     MISSING,
@@ -118,6 +119,8 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     refresh: set = set()
     states = lemma_states(session, f, refresh=refresh)
     refresh_counts = Counter(lang for _, lang in refresh)
+    # Lemmas typed by hand that the admin's buttons make again (``stale_prompts``).
+    refresh_counts.update(lang for key in typed_to_make(session, f) if states.get(key) == "human" for lang in [key[1]])
     sel = made_by(f)
     names = language_names(session)
     by_lang: dict[str, Counter[str]] = defaultdict(Counter)

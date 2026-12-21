@@ -7,7 +7,8 @@ be their photo) and a lemma typed by hand.
 
 - image: concepts with a term, without the current image model's image;
 - lemma: (concept, language) pairs without a lemma, or with an AI lemma that has no version of
-  the current text model;
+  the current text model; an admin's manual run (``stale_prompts``) also makes again, in place,
+  a lemma typed by hand (``typed_to_make``; never a learner's own card);
 - breakdown: (lemma, explanation language) pairs of lemmas the current text model wrote, without
   its breakdown (a card shows only the notes of the model whose text it shows).
 
@@ -148,6 +149,25 @@ def lemma_states(session: Session, f: CardsFilter, *, refresh: set | None = None
     return states
 
 
+def typed_to_make(session: Session, f: CardsFilter) -> set[tuple[int, str]]:
+    """(concept_id, language) of the lemmas typed by hand (no version) that an admin's manual run
+    (``stale_prompts``) makes again in place: id, progress and audio stay. Never a learner's own
+    card, and never by the nightly jobs. Empty under a model or prompt filter (no model made
+    them)."""
+    if not f.stale_prompts or f.prompt_status or made_by(f):
+        return set()
+    lang = func.lower(Lemma.language_code)
+    return {
+        (int(cid), str(code))
+        for cid, code in session.exec(
+            select(Lemma.concept_id, lang)
+            .join(Concept, Concept.id == Lemma.concept_id)
+            .where(*lemma_clauses(f), lang.in_(lemma_languages(session, f)))
+            .where(~exists().where(LemmaVersion.lemma_id == Lemma.id), ~learner_concept_clause())
+        ).all()
+    }
+
+
 def to_make(state: str) -> bool:
     """Whether the newest model makes this: what it hasn't made yet. What a person typed stays."""
     return state in ("missing", "older")
@@ -172,9 +192,11 @@ def lemma_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
     user speaks or learns."""
     users = language_users(session)
     refresh: set = set()
+    typed = typed_to_make(session, f)
     pairs = [
         (key, state) for key, state in lemma_states(session, f, refresh=refresh).items()
-        if (to_make(state) or key in refresh) and (users.get(key[1], 0) > 0 or not f.user_languages)
+        if (to_make(state) or key in refresh or (state == "human" and key in typed))
+        and (users.get(key[1], 0) > 0 or not f.user_languages)
     ]
     ranks = _lemma_model_ranks(session, f) if any(s == "older" for _k, s in pairs) else {}
     speakers = language_speakers(session)

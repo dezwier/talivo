@@ -595,6 +595,30 @@ def test_stale_prompts_make_the_current_models_work_again(client, world):
     assert not CardsFilter.build(stale_prompts=True, prompt_status="outdated").stale_prompts
 
 
+def test_a_manual_run_makes_a_hand_typed_lemma_again_but_never_a_learners(client, world):
+    from app.crons.jobs.vocab_lemma_candidates import rerun_version_target
+
+    with Session(engine) as session:
+        session.add(Lemma(concept_id=world.dog, language_code="nl", entry_kind="word"))  # the admin's, typed
+        session.add(ConceptTopic(concept_id=world.dog, topic_id=world.topic, position=3))
+        session.commit()
+        nightly = CardsFilter.build(languages=["nl"])
+        manual = CardsFilter.build(languages=["nl"], stale_prompts=True)
+        dog, cat = (world.dog, "nl"), (world.cat, "nl")
+        assert dog not in lemma_candidates(session, nightly)
+        assert dog in lemma_candidates(session, manual)
+        assert cat not in lemma_candidates(session, manual)  # a learner's own card
+        for narrowed in ({"model": "missing"}, {"model": current_model("text")}, {"prompt_status": "untracked"}):
+            assert dog not in lemma_candidates(session, CardsFilter.build(languages=["nl"], stale_prompts=True, **narrowed))
+        # The run writes the lemma itself, in place (not a version next to the typed text).
+        assert rerun_version_target(session, world.dog, "nl") is None
+
+    def to_make(**extra):
+        return _get(client, world, "/lemmas/stats", language=["nl"], **extra)["by_language"][0]["to_make"]
+
+    assert to_make(stale_prompts=True) == to_make() + 2  # dog (typed) and house (untracked prompt)
+
+
 def test_each_row_says_how_fresh_its_instructions_are(client, world):
     from sqlmodel import select
 
