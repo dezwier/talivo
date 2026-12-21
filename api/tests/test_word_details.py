@@ -144,10 +144,10 @@ def test_response_placement_and_stale_variant():
         (
             "de",
             "verb",
-            ["geht", "ging", "gegangen"],
+            ["geht", "ging", "ist gegangen"],
             ["present_3sg", "preterite_3sg", "past_participle"],
         ),
-        ("nd", "verb", ["liep", "gelopen"], ["past_singular", "past_participle"]),
+        ("nd", "verb", ["liep", "is gelopen"], ["past_singular", "past_participle"]),
         (
             "xl",
             "verb",
@@ -158,6 +158,28 @@ def test_response_placement_and_stale_variant():
         ("it", "verb", ["faccio", "fatto"], ["present_1sg", "past_participle"]),
         ("ru", "noun", ["стола", "столы"], ["genitive_singular", "nominative_plural"]),
         ("hr", "verb", ["idem"], ["nonpast_1sg"]),
+        ("pl", "verb", ["biorę", "bierze"], ["nonpast_1sg", "nonpast_3sg"]),
+        ("be", "verb", ["пішу", "піша"], ["nonpast_1sg", "nonpast_3sg"]),
+        ("sl", "noun", ["moža", "možje"], ["genitive_singular", "nominative_plural"]),
+        ("bg", "verb", ["писах"], ["aorist_1sg"]),
+        ("mk", "noun", ["градови"], ["plural"]),
+        ("is", "verb", ["fer", "fór", "farið"], ["present_3sg", "past_3sg", "supine"]),
+        ("lv", "verb", ["ēd", "ēda"], ["present_3", "past_3"]),
+        ("el", "verb", ["έγραψα"], ["aorist_1sg"]),
+        ("ro", "noun", ["case"], ["plural"]),
+        ("la", "verb", ["fero", "tuli"], ["present_1sg", "perfect_1sg"]),
+        ("la", "verb", ["loquor", "locutus sum"], ["present_1sg", "perfect_1sg"]),
+        ("ag", "noun", ["λόγου"], ["genitive_singular"]),
+        ("fi", "noun", ["veden", "vettä"], ["genitive_singular", "partitive_singular"]),
+        ("ee", "verb", ["lugeda", "loen"], ["da_infinitive", "present_1sg"]),
+        ("hu", "noun", ["házat", "házak"], ["accusative", "plural"]),
+        ("sv", "noun", ["huset", "hus"], ["definite_singular", "plural"]),
+        ("da", "verb", ["går", "gik", "gået"], ["present", "preterite", "past_participle"]),
+        ("he", "verb", ["כתב", "כותב"], ["past_3ms", "present_ms"]),
+        ("sw", "noun", ["watu"], ["plural"]),
+        ("zu", "noun", ["abantu"], ["plural"]),
+        ("eg", "verb", ["بيكتب"], ["present_3ms"]),
+        ("ae", "verb", ["يكتب"], ["present_3ms"]),
         ("ar", "verb", ["يكتب"], ["imperfect_3ms"]),
         ("pd", "verb", ["بكتب"], ["present_3ms"]),
         ("jp", "verb", ["一段"], ["class"]),
@@ -179,6 +201,10 @@ def test_rejects_mislabeled_forms_and_cross_language_leaks():
     assert word_details("en", "verb", ["went / gone", "gone"]) is None
     assert "五段" not in _prompt("adjective", "jp")
     assert "Palestinian" not in _prompt("verb", "ar")
+    assert "Egyptian" in _prompt("verb", "eg") and "Palestinian" not in _prompt("verb", "eg")
+    assert "hat or ist" in _prompt("verb", "de") and "heeft or is" in _prompt("verb", "nd")
+    for code in ("be", "bg", "sl"):
+        assert "perfective" in _prompt("verb", code) and "feminine" in _prompt("noun", code)
     assert "simple past" not in _prompt("noun", "en")
     assert "irregular plural" not in _prompt("verb", "us")
 

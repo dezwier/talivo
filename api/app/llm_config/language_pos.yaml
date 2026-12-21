@@ -108,7 +108,7 @@ languages:
       genders: [masculine, feminine, neuter]
     verb:
       fields: [present_3sg, preterite_3sg, past_participle]
-      forms: 3rd singular present, 3rd singular preterite, past participle without auxiliary
+      forms: 3rd singular present, 3rd singular preterite, past participle preceded by hat or ist
       variants: [vehicle]
       convention: Keep separable prefixes attached in infinitives.
     adjective: *en_adjective
@@ -123,7 +123,7 @@ languages:
       variants: [feminine]
     verb:
       fields: [past_singular, past_participle]
-      forms: singular past, past participle without auxiliary
+      forms: singular past, past participle preceded by heeft or is
       convention: Use infinitives with separable prefixes attached.
     adjective: *en_adjective
     pronoun:
@@ -135,6 +135,9 @@ languages:
       fields: [genitive_singular, nominative_plural]
       forms: genitive singular, nominative plural if both exist, indefinite
       genders: [masculine, feminine, neuter]
+    verb:
+      fields: [present_3sg, past_3sg, supine]
+      forms: 3rd singular present, 3rd singular past, supine, no subject
     adjective:
       fields: [feminine, neuter]
       forms: strong feminine, neuter nominative singular
@@ -146,7 +149,8 @@ languages:
       genders: [masculine, feminine]
     verb:
       fields: [present_1sg, past_participle]
-      forms: 1st singular present, masculine singular past participle, no subject or auxiliary
+      forms: 1st singular present, masculine singular past participle (preceded by est if the auxiliary is être),
+        no subject
       convention: Keep required reflexives (se souvenir) and elision.
     adjective: &fr_adjective
       fields: [feminine]
@@ -168,7 +172,8 @@ languages:
     noun: *fr_noun
     verb:
       fields: [present_1sg, past_participle]
-      forms: 1st singular present, masculine singular past participle for irregular verbs only
+      forms: 1st singular present, masculine singular past participle (preceded by è if the auxiliary is essere),
+        for irregular verbs only
     adjective: *fr_adjective
   ru:
     noun: &ru_noun
@@ -177,8 +182,8 @@ languages:
       variants: [feminine]
       convention: Use nominative noun forms.
     verb: &ru_verb
-      fields: [nonpast_1sg]
-      forms: 1st singular present (simple future if perfective) without subject
+      fields: [nonpast_1sg, nonpast_3sg]
+      forms: 1st singular, 3rd singular present (simple future if perfective) without subject
       variants: [perfective, vehicle]
       convention: Preserve aspect and reflexivity. Prefer a motion pair where applicable.
     adjective: &ru_adjective
@@ -220,6 +225,125 @@ languages:
     noun: *ru_noun
     verb: *sk_verb
     adjective: *ru_adjective
+  be:
+    noun: *ru_noun
+    verb: *ru_verb
+    adjective: *ru_adjective
+  sl:
+    noun: *ru_noun
+    verb: *hr_verb
+    adjective: *ru_adjective
+  bg:
+    noun: &bg_noun
+      fields: [plural]
+      forms: usual plural for this countable sense only, indefinite
+      variants: [feminine]
+      genders: [masculine, feminine, neuter]
+    verb:
+      fields: [aorist_1sg]
+      forms: 1st singular aorist without subject
+      variants: [perfective, vehicle]
+      convention: Use 1st singular present. Preserve aspect and reflexivity.
+    adjective: *ru_adjective
+  mk:
+    noun: *bg_noun
+    adjective: *ru_adjective
+  lv:
+    noun:
+      fields: [genitive_singular, nominative_plural]
+      forms: genitive singular, nominative plural if both exist
+      variants: [feminine]
+      genders: [masculine, feminine]
+    verb:
+      fields: [present_3, past_3]
+      forms: 3rd person present, 3rd person past, preserve reflexivity
+      convention: Use the infinitive.
+  el:
+    noun:
+      fields: [genitive_singular, nominative_plural]
+      forms: genitive singular, nominative plural if both exist, no article
+      variants: [feminine]
+      genders: [masculine, feminine, neuter]
+    verb:
+      fields: [aorist_1sg]
+      forms: 1st singular simple past (aorist) without subject
+      convention: Use 1st singular present.
+    adjective: *ru_adjective
+  ro:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only, indefinite
+      variants: [feminine]
+      genders: [masculine, feminine, neuter]
+    verb:
+      fields: [present_1sg, past_participle]
+      forms: 1st singular present, past participle, no subject or auxiliary
+    adjective: *fr_adjective
+  la:
+    noun: &la_noun
+      fields: [genitive_singular]
+      forms: genitive singular, or genitive plural if plural-only
+      genders: [masculine, feminine, neuter]
+    verb:
+      fields: [present_1sg, perfect_1sg]
+      forms: 1st singular present, 1st singular perfect (deponent as locutus sum)
+      convention: Use the present infinitive.
+    adjective: &la_adjective
+      fields: [feminine, neuter]
+      forms: feminine, neuter nominative singular
+  ag:
+    noun: *la_noun
+    verb:
+      fields: [future_1sg, aorist_1sg]
+      forms: 1st singular future, 1st singular aorist
+      convention: Use 1st singular present indicative.
+    adjective: *la_adjective
+  fi:
+    noun: &fi_noun
+      fields: [genitive_singular, partitive_singular]
+      forms: genitive singular, partitive singular
+    verb:
+      fields: [present_1sg, past_3sg]
+      forms: affirmative 1st singular present, 3rd singular past, no subject
+    adjective: *fi_noun
+  ee:
+    noun: *fi_noun
+    verb:
+      fields: [da_infinitive, present_1sg]
+      forms: da-infinitive, 1st singular present without subject
+      convention: Use the ma-infinitive.
+    adjective: *fi_noun
+  hu:
+    noun:
+      fields: [accusative, plural]
+      forms: singular accusative, nominative plural
+    verb:
+      fields: [infinitive, past_3sg]
+      forms: infinitive, 3rd singular indefinite past
+      convention: Use 3rd singular indefinite present.
+  sv:
+    noun: &sv_noun
+      fields: [definite_singular, plural]
+      forms: definite singular, indefinite plural for this countable sense only
+      genders: [common, neuter]
+    verb:
+      fields: [present, preterite, supine]
+      forms: present, preterite, supine without auxiliary
+  da:
+    noun: *sv_noun
+    verb:
+      fields: [present, preterite, past_participle]
+      forms: present, preterite, past participle without auxiliary
+  he:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only
+      variants: [feminine]
+      genders: [masculine, feminine]
+    verb:
+      fields: [past_3ms, present_ms]
+      forms: 3rd masculine singular past, masculine singular present
+      convention: Use the infinitive.
   am:
     noun: *en_noun
   sq:
@@ -230,9 +354,13 @@ languages:
   hy:
     noun: *af_noun
   xh:
-    noun:
+    noun: &xh_noun
       fields: [plural]
       forms: usual plural for this countable sense only, include the full noun prefix
+  zu:
+    noun: *xh_noun
+  sw:
+    noun: *xh_noun
   'no':
     noun:
       fields: [plural]
@@ -249,6 +377,10 @@ languages:
       fields: [plural]
       forms: usual plural for this countable sense only in Gulf speech
       genders: [masculine, feminine]
+    verb:
+      fields: [present_3ms]
+      forms: Gulf present, 3rd masculine singular
+      convention: Use spoken Gulf 3rd masculine singular past, never substitute MSA.
   hi:
     noun:
       fields: [direct_plural]
@@ -283,6 +415,36 @@ languages:
       fields: [present_3ms]
       forms: Palestinian habitual present, 3rd masculine singular
       convention: Use spoken Palestinian 3rd masculine singular past, never substitute MSA.
+    adjective: *fr_adjective
+  eg:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only in Egyptian speech
+      genders: [masculine, feminine]
+    verb:
+      fields: [present_3ms]
+      forms: Egyptian habitual present, 3rd masculine singular
+      convention: Use spoken Egyptian 3rd masculine singular past, never substitute MSA.
+    adjective: *fr_adjective
+  sh:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only in Levantine speech
+      genders: [masculine, feminine]
+    verb:
+      fields: [present_3ms]
+      forms: Levantine habitual present, 3rd masculine singular
+      convention: Use spoken Levantine 3rd masculine singular past, never substitute MSA.
+    adjective: *fr_adjective
+  ma:
+    noun:
+      fields: [plural]
+      forms: usual plural for this countable sense only in Maghrebi speech
+      genders: [masculine, feminine]
+    verb:
+      fields: [present_3ms]
+      forms: Maghrebi habitual present, 3rd masculine singular
+      convention: Use spoken Maghrebi 3rd masculine singular past, never substitute MSA.
     adjective: *fr_adjective
   jp:
     verb:
