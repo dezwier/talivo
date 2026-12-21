@@ -5,7 +5,7 @@ import logging
 from datetime import datetime
 from typing import Dict, Optional
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, InterfaceError, OperationalError
 from sqlmodel import Session, select
 
 from app.models.models import (
@@ -62,6 +62,15 @@ def _theory_learning_languages(session: Session, request: CompleteLessonRequest)
 def _leaves_srs_alone(kind: str) -> bool:
     """Dedicated practice mode never mutates SRS (word cards and theory cards alike)."""
     return kind == "practice"
+
+
+def _is_passing_db_error(error: Exception) -> bool:
+    """True for a database error that says nothing about the lesson: a dropped connection, a
+    deadlock, a time-out. Those go up as they are (a 500), so the app keeps the lesson and sends
+    it again; a ValueError (a 400) tells the app the lesson will never be taken, and it drops it."""
+    return isinstance(error, (OperationalError, InterfaceError)) or bool(
+        getattr(error, "connection_invalidated", False)
+    )
 
 
 def complete_lesson_logic(
@@ -313,6 +322,8 @@ def complete_lesson_logic(
     except Exception as e:
         session.rollback()
         logger.error(f"Error creating lesson and exercises for user {request.user_id}: {str(e)}")
+        if _is_passing_db_error(e):
+            raise
         raise ValueError(f"Failed to create lesson and exercises: {str(e)}")
 
     # Update SRS for all affected user lemma-script rows based on exercises in this lesson
@@ -389,6 +400,8 @@ def complete_lesson_logic(
     except Exception as e:
         session.rollback()
         logger.error(f"Error updating SRS for user {request.user_id}: {str(e)}")
+        if _is_passing_db_error(e):
+            raise
         raise ValueError(f"Failed to update SRS: {str(e)}")
 
     if request.kind in ("learned", "new"):

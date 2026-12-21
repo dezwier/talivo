@@ -315,3 +315,15 @@ def test_lesson_is_recorded_in_the_language_of_its_cards(client: TestClient, aut
     assert response.status_code == 200
     with Session(engine) as session:
         assert [lesson.learning_language for lesson in session.exec(select(Lesson)).all()] == ["en"]
+
+
+def test_a_passing_database_error_is_not_a_refused_lesson():
+    """A dropped connection or a deadlock goes up as it is (a 500: the app sends the lesson
+    again); only what is wrong with the lesson itself becomes a 400, which the app drops."""
+    from sqlalchemy.exc import IntegrityError, OperationalError
+
+    from app.services.lesson_service.completion import _is_passing_db_error
+
+    assert _is_passing_db_error(OperationalError("commit", {}, Exception("deadlock detected")))
+    assert not _is_passing_db_error(IntegrityError("insert", {}, Exception("unique")))
+    assert not _is_passing_db_error(ValueError("bad lesson"))
