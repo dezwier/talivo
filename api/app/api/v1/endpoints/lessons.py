@@ -28,7 +28,6 @@ from app.services.course_service.read import lesson_theory_cards
 from app.services.exercise_service.service import generate_exercises
 from app.services.lesson_service.completion import complete_lesson_logic
 from app.services.lesson_service.generation import generate_lesson_concepts
-from app.services.srs_service import recompute_user_lemma_script_srs
 
 logger = logging.getLogger(__name__)
 
@@ -39,56 +38,6 @@ def _clone_filter_for_learning_status(filter_config, learning_status):
     if learning_status is None:
         return filter_config
     return filter_config.model_copy(update={"learning_status": learning_status})
-
-
-@router.post("/recompute-srs", status_code=status.HTTP_200_OK)
-def recompute_srs(
-    lemma_id: Optional[int] = None,
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session)
-):
-    """
-    Recompute UserLemmaScript SRS fields based on Exercise records.
-
-    This endpoint recomputes last_review_time, leitner_bin, and next_review_at
-    for UserLemmaScript records based on all Exercise records in the database.
-    Processes exercises lesson-by-lesson in chronological order.
-
-    Args:
-        lemma_id: Optional lemma ID. If provided, only recomputes for that lemma.
-                  If not provided, recomputes for all user lemma-script rows.
-        current_user: The authenticated user
-
-    Returns:
-        Dict with message and counts of updated records
-    """
-    user_id = current_user.id
-
-    # Recompute SRS for all exercises (or filtered by lemma_id)
-    updated_count = recompute_user_lemma_script_srs(
-        session,
-        user_id,
-        lemma_id=lemma_id,
-    )
-
-    # Commit changes
-    try:
-        session.commit()
-        logger.info(
-            f"Recomputed script-level SRS for user {user_id}: {updated_count} user lemma-script rows updated"
-        )
-    except Exception as e:
-        session.rollback()
-        logger.error(f"Error recomputing SRS for user {user_id}: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to recompute SRS"
-        )
-
-    return {
-        "message": f"Successfully recomputed SRS for {updated_count} user lemma-script row(s)",
-        "updated_count": updated_count
-    }
 
 
 @router.post("/complete", response_model=CompleteLessonResponse, status_code=status.HTTP_200_OK)
