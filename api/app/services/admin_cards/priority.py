@@ -3,13 +3,14 @@ breakdown) and the Cards tab's generate buttons list their work through ``candid
 order it here, so a button and a night of the cron make the same things first.
 
 Scope (``candidates``): what the newest model has not made yet, under the filters (the button's
-sidebar, the cron's params). With "only languages with users", only in languages (lemmas) or
-language pairs (cards) some user has as native or learning language. The crons take those first
+sidebar, the cron's params). With "only languages and topics with users", only a language
+(lemmas) or language pair (cards) on topics some user of it follows or owns
+(``filters.topic_users``); a candidate's users are those. The crons take those first
 and, when a run has room left, go on with the languages (pairs) no user has
 (``app.crons.prefill_scope``).
 
 Order, most significant first:
-0. languages (pairs) some user has before those no user has;
+0. a language (pair) on topics its users have before what no user has;
 1. concepts on a public topic;
 2. the lower level: A1.1 before A1.2 before A2 (the concept's lowest topic; with a topic filter
    only the filter's topics count, so one filtered topic leaves this out);

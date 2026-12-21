@@ -2,9 +2,9 @@
 job's params (``admin_cards.candidates``, ordered by ``admin_cards.priority``), so the cron and
 the button make the same things first.
 
-First everything in languages (lemmas) or language pairs (breakdowns) some user has. When that is
-less than a run can make, the run goes on with the languages (pairs) no user has, in the same
-order (missing first, then more speakers where users would count)."""
+First everything users have: a language (lemmas) or language pair (breakdowns) on the topics some
+user of it follows or owns. When that is less than a run can make, the run goes on with what no
+user has, in the same order (missing first, then more speakers where users would count)."""
 
 from __future__ import annotations
 

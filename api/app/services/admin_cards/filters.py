@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass, fields
 from typing import Any
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlmodel import Session
 
-from app.models.models import Concept, ConceptImage, ConceptTopic, Language, Lemma, User
+from app.models.models import (
+    Concept,
+    ConceptImage,
+    ConceptTopic,
+    Language,
+    Lemma,
+    User,
+    UserTopic,
+)
 from app.services.ai_model_service import current_model
 from app.services.language_availability_service import get_enabled_language_codes
 
@@ -28,7 +37,9 @@ class CardsFilter:
     languages: tuple[str, ...] = ()
     natives: tuple[str, ...] = ()
     entry_kinds: tuple[str, ...] = ()
-    # Only languages some user has as native or learning language.
+    # Only a language (lemmas) or language pair (cards) on topics a user of it follows: a concept
+    # counts for a language when some user who speaks or learns it follows (or owns) one of the
+    # concept's topics; for a pair, a user with that native and learning language.
     user_languages: bool = False
     # The lemma and card levels' model filter: "" = everything, a text model = only what it made,
     # MISSING = only what no model made yet. The generate buttons always make with the newest model.
@@ -112,7 +123,62 @@ def lemma_clauses(f: CardsFilter) -> list:
         clauses.append(Lemma.language_code.in_(f.languages))
     if f.entry_kinds:
         clauses.append(Lemma.entry_kind.in_(f.entry_kinds))
+    if f.user_languages:
+        clauses.append(lemma_has_users())
     return clauses
+
+
+def _follows():
+    """A user has a topic: follows it (new users follow A1.1) or owns it."""
+    return or_(UserTopic.subscribed.is_(True), UserTopic.owner.is_(True))
+
+
+def lemma_has_users():
+    """On ``Lemma``: some user who speaks or learns its language has one of its concept's topics."""
+    lang = func.lower(Lemma.language_code)
+    return exists().where(
+        ConceptTopic.concept_id == Lemma.concept_id, UserTopic.topic_id == ConceptTopic.topic_id, _follows(),
+        User.id == UserTopic.user_id,
+        or_(func.lower(func.trim(User.lang_native)) == lang, func.lower(func.trim(User.lang_learning)) == lang),
+    ).correlate(Lemma)
+
+
+@dataclass(frozen=True)
+class TopicUsers:
+    """Who has which topic: language -> topic -> users who speak or learn it, and (learning
+    language, native language) -> topic -> users with that pair; and each concept's topics."""
+
+    languages: dict[str, dict[int, int]]
+    pairs: dict[tuple[str, str], dict[int, int]]
+    concept_topics: dict[int, list[int]]
+
+    def of_language(self, concept_id: int, language: str) -> int:
+        """Users of the language on the concept's topics (its most followed one)."""
+        topics = self.languages.get(language, {})
+        return max((topics.get(t, 0) for t in self.concept_topics.get(concept_id, ())), default=0)
+
+    def of_pair(self, concept_id: int, learning: str, native: str) -> int:
+        topics = self.pairs.get((learning, native), {})
+        return max((topics.get(t, 0) for t in self.concept_topics.get(concept_id, ())), default=0)
+
+
+def topic_users(session: Session) -> TopicUsers:
+    native = func.lower(func.trim(func.coalesce(User.lang_native, "")))
+    learning = func.lower(func.trim(func.coalesce(User.lang_learning, "")))
+    languages: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
+    pairs: dict[tuple[str, str], dict[int, int]] = defaultdict(lambda: defaultdict(int))
+    for n, lang, topic_id, count in session.exec(
+        select(native, learning, UserTopic.topic_id, func.count(User.id))
+        .join(UserTopic, UserTopic.user_id == User.id).where(_follows())
+        .group_by(native, learning, UserTopic.topic_id)
+    ).all():
+        pairs[(str(lang), str(n))][int(topic_id)] += int(count)
+        for code in {str(n), str(lang)} - {""}:
+            languages[code][int(topic_id)] += int(count)
+    concept_topics: dict[int, list[int]] = defaultdict(list)
+    for concept_id, topic_id in session.exec(select(ConceptTopic.concept_id, ConceptTopic.topic_id)).all():
+        concept_topics[int(concept_id)].append(int(topic_id))
+    return TopicUsers(languages, pairs, concept_topics)
 
 
 def text_model(f: CardsFilter) -> str:

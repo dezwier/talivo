@@ -98,12 +98,15 @@ python -m app.crons.jobs.trophies --since 2025-01-01
 
 The three prefills (image, lemma, grammar breakdown) and the admin's Cards tab generate buttons
 share one work list: `app/services/admin_cards/candidates.py` lists what the current model has not
-made yet under the filters (the job's `topics` and `languages` params, or the tab's sidebar), in
-languages (lemmas) or language pairs (cards) some user has as native or learning language first
-(the tab only those while "Only languages with users" is ticked);
+made yet under the filters (the job's `topics` and `languages` params, or the tab's sidebar).
+"With users" is per language and topic: a concept counts for a language when some user who speaks
+or learns it follows (or owns) one of the concept's topics, and for a language pair when a user
+with that native and learning language does (`topic_users` in `admin_cards/filters.py`; new users
+follow A1.1 only, so A1.2 is made for a language once one of its users adds it). Those come first
+(the tab lists only those while "Only languages and topics with users" is ticked);
 `app/services/admin_cards/priority.py` orders it:
 
-0. languages or pairs some user has before those no user has;
+0. a language or pair on topics its users have before what no user has;
 1. concepts on a public topic first;
 2. the lower level first: A1.1 before A1.2 before A2 (with a topic filter, only its topics count);
 3. missing before made by an older model;
@@ -111,8 +114,8 @@ languages (lemmas) or language pairs (cards) some user has as native or learning
    Without users, more speakers instead (a pair: of its learning language, then its native one);
 5. languages or pairs tied on all of that take turns: one each, then the next each.
 
-A run makes them in that order until `max_items` succeeded. When the work in languages (pairs)
-with users is less than a run can use (twice `max_items`: as many made as failed), the run goes
+A run makes them in that order until `max_items` succeeded. When the work users have
+is less than a run can use (twice `max_items`: as many made as failed), the run goes
 on with those no user has, up to that many (`app/crons/prefill_scope.py`). An ancient or fictional
 language is never an explanation language (nobody's native language). Each run's note in Ops lists
 what it made per language (pair), new or for a newer model.

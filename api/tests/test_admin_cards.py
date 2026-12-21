@@ -17,6 +17,7 @@ from app.models.models import (
     Lemma,
     LemmaVersion,
     Topic,
+    UserTopic,
 )
 from app.services.admin_cards.candidates import (
     breakdown_candidates,
@@ -28,6 +29,14 @@ from app.services.ai_model_service import LEGACY_MODEL, current_model
 
 BASE = "/api/v1/admin/cards"
 SCOPE = {"language": ["nl", "fr"], "native": ["en", "nl"]}
+
+
+def _follower(session: Session, native: str, learning: str, *topic_ids: int, count: int = 1) -> None:
+    """Users with this pair who follow these topics."""
+    for _ in range(count):
+        user = make_user(session, lang_native=native, lang_learning=learning)
+        session.add_all([UserTopic(user_id=user.id, topic_id=t, subscribed=True) for t in topic_ids])
+    session.commit()
 
 
 @pytest.fixture
@@ -43,10 +52,13 @@ def world(client: TestClient, admin_user) -> SimpleNamespace:
         for code in ("en", "nl", "fr"):
             ensure_lang(session, code)
         learner = make_user(session)
-        # Users with these pairs: only languages and pairs some user has are generated.
-        for native, learning in (("en", "nl"), ("en", "fr"), ("nl", "fr")):
-            make_user(session, lang_native=native, lang_learning=learning)
         topic = Topic(name="A1.1 Vocab", visibility="public", word_type="words")
+        session.add(topic)
+        session.flush()
+        # Users with these pairs, who follow the topic: only languages and pairs some user has,
+        # on topics they have, are generated.
+        for native, learning in (("en", "nl"), ("en", "fr"), ("nl", "fr")):
+            _follower(session, native, learning, topic.id)
         house = Concept(user_id=admin.id, term="house", cefr="A1", word_type="noun")
         cat = Concept(user_id=learner.id, term="cat", cefr="A1", word_type="noun")
         dog = Concept(user_id=admin.id, term="dog", cefr="A2", word_type="noun")
@@ -314,8 +326,6 @@ def test_a_rerun_breakdown_replaces_the_stored_one(client: TestClient, world):
 def test_lemmas_come_public_topic_level_missing_then_older_and_users_first(client: TestClient, world, monkeypatch):
     """The order every generator uses (admin_cards.priority): public topics, then A1.1 before
     A1.2, then missing before older, then languages with more users."""
-    from app.services.admin_cards import candidates
-
     with Session(engine) as session:
         a12 = Topic(name="A1.2 Vocab", visibility="public", word_type="words")
         kitchen = Topic(name="A1 Kitchen", visibility="private", word_type="words")
@@ -327,21 +337,23 @@ def test_lemmas_come_public_topic_level_missing_then_older_and_users_first(clien
                          ConceptTopic(concept_id=lamp.id, topic_id=kitchen.id, position=1)])
         session.commit()
         f = CardsFilter.build(topic_ids=[world.topic, a12.id, kitchen.id], languages=["nl", "fr"])
-        monkeypatch.setattr(candidates, "language_users", lambda session: {"nl": 5, "fr": 2})
+        # With "only languages and topics with users", a language on a topic none of its users
+        # has is left out; without it, all of that comes after everything users have, in the
+        # same order. Dutch users follow the two new topics, French ones only A1.1 (the world's).
+        _follower(session, "de", "nl", a12.id, kitchen.id, count=5)
+        users_only = replace(f, user_languages=True)
+        assert lemma_candidates(session, users_only) == [(world.cat, "fr"), (world.house, "fr"), (tree.id, "nl"), (lamp.id, "nl")]
+        assert lemma_candidates(session, f) == [
+            (world.cat, "fr"), (world.house, "fr"), (tree.id, "nl"), (lamp.id, "nl"), (tree.id, "fr"), (lamp.id, "fr"),
+        ]
+        _follower(session, "de", "fr", a12.id, kitchen.id, count=2)
         assert lemma_candidates(session, f) == [
             (world.cat, "fr"),  # A1.1, missing
             (world.house, "fr"),  # A1.1, an older model's
             (tree.id, "nl"), (tree.id, "fr"),  # A1.2: Dutch has more users
             (lamp.id, "nl"), (lamp.id, "fr"),  # only on a private topic: last
         ]
-        # With "only languages with users", a language no user has is left out; without it, all of
-        # it comes after everything in the languages with users, in the same order.
-        monkeypatch.setattr(candidates, "language_users", lambda session: {"nl": 5})
-        users_only = CardsFilter.build(topic_ids=f.topic_ids, languages=f.languages, user_languages=True)
-        assert lemma_candidates(session, users_only) == [(tree.id, "nl"), (lamp.id, "nl")]
-        assert lemma_candidates(session, f) == [
-            (tree.id, "nl"), (lamp.id, "nl"), (world.cat, "fr"), (world.house, "fr"), (tree.id, "fr"), (lamp.id, "fr"),
-        ]
+        assert lemma_candidates(session, users_only) == lemma_candidates(session, f)
 
 
 def test_tied_languages_take_turns(client: TestClient):
@@ -429,10 +441,14 @@ def test_the_nightly_prefills_go_on_without_users_when_there_is_room(client: Tes
     """A run that would run out of work in languages with users goes on with the others, as far as
     it can use (twice its max: made plus failed); one with enough work keeps to its users."""
     from app.crons.prefill_scope import scheduled_filter, scheduled_items
-    from app.services.admin_cards import candidates
 
-    monkeypatch.setattr(candidates, "language_users", lambda session: {"nl": 1})
     with Session(engine) as session:
+        # dog is on a topic only a Dutch learner follows.
+        own = Topic(name="A1.2 Vocab", visibility="public", word_type="words")
+        session.add(own)
+        session.flush()
+        session.add(ConceptTopic(concept_id=world.dog, topic_id=own.id, position=1))
+        _follower(session, "de", "nl", own.id)
         f = scheduled_filter(session, languages=["nl", "fr"])
         users = lemma_candidates(session, f)
         everything = lemma_candidates(session, replace(f, user_languages=False))
@@ -727,6 +743,8 @@ def test_a_manual_run_makes_what_the_nightly_job_makes_before_what_it_makes_agai
         session.flush()
         session.add(ConceptTopic(concept_id=world.dog, topic_id=second.id, position=1))
         session.commit()
+        _follower(session, "en", "nl", second.id)
+        _follower(session, "en", "fr", second.id)
         topics = [world.topic, second.id]
         nightly = CardsFilter.build(topic_ids=topics, languages=["nl", "fr"], natives=["en", "nl"])
         manual = replace(nightly, stale_prompts=True)
@@ -738,3 +756,53 @@ def test_a_manual_run_makes_what_the_nightly_job_makes_before_what_it_makes_agai
         notes_again = breakdown_candidates(session, manual)
         assert notes_again[:len(notes)] == notes
         assert notes_again[len(notes):] == [(world.house_nl, "nl", "en")]
+
+
+def test_only_with_users_keeps_a_language_or_pair_on_the_topics_its_users_have(client: TestClient, world):
+    """A language (pair) with users counts only on topics those users follow or own: the scope of
+    the tab's checkbox and of the nightly jobs' first pass."""
+    from app.crons.prefill_scope import scheduled_items
+
+    with Session(engine) as session:
+        second = Topic(name="A1.2 Vocab", visibility="public", word_type="words")
+        tree = Concept(user_id=None, term="tree", cefr="A1", word_type="noun")
+        session.add_all([second, tree])
+        session.flush()
+        session.add(ConceptTopic(concept_id=tree.id, topic_id=second.id, position=1))
+        tree_nl = Lemma(concept_id=tree.id, language_code="nl", entry_kind="word")
+        session.add(tree_nl)
+        session.flush()
+        session.add(LemmaVersion(lemma_id=tree_nl.id, model=current_model("text"), content="{}"))
+        session.commit()
+        second_id, tree_id, tree_nl_id = second.id, tree.id, tree_nl.id
+    topics = [world.topic, second_id]
+
+    def rows():
+        lemmas = _get(client, world, "/lemmas/stats", topic_id=topics, user_languages=True)
+        cards = _get(client, world, "/cards/stats", topic_id=topics, user_languages=True)
+        return (
+            {(r["topic"], r["key"]) for r in lemmas["by_language_topic"]},
+            {(p["topic"], p["language"], p["native"]) for p in cards["topic_pairs"]},
+            {(p["language"], p["native"]): p["total"] for p in cards["pairs"]},
+        )
+
+    # Nobody follows A1.2 yet: no row for it, and nothing of it to make.
+    packs, pairs, totals = rows()
+    assert packs == {("A1.1 Vocab", "nl"), ("A1.1 Vocab", "fr")}
+    assert {p[0] for p in pairs} == {"A1.1 Vocab"} and totals[("nl", "en")] == 2  # house and cat
+    with Session(engine) as session:
+        scoped = CardsFilter.build(topic_ids=topics, languages=SCOPE["language"], natives=SCOPE["native"], user_languages=True)
+        assert (tree_id, "fr") not in lemma_candidates(session, scoped)
+        assert (tree_nl_id, "nl", "en") not in breakdown_candidates(session, scoped)
+        assert (tree_id, "fr") in lemma_candidates(session, replace(scoped, user_languages=False))
+        assert _get(client, world, "/lemmas/rows", topic_id=topics, user_languages=True)["total"] == 3
+        # An English speaker who learns Dutch follows it: Dutch (and that pair) on A1.2, not French.
+        _follower(session, "en", "nl", second_id)
+        assert (tree_id, "fr") not in lemma_candidates(session, scoped)
+        assert (tree_nl_id, "nl", "en") in breakdown_candidates(session, scoped)
+        assert (tree_nl_id, "nl", "en") in scheduled_items("breakdown", topics=topics)
+    packs, pairs, totals = rows()
+    assert packs == {("A1.1 Vocab", "nl"), ("A1.1 Vocab", "fr"), ("A1.2 Vocab", "nl")}
+    assert {p for p in pairs if p[0] == "A1.2 Vocab"} == {("A1.2 Vocab", "nl", "en")}
+    assert totals[("nl", "en")] == 3
+    assert _get(client, world, "/lemmas/rows", topic_id=topics, user_languages=True)["total"] == 4
