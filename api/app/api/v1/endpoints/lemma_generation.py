@@ -4,6 +4,7 @@ Lemma generation endpoint - unified endpoint for generating translations.
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from lfd_llm import LimitReached
 from sqlmodel import Session
 
 from app.core.database import get_session
@@ -127,7 +128,7 @@ def generate_ipa_from_phrase(
             ipa=ipa_value.strip(),
             token_usage=token_usage,
         )
-    except HTTPException:
+    except (HTTPException, LimitReached):
         raise
     except Exception as e:
         logger.error(
@@ -169,7 +170,7 @@ def generate_description_from_phrase(
             description=ensure_description_capitalized(description_value.strip()),
             token_usage=token_usage,
         )
-    except HTTPException:
+    except (HTTPException, LimitReached):
         raise
     except Exception as e:
         logger.error(

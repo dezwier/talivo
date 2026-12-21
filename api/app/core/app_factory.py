@@ -138,12 +138,14 @@ def create_app() -> FastAPI:
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 
-    from lfd_llm.router import usage_router
+    from lfd_llm.router import add_limit_handler, usage_router
 
     from app.core.llm import get_llm
 
     # LLM usage per day for the learnfromdata platform (X-Usage-Key = LFD_USAGE_KEY).
     app.include_router(usage_router(get_llm().store, app="talivo"), prefix=settings.api_v1_prefix)
+    # A reached spend cap answers 429 (ai_user_limit / ai_spend_limit), not a 500.
+    add_limit_handler(app)
 
     from app.services.object_storage import legacy_image_router, media_store, object_storage_enabled
 

@@ -140,10 +140,11 @@ class GenerateAudioForConceptRequest(BaseModel):
 
 class GenerateLemmaRequest(BaseModel):
     """Request schema for generating a lemma (translation)."""
-    term: str = Field(..., min_length=1, description="The term to translate (can be a single word or phrase)")
-    target_language: str = Field(..., min_length=1, description="Language code to translate to")
-    description: Optional[str] = Field(None, description="Optional description/context for the term")
-    attribution: Optional[str] = Field(None, description="Optional attribution (e.g. citation) for context")
+    # Bounded: this text goes into a model prompt (far above what the app's fields let through).
+    term: str = Field(..., min_length=1, max_length=500, description="The term to translate (can be a single word or phrase)")
+    target_language: str = Field(..., min_length=1, max_length=16, description="Language code to translate to")
+    description: Optional[str] = Field(None, max_length=2000, description="Optional description/context for the term")
+    attribution: Optional[str] = Field(None, max_length=500, description="Optional attribution (e.g. citation) for context")
     concept_id: Optional[int] = Field(None, description="Optional concept ID. If provided, the generated lemma will be saved as a lemma for this concept.")
 
 
