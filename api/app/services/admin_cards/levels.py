@@ -151,7 +151,7 @@ def _first_places(items: list[tuple], keys_of) -> dict:
 def _in_order(rows: list[tuple[tuple, Any, dict[str, Any]]], first: dict, *, sort: bool) -> list[dict[str, Any]]:
     """(tie-break, key, row) -> the rows, each with ``order``: its place when the rows go as a
     nightly job would make them: by the first item of the row in the job's work list
-    (``priority``: users, public topic, level, missing before older, more users), rows the job
+    (``priority``: more users on the topic, public topic, level, missing before older), rows the job
     has nothing to make for last, by their tie-break. With ``sort`` the rows come in that order."""
     ranked = sorted(range(len(rows)), key=lambda i: (first.get(rows[i][1], float("inf")), rows[i][0]))
     place = {i: n for n, i in enumerate(ranked)}
@@ -167,7 +167,7 @@ def _per_pack(session: Session, f: CardsFilter, rows_of, tie_break, key_of, firs
         for row in rows_of(replace(f, topic_ids=(topic_id,))):
             users, rest = tie_break(row)
             out.append((
-                (0 if users > 0 else 1, pack_order, topic_id, -users, *rest), (topic_id, key_of(row)),
+                (0 if users > 0 else 1, -users, pack_order, topic_id, *rest), (topic_id, key_of(row)),
                 {**row, "topic_id": topic_id, "topic": name},
             ))
     return _in_order(out, first, sort=True)
@@ -214,12 +214,9 @@ def _lemma_rows(session: Session, f: CardsFilter, names: dict, users: dict, spea
     ).all())
 
     def to_make_in(lang: str) -> int:
-        """What the generate button makes in this language; with "only languages with users" on,
-        nothing where no user has it."""
-        spoken = sum(users.get(lang, {}).values())
-        count = by_lang[lang]["missing"] + by_lang[lang]["older"]
-        count += refresh_counts[lang]
-        return count if spoken or not f.user_languages else 0
+        """What the generate button makes in this language (the states are already only what
+        users have, with "only languages and topics with users" on)."""
+        return by_lang[lang]["missing"] + by_lang[lang]["older"] + refresh_counts[lang]
 
     return [
         {
@@ -240,7 +237,9 @@ def _lemma_rows(session: Session, f: CardsFilter, names: dict, users: dict, spea
 
 def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     names = language_names(session)
-    users = users_by_language(session)
+    # The rows' users: who speaks or learns the language and has the row's topic (one of the
+    # filter's; any topic without a topic filter).
+    users = users_by_language(session, f.topic_ids)
     speakers = language_speakers(session)
     rows = _lemma_rows(session, f, names, users, speakers)
     sel = made_by(f)
@@ -274,7 +273,9 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         ),
         # With several topics picked: a row per language and pack.
         "by_language_topic": _per_pack(
-            session, f, lambda one: _lemma_rows(session, one, names, users, speakers), tie_break,
+            session, f,
+            lambda one: _lemma_rows(session, one, names, users_by_language(session, one.topic_ids), speakers),
+            tie_break,
             lambda row: row["key"],
             _first_places(work, lambda item: [(topic, item[1]) for topic in packs.get(item[0], [])]),
         ),
@@ -304,10 +305,9 @@ def _card_pairs(session: Session, f: CardsFilter, users: dict) -> list[dict[str,
     ])
 
     def to_make_in(lang: str, native: str) -> int:
-        """What the pair's generate button makes; with "only languages with users" on, nothing
-        where no user has the pair."""
-        wanted = users.get((native, lang), 0) or not f.user_languages
-        return count_breakdown_candidates(pairs[(lang, native)]) if wanted else 0
+        """What the pair's generate button makes (the counts are already only what users have,
+        with "only languages and topics with users" on)."""
+        return count_breakdown_candidates(pairs[(lang, native)])
 
     return [
         {
@@ -324,7 +324,7 @@ def _card_pairs(session: Session, f: CardsFilter, users: dict) -> list[dict[str,
 
 def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     names = language_names(session)
-    users = users_by_pair(session)
+    users = users_by_pair(session, f.topic_ids)  # with the row's topic, as the lemma rows'
     speakers = language_speakers(session)
     pairs = _card_pairs(session, f, users)
     langs = lemma_languages(session, f)
@@ -364,7 +364,7 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         ),
         # With several topics picked: a row per pair and pack.
         "topic_pairs": _per_pack(
-            session, f, lambda one: _card_pairs(session, one, users), tie_break, pair,
+            session, f, lambda one: _card_pairs(session, one, users_by_pair(session, one.topic_ids)), tie_break, pair,
             _first_places(work, lambda item: [(topic, (item[1], item[2])) for topic in packs.get(item[0], [])]),
         ),
         "language_names": {code: names.get(code, code.upper()) for p in pairs for code in (p["language"], p["native"])},

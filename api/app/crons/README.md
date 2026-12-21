@@ -111,11 +111,12 @@ The Course's theory cards follow the same idea per pair and CEFR level (`users_b
 they have one of its cards in their deck. A catalog has every level, so it stays per pair.
 
 0. a language or pair on topics its users have before what no user has;
-1. concepts on a public topic first;
-2. the lower level first: A1.1 before A1.2 before A2 (with a topic filter, only its topics count);
-3. missing before made by an older model;
-4. missing: languages or pairs with more users first; older: the oldest model first, then more users.
-   Without users, more speakers instead (a pair: of its learning language, then its native one);
+1. with users: more of them first, counting the users of the language or pair who follow or own
+   the topic (not all users of the language), before anything below;
+2. concepts on a public topic first;
+3. the lower level first: A1.1 before A1.2 before A2 (with a topic filter, only its topics count);
+4. missing before made by an older model; older: the oldest model first.
+   Without users, more speakers next (a pair: of its learning language, then its native one);
 5. languages or pairs tied on all of that take turns: one each, then the next each.
 
 A run makes them in that order until `max_items` succeeded. When the work users have

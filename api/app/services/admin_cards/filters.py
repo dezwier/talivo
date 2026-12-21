@@ -192,18 +192,24 @@ def made_by(f: CardsFilter) -> str | None:
     return f.model or None
 
 
-def users_by_pair(session: Session) -> dict[tuple[str, str], int]:
-    """(native, learning) -> how many users have that pair; a blank language is ''."""
+def users_by_pair(session: Session, topic_ids: tuple[int, ...] | None = None) -> dict[tuple[str, str], int]:
+    """(native, learning) -> how many users have that pair; a blank language is ''. With
+    ``topic_ids`` (the charts' rows): only users who have a topic (follow or own it), one of
+    those when any are given."""
     native = func.lower(func.trim(func.coalesce(User.lang_native, "")))
     learning = func.lower(func.trim(func.coalesce(User.lang_learning, "")))
-    rows = session.exec(select(native, learning, func.count(User.id)).group_by(native, learning)).all()
-    return {(str(n), str(lang)): int(count) for n, lang, count in rows}
+    stmt = select(native, learning, func.count(User.id)).group_by(native, learning)
+    if topic_ids is not None:
+        has = exists().where(UserTopic.user_id == User.id, _follows())
+        stmt = stmt.where(has.where(UserTopic.topic_id.in_(topic_ids)) if topic_ids else has)
+    return {(str(n), str(lang)): int(count) for n, lang, count in session.exec(stmt).all()}
 
 
-def users_by_language(session: Session) -> dict[str, dict[str, int]]:
-    """Language -> {"native": users who speak it, "learning": users who learn it}."""
+def users_by_language(session: Session, topic_ids: tuple[int, ...] | None = None) -> dict[str, dict[str, int]]:
+    """Language -> {"native": users who speak it, "learning": users who learn it}; with
+    ``topic_ids`` only users who have a topic, as ``users_by_pair``."""
     out: dict[str, dict[str, int]] = {}
-    for (native, learning), count in users_by_pair(session).items():
+    for (native, learning), count in users_by_pair(session, topic_ids).items():
         for code, role in ((native, "native"), (learning, "learning")):
             if code:
                 counts = out.setdefault(code, {"native": 0, "learning": 0})

@@ -210,8 +210,8 @@ def test_user_languages_keep_the_languages_users_speak_or_learn(client: TestClie
 def test_language_and_pair_rows_count_their_users(client: TestClient, world, monkeypatch):
     from app.services.admin_cards import levels
 
-    monkeypatch.setattr(levels, "users_by_pair", lambda session: {("en", "nl"): 3, ("en", "fr"): 1})
-    monkeypatch.setattr(levels, "users_by_language", lambda session: {
+    monkeypatch.setattr(levels, "users_by_pair", lambda session, topic_ids=None: {("en", "nl"): 3, ("en", "fr"): 1})
+    monkeypatch.setattr(levels, "users_by_language", lambda session, topic_ids=None: {
         "en": {"native": 4, "learning": 0}, "nl": {"native": 0, "learning": 3}, "fr": {"native": 0, "learning": 1},
     })
     lemmas = _get(client, world, "/lemmas/stats")
@@ -228,17 +228,47 @@ def test_rows_without_users_keep_their_button_unless_only_languages_with_users(c
     """With "only languages with users" off, a language or pair no user has can still be generated."""
     from app.services.admin_cards import levels
 
-    monkeypatch.setattr(levels, "users_by_language", lambda session: {"nl": {"native": 0, "learning": 3}})
-    monkeypatch.setattr(levels, "users_by_pair", lambda session: {})
+    monkeypatch.setattr(levels, "users_by_language", lambda session, topic_ids=None: {"nl": {"native": 0, "learning": 3}})
+    monkeypatch.setattr(levels, "users_by_pair", lambda session, topic_ids=None: {})
     lemmas = _get(client, world, "/lemmas/stats")
     assert {r["key"]: r["to_make"] for r in lemmas["by_language"]}["fr"] > 0
     assert lemmas["candidates"] == sum(r["to_make"] for r in lemmas["by_language"])
     cards = _get(client, world, "/cards/stats")
     assert cards["candidates"] == sum(p["to_make"] for p in cards["pairs"]) == 1  # cat_nl en
 
+    # With it on, the counts are already only what users have on their topics: a row's button
+    # says what the work list holds, whatever the row's users bar shows.
     with_users = _get(client, world, "/lemmas/stats", user_languages=True)
-    assert {r["key"]: r["to_make"] for r in with_users["by_language"]}.get("fr", 0) == 0
-    assert _get(client, world, "/cards/stats", user_languages=True)["candidates"] == 0
+    assert with_users["candidates"] == sum(r["to_make"] for r in with_users["by_language"]) > 0
+    scoped = _get(client, world, "/cards/stats", user_languages=True)
+    assert scoped["candidates"] == sum(p["to_make"] for p in scoped["pairs"])
+
+
+def test_row_users_are_the_users_of_the_language_who_have_the_topic(client: TestClient, world):
+    with Session(engine) as session:
+        second = Topic(name="A1.2 Vocab", visibility="public", word_type="words")
+        tree = Concept(user_id=None, term="tree", cefr="A1", word_type="noun")
+        session.add_all([second, tree])
+        session.flush()
+        tree_nl = Lemma(concept_id=tree.id, language_code="nl", entry_kind="word")
+        session.add_all([ConceptTopic(concept_id=tree.id, topic_id=second.id, position=1), tree_nl])
+        session.flush()
+        session.add(LemmaVersion(lemma_id=tree_nl.id, model=LEGACY_MODEL, content="{}"))  # to make again
+        session.commit()
+        _follower(session, "en", "nl", second.id, count=3)
+        _follower(session, "en", "nl", count=4)  # follow no topic: on no row
+        topics = [world.topic, second.id]
+    lemmas = _get(client, world, "/lemmas/stats", topic_id=topics)
+    rows = {(r["topic"], r["key"]): (r["users_native"], r["users_learning"]) for r in lemmas["by_language_topic"]}
+    assert rows[("A1.1 Vocab", "nl")] == (1, 1) and rows[("A1.2 Vocab", "nl")] == (0, 3)
+    assert rows[("A1.1 Vocab", "fr")] == (0, 2) and rows[("A1.2 Vocab", "fr")] == (0, 0)
+    # A1.2 Dutch has the most users on its topic: its row comes first, before every A1.1 row.
+    first = lemmas["by_language_topic"][0]
+    assert (first["topic"], first["key"]) == ("A1.2 Vocab", "nl")
+    assert {r["key"]: r["users_learning"] for r in lemmas["by_language"]}["nl"] == 4  # either topic
+    cards = _get(client, world, "/cards/stats", topic_id=topics)
+    pairs = {(p["topic"], p["native"], p["language"]): p["users"] for p in cards["topic_pairs"]}
+    assert pairs[("A1.1 Vocab", "en", "nl")] == 1 and pairs[("A1.2 Vocab", "en", "nl")] == 3
 
 
 def test_users_by_pair_and_language_count_users(client: TestClient):
@@ -324,8 +354,9 @@ def test_a_rerun_breakdown_replaces_the_stored_one(client: TestClient, world):
 
 
 def test_lemmas_come_public_topic_level_missing_then_older_and_users_first(client: TestClient, world, monkeypatch):
-    """The order every generator uses (admin_cards.priority): public topics, then A1.1 before
-    A1.2, then missing before older, then languages with more users."""
+    """The order every generator uses (admin_cards.priority): what users have first, the
+    language with more users on the topic first; then public topics, A1.1 before A1.2, missing
+    before older."""
     with Session(engine) as session:
         a12 = Topic(name="A1.2 Vocab", visibility="public", word_type="words")
         kitchen = Topic(name="A1 Kitchen", visibility="private", word_type="words")
@@ -338,27 +369,30 @@ def test_lemmas_come_public_topic_level_missing_then_older_and_users_first(clien
         session.commit()
         f = CardsFilter.build(topic_ids=[world.topic, a12.id, kitchen.id], languages=["nl", "fr"])
         # With "only languages and topics with users", a language on a topic none of its users
-        # has is left out; without it, all of that comes after everything users have, in the
-        # same order. Dutch users follow the two new topics, French ones only A1.1 (the world's).
+        # has is left out; without it, all of that comes after everything users have. Five Dutch
+        # users follow the two new topics, French ones (two) only A1.1 (the world's): the topic
+        # with more users of its language goes first, whatever its level.
         _follower(session, "de", "nl", a12.id, kitchen.id, count=5)
         users_only = replace(f, user_languages=True)
-        assert lemma_candidates(session, users_only) == [(world.cat, "fr"), (world.house, "fr"), (tree.id, "nl"), (lamp.id, "nl")]
+        assert lemma_candidates(session, users_only) == [(tree.id, "nl"), (lamp.id, "nl"), (world.cat, "fr"), (world.house, "fr")]
         assert lemma_candidates(session, f) == [
-            (world.cat, "fr"), (world.house, "fr"), (tree.id, "nl"), (lamp.id, "nl"), (tree.id, "fr"), (lamp.id, "fr"),
+            (tree.id, "nl"), (lamp.id, "nl"), (world.cat, "fr"), (world.house, "fr"), (tree.id, "fr"), (lamp.id, "fr"),
         ]
         _follower(session, "de", "fr", a12.id, kitchen.id, count=2)
         assert lemma_candidates(session, f) == [
+            (tree.id, "nl"), (lamp.id, "nl"),  # five users on their topics: public before private
+            # French has two users on each topic: the tie goes by the work
             (world.cat, "fr"),  # A1.1, missing
             (world.house, "fr"),  # A1.1, an older model's
-            (tree.id, "nl"), (tree.id, "fr"),  # A1.2: Dutch has more users
-            (lamp.id, "nl"), (lamp.id, "fr"),  # only on a private topic: last
+            (tree.id, "fr"),  # A1.2
+            (lamp.id, "fr"),  # only on a private topic: last
         ]
         assert lemma_candidates(session, users_only) == lemma_candidates(session, f)
 
 
 def test_tied_languages_take_turns(client: TestClient):
-    """Languages with as many users share the work: one each, then the next each; missing still
-    comes first, and a language with more users still goes before them."""
+    """Languages with as many users share the work: one each, then the next each, missing
+    first; a language with more users goes before all of them."""
     from app.services.admin_cards.priority import Candidate, ordered
 
     no_topic = 10**9
@@ -367,8 +401,8 @@ def test_tied_languages_take_turns(client: TestClient):
     items += [Candidate(("nl", n), no_topic, missing=False, users=5, group="nl") for n in (1, 2)]
     with Session(engine) as session:
         assert ordered(session, CardsFilter(), items) == [
-            ("cs", 0),  # missing first
             ("nl", 1), ("nl", 2),  # more users
+            ("cs", 0),  # then missing first
             ("ar", 1), ("bs", 1), ("cs", 1), ("ar", 2), ("bs", 2), ("cs", 2),  # tied: in turns
         ]
 
@@ -402,19 +436,19 @@ def test_language_rows_carry_their_speakers(client: TestClient, world):
     assert {row["key"]: row["speakers"] for row in stats["by_language"]} == {"nl": 24_000_000, "fr": 0}
 
 
-def test_older_work_goes_oldest_model_first_then_more_users(client: TestClient):
+def test_more_users_go_first_then_missing_then_the_oldest_model(client: TestClient):
     from app.services.admin_cards.priority import Candidate, ordered
 
     no_topic = 10**9  # no such concept: every candidate on the same (no) topic
     items = [
         Candidate(("older-new", 1), no_topic, missing=False, model_rank=1, users=10, group="a"),
-        Candidate(("older-old", 2), no_topic, missing=False, model_rank=3, users=1, group="b"),
+        Candidate(("older-old", 2), no_topic, missing=False, model_rank=3, users=10, group="b"),
         Candidate(("missing-few", 3), no_topic, missing=True, users=1, group="c"),
         Candidate(("missing-many", 4), no_topic, missing=True, users=10, group="d"),
     ]
     with Session(engine) as session:
         assert [i[0] for i in ordered(session, CardsFilter(), items)] == [
-            "missing-many", "missing-few", "older-old", "older-new",
+            "missing-many", "older-old", "older-new", "missing-few",
         ]
 
 
