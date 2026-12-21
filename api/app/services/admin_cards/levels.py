@@ -38,6 +38,7 @@ from app.services.admin_cards.filters import (
     MISSING,
     CardsFilter,
     concept_clauses,
+    followed_topics,
     image_clauses,
     language_names,
     language_speakers,
@@ -119,18 +120,48 @@ def concept_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     }
 
 
-def _packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]:
-    """(topic id, name, order) of the filter's topics when it picks several, in the order the
-    generators take them (``priority``): public first, then the lower level. A row per language
-    (pair) and pack then says how far each pack is; fewer picked topics need no split."""
-    if len(f.topic_ids) < 2:
+MAX_PACKS = 12  # pack rows are counted pack by pack: more than this is too slow for one page
+
+
+def _pack_ids(session: Session, f: CardsFilter) -> list[int]:
+    """The topics the rows are split by: the filter's; without a topic filter the topics that hold
+    a concept under the filter's CEFR levels, word types and term, with "only languages and
+    topics with users" only those some user follows or owns."""
+    if f.topic_ids:
+        return list(f.topic_ids)
+    stmt = (
+        select(ConceptTopic.topic_id).distinct()
+        .join(Concept, Concept.id == ConceptTopic.concept_id).where(*concept_clauses(f))
+    )
+    if f.user_languages:
+        stmt = stmt.where(ConceptTopic.topic_id.in_(followed_topics()))
+    return [int(row[0]) for row in session.exec(stmt).all()]
+
+
+def _all_packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]:
+    """(topic id, name, order) of ``_pack_ids``, in the order the generators take them
+    (``priority``): public first, then the lower level."""
+    ids = _pack_ids(session, f)
+    if not ids:
         return []
-    rows = session.exec(select(Topic.id, Topic.name, Topic.visibility).where(Topic.id.in_(f.topic_ids))).all()
+    rows = session.exec(select(Topic.id, Topic.name, Topic.visibility).where(Topic.id.in_(ids))).all()
     packs = [
         (int(tid), name or "", (0 if str(getattr(vis, "value", vis)) == "public" else 1, topic_level_key(name)))
         for tid, name, vis in rows
     ]
     return sorted(packs, key=lambda p: (p[2], p[0]))
+
+
+def _packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]:
+    """The packs that get rows: a row per language (pair) and pack says how far each pack is.
+    Every picked topic; without a topic filter the first ``MAX_PACKS`` in order."""
+    packs = _all_packs(session, f)
+    return packs if f.topic_ids else packs[:MAX_PACKS]
+
+
+def _packs_left_out(session: Session, f: CardsFilter) -> int:
+    """How many packs under the filters got no rows (``MAX_PACKS``)."""
+    return 0 if f.topic_ids else max(0, len(_all_packs(session, f)) - MAX_PACKS)
 
 
 def _nightly(f: CardsFilter) -> CardsFilter:
@@ -174,10 +205,11 @@ def _per_pack(session: Session, f: CardsFilter, rows_of, tie_break, key_of, firs
 
 
 def _pack_keys(session: Session, f: CardsFilter, column) -> dict[int, list[int]]:
-    """``column`` (a concept's or a lemma's id) -> the picked topics it is on, when several are."""
-    if len(f.topic_ids) < 2:
+    """``column`` (a concept's or a lemma's id) -> the packs with rows (``_packs``) it is on."""
+    pack_ids = [p[0] for p in _packs(session, f)]
+    if not pack_ids:
         return {}
-    stmt = select(column, ConceptTopic.topic_id).where(ConceptTopic.topic_id.in_(f.topic_ids))
+    stmt = select(column, ConceptTopic.topic_id).where(ConceptTopic.topic_id.in_(pack_ids))
     if column is Lemma.id:
         stmt = stmt.join(Lemma, Lemma.concept_id == ConceptTopic.concept_id)
     out: dict[int, list[int]] = defaultdict(list)
@@ -271,7 +303,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
             [((0 if tie_break(r)[0] > 0 else 1, -tie_break(r)[0], *tie_break(r)[1]), r["key"], r) for r in rows],
             _first_places(work, lambda item: [item[1]]), sort=False,
         ),
-        # With several topics picked: a row per language and pack.
+        # A row per language and pack (``_packs``).
         "by_language_topic": _per_pack(
             session, f,
             lambda one: _lemma_rows(session, one, names, users_by_language(session, one.topic_ids), speakers),
@@ -282,6 +314,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         "by_entry_kind": [{"key": str(getattr(k, "value", k)), "count": int(n)} for k, n in kinds],
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(row["to_make"] for row in rows),
+        "packs_left_out": _packs_left_out(session, f),
         # What the tab's own Generate button makes: only what users have (a row's button makes
         # the rest of its row).
         "candidates_users": sum(
@@ -370,7 +403,7 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
             [((0 if tie_break(p)[0] > 0 else 1, -tie_break(p)[0], *tie_break(p)[1]), pair(p), p) for p in pairs],
             _first_places(work, lambda item: [(item[1], item[2])]), sort=False,
         ),
-        # With several topics picked: a row per pair and pack.
+        # A row per pair and pack (``_packs``).
         "topic_pairs": _per_pack(
             session, f, lambda one: _card_pairs(session, one, users_by_pair(session, one.topic_ids)), tie_break, pair,
             _first_places(work, lambda item: [(topic, (item[1], item[2])) for topic in packs.get(item[0], [])]),
@@ -378,6 +411,7 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         "language_names": {code: names.get(code, code.upper()) for p in pairs for code in (p["language"], p["native"])},
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(p["to_make"] for p in pairs),
+        "packs_left_out": _packs_left_out(session, f),
         # What the tab's own Generate button makes: only what users have.
         "candidates_users": sum(
             p["to_make"]

@@ -718,8 +718,21 @@ def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestCli
         second_id, private_id = second.id, private.id
     topics = [world.topic, second_id, private_id]
 
+    # One picked topic: its rows, a row per language (pair) with the topic's name.
     one = _get(client, world, "/lemmas/stats")
-    assert one["by_language_topic"] == [] and _get(client, world, "/cards/stats")["topic_pairs"] == []
+    assert [(r["topic"], r["key"]) for r in one["by_language_topic"]] == [("A1.1 Vocab", "fr"), ("A1.1 Vocab", "nl")]
+    assert {p["topic"] for p in _get(client, world, "/cards/stats")["topic_pairs"]} == {"A1.1 Vocab"}
+    # No topic picked: the topics holding a concept under the filters (dog, on the second pack,
+    # is the only A2 concept); with "only ... with users", only topics some user follows or owns.
+    base = {k: v for k, v in SCOPE.items()}
+    by_cefr = client.get(f"{BASE}/lemmas/stats", params={**base, "cefr": ["A2"]}, headers=world.headers).json()
+    assert {r["topic"] for r in by_cefr["by_language_topic"]} == {"A1.2 Vocab"} and by_cefr["packs_left_out"] == 0
+    followed = client.get(
+        f"{BASE}/lemmas/stats", params={**base, "cefr": ["A2"], "user_languages": True}, headers=world.headers,
+    ).json()
+    assert followed["by_language_topic"] == []  # nobody follows the second pack
+    everything = client.get(f"{BASE}/lemmas/stats", params=base, headers=world.headers).json()
+    assert {r["topic"] for r in everything["by_language_topic"]} >= {"A1.1 Vocab", "A1.2 Vocab", "A1.0 Mine"}
 
     lemmas = _get(client, world, "/lemmas/stats", topic_id=topics)
     rows = lemmas["by_language_topic"]

@@ -133,6 +133,11 @@ def _follows():
     return or_(UserTopic.subscribed.is_(True), UserTopic.owner.is_(True))
 
 
+def followed_topics():
+    """The ids of the topics some user follows or owns, as a subquery."""
+    return select(UserTopic.topic_id).where(_follows())
+
+
 def lemma_has_users():
     """On ``Lemma``: some user who speaks or learns its language has one of its concept's topics."""
     lang = func.lower(Lemma.language_code)
