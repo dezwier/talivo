@@ -129,6 +129,12 @@ def load_concepts(
 _flag_cache: Dict[str, Optional[str]] = {}
 
 
+def _template_env() -> Environment:
+    """The templates' environment. Card and deck text is the users' own, so every value is escaped;
+    the few that are markup on purpose (the QR code) say ``|safe`` in the template."""
+    return Environment(loader=FileSystemLoader(str(_template_dir())), autoescape=True)
+
+
 def _flag_base64(lang_code: str) -> Optional[str]:
     key = lang_code.lower()
     if key not in _flag_cache:
@@ -301,7 +307,7 @@ def render_flashcards_html(
     the text, _landscape_styles.html)."""
     if not sides:
         raise ValueError("sides cannot be empty")
-    env = Environment(loader=FileSystemLoader(str(_template_dir())))
+    env = _template_env()
     template = env.get_template("card.html")
     return template.render(
         sides=sides,
@@ -381,7 +387,7 @@ def render_a4_sheets(
     """A4 sheets (from ``_chunk_sides_for_a4``) as HTML: 8 A7 fronts per page (4×2 on A4
     landscape, or 2×4 on A4 portrait for landscape cards), then 8 backs for double-sided
     alignment."""
-    env = Environment(loader=FileSystemLoader(str(_template_dir())))
+    env = _template_env()
     template = env.get_template("card_a4_sheet.html")
     return template.render(
         sheets=[{"fronts": f, "backs": b} for f, b in sheets],

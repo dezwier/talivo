@@ -17,7 +17,7 @@
       {% endfor %}
     </div>
     <div class="tci-scan">
-      {% if back.qr_svg %}<div class="tc-qr tci-qr">{{ back.qr_svg }}</div>{% endif %}
+      {% if back.qr_svg %}<div class="tc-qr tci-qr">{{ back.qr_svg|safe }}</div>{% endif %}
       <div class="tci-scan-text">
         {% if back.logo_base64 %}
         <img class="tci-logo" src="data:image/png;base64,{{ back.logo_base64 }}" alt="Talivo" />
@@ -35,7 +35,7 @@
   {% endif %}
   {% if back.qr_svg %}
   <div class="tc-back-scan">
-    <div class="tc-qr">{{ back.qr_svg }}</div>
+    <div class="tc-qr">{{ back.qr_svg|safe }}</div>
     <p class="tci-url">{{ back.url_label }}</p>
   </div>
   {% endif %}

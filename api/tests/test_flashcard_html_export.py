@@ -282,3 +282,15 @@ def test_chromium_prints_unhinted_so_small_text_keeps_even_letter_spacing():
     from app.services.flashcard_service.pdf_print import CHROMIUM_ARGS
 
     assert "--font-render-hinting=none" in CHROMIUM_ARGS
+
+
+def test_card_text_is_escaped_never_markup():
+    """A card's text is its user's: tags in it print as text, they are not part of the page."""
+    evil = '<script>alert(1)</script><iframe src="http://x"></iframe>'
+    for html in (
+        render_flashcards_html([_sample_side(phrase=evil, description=evil, example_sentence=evil, topics=[evil])]),
+        _render_a4([_sample_side(phrase=evil, description=evil)]),
+    ):
+        assert "<script>alert(1)" not in html
+        assert "<iframe" not in html
+        assert "&lt;script&gt;alert(1)" in html

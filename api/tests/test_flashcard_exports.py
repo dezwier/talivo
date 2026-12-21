@@ -436,9 +436,9 @@ def test_a_card_prints_only_the_exported_topic_at_its_top(client, fake_chromium)
     assert _run_worker() is True
     html = fake_chromium[0]
     first, second = html.split('class="card-text"')[1], html.split('class="card-text"')[3]
-    assert "A1.1 Vocab" in first and "Food & Drink" not in first
+    assert "A1.1 Vocab" in first and "Food &amp; Drink" not in first
     # A card outside the exported topic keeps its own.
-    assert "Food & Drink" in second
+    assert "Food &amp; Drink" in second  # escaped in the page, "Food & Drink" in print
 
 
 def test_cards_without_a_number_print_by_their_date_old_to_new(client):
