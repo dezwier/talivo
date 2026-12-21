@@ -247,6 +247,11 @@ languages:
     adjective: *ru_adjective
   mk:
     noun: *bg_noun
+    verb:
+      fields: [l_form]
+      forms: masculine singular l-form
+      variants: [perfective, vehicle]
+      convention: Use 3rd singular present. Preserve aspect and reflexivity.
     adjective: *ru_adjective
   lv:
     noun:
@@ -625,3 +630,31 @@ languages:
     verb: *ta_verb
   kn:
     verb: *ta_verb
+  hk:
+    noun: &classifier_noun
+      fields: [classifier]
+      forms: one typical classifier alone for a countable sense
+      convention: Keep classifiers out of the headword.
+  wu:
+    noun: *classifier_noun
+  th:
+    noun: *classifier_noun
+  vi:
+    noun: *classifier_noun
+  my:
+    noun: *classifier_noun
+  lo:
+    noun: *classifier_noun
+  km:
+    noun: *classifier_noun
+  bo:
+    verb:
+      fields: [past, future]
+      forms: past stem, future stem
+      convention: Use the present stem.
+  mi:
+    verb:
+      fields: [passive]
+      forms: usual passive form
+  sd:
+    noun: *hi_noun

@@ -217,6 +217,17 @@ def test_response_placement_and_stale_variant():
         ("ml", "verb", ["വന്ന്"], ["past_participle"]),
         ("si", "verb", ["ගියා"], ["past"]),
         ("mr", "noun", ["कुत्रे"], ["direct_plural"]),
+        ("mk", "verb", ["дошол"], ["l_form"]),
+        ("hk", "noun", ["go3"], ["classifier"]),
+        ("wu", "noun", ["只"], ["classifier"]),
+        ("th", "noun", ["ตัว"], ["classifier"]),
+        ("vi", "noun", ["con"], ["classifier"]),
+        ("my", "noun", ["ကောင်"], ["classifier"]),
+        ("lo", "noun", ["ໂຕ"], ["classifier"]),
+        ("km", "noun", ["ក្បាល"], ["classifier"]),
+        ("bo", "verb", ["བྱས", "བྱ"], ["past", "future"]),
+        ("mi", "verb", ["kainga"], ["passive"]),
+        ("sd", "noun", ["ٻليون"], ["direct_plural"]),
         ("ar", "verb", ["يكتب"], ["imperfect_3ms"]),
         ("pd", "verb", ["بكتب"], ["present_3ms"]),
         ("jp", "verb", ["一段"], ["class"]),
@@ -241,7 +252,7 @@ def test_rejects_mislabeled_forms_and_cross_language_leaks():
     assert "neuter" in _prompt("noun", "gu") and '"details"' not in _prompt("noun", "gu")
     assert "Egyptian" in _prompt("verb", "eg") and "Palestinian" not in _prompt("verb", "eg")
     assert "hat or ist" in _prompt("verb", "de") and "heeft or is" in _prompt("verb", "nd")
-    for code in ("be", "bg", "sl"):
+    for code in ("be", "bg", "sl", "mk"):
         assert "perfective" in _prompt("verb", code) and "feminine" in _prompt("noun", code)
     assert "simple past" not in _prompt("noun", "en")
     assert "irregular plural" not in _prompt("verb", "us")
