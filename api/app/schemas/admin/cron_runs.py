@@ -34,7 +34,7 @@ class CardsFilterBody(BaseModel):
         "", description="Lemma and card levels and the Course: '' everything, a text model only its work, "
         "'missing' only what no model made",
     )
-    prompt_status: Literal["", "outdated", "untracked"] = ""
+    prompt_status: Literal["", "current", "outdated", "untracked"] = ""
     image_model: str = Field("", description="Concept level: '' everything, an image model only its images, 'missing' only concepts without one")
 
 

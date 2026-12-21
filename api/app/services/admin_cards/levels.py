@@ -48,6 +48,8 @@ from app.services.admin_cards.prompt_filters import (
     breakdown_prompt,
     lemma_prompt,
     lemma_versions,
+    prompt_counts,
+    prompt_fields,
 )
 from app.services.ai_model_service import current_model
 from app.services.breakdown_visibility import visible_breakdown_clause
@@ -135,6 +137,14 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                *([LemmaVersion.model == sel] if sel else []))
         .group_by(LemmaVersion.model).order_by(func.count(LemmaVersion.lemma_id).desc())
     ).all()
+    # The instructions behind the versions the first bar calls "by the model" (or the picked model).
+    prompts = prompt_counts([] if sel == MISSING else session.exec(
+        select(lang_col, LemmaVersion.prompt_version, func.count(LemmaVersion.lemma_id))
+        .join(Lemma, Lemma.id == LemmaVersion.lemma_id)
+        .where(*lemma_clauses(f), lang_col.in_(langs), *lemma_versions(session, f),
+               LemmaVersion.model == (sel or text_model(f)))
+        .group_by(lang_col, LemmaVersion.prompt_version)
+    ).all())
     users = users_by_language(session)
     speakers = language_speakers(session)
     totals: Counter[str] = Counter()
@@ -158,6 +168,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "key": lang,
                 "name": names.get(lang, lang.upper()),
                 **{s: int(by_lang[lang].get(s, 0)) for s in ("current", "older", "human", "missing")},
+                **prompt_fields(prompts[lang]),
                 "audio": int(audio.get(lang, 0)),
                 "users_native": users.get(lang, {}).get("native", 0),
                 "users_learning": users.get(lang, {}).get("learning", 0),
@@ -192,6 +203,17 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         .where(*([GrammarBreakdown.model == sel] if sel else []))
         .group_by(writer).order_by(func.count(GrammarBreakdown.id).desc())
     ).all()
+    native_col = func.lower(GrammarBreakdown.explanation_language_code)
+    prompts = prompt_counts([] if sel == MISSING else [
+        ((lang, native), version, count) for lang, native, version, count in session.exec(
+            select(lang_col, native_col, GrammarBreakdown.prompt_version, func.count(GrammarBreakdown.id))
+            .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
+            .where(*lemma_clauses(f), lang_col.in_(langs), visible_breakdown_clause(), *breakdown_prompt(session, f))
+            .where(native_col.in_(native_languages(session, f)))
+            .where(*([GrammarBreakdown.model == sel] if sel else []))
+            .group_by(lang_col, native_col, GrammarBreakdown.prompt_version)
+        ).all()
+    ])
     total, current, older = int(totals["total"]), int(totals["current"]), int(totals["older"])
 
     def to_make_in(lang: str, native: str) -> int:
@@ -209,6 +231,7 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "language": lang, "native": native, "total": cell["total"],
                 "current": cell["current"], "older": cell["older"],
                 "missing": cell["total"] - cell["current"] - cell["older"],
+                **prompt_fields(prompts[(lang, native)]),
                 "users": users.get((native, lang), 0),  # users with this native and learning language
                 "to_make": to_make_in(lang, native),
             }

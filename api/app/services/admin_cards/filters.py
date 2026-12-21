@@ -45,7 +45,7 @@ class CardsFilter:
             return tuple(sorted({str(c).strip().lower() for c in raw or [] if str(c).strip()}))
 
         status = values.get("prompt_status") or ""
-        if status not in ("", "outdated", "untracked"):
+        if status not in ("", "current", "outdated", "untracked"):
             raise ValueError("Invalid prompt status")
         kinds = codes(values.get("entry_kinds"))
         unknown = [k for k in kinds if k not in ENTRY_KINDS]

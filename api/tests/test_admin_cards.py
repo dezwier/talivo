@@ -545,3 +545,31 @@ def test_prompt_filters_match_versions_before_paging_and_counting(client, world)
         assert lemma_candidates(session, f) == []  # never overwrite a fresh target
         assert breakdown_candidates(session, f) == []
         assert _get(client, world, "/lemmas/stats", **params, prompt_status="outdated", model=model)["total"] == 0
+
+
+def test_each_row_says_how_fresh_its_instructions_are(client, world):
+    from sqlmodel import select
+
+    from app.llm_config.versions import breakdown_version, lemma_version
+    from app.services.lemma_service.generation_context import LemmaGenerationContext
+
+    params = {"language": ["nl"], "native": ["en"]}
+
+    def bars():
+        lemmas = _get(client, world, "/lemmas/stats", **params)["by_language"][0]
+        cards = _get(client, world, "/cards/stats", **params)["pairs"][0]
+        return [(r["prompt_current"], r["prompt_outdated"], r["prompt_untracked"]) for r in (lemmas, cards)]
+
+    assert bars() == [(0, 0, 1), (0, 0, 1)]
+    with Session(engine) as session:
+        lemma = session.get(LemmaVersion, (world.house_nl, current_model("text")))
+        notes = session.exec(select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == world.house_nl)).one()
+        lemma.prompt_version = notes.prompt_version = "old format"
+        session.commit()
+        assert bars() == [(0, 1, 0), (0, 1, 0)]
+        lemma.prompt_version = lemma_version("nl", LemmaGenerationContext("house", word_type="noun"), True, True)
+        notes.prompt_version = breakdown_version("nl", "en", "word", None)
+        session.commit()
+    assert bars() == [(1, 0, 0), (1, 0, 0)]
+    for level in ("lemmas", "cards"):
+        assert _get(client, world, f"/{level}/rows", **params, prompt_status="current")["total"] == 1

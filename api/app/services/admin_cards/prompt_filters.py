@@ -1,5 +1,7 @@
 """SQL predicates for saved outputs. Missing work and human entries have no generation."""
 
+from collections import Counter, defaultdict
+
 from sqlalchemy import Text, any_, exists, false, literal, select
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Session
@@ -54,3 +56,18 @@ def target_prompt_matches(conditions: list):
         LemmaVersion.lemma_id == Lemma.id,
         LemmaVersion.model == current_model("text"), *conditions,
     ).correlate_except(LemmaVersion)
+
+
+PROMPT_STATES = ("current", "outdated", "untracked")
+
+
+def prompt_counts(rows) -> dict:
+    """(key, prompt version, count) rows -> key -> how many are current, outdated, untracked."""
+    out: dict = defaultdict(Counter)
+    for key, version, count in rows:
+        out[key][prompt_status(version)] += int(count)
+    return out
+
+
+def prompt_fields(counts: Counter) -> dict[str, int]:
+    return {f"prompt_{state}": int(counts.get(state, 0)) for state in PROMPT_STATES}
