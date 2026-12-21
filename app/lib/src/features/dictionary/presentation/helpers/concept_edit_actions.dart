@@ -56,7 +56,11 @@ Future<void> editConceptWithFeedback(
   runEditGenerationInBackground(
     result: saved,
     conceptId: item.conceptId,
-  ).whenComplete(() {
+  ).catchError((Object _) {
+    // "Changes saved" was shown for the card itself; the words are written here, afterwards.
+    if (!context.mounted) return;
+    AppSnackbar.showError(context, AppLocalizations.of(context)!.accountFailed);
+  }).whenComplete(() {
     processingStore.removeEditInProgress(item.conceptId);
     if (!context.mounted) return;
     notificationStore?.refreshInBackground(authenticatedUserId: notifyUserId!);
