@@ -107,9 +107,12 @@ def every_pair(session: Session) -> list[CoursePair]:
     ]
 
 
-def _latest_catalogs(session: Session, prompt_filter: str = "") -> dict[tuple[str, str], tuple[str, dict[str, int]]]:
-    """(native, learning) -> the model that made the pair's latest generation ('' unknown) and its
-    cards per CEFR level; pairs without a generation are left out. Two queries for every pair."""
+def _latest_catalogs(
+    session: Session, prompt_filter: str = "",
+) -> dict[tuple[str, str], tuple[str, dict[str, int], bool]]:
+    """(native, learning) -> the model that made the pair's latest generation ('' unknown), its
+    cards per CEFR level, and whether any of it was not made with today's instructions; pairs
+    without a generation are left out. Two queries for every pair."""
     latest = (
         select(
             TheoryCard.native_language_code.label("native"),  # type: ignore[attr-defined]
@@ -119,7 +122,7 @@ def _latest_catalogs(session: Session, prompt_filter: str = "") -> dict[tuple[st
         .group_by(TheoryCard.native_language_code, TheoryCard.learning_language_code)
         .subquery()
     )
-    out: dict[tuple[str, str], tuple[str, dict[str, int]]] = {}
+    out: dict[tuple[str, str], tuple[str, dict[str, int], bool]] = {}
     for native, learning, level, model, version, n in session.exec(
         select(
             TheoryCard.native_language_code, TheoryCard.learning_language_code, TheoryCard.cefr,
@@ -136,11 +139,12 @@ def _latest_catalogs(session: Session, prompt_filter: str = "") -> dict[tuple[st
             TheoryCard.catalog_llm_model, TheoryCard.catalog_prompt_version,
         )
     ).all():
-        if prompt_filter and prompt_status(version) != prompt_filter:
+        status = prompt_status(version)
+        if prompt_filter and status != prompt_filter:
             continue
-        known, counts = out.get((native, learning), ("", {}))
+        known, counts, stale = out.get((native, learning), ("", {}, False))
         counts[level] = counts.get(level, 0) + int(n)
-        out[(native, learning)] = (known or model or "", counts)
+        out[(native, learning)] = (known or model or "", counts, stale or status != "current")
     return out
 
 
@@ -154,6 +158,7 @@ def catalog_pairs(
     users_only: bool = True,
     model: str = "",
     prompt_filter: str = "",
+    stale_prompts: bool = False,
 ) -> list[CoursePair]:
     """User language pairs (or ``among``; without ``users_only`` every pair of enabled languages,
     and those with a catalog) that need a generation, the pairs some user has first: within those,
@@ -162,8 +167,9 @@ def catalog_pairs(
     most speakers of the learning language, then of the native one. The pairs no user has follow
     in the same order.
     ``model`` (the admin's model filter): ``MISSING_MODEL`` only pairs without a catalog, a model
-    only pairs whose catalog it made (none for the current one). Pairs whose catalog failed within
-    ``RECENT_FAILURE`` go last."""
+    only pairs whose catalog it made (none for the current one). ``stale_prompts`` (the admin's
+    buttons): also a catalog the current model made, when not with today's instructions. Pairs
+    whose catalog failed within ``RECENT_FAILURE`` go last."""
     if among is not None:
         groups = variant_groups(session)
         pairs = [p for p in among if pair_allowed(p.native, p.learning, groups)]
@@ -186,7 +192,7 @@ def catalog_pairs(
             return made is not None
         if made is None:
             return True
-        return not fits_levels(made[1]) or (older and made[0] != current)
+        return not fits_levels(made[1]) or (older and made[0] != current) or (stale_prompts and made[2])
 
     def made_by(p: CoursePair) -> str:
         made = catalogs.get((p.native, p.learning))
@@ -219,6 +225,21 @@ def card_state(card: TheoryCard, model: str) -> CardState:
 def card_is_current(card: TheoryCard) -> bool:
     """Made by the current text model (an admin run by ids leaves it alone)."""
     return card_state(card, current_model("text")) == "current"
+
+
+def catalog_is_stale(session: Session, pair: CoursePair) -> bool:
+    """The pair's latest catalog was not (all) made with today's instructions."""
+    latest = latest_generation(session, native=pair.native, learning=pair.learning)
+    if latest is None:
+        return False
+    versions = session.exec(
+        select(TheoryCard.catalog_prompt_version).where(
+            TheoryCard.native_language_code == pair.native,
+            TheoryCard.learning_language_code == pair.learning,
+            TheoryCard.generation == latest,
+        ).distinct()
+    ).all()
+    return any(prompt_status(v) != "current" for v in versions)
 
 
 def _ordered(
@@ -294,6 +315,7 @@ def card_candidates(
     users_only: bool = True,
     model: str = "",
     prompt_filter: str = "",
+    stale_prompts: bool = False,
 ) -> list[int]:
     """Cards of each user pair's latest generation (and of older ones users are pinned to) to
     make, in order: A1 first, then A2 and up; within a level missing, then another model's (the
@@ -301,8 +323,15 @@ def card_candidates(
     the most speakers of the learning language, then of the native one, then by step; cards that
     failed within a week last.
     Without ``users_only`` (the job) also pairs no user has, after all of the user pairs' cards. ``model`` (the admin's model filter): ``MISSING_MODEL`` only missing cards, a model only
-    the cards it made (none for the current one)."""
+    the cards it made (none for the current one). ``stale_prompts`` (the admin's buttons): also the
+    current model's cards not made with today's instructions, as another model's."""
     current = current_model("text")
+
+    def state(row) -> CardState:
+        made = _state(row.card_llm_model is not None, row.card_llm_model, current)
+        if made == "current" and stale_prompts and prompt_status(row.card_prompt_version) != "current":
+            return "older"
+        return made
 
     def wanted(row) -> bool:
         if prompt_filter and (not row.card_llm_model or prompt_status(row.card_prompt_version) != prompt_filter):
@@ -313,7 +342,7 @@ def card_candidates(
 
     return _ordered(
         session, natives, learnings, cefr,
-        lambda row: "older" if prompt_filter else _state(row.card_llm_model is not None, row.card_llm_model, current),
+        lambda row: "older" if prompt_filter else state(row),
         lambda row: row.card_failed_at, where=wanted, users_only=users_only, latest_only=bool(prompt_filter),
     )
 

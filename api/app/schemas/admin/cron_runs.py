@@ -1,6 +1,6 @@
 """Admin prefill runs (the Cards and Course tabs' generate buttons) and the Cards tab's filters.
 The Course tab's buttons send natives, languages (learning languages), cefr, user_languages and
-model and prompt status. Only a prompt filter can explicitly refresh current-model work."""
+model and prompt status. Only a prompt filter or stale_prompts refreshes current-model work."""
 
 from datetime import datetime
 from typing import Any, List, Literal, Optional
@@ -35,6 +35,10 @@ class CardsFilterBody(BaseModel):
         "'missing' only what no model made",
     )
     prompt_status: Literal["", "current", "outdated", "untracked"] = ""
+    stale_prompts: bool = Field(
+        False, description="Also make again the current model's work whose instructions are not today's "
+        "(outdated or untracked); a prompt_status overrides it",
+    )
     image_model: str = Field("", description="Concept level: '' everything, an image model only its images, 'missing' only concepts without one")
 
 

@@ -2,7 +2,7 @@
 
 from collections import Counter, defaultdict
 
-from sqlalchemy import Text, any_, exists, false, literal, select
+from sqlalchemy import Text, any_, exists, false, literal, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Session
 
@@ -22,6 +22,25 @@ def _matches(session: Session, column, status: str):
     if session.get_bind().dialect.name == "postgresql":
         return column == any_(literal(matches, type_=ARRAY(Text())))
     return column.in_(matches)
+
+
+def _stale(session: Session, column):
+    """Not made with today's instructions: outdated, or none recorded."""
+    return or_(column.is_(None), _matches(session, column, "outdated"))
+
+
+def stale_lemma_versions(session: Session, f: CardsFilter) -> list:
+    """With ``stale_prompts``: the target model's versions a generate button makes again."""
+    if not f.stale_prompts or f.prompt_status or f.model == MISSING:
+        return []
+    return [_stale(session, LemmaVersion.prompt_version)]
+
+
+def stale_breakdown(session: Session, f: CardsFilter):
+    """With ``stale_prompts``: SQL for a breakdown whose instructions are not today's; else None."""
+    if not f.stale_prompts or f.prompt_status or f.model == MISSING:
+        return None
+    return _stale(session, GrammarBreakdown.prompt_version)
 
 
 def lemma_versions(session: Session, f: CardsFilter) -> list:

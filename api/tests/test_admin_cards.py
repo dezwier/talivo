@@ -547,6 +547,54 @@ def test_prompt_filters_match_versions_before_paging_and_counting(client, world)
         assert _get(client, world, "/lemmas/stats", **params, prompt_status="outdated", model=model)["total"] == 0
 
 
+def test_stale_prompts_make_the_current_models_work_again(client, world):
+    """The admin's buttons (``stale_prompts``): outdated and untracked work of the current model is
+    to make; the nightly jobs (without it) and work made with today's instructions leave it."""
+    from sqlmodel import select
+
+    from app.llm_config.versions import breakdown_version, lemma_version
+    from app.services.lemma_service.generation_context import LemmaGenerationContext
+
+    params = {"language": ["nl"], "native": ["en"]}
+    nightly = CardsFilter.build(languages=["nl"], natives=["en"])
+    f = CardsFilter.build(languages=["nl"], natives=["en"], stale_prompts=True)
+    house = (world.house, "nl")
+    notes_of_house = (world.house_nl, "nl", "en")
+
+    def to_make(**extra):
+        lemmas = _get(client, world, "/lemmas/stats", **params, **extra)
+        cards = _get(client, world, "/cards/stats", **params, **extra)
+        return lemmas["by_language"][0]["to_make"], cards["pairs"][0]["to_make"]
+
+    plain = to_make()
+    with Session(engine) as session:
+        lemma = session.get(LemmaVersion, (world.house_nl, current_model("text")))
+        notes = session.exec(select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == world.house_nl)).one()
+        for version in (None, "old format"):  # untracked, outdated
+            lemma.prompt_version = notes.prompt_version = version
+            session.commit()
+            assert house not in lemma_candidates(session, nightly)
+            assert notes_of_house not in breakdown_candidates(session, nightly)
+            assert house in lemma_candidates(session, f)
+            assert notes_of_house in breakdown_candidates(session, f)
+            assert to_make() == plain
+            assert to_make(stale_prompts=True) == (plain[0] + 1, plain[1] + 1)
+            for level in ("lemmas", "cards"):  # the model filter's "missing" has no made work
+                url = f"/{level}/stats"
+                assert (
+                    _get(client, world, url, **params, stale_prompts=True, model="missing")["candidates"]
+                    == _get(client, world, url, **params, model="missing")["candidates"]
+                )
+        lemma.prompt_version = lemma_version("nl", LemmaGenerationContext("house", word_type="noun"), True, True)
+        notes.prompt_version = breakdown_version("nl", "en", "word", None)
+        session.commit()
+        assert house not in lemma_candidates(session, f)
+        assert notes_of_house not in breakdown_candidates(session, f)
+    assert to_make(stale_prompts=True) == plain
+    # A prompt filter overrides it.
+    assert not CardsFilter.build(stale_prompts=True, prompt_status="outdated").stale_prompts
+
+
 def test_each_row_says_how_fresh_its_instructions_are(client, world):
     from sqlmodel import select
 

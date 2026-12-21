@@ -80,12 +80,14 @@ def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
             pairs = catalog_pairs(
                 session, natives=filters.natives, learnings=filters.languages, older=True,
                 users_only=filters.user_languages, model=filters.model, prompt_filter=filters.prompt_status,
+                stale_prompts=filters.stale_prompts,
             )
             return [(p.stem,) for p in pairs]
         if kind == "theory_card":
             ids = card_candidates(
                 session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
                 users_only=filters.user_languages, model=filters.model, prompt_filter=filters.prompt_status,
+                stale_prompts=filters.stale_prompts,
             )
             return [(i,) for i in ids]
         return candidates_for(session, kind, filters)
@@ -176,7 +178,8 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
         ):
             refresh = {}
             saved_filters = payload.get("filters") or {}
-            if saved_filters.get("prompt_status") and job_type != "vocab_image":
+            stale = bool(saved_filters.get("stale_prompts")) and not saved_filters.get("prompt_status")
+            if (saved_filters.get("prompt_status") or stale) and job_type != "vocab_image":
                 filters = CardsFilter.build(**saved_filters)
                 # A queued job may outlive a deployment or another refresh.
                 eligible = set(_candidates(job_type, filters))
@@ -184,7 +187,10 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
                     if item not in eligible:
                         progress.item(True)
                 items = [item for item in items if item in eligible]
-                refresh["rerun"] = True
+                # The current model's work is made again in place. A catalog whose only fault is
+                # its instructions keeps its learners (as a prompt refresh); the others are
+                # replaced as ever.
+                refresh["stale_prompts" if stale and job_type == "theory_catalog" else "rerun"] = True
             exit_code = _run_prefill_job(
                 job_type, items, **refresh, should_cancel=should_cancel, log_line=append_log, on_item=progress.item,
             ) if items else 0

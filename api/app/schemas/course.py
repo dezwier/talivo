@@ -56,6 +56,8 @@ class CourseOverviewResponse(BaseModel):
     text_model: str
     # Language code -> name ("English (British)"), for the pairs' full names as on the Cards tab.
     language_names: dict[str, str] = Field(default_factory=dict)
+    # This API's runs take ``stale_prompts`` (the admin counts such work as to make only then).
+    stale_prompts: bool = True
 
 
 class TheoryQuestionResponse(BaseModel):

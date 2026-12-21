@@ -433,6 +433,32 @@ def test_store_generation_keeps_repetition():
         assert [r.repetition for r in rows] == ["drill", None]
 
 
+def test_a_stale_catalog_is_made_again_next_to_the_old_one(monkeypatch):
+    """The admin's buttons (``stale_prompts``): the current model's catalog, not made with today's
+    instructions, gets a new generation; its learners keep theirs. A fresh one is skipped."""
+    from app.services.course_service.catalog_prompt import LEVEL_COUNTS
+    from app.services.course_service.queue import catalog_is_stale, catalog_pairs
+
+    monkeypatch.setattr(job, "call_llm_json", _fake([]))
+    monkeypatch.setattr(job, "current_model", lambda kind: "model-x")
+    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        _pair(session)
+        _old_catalog(session, dict(LEVEL_COUNTS), model="model-x")
+        _learner_on(session, 1)
+        among = [job.parse_pair_stem("en-it")]
+        assert not catalog_pairs(session, among=among, older=True)
+        assert [p.stem for p in catalog_pairs(session, among=among, older=True, stale_prompts=True)] == ["en-it"]
+        assert catalog_is_stale(session, job.parse_pair_stem("en-it"))
+    assert job.run_items_job(["en-it"], stale_prompts=True) == 0
+    assert {r.generation for r in _rows()} == {1, 2}
+    with Session(engine) as session:
+        assert not catalog_is_stale(session, job.parse_pair_stem("en-it"))
+        assert not catalog_pairs(session, among=among, older=True, stale_prompts=True)
+    assert job.run_items_job(["en-it"], stale_prompts=True) == 0  # fresh now: skipped
+    assert {r.generation for r in _rows()} == {1, 2}
+
+
 def test_prompt_refresh_keeps_the_old_catalog_and_progress(monkeypatch):
     from app.llm_config.versions import prompt_status
     from app.services.course_service.queue import catalog_pairs

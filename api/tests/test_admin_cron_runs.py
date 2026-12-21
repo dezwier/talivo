@@ -330,6 +330,19 @@ def test_generation_options_and_invalid_combinations(client, admin_headers):
                       headers=admin_headers).json()["text_model"] == "gpt-6-luna"
 
 
+def test_a_stale_prompt_run_makes_current_work_again(client, admin_headers, _one_card):
+    from app.models.models import LemmaVersion
+
+    lid = _lemma(_one_card)
+    with Session(engine) as session:
+        session.add(LemmaVersion(lemma_id=lid, model=current_model("text"), content="{}"))
+        session.commit()
+    with patch("app.crons.jobs.vocab_lemma.run_prefill_job", return_value=0) as run:
+        _start(client, admin_headers, job_type="vocab_lemma", filters={"stale_prompts": True})
+        _work()
+        assert run.call_args.kwargs["rerun"] is True
+
+
 def test_explicit_prompt_refresh_rechecks_the_queue(client, admin_headers, _one_card):
     from app.models.models import LemmaVersion
 

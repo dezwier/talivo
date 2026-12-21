@@ -64,6 +64,7 @@ def cards_filter(
     user_languages: bool = Query(False, description="Only languages some user has as native or learning language"),
     model: str | None = Query(None, description="Lemmas and cards: a text model (only its work) or 'missing'; default everything"),
     prompt_status: str = Query(""),
+    stale_prompts: bool = Query(False, description="Count the current model's work with outdated or untracked instructions as to make"),
     image_model: str | None = Query(None, description="Concepts: an image model (only its images) or 'missing'; default everything"),
 ) -> CardsFilter:
     try:
@@ -71,6 +72,7 @@ def cards_filter(
             topic_ids=topic_id, cefr=cefr, word_types=word_type, term=term,
             languages=language, natives=native, entry_kinds=entry_kind,
             user_languages=user_languages, model=model, image_model=image_model, prompt_status=prompt_status,
+            stale_prompts=stale_prompts,
         )
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e

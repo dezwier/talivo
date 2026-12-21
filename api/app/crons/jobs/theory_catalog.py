@@ -58,7 +58,11 @@ from app.services.course_service.pairs import (
     normalize_max_per_run,
     parse_pair_stem,
 )
-from app.services.course_service.queue import catalog_pairs, needs_generation
+from app.services.course_service.queue import (
+    catalog_is_stale,
+    catalog_pairs,
+    needs_generation,
+)
 from app.services.language_variants import pair_allowed, variant_groups
 from app.services.llm_service import call_llm_json
 
@@ -269,12 +273,15 @@ def run_items_job(
     items: list[str],
     *,
     rerun: bool = False,
+    stale_prompts: bool = False,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
     on_item: Callable[[bool], None] | None = None,
 ) -> int:
     """An admin run (the Course tab's button): these pair stems, in order, each if it still needs a
-    generation (none yet, one by an older model, or one not 100 per level)."""
+    generation (none yet, one by an older model, or one not 100 per level). With ``stale_prompts``
+    also one whose catalog was not made with today's instructions: a new generation next to it,
+    its learners staying on theirs (as ``rerun``, a prompt refresh)."""
     ctx = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     failed = 0
@@ -290,10 +297,11 @@ def run_items_job(
                     print(f"{stem} pairs a language with itself or a variant of it. Skipped.", flush=True)
                     pair = None
                     continue
-                if not rerun and not needs_generation(session, pair, older=True):
+                needed = rerun or needs_generation(session, pair, older=True)
+                if not needed and not (stale_prompts and catalog_is_stale(session, pair)):
                     print(f"{stem} has a current generation of {LEVEL_COUNTS[LEVELS[0]]} per level. Skipped.", flush=True)
                     continue
-                _process_pair(session, pair, dry_run=False, preserve=rerun)
+                _process_pair(session, pair, dry_run=False, preserve=rerun or not needed)
             except Exception as exc:
                 session.rollback()
                 if pair is not None:

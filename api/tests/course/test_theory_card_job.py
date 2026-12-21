@@ -425,11 +425,15 @@ def test_prompt_filter_separates_catalog_and_card(monkeypatch):
         _pairs(session, "en-it:1")
         first = _card(session, "en", "it", 1, "A1", model="m")
         second = _card(session, "en", "it", 2, "A1", model="m")
-        _card(session, "en", "it", 3, "A1")
+        third = _card(session, "en", "it", 3, "A1")
         session.get(TheoryCard, first).card_prompt_version = "old"
         session.get(TheoryCard, second).card_prompt_version = card_version()
         session.commit()
         assert card_candidates(session, prompt_filter="outdated") == [first]
+        # The admin's buttons: the missing card, then the current model's stale one; not the fresh one.
+        assert card_candidates(session, stale_prompts=True) == [third, first]
+        assert card_candidates(session) == [third]
+        assert card_candidates(session, stale_prompts=True, model=MISSING_MODEL) == [third]
         assert not card_candidates(session, prompt_filter="untracked")
         assert not catalog_pairs(session, prompt_filter="outdated")
         row = course_coverage(session)[0]

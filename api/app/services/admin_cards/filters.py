@@ -37,6 +37,10 @@ class CardsFilter:
     # MISSING = only concepts without any image. Generating always uses the newest image model.
     image_model: str = ""
     prompt_status: str = ""
+    # The admin's generate buttons: also make again the current model's work whose instructions
+    # are not today's (outdated or untracked). The nightly jobs leave it off. A prompt filter
+    # overrides it.
+    stale_prompts: bool = False
 
     @classmethod
     def build(cls, **values: Any) -> CardsFilter:
@@ -62,6 +66,7 @@ class CardsFilter:
             user_languages=bool(values.get("user_languages")),
             model=str(values.get("model") or "").strip(),
             prompt_status=status,
+            stale_prompts=bool(values.get("stale_prompts")) and not status,
             image_model=str(values.get("image_model") or "").strip(),
         )
 
