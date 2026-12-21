@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 
 /// Where Apple's glass bar floats at the bottom (iOS 26), the top bar has no band of its own: it
 /// is the page's colour, and the content fades into it at its edge, as iOS's soft scroll edge
@@ -22,14 +23,17 @@ class TopEdgeFade extends StatelessWidget {
           right: 0,
           top: 0,
           height: height,
-          child: IgnorePointer(
-            key: const ValueKey<String>(fadeKey),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [page, page.withValues(alpha: 0)],
+          // A turning card is lifted in front of the page: the fade goes with it, to stay on top.
+          child: AboveTurningCards(
+            child: IgnorePointer(
+              key: const ValueKey<String>(fadeKey),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [page, page.withValues(alpha: 0)],
+                  ),
                 ),
               ),
             ),
