@@ -645,3 +645,57 @@ def test_each_row_says_how_fresh_its_instructions_are(client, world):
     assert bars() == [(1, 0, 0), (1, 0, 0)]
     for level in ("lemmas", "cards"):
         assert _get(client, world, f"/{level}/rows", **params, prompt_status="current")["total"] == 1
+
+
+def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestClient, world):
+    """A row per language (pair) and pack, pack by pack in level order; its count is what the
+    generate button makes with that one topic and language (pair)."""
+    with Session(engine) as session:
+        second = Topic(name="A1.2 Vocab", visibility="public", word_type="words")
+        private = Topic(name="A1.0 Mine", visibility="private", word_type="words")
+        session.add_all([second, private])
+        session.flush()
+        # house is on two packs: it counts in both.
+        session.add_all([
+            ConceptTopic(concept_id=world.dog, topic_id=second.id, position=1),
+            ConceptTopic(concept_id=world.house, topic_id=second.id, position=2),
+            ConceptTopic(concept_id=world.cat, topic_id=private.id, position=1),
+        ])
+        session.commit()
+        second_id, private_id = second.id, private.id
+    topics = [world.topic, second_id, private_id]
+
+    one = _get(client, world, "/lemmas/stats")
+    assert one["by_language_topic"] == [] and _get(client, world, "/cards/stats")["topic_pairs"] == []
+
+    lemmas = _get(client, world, "/lemmas/stats", topic_id=topics)
+    rows = lemmas["by_language_topic"]
+    # Public packs in level order, then the private one; within a pack the language with more users.
+    assert [(r["topic"], r["key"]) for r in rows] == [
+        ("A1.1 Vocab", "fr"), ("A1.1 Vocab", "nl"), ("A1.2 Vocab", "fr"), ("A1.2 Vocab", "nl"),
+        ("A1.0 Mine", "fr"), ("A1.0 Mine", "nl"),
+    ]
+    by = {(r["topic_id"], r["key"]): r for r in rows}
+    assert by[(world.topic, "nl")] == {**one["by_language"][1], "topic_id": world.topic, "topic": "A1.1 Vocab"}
+    second_nl = by[(second_id, "nl")]
+    assert (second_nl["current"], second_nl["missing"], second_nl["prompt_untracked"]) == (1, 1, 1)  # house, dog
+    # The whole filter counts a concept once; the packs each count theirs.
+    assert sum(r["missing"] for r in lemmas["by_language"]) == 3
+    assert sum(r["missing"] for r in rows) == 3 + 1  # cat in fr: on A1.1 and on the private pack
+
+    cards = _get(client, world, "/cards/stats", topic_id=topics)
+    pairs = cards["topic_pairs"]
+    assert {(p["topic_id"], p["language"], p["native"]) for p in pairs} >= {(world.topic, "nl", "en"), (second_id, "nl", "en")}
+    assert [p["topic"] for p in pairs] == sorted((p["topic"] for p in pairs), key=["A1.1 Vocab", "A1.2 Vocab", "A1.0 Mine"].index)
+
+    with Session(engine) as session:
+        scope = CardsFilter.build(topic_ids=topics, languages=SCOPE["language"], natives=SCOPE["native"])
+        for row in rows:
+            made = lemma_candidates(session, replace(scope, topic_ids=(row["topic_id"],), languages=(row["key"],)))
+            assert len(made) == row["to_make"]
+        assert lemma_candidates(session, replace(scope, topic_ids=(second_id,), languages=("nl",))) == [(world.dog, "nl")]
+        for pair in pairs:
+            made = breakdown_candidates(
+                session, replace(scope, topic_ids=(pair["topic_id"],), languages=(pair["language"],), natives=(pair["native"],)),
+            )
+            assert len(made) == pair["to_make"]

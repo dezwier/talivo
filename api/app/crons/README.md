@@ -117,6 +117,11 @@ on with those no user has, up to that many (`app/crons/prefill_scope.py`). An an
 language is never an explanation language (nobody's native language). Each run's note in Ops lists
 what it made per language (pair), new or for a newer model.
 
+With several topics picked, the Cards tab's lemma and card charts show a row per language (pair)
+and pack in that order (`by_language_topic`, `topic_pairs` in `app/services/admin_cards/levels.py`):
+languages (pairs) with users first, then pack by pack, then more users. A row's button runs the
+same work list under that one topic and language (pair); a concept on two picked packs counts in both rows.
+
 ### Image prefill
 
 Generate the current image model's version of concept images that lack one to **Cloudflare R2** (a `concept_image` row per concept and model; older models' versions stay, so this is also the rerun tool for a new image model). Requires R2 keys and `boto3` (`pip install -r requirements.txt`). There is no local volume, `ASSETS_PATH`, or Railway SSH path.
