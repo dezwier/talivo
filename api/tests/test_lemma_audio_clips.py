@@ -13,6 +13,7 @@ from app.services.concept_service.deletion import delete_concept_and_associated_
 from app.services.lemma_service import audio_clips
 from app.services.lemma_service.audio_clips import (
     clip_bytes,
+    delete_stale_clips,
     get_clip,
     legacy_asset_path,
     spoken_texts,
@@ -219,3 +220,28 @@ def test_deleting_a_concept_removes_every_clip():
         session.commit()
         assert not session.exec(select(LemmaAudio)).all()
     assert not any(f.exists() for f in [*files, legacy])
+
+
+def test_a_word_that_changed_keeps_no_clip_of_the_old_word(two_text_models, tts):
+    """Made again with another word, a lemma loses the clips that say the old one (not the clip
+    of the text it now shows), so the new word is spoken when it is next played."""
+    concept_id, _user_id, lemma_id = _two_versions()  # shown: "Sofa"
+    with Session(engine) as session:
+        store_clip(session, lemma_id, "Bank", b"old")
+        store_clip(session, lemma_id, "Sofa", b"shown")
+        session.commit()
+        assert delete_stale_clips(session, [lemma_id]) == 1
+        session.commit()
+        assert get_clip(session, lemma_id, "Bank") is None
+        kept = get_clip(session, lemma_id, "Sofa")
+        assert kept is not None and clip_bytes(kept) == b"shown"
+        assert session.get(Lemma, lemma_id).audio_mtime == kept.mtime
+        assert delete_stale_clips(session) == 0  # nothing left to remove, over every lemma
+    # The newest model makes it again with another word (the job's own save): its clip goes.
+    _generate(concept_id, _llm("Zetel", "Een zitmeubel."), NEW)
+    with Session(engine) as session:
+        assert spoken_texts(session, [lemma_id])[lemma_id] == "Zetel"
+        assert delete_stale_clips(session) == 1
+        session.commit()
+        assert session.exec(select(LemmaAudio).where(LemmaAudio.lemma_id == lemma_id)).all() == []
+        assert session.get(Lemma, lemma_id).audio_mtime is None

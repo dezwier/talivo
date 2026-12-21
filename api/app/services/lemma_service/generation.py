@@ -147,6 +147,10 @@ def validate_and_store_lemma(
         with Session(engine) as session:
             content = content_from_llm(session, llm_data, script_texts)
             store_version(session, version_of_lemma_id, made_by, content, prompt_version=prompt_version)
+            # A word that changed keeps no clip of the old word: made again on its next play.
+            from app.services.lemma_service.audio_clips import delete_stale_clips
+
+            delete_stale_clips(session, [version_of_lemma_id])
             session.commit()
     elif concept_id is not None:
         with Session(engine) as session:
@@ -174,6 +178,16 @@ def validate_and_store_lemma(
                             "Failed to generate audio for lemma %s (%s): %s",
                             lemma.id, language_code, audio_err,
                         )
+                try:
+                    # Made again with another word: no clip of the old word stays (it is made
+                    # again from the new one on its next play).
+                    from app.services.lemma_service.audio_clips import delete_stale_clips
+
+                    if delete_stale_clips(session, [lemma.id]):
+                        session.commit()
+                except Exception as stale_err:
+                    session.rollback()
+                    logger.warning("Failed to remove stale audio of lemma %s: %s", lemma.id, stale_err)
             except Exception as e:
                 logger.error(f"Failed to save lemma for language {language_code}: {str(e)}")
                 return None

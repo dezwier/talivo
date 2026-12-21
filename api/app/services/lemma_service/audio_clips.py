@@ -18,6 +18,9 @@ both cases.
 - ``lemma.audio_mtime`` stays the denormalized "has audio" flag (filters, admin counts): the
   newest clip's mtime, null when the lemma has no clip.
 - Deleting a concept removes every clip of its lemmas: rows and files.
+- A lemma made again with another word loses the clips of the old word (``delete_stale_clips``):
+  when it is made (``generation.py``) and, for those changed before, at the start of each
+  ``vocab_lemma`` run. Only the clip of the text now shown stays.
 """
 from __future__ import annotations
 
@@ -255,3 +258,43 @@ def delete_clips(session: Session, lemma_ids: Iterable[Any]) -> None:
                 except OSError:
                     pass
         session.exec(delete(LemmaAudio).where(LemmaAudio.lemma_id.in_(chunk)))
+
+
+def delete_stale_clips(session: Session, lemma_ids: Optional[Iterable[Any]] = None) -> int:
+    """Remove the clips of these lemmas (None: of every lemma with a clip) that say another text
+    than the lemma now shows (the newest model's version over the canonical rows, as
+    ``spoken_texts``): a lemma made again with another word keeps no clip of the old word, so
+    it is made again from the new one when it is next played. Clips of the text shown stay.
+    Files (best effort) and rows; ``lemma.audio_mtime`` follows. Returns how many went. Caller
+    commits."""
+    if lemma_ids is None:
+        ids = sorted({int(i) for i in session.exec(select(LemmaAudio.lemma_id).distinct()).all()})
+    else:
+        ids = _ids(lemma_ids)
+    removed = 0
+    for start in range(0, len(ids), _CHUNK):
+        chunk = ids[start:start + _CHUNK]
+        shown = spoken_texts(session, chunk)
+        clips = session.exec(select(LemmaAudio).where(LemmaAudio.lemma_id.in_(chunk))).all()
+        touched: set[int] = set()
+        for clip in clips:
+            text = shown.get(clip.lemma_id)
+            if not text or clip.text_key == text_key(text):
+                continue  # no text to compare with (nothing is shown): leave it
+            _remove_bytes(clip.asset_path)
+            session.delete(clip)
+            touched.add(clip.lemma_id)
+            removed += 1
+        if not touched:
+            continue
+        session.flush()
+        left: dict[int, int] = {}
+        for lemma_id, mtime in session.exec(
+            select(LemmaAudio.lemma_id, LemmaAudio.mtime).where(LemmaAudio.lemma_id.in_(sorted(touched)))
+        ).all():
+            left[int(lemma_id)] = max(int(mtime), left.get(int(lemma_id), 0))
+        for lemma in session.exec(select(Lemma).where(Lemma.id.in_(sorted(touched)))).all():
+            lemma.audio_mtime = left.get(lemma.id)
+            session.add(lemma)
+        session.flush()
+    return removed

@@ -300,6 +300,22 @@ def run(
     return stats
 
 
+def _drop_stale_audio() -> None:
+    """Clips that say a word its lemma no longer shows (made again since, with another word)
+    go, so they are made again on their next play (``audio_clips.delete_stale_clips``). Never
+    stops the run."""
+    from app.services.lemma_service.audio_clips import delete_stale_clips
+
+    try:
+        with Session(engine) as session:
+            removed = delete_stale_clips(session)
+            session.commit()
+        if removed:
+            print(f"Removed {removed} audio clips of words that changed.", flush=True)
+    except Exception:
+        logger.exception("vocab_lemma could not remove stale audio clips")
+
+
 def run_prefill_job(
     *,
     max_items: int = 100,
@@ -326,6 +342,8 @@ def run_prefill_job(
         )
         logger.error("vocab_lemma aborted: OPENAI_API_KEY not configured")
         return 1
+    if not dry_run:
+        _drop_stale_audio()
     label = "admin list"
     if items is None:
         label = "scheduled"
