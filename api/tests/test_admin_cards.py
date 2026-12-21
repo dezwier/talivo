@@ -716,3 +716,25 @@ def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestCli
                 session, replace(scope, topic_ids=(pair["topic_id"],), languages=(pair["language"],), natives=(pair["native"],)),
             )
             assert len(made) == pair["to_make"]
+
+
+def test_a_manual_run_makes_what_the_nightly_job_makes_before_what_it_makes_again(client: TestClient, world):
+    """Work with other instructions (``stale_prompts``) comes after the missing and older work,
+    also when it is on a lower pack: the run starts where the rows on top are."""
+    with Session(engine) as session:
+        second = Topic(name="A1.2 Vocab", visibility="public", word_type="words")
+        session.add(second)
+        session.flush()
+        session.add(ConceptTopic(concept_id=world.dog, topic_id=second.id, position=1))
+        session.commit()
+        topics = [world.topic, second.id]
+        nightly = CardsFilter.build(topic_ids=topics, languages=["nl", "fr"], natives=["en", "nl"])
+        manual = replace(nightly, stale_prompts=True)
+        made = lemma_candidates(session, nightly)
+        again = lemma_candidates(session, manual)
+        assert again[:len(made)] == made and (world.dog, "nl") in made
+        assert again[len(made):] == [(world.house, "nl")]  # on A1.1, untracked instructions: last
+        notes = breakdown_candidates(session, nightly)
+        notes_again = breakdown_candidates(session, manual)
+        assert notes_again[:len(notes)] == notes
+        assert notes_again[len(notes):] == [(world.house_nl, "nl", "en")]

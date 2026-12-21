@@ -200,13 +200,17 @@ def lemma_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
     ]
     ranks = _lemma_model_ranks(session, f) if any(s == "older" for _k, s in pairs) else {}
     speakers = language_speakers(session)
-    return ordered(session, f, [
-        Candidate(
+    topics = topic_order(session, f, [cid for (cid, _lang), _state in pairs])
+    # What the nightly job makes too comes first, in its order; then what only a manual run makes
+    # again (the model's own work with other instructions, a lemma typed by hand). Languages some
+    # user has before the others, in both.
+    parts: dict[tuple[bool, bool], list[Candidate]] = defaultdict(list)
+    for (cid, lang), state in pairs:
+        parts[(users.get(lang, 0) <= 0, not to_make(state))].append(Candidate(
             (cid, lang), cid, state == "missing", ranks.get((cid, lang), 0), users.get(lang, 0), speakers.get(lang, 0),
             lang,
-        )
-        for (cid, lang), state in pairs
-    ])
+        ))
+    return [item for part in sorted(parts) for item in ordered(session, f, parts[part], topics)]
 
 
 # --- Cards: grammar breakdowns ------------------------------------------------------------------
@@ -297,8 +301,11 @@ def breakdown_candidates(
     speakers = language_speakers(session)
     topics = topic_order(session, f, [cid for _lid, cid, _lang, _nw in lemmas])
 
-    def make(rows: list[tuple[int, int, str, bool]], with_users: bool) -> list[Candidate]:
+    def make(rows: list[tuple[int, int, str, bool]], with_users: bool) -> list[tuple]:
+        """In the order to make them: what the nightly job makes too, then what only a manual
+        run makes again (the model's own notes with other instructions)."""
         out: list[Candidate] = []
+        again: list[Candidate] = []
         for lemma_id, cid, lang, _newest in rows:
             for native in natives:
                 n = users.get((lang, native), 0)
@@ -310,13 +317,14 @@ def breakdown_candidates(
                         continue
                 elif not _wanted(sel, sel_rank, rank, newest_rank, (lemma_id, native) in stale):
                     continue
-                out.append(Candidate(
+                own = rank is not None and rank == newest_rank
+                (again if own else out).append(Candidate(
                     (lemma_id, lang, native), cid, rank is None, rank or 0, n, speakers.get(lang, 0),
                     f"{lang}:{native}", speakers.get(native, 0),
                 ))
-        return out
+        return ordered(session, f, out, topics) + ordered(session, f, again, topics)
 
-    items = ordered(session, f, make(lemmas, True), topics)
+    items = make(lemmas, True)
     if f.user_languages:
         return items
     # Pairs no user has, after those that have users; with a limit only as far as it needs.
@@ -326,7 +334,7 @@ def breakdown_candidates(
     for level in sorted(by_level):
         if limit is not None and len(items) >= limit:
             break
-        items += ordered(session, f, make(by_level[level], False), topics)
+        items += make(by_level[level], False)
     return items if limit is None else items[:limit]
 
 

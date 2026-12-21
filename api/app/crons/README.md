@@ -117,6 +117,10 @@ on with those no user has, up to that many (`app/crons/prefill_scope.py`). An an
 language is never an explanation language (nobody's native language). Each run's note in Ops lists
 what it made per language (pair), new or for a newer model.
 
+A manual run from the admin (`stale_prompts`) also makes again the selected model's own work whose
+instructions are not the latest, and lemmas typed by hand: always after what the nightly job would
+make too, so a run starts with the missing and older work, on whatever pack.
+
 The Cards tab's lemma and card charts list their rows in that order too: a row (a language or
 pair; with several topics picked, a language or pair and pack) stands where its first item is in
 the nightly job's work list, and rows the job has nothing to make for come last (`order`,
