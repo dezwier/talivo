@@ -11,7 +11,7 @@ from app.services.user_service import delete_user_account
 from tests.lessons.helpers import _create_concept_unit
 
 
-def test_delete_user_account_keeps_concepts_and_clears_user_fks(client: TestClient):
+def test_delete_user_account_keeps_cards_others_learn_and_clears_user_fks(client: TestClient):
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
         owner = make_user(session, prefix="del_owner")
@@ -95,7 +95,8 @@ def test_delete_user_account_removes_content_reports_owned_by_user(
     with Session(engine) as session:
         assert session.get(User, owner_id) is None
         assert session.get(ContentReport, report_id) is None
-        assert session.get(Concept, concept_id) is not None
+        # Nobody else uses the card, so it goes with its owner.
+        assert session.get(Concept, concept_id) is None
 
 
 def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
@@ -123,10 +124,9 @@ def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
 
     with Session(engine) as session:
         assert session.get(User, user.id) is None
-        concept = session.get(Concept, concept_id)
-        assert concept is not None
-        assert concept.user_id is None
-        assert concept.updated_by_user_id is None
+        # A card only its owner used goes with the account, lemmas too.
+        assert session.get(Concept, concept_id) is None
+        assert session.get(Lemma, lemma_id) is None
 
 
 # Every column that points at a user, and what account deletion does with it. A new table
