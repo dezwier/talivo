@@ -35,5 +35,5 @@ lfd-moderation[fastapi] @ https://github.com/dezwier/learnfromdata/archive/bf01e
 lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/bf01e778f85c61b0102e52336a14cae393275494.tar.gz#subdirectory=shared/social/python
 lfd-config @ https://github.com/dezwier/learnfromdata/archive/bf01e778f85c61b0102e52336a14cae393275494.tar.gz#subdirectory=shared/config/python
 lfd-analytics @ https://github.com/dezwier/learnfromdata/archive/bf01e778f85c61b0102e52336a14cae393275494.tar.gz#subdirectory=shared/analytics/python
-lfd-admin @ https://github.com/dezwier/learnfromdata/archive/bf01e778f85c61b0102e52336a14cae393275494.tar.gz#subdirectory=shared/admin/python
+lfd-admin @ https://github.com/dezwier/learnfromdata/archive/088802b722fed479dfa1e03c138756c6316021fa.tar.gz#subdirectory=shared/admin/python
 lfd-app-check @ https://github.com/dezwier/learnfromdata/archive/bf01e778f85c61b0102e52336a14cae393275494.tar.gz#subdirectory=shared/app_check/python

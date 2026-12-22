@@ -41,6 +41,12 @@ def test_users_with_talivos_columns(client: TestClient, gateway):
     assert item["columns"]["Native"] == "Dutch" and item["columns"]["Learning"] == "French"
     assert item["columns"]["Daily goal"] == 15
     assert "Native" in body["columns"]
+    # The table filters on native and learning language, by the languages' names.
+    make_user(lang_native="fr", lang_learning="nl")
+    assert [f["label"] for f in body["filters"]] == ["Native", "Learning"]
+    assert {"value": "nl", "label": "Dutch", "count": 1} in body["filters"][0]["options"]
+    picked = client.get("/api/v1/admin/lfd/users", params={"filter": ["Native=nl", "Learning=fr"]}).json()
+    assert [u["id"] for u in picked["items"]] == [learner.id]
 
 
 def test_users_over_time(client: TestClient, gateway):
