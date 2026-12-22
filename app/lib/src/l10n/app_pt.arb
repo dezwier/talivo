@@ -59,13 +59,6 @@
       }
     }
   },
-  "@lemmaRegenerateError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -229,17 +222,10 @@
   "commonTutorialDone": "Feito",
   "commonTutorialNext": "Próximo",
   "commonTutorialPrevious": "Anterior",
-  "grammarBreakdownTitle": "Análise gramatical",
   "grammarBreakdownTooltip": "Análise gramatical",
-  "grammarBreakdownSignInRequired": "Faça login para ver o detalhamento dos recursos de idioma",
   "grammarBreakdownLoadError": "Não foi possível carregar o detalhamento do recurso de idioma",
   "grammarBreakdownPhraseLanguageMismatch": "Adicione uma tradução no seu idioma de aprendizagem para que as explicações possam permanecer no seu idioma nativo.",
   "grammarBreakdownDailyLimitReached": "Limite diário atingido. Reinicia à meia-noite no seu fuso horário.",
-  "grammarBreakdownAdminRegenerateSheetTitle": "Regenerar análise",
-  "grammarBreakdownAdminRegenerateSheetBody": "Busca um novo detalhamento do servidor. As contas de administrador não são limitadas pela cota diária.",
-  "grammarBreakdownAdminRegenerateButton": "Regenerar",
-  "lemmaRegenerateQuotaExceeded": "Não há mais cartões hoje. Tente novamente amanhã.",
-  "lemmaRegenerateError": "Falha ao regenerar cartão: {error}",
   "createAdvancedLabel": "Avançado",
   "createAttributionHint": "por exemplo autor ou crédito da foto",
   "createAttributionLabel": "Fonte",
@@ -321,7 +307,6 @@
   "dictionaryLongPressLearnSetLanguage": "Defina seu idioma de aprendizagem no Perfil para aprender este cartão.",
   "dictionaryLongPressLearnNoLemma": "Adicione primeiro uma tradução no seu idioma de aprendizagem.",
   "dictionaryLogInToBrowseCards": "Faça login para navegar pelos seus cartões",
-  "dictionaryGeneratingLemmas": "Gerando cartão",
   "dictionaryCardContentPending": "Tradução pendente",
   "dictionaryHowToUseDictionary": "Como usar o Dicionário",
   "dictionaryScreenDescription": "Navegue e gerencie seu vocabulário. Pesquise, filtre e organize seus flashcards por tópico, idioma e muito mais.",

@@ -19,40 +19,30 @@ class DictionaryItemPlaceholderBuilders {
   static Widget buildPlaceholderSection({
     required BuildContext context,
     required String languageCode,
-    required bool showGenerateButton,
     required bool isGenerating,
-    required VoidCallback? onGeneratePressed,
     required Set<int> topicIds,
     required bool isFromCache,
   }) {
-    if (isGenerating && onGeneratePressed == null) {
+    if (isGenerating) {
       return _buildGeneratingSkeleton(
         context: context,
         languageCode: languageCode,
       );
     }
-    final row = MissingLemmaRow(
-      languageCode: languageCode,
-      centeredLayout: true,
-      showGenerateButton: showGenerateButton,
-      isGenerating: isGenerating,
-      onGeneratePressed: onGeneratePressed,
-    );
-    final hasButton =
-        showGenerateButton && !isGenerating && onGeneratePressed != null;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: hasButton
-            ? MissingLemmaNotice(
-                key: ValueKey<String>('missing_lemma_$languageCode'),
-                languageCode: languageCode,
-                topicIds: topicIds,
-                enabled: !isFromCache,
-                child: row,
-              )
-            : row,
+        child: MissingLemmaNotice(
+          key: ValueKey<String>('missing_lemma_$languageCode'),
+          languageCode: languageCode,
+          topicIds: topicIds,
+          enabled: !isFromCache,
+          child: MissingLemmaRow(
+            languageCode: languageCode,
+            centeredLayout: true,
+          ),
+        ),
       ),
     );
   }

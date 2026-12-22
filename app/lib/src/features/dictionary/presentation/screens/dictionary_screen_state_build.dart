@@ -267,8 +267,6 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       onDelete: isDummyItem ? null : () => _handlersHelper.handleDelete(item),
       onItemUpdated:
           isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),
-      onGenerateMissingLemma:
-          isDummyItem ? null : _handleGenerateMissingLemmaForLanguage,
       currentUserId: _controller.currentUser?.id,
       tutorialCardKey: isTutorialAnchor ? _tutorialFirstCardKey : null,
       tutorialConceptInfoKey: isTutorialAnchor ? _tutorialConceptInfoKey : null,
@@ -276,8 +274,6 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       useHubScrollableFaces: !isDummyItem,
       flashcardFacePair: facePair,
       enableHorizontalFlipDrag: kDictionaryCardHorizontalFlipDragEnabled,
-      onRefreshConcept:
-          isDummyItem || isPendingItem ? null : _refreshConceptInPlace,
       isLemmaGenerationInProgress: isLemmaGenerationInProgress,
       isFromCache: _isLanguageSwitchInProgress || _controller.isShowingCachedPage,
       cardOuterPaddingOverride: EdgeInsets.zero,
@@ -315,18 +311,6 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       user: user,
       learningLanguageCode: learningCode,
       conceptId: item.conceptId,
-    );
-  }
-
-  Future<void> _handleGenerateMissingLemmaForLanguage(
-    int conceptId,
-    String languageCode,
-  ) async {
-    await generateMissingLemmaForLanguage(
-      context,
-      conceptId: conceptId,
-      languageCode: languageCode,
-      refreshConcept: _refreshConceptInPlace,
     );
   }
 

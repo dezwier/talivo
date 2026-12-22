@@ -55,13 +55,6 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
     );
   }
 
-  /// A lemma, or the breakdown that follows it, is being made for this card.
-  bool _isAwaitingBackGrammar() =>
-      widget.isLemmaGenerationInProgress ||
-      _generatingMissingLemmaKeys
-          .any((key) => key.startsWith('${widget.item.conceptId}_')) ||
-      _isAwaitingAutoGrammarForConcept(widget.item.conceptId);
-
   /// No breakdown of the learning lemma in the user's native language yet, and
   /// none on its way: the explanation back then shows the native lemma as the
   /// front shows the learning one.
@@ -70,7 +63,7 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
     final breakdown = _optimisticGrammarBreakdownFor(learningCard?.id) ??
         learningCard?.grammarBreakdown;
     if (breakdown != null && breakdown.breakdown.isNotEmpty) return false;
-    return !_isAwaitingBackGrammar();
+    return !widget.isLemmaGenerationInProgress;
   }
 
   /// Learning-lemma breakdown on the explanation back (hub Cards learning stack).
@@ -79,12 +72,8 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
     return DictionaryBackGrammarSection(
       learningCard: learningCard,
       optimisticBreakdown: _optimisticGrammarBreakdownFor(learningCard?.id),
-      isAwaitingGeneratedLemma: _isAwaitingBackGrammar(),
+      isAwaitingGeneratedLemma: widget.isLemmaGenerationInProgress,
       onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
-      onRefreshConcept: () async {
-        final cb = widget.onRefreshConcept;
-        if (cb != null) await cb(widget.item.conceptId);
-      },
     );
   }
 }

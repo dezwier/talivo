@@ -59,13 +59,6 @@
       }
     }
   },
-  "@lemmaRegenerateError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -229,17 +222,10 @@
   "commonTutorialDone": "Erledigt",
   "commonTutorialNext": "Nächste",
   "commonTutorialPrevious": "Vorherige",
-  "grammarBreakdownTitle": "Grammatikaufschlüsselung",
   "grammarBreakdownTooltip": "Grammatikaufschlüsselung",
-  "grammarBreakdownSignInRequired": "Melde dich an, um die Aufschlüsselung der Sprachmerkmale zu sehen",
   "grammarBreakdownLoadError": "Die Aufschlüsselung der Sprachfunktionen konnte nicht geladen werden",
   "grammarBreakdownPhraseLanguageMismatch": "Füge eine Übersetzung in deiner Lernsprache hinzu, damit die Erklärungen in deiner Muttersprache bleiben.",
   "grammarBreakdownDailyLimitReached": "Tageslimit erreicht. Es wird um Mitternacht in deiner Zeitzone zurückgesetzt.",
-  "grammarBreakdownAdminRegenerateSheetTitle": "Panne regenerieren",
-  "grammarBreakdownAdminRegenerateSheetBody": "Ruft eine neue Aufschlüsselung vom Server ab. Admin-Konten sind nicht durch das Tageskontingent begrenzt.",
-  "grammarBreakdownAdminRegenerateButton": "Regenerieren",
-  "lemmaRegenerateQuotaExceeded": "Für heute sind keine Karten mehr übrig. Versuch es morgen noch einmal.",
-  "lemmaRegenerateError": "Karte konnte nicht neu generiert werden: {error}",
   "createAdvancedLabel": "Fortschrittlich",
   "createAttributionHint": "z.B. Urheber- oder Bildnachweis",
   "createAttributionLabel": "Quelle",
@@ -321,7 +307,6 @@
   "dictionaryLongPressLearnSetLanguage": "Lege im Profil deine Lernsprache fest, um diese Karte zu lernen.",
   "dictionaryLongPressLearnNoLemma": "Füge zuerst eine Übersetzung in deiner Lernsprache hinzu.",
   "dictionaryLogInToBrowseCards": "Melde dich an, um deine Karten zu durchsuchen",
-  "dictionaryGeneratingLemmas": "Karte generieren",
   "dictionaryCardContentPending": "Übersetzung steht noch aus",
   "dictionaryHowToUseDictionary": "So benutzt du das Wörterbuch",
   "dictionaryScreenDescription": "Durchsuche und verwalte deinen Wortschatz. Suche, filtere und ordne deine Karteikarten nach Thema, Sprache und mehr.",

@@ -292,7 +292,6 @@ void main() {
             learningCard: card,
             optimisticBreakdown: updated,
             onBreakdownGenerated: (_, __) {},
-            onRefreshConcept: () async {},
           );
       await pumpLocalizedApp(tester, back());
       expect(find.text('Valgyti → suvalgyti'), findsOneWidget);

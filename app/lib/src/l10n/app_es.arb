@@ -59,13 +59,6 @@
       }
     }
   },
-  "@lemmaRegenerateError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -229,17 +222,10 @@
   "commonTutorialDone": "Hecho",
   "commonTutorialNext": "Próximo",
   "commonTutorialPrevious": "Anterior",
-  "grammarBreakdownTitle": "Desglose gramatical",
   "grammarBreakdownTooltip": "Desglose gramatical",
-  "grammarBreakdownSignInRequired": "Inicia sesión para ver el desglose de las funciones de idioma",
   "grammarBreakdownLoadError": "No se pudo cargar el desglose de funciones de idioma",
   "grammarBreakdownPhraseLanguageMismatch": "Añade una traducción en tu idioma de aprendizaje para que las explicaciones se mantengan en tu idioma nativo.",
   "grammarBreakdownDailyLimitReached": "Límite diario alcanzado. Se reinicia a medianoche en tu zona horaria.",
-  "grammarBreakdownAdminRegenerateSheetTitle": "regenerar averia",
-  "grammarBreakdownAdminRegenerateSheetBody": "Obtiene un nuevo desglose del servidor. Las cuentas de administrador no están limitadas por la cuota diaria.",
-  "grammarBreakdownAdminRegenerateButton": "Regenerado",
-  "lemmaRegenerateQuotaExceeded": "No quedan tarjetas hoy. Inténtalo de nuevo mañana.",
-  "lemmaRegenerateError": "No se pudo regenerar la tarjeta: {error}",
   "createAdvancedLabel": "Avanzado",
   "createAttributionHint": "p.ej. crédito del autor o de la foto",
   "createAttributionLabel": "Fuente",
@@ -321,7 +307,6 @@
   "dictionaryLongPressLearnSetLanguage": "Configura tu idioma de aprendizaje en Perfil para aprender esta tarjeta.",
   "dictionaryLongPressLearnNoLemma": "Primero añade una traducción en tu idioma de aprendizaje.",
   "dictionaryLogInToBrowseCards": "Inicia sesión para explorar tus tarjetas",
-  "dictionaryGeneratingLemmas": "Tarjeta generadora",
   "dictionaryCardContentPending": "Traducción pendiente",
   "dictionaryHowToUseDictionary": "Cómo utilizar el diccionario",
   "dictionaryScreenDescription": "Explora y gestiona tu vocabulario. Busca, filtra y organiza tus tarjetas por tema, idioma y más.",

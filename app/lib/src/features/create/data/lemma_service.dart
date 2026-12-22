@@ -160,43 +160,6 @@ class LemmaService {
     }
   }
 
-  /// Generate the [language] lemma of an existing concept from its term,
-  /// description and attribution. Same result shape as [generateLemma].
-  static Future<Map<String, dynamic>> generateLemmaForConcept({
-    required int conceptId,
-    required String language,
-  }) async {
-    final Map<String, dynamic> concept;
-    try {
-      concept = await ApiClient().get('/concepts/$conceptId')
-          as Map<String, dynamic>;
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': 'Failed to fetch concept data: ${e.message}',
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': NetworkUtils.formatNetworkError(e),
-      };
-    }
-    final term = concept['term'] as String?;
-    if (term == null || term.isEmpty) {
-      return {
-        'success': false,
-        'message': 'Concept term is missing',
-      };
-    }
-    return generateLemma(
-      term: term,
-      targetLanguage: language,
-      description: concept['description'] as String?,
-      attribution: concept['attribution'] as String?,
-      conceptId: conceptId,
-    );
-  }
-
   /// Generate cards for concepts using LLM.
   /// Now uses background queue - polls for job completion.
   /// 

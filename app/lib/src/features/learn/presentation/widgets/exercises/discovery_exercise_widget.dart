@@ -233,24 +233,6 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
         userId: Provider.of<AuthProvider>(context, listen: false).currentUser?.id,
       );
 
-  Future<void> _handleGenerateMissingLemma(
-    int conceptId,
-    String languageCode,
-  ) async {
-    await generateMissingLemmaForLanguage(
-      context,
-      conceptId: conceptId,
-      languageCode: languageCode,
-      refreshConcept: (id) => _refreshDisplayItem(
-        id,
-        languagesToShow: _languagesToShow(
-          _displayItem ?? _itemFromExercise()!,
-        ),
-        previousItem: _displayItem ?? _itemFromExercise(),
-      ),
-    );
-  }
-
   Future<String?> _learnBlockedMessage(PairedDictionaryItem item) async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final user = auth.currentUser;
@@ -358,16 +340,7 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
             ),
           );
         },
-        onGenerateMissingLemma:
-            showLongPress ? _handleGenerateMissingLemma : null,
         currentUserId: uid,
-        onRefreshConcept: showLongPress
-            ? (conceptId) => _refreshDisplayItem(
-                  conceptId,
-                  languagesToShow: languagesToShow,
-                  previousItem: item,
-                )
-            : null,
         autoPlayImmersionFaceAudio: true,
         onLemmaAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
             ? null

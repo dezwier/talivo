@@ -13,7 +13,6 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
-import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -134,7 +133,6 @@ class LanguageLemmaWidget extends StatefulWidget {
   State<LanguageLemmaWidget> createState() => LanguageLemmaWidgetState();
 }
 
-/// State exposed so parents can call [expandGrammarWith] when opening expanded grammar from outside.
 class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     with SingleTickerProviderStateMixin {
   Offset? _longPressGlobalPosition;
@@ -198,16 +196,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
   void dispose() {
     _grammarAnimation.dispose();
     super.dispose();
-  }
-
-  void expandGrammarWith(List<GrammarBreakdownItem> items) {
-    if (widget.card.entryKind == 'word') return;
-    setState(() {
-      _grammarItems = items;
-      _grammarExpanded = true;
-    });
-    _grammarAnimation.forward();
-    widget.onGrammarExpandedItemsChanged?.call(items);
   }
 
   @override
@@ -624,27 +612,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                       ),
                       child: FadeTransition(
                         opacity: _grammarAnimation,
-                        child: Builder(
-                          builder: (context) {
-                            final user =
-                                context.watch<AuthProvider?>()?.currentUser;
-                            final bullets = GrammarBreakdownBulletsColumn(
-                              items: _grammarItems!,
-                            );
-                            final expl = user?.langNative.trim() ?? '';
-                            if (user?.isAdmin != true || expl.isEmpty) {
-                              return bullets;
-                            }
-                            return GrammarBreakdownAdminLongPressShell(
-                              isAdmin: true,
-                              lemmaId: widget.card.id,
-                              explanationLanguageCode: expl.toLowerCase(),
-                              userId: user!.id,
-                              onRegenerated: (r) =>
-                                  expandGrammarWith(r.breakdown),
-                              child: bullets,
-                            );
-                          },
+                        child: GrammarBreakdownBulletsColumn(
+                          items: _grammarItems!,
                         ),
                       ),
                     ),

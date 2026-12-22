@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
-import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
@@ -15,7 +14,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 ///
 /// Without one the back shows the native lemma instead (see
 /// `_explanationBackLacksBreakdown`); this section then only fetches a
-/// breakdown the server has, or shows a spinner while one is being made.
+/// breakdown the server has, or shows a spinner while a new card is made.
 ///
 /// [optimisticBreakdown] is owned by [DictionaryItemWidget] state so it survives flipping the card away from the back.
 /// It belongs to one lemma: the parent passes it only while [learningCard] is still that lemma, so a
@@ -27,7 +26,6 @@ class DictionaryBackGrammarSection extends StatefulWidget {
     required this.learningCard,
     required this.optimisticBreakdown,
     required this.onBreakdownGenerated,
-    required this.onRefreshConcept,
     this.isAwaitingGeneratedLemma = false,
   });
 
@@ -37,11 +35,10 @@ class DictionaryBackGrammarSection extends StatefulWidget {
   /// From parent state; survives flip. Combined with [learningCard.grammarBreakdown].
   final GrammarBreakdownResult? optimisticBreakdown;
 
-  /// The lemma the breakdown was fetched or made for, and the breakdown.
+  /// The lemma the breakdown was fetched for, and the breakdown.
   final void Function(int lemmaId, GrammarBreakdownResult result)
       onBreakdownGenerated;
 
-  final Future<void> Function() onRefreshConcept;
   final bool isAwaitingGeneratedLemma;
 
   @override
@@ -94,7 +91,6 @@ class _DictionaryBackGrammarSectionState
         lemmaId: card.id,
         explanationLanguageCode: nativeLanguageCode,
         userId: user.id,
-        generateIfMissing: false,
       );
       if (!mounted) return;
       if (result.breakdown.isNotEmpty) {
@@ -144,7 +140,6 @@ class _DictionaryBackGrammarSectionState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final auth = context.watch<AuthProvider?>();
     final card = widget.learningCard;
     final missingCardButAwaiting = card == null && widget.isAwaitingGeneratedLemma;
     final hiddenForNonGrammarKind =
@@ -164,25 +159,7 @@ class _DictionaryBackGrammarSectionState
     }
 
     if (items.isNotEmpty) {
-      final user = auth?.currentUser;
-      final isAdmin = user?.isAdmin ?? false;
-      final lemmaId = card?.id ?? 0;
-      final explLang = user?.langNative.trim().toLowerCase() ?? '';
-      final bullets = GrammarBreakdownBulletsColumn(
-        items: _withVariant(card, items),
-      );
-      if (!isAdmin || user == null || explLang.isEmpty || lemmaId == 0) {
-        return bullets;
-      }
-      return GrammarBreakdownAdminLongPressShell(
-        isAdmin: true,
-        lemmaId: lemmaId,
-        explanationLanguageCode: explLang,
-        userId: user.id,
-        onRegenerated: (result) => widget.onBreakdownGenerated(lemmaId, result),
-        onAfterRegenerated: widget.onRefreshConcept,
-        child: bullets,
-      );
+      return GrammarBreakdownBulletsColumn(items: _withVariant(card, items));
     }
 
     // No breakdown: the card's back shows the native lemma instead, so this

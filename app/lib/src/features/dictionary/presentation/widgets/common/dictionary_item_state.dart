@@ -15,8 +15,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   late final AnimationController _flipController;
   double _cardWidth = 1;
   final Map<String, List<GrammarBreakdownItem>?> _grammarExpandedByFaceKey = {};
-  final Set<String> _generatingMissingLemmaKeys = <String>{};
-  final Set<int> _awaitingAutoGrammarConceptIds = <int>{};
   double _lastTapTargetAngle = 0;
   final GlobalKey _asymBackMeasureKey = GlobalKey();
   final GlobalKey _asymBackRestMeasureKey = GlobalKey();
@@ -106,7 +104,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _explanationBilingualInlineLatched = false;
       _asymMeasureRetries = 0;
       _optimisticLearningGrammarBreakdown = null;
-      _awaitingAutoGrammarConceptIds.clear();
       final cb = widget.onPhysicalBackFaceVisibleChanged;
       if (cb != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -176,7 +173,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           if (!mounted) return;
           setState(() {
             _optimisticLearningGrammarBreakdown = null;
-            _awaitingAutoGrammarConceptIds.remove(widget.item.conceptId);
           });
         });
       }

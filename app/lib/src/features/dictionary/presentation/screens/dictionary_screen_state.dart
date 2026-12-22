@@ -544,12 +544,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     super.dispose();
   }
 
-  Future<void> _refreshConceptInPlace(int conceptId) async {
-    Provider.of<CardProcessingStore>(context, listen: false)
-        .recordInPlaceActivity(conceptId);
-    await _controller.refreshConceptItem(conceptId);
-  }
-
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
     final topicIds = topicIdsFromConceptTopicMaps(item.topics);
     if (_controller.enableFiltersForConceptTopics(

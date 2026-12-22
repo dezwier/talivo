@@ -90,8 +90,6 @@ class DictionaryItemWidget extends StatefulWidget {
   final VoidCallback onReportPressed;
   final VoidCallback? onDelete;
   final Function(PairedDictionaryItem)? onItemUpdated;
-  final Future<void> Function(int conceptId, String languageCode)?
-      onGenerateMissingLemma;
   final int? currentUserId; // Current logged-in user ID
   final GlobalKey? tutorialCardKey;
   final GlobalKey? tutorialConceptInfoKey;
@@ -138,9 +136,6 @@ class DictionaryItemWidget extends StatefulWidget {
   /// the widget dismisses the IME once when the back face becomes visible.
   final ValueChanged<bool>? onPhysicalBackFaceVisibleChanged;
 
-  /// After generating or refetching grammar breakdown, refresh this concept from the server.
-  final Future<void> Function(int conceptId)? onRefreshConcept;
-
   /// True while lemmas are being generated after create or edit.
   final bool isLemmaGenerationInProgress;
 
@@ -181,7 +176,6 @@ class DictionaryItemWidget extends StatefulWidget {
     required this.onReportPressed,
     this.onDelete,
     this.onItemUpdated,
-    this.onGenerateMissingLemma,
     this.currentUserId,
     this.tutorialCardKey,
     this.tutorialConceptInfoKey,
@@ -202,7 +196,6 @@ class DictionaryItemWidget extends StatefulWidget {
     this.prelayoutHiddenSizingFaces = true,
     this.cardOuterPaddingOverride,
     this.onPhysicalBackFaceVisibleChanged,
-    this.onRefreshConcept,
     this.isLemmaGenerationInProgress = false,
     this.isFromCache = false,
   });

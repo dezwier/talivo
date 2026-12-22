@@ -43,39 +43,4 @@ extension _DictionaryItemStateGrammar on _DictionaryItemWidgetState {
       }
     });
   }
-
-  String _missingLemmaStateKey({
-    required int conceptId,
-    required String languageCode,
-  }) {
-    return '${conceptId}_${languageCode.toLowerCase()}';
-  }
-
-  void _setMissingLemmaGeneration(
-    String stateKey, {
-    required bool isGenerating,
-  }) {
-    _mutateDictionaryItemState(() {
-      if (isGenerating) {
-        _generatingMissingLemmaKeys.add(stateKey);
-      } else {
-        _generatingMissingLemmaKeys.remove(stateKey);
-      }
-    });
-  }
-
-  void _markAwaitingAutoGrammarForConcept(int conceptId) {
-    if (!mounted) return;
-    _mutateDictionaryItemState(() => _awaitingAutoGrammarConceptIds.add(conceptId));
-    Future<void>.delayed(const Duration(seconds: 12), () {
-      if (!mounted) return;
-      if (_awaitingAutoGrammarConceptIds.contains(conceptId)) {
-        _mutateDictionaryItemState(
-            () => _awaitingAutoGrammarConceptIds.remove(conceptId));
-      }
-    });
-  }
-
-  bool _isAwaitingAutoGrammarForConcept(int conceptId) =>
-      _awaitingAutoGrammarConceptIds.contains(conceptId);
 }

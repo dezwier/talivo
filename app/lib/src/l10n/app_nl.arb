@@ -59,13 +59,6 @@
       }
     }
   },
-  "@lemmaRegenerateError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -229,17 +222,10 @@
   "commonTutorialDone": "Klaar",
   "commonTutorialNext": "Volgende",
   "commonTutorialPrevious": "Vorige",
-  "grammarBreakdownTitle": "Grammaticale ontleding",
   "grammarBreakdownTooltip": "Grammaticale ontleding",
-  "grammarBreakdownSignInRequired": "Log in om de grammaticale ontleding te zien",
   "grammarBreakdownLoadError": "Grammaticale ontleding kon niet worden geladen",
   "grammarBreakdownPhraseLanguageMismatch": "Voeg een vertaling in je leertaal toe zodat uitleg in je moedertaal kan blijven.",
   "grammarBreakdownDailyLimitReached": "Daglimiet bereikt. Wordt om middernacht (jouw tijdzone) gereset.",
-  "grammarBreakdownAdminRegenerateSheetTitle": "Ontleding opnieuw genereren",
-  "grammarBreakdownAdminRegenerateSheetBody": "Haalt een nieuwe ontleding van de server. Admin-accounts hebben geen daglimiet.",
-  "grammarBreakdownAdminRegenerateButton": "Opnieuw genereren",
-  "lemmaRegenerateQuotaExceeded": "Geen kaarten meer vandaag. Probeer het morgen opnieuw.",
-  "lemmaRegenerateError": "Kaart opnieuw genereren mislukt: {error}",
   "createAdvancedLabel": "Geavanceerd",
   "createAttributionHint": "bijv. auteur of fotocredit",
   "createAttributionLabel": "Bron",
@@ -321,7 +307,6 @@
   "dictionaryLongPressLearnSetLanguage": "Stel je leertaal in bij Profiel om deze kaart te leren.",
   "dictionaryLongPressLearnNoLemma": "Voeg eerst een vertaling in je leertaal toe.",
   "dictionaryLogInToBrowseCards": "Log in om je kaarten te bekijken",
-  "dictionaryGeneratingLemmas": "Kaart genereren",
   "dictionaryCardContentPending": "Vertaling in afwachting",
   "dictionaryHowToUseDictionary": "Hoe gebruik je het Woordenboek",
   "dictionaryScreenDescription": "Bekijk en beheer je woordenschat. Zoek, filter en orden je kaarten op topic, taal en meer.",

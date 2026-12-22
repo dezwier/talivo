@@ -10,9 +10,9 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
-/// Wraps the Generate button of a missing lemma: once the user sees it, a
-/// toast at the bottom says the translations come overnight (the nightly jobs
-/// make them, api `crons.yaml`). Only the button counts, wherever it shows.
+/// Wraps the "translation pending" row of a missing lemma: once the user sees
+/// it, a toast at the bottom says the translations come overnight (the nightly
+/// jobs make them, api `crons.yaml`). Only the row counts, wherever it shows.
 ///
 /// Once per language and topic, not per card; signing in, changing languages
 /// ([languagesChanged]) and restarting the app start over.
@@ -30,13 +30,13 @@ class MissingLemmaNotice extends StatefulWidget {
   /// The card's topics; a topic not told about yet gets its own toast.
   final Set<int> topicIds;
 
-  /// False while the button may be about to go (a page from the cache, whose
+  /// False while the row may be about to go (a page from the cache, whose
   /// lemmas may have been made since).
   final bool enabled;
 
   final Widget child;
 
-  /// The user changed a language: the next Generate button seen tells again.
+  /// The user changed a language: the next missing lemma seen tells again.
   static void languagesChanged() => _told.clear();
 
   static const Duration checkInterval = Duration(milliseconds: 400);
@@ -65,7 +65,7 @@ class _MissingLemmaNoticeState extends State<MissingLemmaNotice> {
     super.dispose();
   }
 
-  /// Tells once the button was on screen at two checks in a row, so one that
+  /// Tells once the row was on screen at two checks in a row, so one that
   /// only flashes by does not count.
   void _check() {
     final seen = widget.enabled && _isOnScreen();
@@ -77,7 +77,7 @@ class _MissingLemmaNoticeState extends State<MissingLemmaNotice> {
     _tell();
   }
 
-  /// Whether a tap would reach the button: not scrolled away, on a hidden tab
+  /// Whether a tap would reach the row: not scrolled away, on a hidden tab
   /// or the card's other side, nor under a drawer or dialog.
   bool _isOnScreen() {
     if (!TickerMode.getNotifier(context).value) return false;

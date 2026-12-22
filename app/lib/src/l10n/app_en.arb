@@ -59,13 +59,6 @@
       }
     }
   },
-  "@lemmaRegenerateError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -236,17 +229,10 @@
   "commonTutorialDone": "Done",
   "commonTutorialNext": "Next",
   "commonTutorialPrevious": "Previous",
-  "grammarBreakdownTitle": "Grammar breakdown",
   "grammarBreakdownTooltip": "Grammar breakdown",
-  "grammarBreakdownSignInRequired": "Sign in to see language feature breakdown",
   "grammarBreakdownLoadError": "Could not load language feature breakdown",
   "grammarBreakdownPhraseLanguageMismatch": "Add a translation in your learning language so explanations can stay in your native language.",
   "grammarBreakdownDailyLimitReached": "Daily limit reached. Resets at midnight in your timezone.",
-  "grammarBreakdownAdminRegenerateSheetTitle": "Regenerate breakdown",
-  "grammarBreakdownAdminRegenerateSheetBody": "Fetches a new breakdown from the server. Admin accounts are not limited by the daily quota.",
-  "grammarBreakdownAdminRegenerateButton": "Regenerate",
-  "lemmaRegenerateQuotaExceeded": "No cards left today. Try again tomorrow.",
-  "lemmaRegenerateError": "Failed to regenerate card: {error}",
   "createAdvancedLabel": "Advanced",
   "createAttributionHint": "e.g. author or photo credit",
   "createAttributionLabel": "Source",
@@ -328,7 +314,6 @@
   "dictionaryLongPressLearnSetLanguage": "Set your learning language in Profile to learn this card.",
   "dictionaryLongPressLearnNoLemma": "Add a translation in your learning language first.",
   "dictionaryLogInToBrowseCards": "Log in to browse your cards",
-  "dictionaryGeneratingLemmas": "Generating card",
   "dictionaryCardContentPending": "Translation pending",
   "dictionaryHowToUseDictionary": "How to use the Dictionary",
   "dictionaryScreenDescription": "Browse and manage your vocabulary. Search, filter, and organise your flashcards by topic, language, and more.",

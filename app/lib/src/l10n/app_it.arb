@@ -59,13 +59,6 @@
       }
     }
   },
-  "@lemmaRegenerateError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -229,17 +222,10 @@
   "commonTutorialDone": "Fatto",
   "commonTutorialNext": "Prossimo",
   "commonTutorialPrevious": "Precedente",
-  "grammarBreakdownTitle": "Ripartizione grammaticale",
   "grammarBreakdownTooltip": "Ripartizione grammaticale",
-  "grammarBreakdownSignInRequired": "Accedi per visualizzare la suddivisione delle funzionalità della lingua",
   "grammarBreakdownLoadError": "Impossibile caricare la suddivisione delle funzionalità della lingua",
   "grammarBreakdownPhraseLanguageMismatch": "Aggiungi una traduzione nella tua lingua di apprendimento in modo che le spiegazioni possano rimanere nella tua lingua madre.",
   "grammarBreakdownDailyLimitReached": "Limite giornaliero raggiunto. Si reimposta a mezzanotte nel tuo fuso orario.",
-  "grammarBreakdownAdminRegenerateSheetTitle": "Rigenerare la ripartizione",
-  "grammarBreakdownAdminRegenerateSheetBody": "Recupera una nuova suddivisione dal server. Gli account amministratore non sono limitati dalla quota giornaliera.",
-  "grammarBreakdownAdminRegenerateButton": "Rigenerare",
-  "lemmaRegenerateQuotaExceeded": "Nessuna carta rimasta oggi. Riprovare domani.",
-  "lemmaRegenerateError": "Impossibile rigenerare la carta: {error}",
   "createAdvancedLabel": "Avanzato",
   "createAttributionHint": "per esempio. autore o credito fotografico",
   "createAttributionLabel": "Fonte",
@@ -321,7 +307,6 @@
   "dictionaryLongPressLearnSetLanguage": "Imposta la lingua di apprendimento nel Profilo per apprendere questa scheda.",
   "dictionaryLongPressLearnNoLemma": "Aggiungi prima una traduzione nella tua lingua di apprendimento.",
   "dictionaryLogInToBrowseCards": "Accedi per sfogliare le tue carte",
-  "dictionaryGeneratingLemmas": "Scheda generatrice",
   "dictionaryCardContentPending": "Traduzione in attesa",
   "dictionaryHowToUseDictionary": "Come utilizzare il Dizionario",
   "dictionaryScreenDescription": "Sfoglia e gestisci il tuo vocabolario. Cerca, filtra e organizza le tue flashcard per argomento, lingua e altro.",

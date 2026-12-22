@@ -1,12 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-import 'package:archipelago/src/features/create/data/concept_service.dart';
-import 'package:archipelago/src/features/create/data/lemma_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Checks whether the learn action should be blocked with a user-visible message.
 Future<String?> learnBlockedMessageForNewCard({
@@ -50,49 +44,4 @@ Future<String?> learnBlockedMessageForNewCard({
   return hasMultipleScripts
       ? 'You are already learning this card (all scripts).'
       : 'You are already learning this card.';
-}
-
-/// Generates a missing lemma for [languageCode] and refreshes the concept in the caller's store.
-Future<void> generateMissingLemmaForLanguage(
-  BuildContext context, {
-  required int conceptId,
-  required String languageCode,
-  required Future<void> Function(int conceptId) refreshConcept,
-}) async {
-  final l10n = AppLocalizations.of(context)!;
-  final isOnline =
-      Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
-  if (!isOnline) {
-    AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
-    return;
-  }
-  final normalizedLanguageCode = languageCode.trim().toLowerCase();
-  if (normalizedLanguageCode.isEmpty) return;
-  final quotaResult = await ConceptService.getDailyQuota();
-  final remaining =
-      (quotaResult['success'] == true && quotaResult['data'] != null)
-          ? (quotaResult['data'] as Map<String, dynamic>)['remaining_today']
-              as int?
-          : null;
-  if (remaining != null && remaining <= 0) {
-    if (context.mounted) {
-      AppSnackbar.showError(context, l10n.lemmaRegenerateQuotaExceeded);
-    }
-    return;
-  }
-  final result = await LemmaService.generateLemmaForConcept(
-    conceptId: conceptId,
-    language: normalizedLanguageCode,
-  );
-  if (!context.mounted) return;
-  if (result['success'] != true) {
-    AppSnackbar.showError(
-      context,
-      l10n.lemmaRegenerateError(
-        result['message'] as String? ?? 'Unknown error',
-      ),
-    );
-    return;
-  }
-  await refreshConcept(conceptId);
 }

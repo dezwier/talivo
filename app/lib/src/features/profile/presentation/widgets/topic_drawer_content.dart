@@ -41,13 +41,6 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
   final VoidCallback? onAcceptShareRequest;
   final VoidCallback? onDeclineShareRequest;
 
-  /// Refetch topic list after grammar breakdown / concept refresh (same as Cards tab).
-  final Future<void> Function(int conceptId)? onRefreshConcept;
-
-  /// When non-null, missing lemmas show generate (same as dictionary hub).
-  final Future<void> Function(int conceptId, String languageCode)?
-      onGenerateMissingLemma;
-
   /// When non-null, replaces the default topic-drawer empty copy (e.g. Leitner bin drawer).
   final String? emptyTitle;
   final String? emptyHint;
@@ -74,8 +67,6 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
     this.isHandlingShareRequest = false,
     this.onAcceptShareRequest,
     this.onDeclineShareRequest,
-    this.onRefreshConcept,
-    this.onGenerateMissingLemma,
     this.emptyTitle,
     this.emptyHint,
   });
@@ -231,12 +222,10 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
           onReportPressed: () => showReportContentDrawer(context, item: item),
           onDelete: () => onDelete(item),
           onItemUpdated: onItemUpdated,
-          onGenerateMissingLemma: onGenerateMissingLemma,
           currentUserId: currentUser.id,
           useHubScrollableFaces: true,
           hubSnapCardHeight: false,
           flashcardFacePair: DictionaryFlashcardFacePair.learning,
-          onRefreshConcept: onRefreshConcept,
         );
       },
     );

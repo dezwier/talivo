@@ -5,7 +5,6 @@ import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
-import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -362,14 +361,6 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
                   onEdit: _handleEdit,
                   onDelete: _handleDelete,
                   onItemUpdated: _handleItemUpdated,
-                  onRefreshConcept: _refreshConceptItem,
-                  onGenerateMissingLemma: (conceptId, languageCode) =>
-                      generateMissingLemmaForLanguage(
-                    context,
-                    conceptId: conceptId,
-                    languageCode: languageCode,
-                    refreshConcept: _refreshConceptItem,
-                  ),
                   canEditCardsInTopic: widget.canEditCards,
                   showShareRequestActions: false,
                   emptyTitle: widget.emptyTitle,

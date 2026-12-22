@@ -59,13 +59,6 @@
       }
     }
   },
-  "@lemmaRegenerateError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -229,17 +222,10 @@
   "commonTutorialDone": "Baigta",
   "commonTutorialNext": "Kitas",
   "commonTutorialPrevious": "Ankstesnis",
-  "grammarBreakdownTitle": "Gramatinė analizė",
   "grammarBreakdownTooltip": "Gramatinė analizė",
-  "grammarBreakdownSignInRequired": "Prisijunkite, kad pamatytumėte gramatinę analizę",
   "grammarBreakdownLoadError": "Nepavyko įkelti gramatinės analizės",
   "grammarBreakdownPhraseLanguageMismatch": "Pridėkite lemą mokymosi kalba, kad paaiškinimai liktų gimtąja kalba.",
   "grammarBreakdownDailyLimitReached": "Dienos limitas pasiektas. Atnaujinama vidurnaktį (jūsų laiko juosta).",
-  "grammarBreakdownAdminRegenerateSheetTitle": "Iš naujo generuoti analizę",
-  "grammarBreakdownAdminRegenerateSheetBody": "Gauna naują analizę iš serverio. Administratoriams dienos limitas netaikomas.",
-  "grammarBreakdownAdminRegenerateButton": "Generuoti iš naujo",
-  "lemmaRegenerateQuotaExceeded": "Šiandien nebeliko kortelių. Bandykite rytoj.",
-  "lemmaRegenerateError": "Nepavyko generuoti kortelės iš naujo: {error}",
   "createAdvancedLabel": "Išplėstiniai",
   "createAttributionHint": "pvz. autorius ar nuotraukos šaltinis",
   "createAttributionLabel": "Šaltinis",
@@ -321,7 +307,6 @@
   "dictionaryLongPressLearnSetLanguage": "Profilyje nustatykite mokomąją kalbą, kad galėtumėte mokytis šios kortelės.",
   "dictionaryLongPressLearnNoLemma": "Pirmiausia pridėkite vertimą mokomąja kalba.",
   "dictionaryLogInToBrowseCards": "Prisijunkite, kad peržiūrėtumėte savo korteles",
-  "dictionaryGeneratingLemmas": "Generuojama kortelė",
   "dictionaryCardContentPending": "Laukiama vertimo",
   "dictionaryHowToUseDictionary": "Kaip naudoti Žodyną",
   "dictionaryScreenDescription": "Naršykite ir tvarkykite žodyną. Ieškokite, filtruokite ir rūšiuokite korteles pagal temą, kalbą ir kt.",

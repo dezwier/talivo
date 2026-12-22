@@ -29,7 +29,7 @@ void main() {
   Widget card({
     int conceptId = 1,
     int topicId = 1,
-    bool canGenerate = true,
+    bool isBeingMade = false,
     bool isFromCache = false,
     bool hasLemma = false,
   }) {
@@ -60,7 +60,7 @@ void main() {
       onLearnPressed: () {},
       onReportPressed: () {},
       useHubScrollableFaces: true,
-      onGenerateMissingLemma: canGenerate ? (_, __) async {} : null,
+      isLemmaGenerationInProgress: isBeingMade,
       isFromCache: isFromCache,
     );
   }
@@ -89,17 +89,18 @@ void main() {
 
   final toast = find.textContaining('overnight');
 
-  testWidgets('a Generate button on screen shows the toast', (tester) async {
+  testWidgets('a missing lemma on screen shows the toast, no Generate button', (tester) async {
     await show(tester, card());
-    expect(find.text('Generate').hitTestable(), findsOneWidget);
+    expect(find.text('Translation pending').hitTestable(), findsOneWidget);
+    expect(find.text('Generate'), findsNothing);
     expect(toast, findsOneWidget);
     await toastGone(tester);
   });
 
-  testWidgets('no Generate button, no toast', (tester) async {
+  testWidgets('no toast with the lemma there, or a new card still being made', (tester) async {
     await show(tester, card(hasLemma: true));
     expect(toast, findsNothing);
-    await show(tester, card(canGenerate: false));
+    await show(tester, card(isBeingMade: true));
     expect(toast, findsNothing);
   });
 
