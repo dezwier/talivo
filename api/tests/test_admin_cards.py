@@ -875,3 +875,36 @@ def test_only_with_users_keeps_a_language_or_pair_on_the_topics_its_users_have(c
     assert {p for p in pairs if p[0] == "A1.2 Vocab"} == {("A1.2 Vocab", "nl", "en")}
     assert totals[("nl", "en")] == 3
     assert _get(client, world, "/lemmas/rows", topic_id=topics, user_languages=True)["total"] == 4
+
+
+def test_a_sentences_pack_gets_rows_like_a_words_pack(client: TestClient, world, monkeypatch):
+    """What a pack holds never decides: with more packs than get rows, the most followed ones get
+    them, so a sentences pack with users is not behind every words pack."""
+    from app.services.admin_cards import levels
+
+    with Session(engine) as session:
+        phrases = Topic(name="Easy Phrases", visibility="public", word_type="sentences")
+        session.add(phrases)
+        session.flush()
+        hello = Concept(user_id=None, term="Good morning", word_type="sentence")
+        session.add(hello)
+        session.flush()
+        session.add(ConceptTopic(concept_id=hello.id, topic_id=phrases.id, position=1))
+        session.commit()
+        _follower(session, "en", "nl", phrases.id, count=8)
+        _follower(session, "en", "nl", world.topic)
+        hello_id = hello.id
+
+    params = {**SCOPE, "user_languages": True}
+    both = client.get(f"{BASE}/lemmas/stats", params=params, headers=world.headers).json()
+    assert {r["topic"] for r in both["by_language_topic"]} == {"A1.1 Vocab", "Easy Phrases"}
+    monkeypatch.setattr(levels, "MAX_PACKS", 1)
+    for level, rows in (("lemmas", "by_language_topic"), ("cards", "topic_pairs")):
+        stats = client.get(f"{BASE}/{level}/stats", params=params, headers=world.headers).json()
+        assert stats["packs_left_out"] == 1
+        if level == "lemmas":
+            assert {r["topic"] for r in stats[rows]} == {"Easy Phrases"}
+    # The nightly job's list takes the sentence first too: its pack has the most users.
+    with Session(engine) as session:
+        work = lemma_candidates(session, CardsFilter(languages=("nl",), user_languages=True))
+    assert work[0][0] == hello_id

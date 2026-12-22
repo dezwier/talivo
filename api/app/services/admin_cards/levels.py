@@ -47,6 +47,7 @@ from app.services.admin_cards.filters import (
     made_by,
     native_languages,
     text_model,
+    topic_followers,
     users_by_language,
     users_by_pair,
 )
@@ -154,9 +155,15 @@ def _all_packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]
 
 def _packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]:
     """The packs that get rows: a row per language (pair) and pack says how far each pack is.
-    Every picked topic; without a topic filter the first ``MAX_PACKS`` in order."""
+    Every picked topic; without a topic filter the ``MAX_PACKS`` most followed ones (then in
+    order), whatever they hold: a sentences pack with users gets its rows before a words pack
+    with fewer."""
     packs = _all_packs(session, f)
-    return packs if f.topic_ids else packs[:MAX_PACKS]
+    if f.topic_ids or len(packs) <= MAX_PACKS:
+        return packs
+    followers = topic_followers(session, [p[0] for p in packs])
+    top = sorted(packs, key=lambda p: (-followers.get(p[0], 0), p[2], p[0]))[:MAX_PACKS]
+    return sorted(top, key=lambda p: (p[2], p[0]))
 
 
 def _packs_left_out(session: Session, f: CardsFilter) -> int:
