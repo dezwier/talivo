@@ -1,4 +1,7 @@
+import 'dart:ui' show Locale;
+
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/domain/lemma_pos_names.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/app_language_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -7,8 +10,18 @@ import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
-/// POS is interface metadata. Keep the API's canonical English value for logic.
-String _posLabel(String pos, AppLocalizations l10n) => switch (pos) {
+/// The part of speech in the lemma's own language, whichever side it is on:
+/// from the app's translations, else [lemmaPosNameIn], else in English. The
+/// API's canonical English value stays the one for logic.
+String _posLabel(String pos, String languageCode) {
+  final code = languageCode.trim().toLowerCase();
+  final locale = _localeOfLemmaLanguage(code);
+  if (locale != null) return _translatedPos(pos, lookupAppLocalizations(locale));
+  return lemmaPosNameIn(code, pos) ??
+      _translatedPos(pos, lookupAppLocalizations(const Locale('en')));
+}
+
+String _translatedPos(String pos, AppLocalizations l10n) => switch (pos) {
       'noun' => l10n.lemmaPosNoun,
       'proper noun' => l10n.lemmaPosProperNoun,
       'pronoun' => l10n.lemmaPosPronoun,
@@ -39,7 +52,7 @@ String _posLabel(String pos, AppLocalizations l10n) => switch (pos) {
 /// Returns null when nothing displayable was assembled.
 String? dictionaryCardWordMetadataLine(
   DictionaryCardLemmaWord? lemmaWord, {
-  required AppLocalizations l10n,
+  required String languageCode,
   required bool showGender,
   required bool showArticle,
 }) {
@@ -76,7 +89,7 @@ String? dictionaryCardWordMetadataLine(
   }
   final pos = lemmaWord.pos?.trim();
   if (pos != null && pos.isNotEmpty) {
-    metaSegments.add(_posLabel(pos, l10n));
+    metaSegments.add(_posLabel(pos, languageCode));
   }
   if (lemmaWord.details.isNotEmpty) {
     metaSegments.add(lemmaWord.details.join(', '));
@@ -102,6 +115,10 @@ final _cardLocales = {
 };
 final _cardLocaleCodes = _cardLocales.keys.toList(growable: false);
 
+/// The app translation in a lemma's language, or null when there is none.
+Locale? _localeOfLemmaLanguage(String code) =>
+    _cardLocales[AppLanguageProvider.uiLanguageOf(code, _cardLocaleCodes)];
+
 /// Variant labels on the immersion face use the lemma language. Where there
 /// is no matching translation, show the related form without a foreign label.
 String? dictionaryCardVariantLine(DictionaryCard card) {
@@ -109,11 +126,7 @@ String? dictionaryCardVariantLine(DictionaryCard card) {
   final kind = card.lemmaWord?.variantKind;
   final text = card.lemmaWord?.variantText;
   if (kind == null || text == null) return null;
-  final uiCode = AppLanguageProvider.uiLanguageOf(
-    card.languageCode.toLowerCase(),
-    _cardLocaleCodes,
-  );
-  final locale = _cardLocales[uiCode];
+  final locale = _localeOfLemmaLanguage(card.languageCode.toLowerCase());
   if (locale == null) return '→ $text';
   final label = dictionaryCardVariantLabel(kind, lookupAppLocalizations(locale));
   return label == null ? null : '$label: $text';
@@ -139,7 +152,6 @@ String? dictionaryCardVariantLine(DictionaryCard card) {
 /// Combined IPA + word-metadata line for lesson/workout lemma JSON (dictionary title row).
 String? lemmaJsonIpaAndWordMetadataLine(
   Map<String, dynamic> lemma, {
-  required AppLocalizations l10n,
   required bool showGender,
   required bool showArticle,
 }) {
@@ -149,7 +161,7 @@ String? lemmaJsonIpaAndWordMetadataLine(
           DictionaryCardLemmaWord.fromJsonNullable(
             lemma['lemma_word'] as Map<String, dynamic>?,
           ),
-          l10n: l10n,
+          languageCode: lemma['language_code'] as String? ?? '',
           showGender: showGender,
           showArticle: showArticle,
         )

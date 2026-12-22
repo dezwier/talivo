@@ -6,7 +6,6 @@ import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_mod
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_back_grammar_section.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +99,7 @@ void main() {
       final line = lemmaJsonIpaAndWordMetadataLine(
         {
           'entry_kind': 'word',
+          'language_code': 'nl',
           'ipa': 'ɦœys',
           'lemma_word': {
             'pos': 'noun',
@@ -107,44 +107,66 @@ void main() {
             'article': 'het',
           },
         },
-        l10n: lookupAppLocalizations(const Locale('en')),
         showGender: true,
         showArticle: true,
       );
-      expect(line, '/ɦœys/ · n. · het · noun');
+      expect(line, '/ɦœys/ · n. · het · zelfstandig naamwoord');
     });
 
-    test('localizes only the POS in the interface language', () {
+    test('shows the POS in the language of the lemma', () {
       final line = lemmaJsonIpaAndWordMetadataLine(
         {
           'entry_kind': 'word',
+          'language_code': 'lt',
           'lemma_word': {
             'pos': 'verb',
             'details': {'present_3': 'valgo', 'past_3': 'valgė'},
           },
         },
-        l10n: lookupAppLocalizations(const Locale('nl')),
         showGender: false,
         showArticle: false,
       );
-      expect(line, 'werkwoord · valgo, valgė');
+      expect(line, 'veiksmažodis · valgo, valgė');
+    });
+
+    test('names the POS in the lemma language, else in English', () {
+      String? line(String code, String pos) => lemmaJsonIpaAndWordMetadataLine(
+            {
+              'entry_kind': 'word',
+              'language_code': code,
+              'lemma_word': {'pos': pos},
+            },
+            showGender: false,
+            showArticle: false,
+          );
+      expect(line('nl', 'noun'), 'zelfstandig naamwoord');
+      expect(line('nd', 'noun'), 'zelfstandig naamwoord');
+      expect(line('br', 'verb'), 'verbo');
+      expect(line('us', 'noun'), 'noun');
+      expect(line('xl', 'verb'), 'verbo');
+      expect(line('bs', 'noun'), 'imenica');
+      expect(line('bs', 'modal verb'), 'glagol');
+      expect(line('eg', 'noun'), 'اسم');
+      expect(line('bs', 'classifier'), 'classifier');
+      expect(line('hv', 'noun'), 'noun');
+      expect(line('', 'noun'), 'noun');
     });
 
     test('renders Lithuanian noun forms in the supplied order', () {
       final line = lemmaJsonIpaAndWordMetadataLine(
         {
           'entry_kind': 'word',
+          'language_code': 'lt',
           'lemma_word': {
             'pos': 'noun',
             'gender': 'masculine',
             'details': {'genitive_singular': 'šuns', 'nominative_plural': 'šunys'},
           },
         },
-        l10n: lookupAppLocalizations(const Locale('en')),
         showGender: true,
         showArticle: false,
       );
-      expect(line, 'm. · noun · šuns, šunys');
+      expect(line, 'm. · daiktavardis · šuns, šunys');
     });
 
     test('shows IPA only for non-word entries', () {
@@ -154,7 +176,6 @@ void main() {
           'ipa': 'həˈloʊ',
           'lemma_word': {'pos': 'noun'},
         },
-        l10n: lookupAppLocalizations(const Locale('en')),
         showGender: true,
         showArticle: true,
       );
@@ -195,7 +216,7 @@ void main() {
         plainTexts.any((text) => text.contains('Huis')),
         isTrue,
       );
-      expect(find.text('/ɦœys/ · n. · het · noun'), findsOneWidget);
+      expect(find.text('/ɦœys/ · n. · het · zelfstandig naamwoord'), findsOneWidget);
       expect(find.text('A building for people.'), findsOneWidget);
       final exampleTextFinder = find.text('Het huis is groot.');
       expect(exampleTextFinder, findsOneWidget);
@@ -235,7 +256,7 @@ void main() {
         ),
       );
 
-      expect(find.text('/ɛɪtʲɪ/ · verb · eina, ėjo'), findsOneWidget);
+      expect(find.text('/ɛɪtʲɪ/ · veiksmažodis · eina, ėjo'), findsOneWidget);
       expect(find.text('transportu: važiuoti'), findsOneWidget);
     });
 
@@ -263,7 +284,7 @@ void main() {
         tester,
         LanguageLemmaWidget(card: card, languageCode: 'lt', showAudio: false),
       );
-      expect(find.text('verb · valgo, valgė'), findsOneWidget);
+      expect(find.text('veiksmažodis · valgo, valgė'), findsOneWidget);
       expect(find.textContaining('suvalgyti'), findsNothing);
 
       Widget back([GrammarBreakdownResult? updated]) =>

@@ -1,4 +1,3 @@
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -156,7 +155,6 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
     );
     final learningIpaMetadataLine = lemmaJsonIpaAndWordMetadataLine(
       widget.learningLemma,
-      l10n: AppLocalizations.of(context)!,
       showGender: grammarVisibility.showGender,
       showArticle: grammarVisibility.showArticle,
     );

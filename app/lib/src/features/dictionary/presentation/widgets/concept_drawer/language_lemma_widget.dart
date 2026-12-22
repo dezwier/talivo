@@ -282,7 +282,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final wordMetadataLine = isWordLemma
         ? dictionaryCardWordMetadataLine(
             widget.card.lemmaWord,
-            l10n: AppLocalizations.of(context)!,
+            languageCode: widget.card.languageCode,
             showGender: widget.showGender,
             showArticle: widget.showArticle,
           )
