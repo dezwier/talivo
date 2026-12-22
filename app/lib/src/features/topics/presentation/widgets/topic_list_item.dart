@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -87,8 +88,13 @@ class _TopicListItemState extends State<TopicListItem> {
         currentUser != null &&
         !isOwnTopic;
 
+    // A premium pack not followed is locked: a tap opens Premium, not the topic.
+    final opensPremium = _currentTopic.locked && !isEffectivelySubscribed;
+
     return InkWell(
-      onTap: widget.onTap,
+      onTap: opensPremium
+          ? () => showPremiumComparisonDrawer(context)
+          : widget.onTap,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           16.0,
