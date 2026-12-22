@@ -1,5 +1,6 @@
 """Keep concept.cefr in lockstep with CEFR vocab topic membership."""
 
+import pytest
 from factories import make_user
 from sqlmodel import Session, select
 
@@ -114,13 +115,17 @@ def test_app_assigning_cefr_topic_sets_cefr():
         )
         session.commit()
 
-        concept = create_concept_with_topics(
-            session,
-            term="tree",
-            user_id=user.id,
-            topic_ids=[a1.id],
-        )
-        assert concept.cefr == "A1"
+        # The app makes cards without a word type: sentences. A words pack takes words only.
+        with pytest.raises(ValueError, match="cannot be in the words pack A1 Vocab"):
+            create_concept_with_topics(session, term="tree", user_id=user.id, topic_ids=[a1.id])
+        assert session.exec(select(Concept).where(Concept.term == "tree")).first() is None
+
+        concept = create_concept_with_topics(session, term="tree", user_id=user.id, topic_ids=[])
+        concept.word_type = "noun"
+        session.add(concept)
+        session.commit()
+        updated = update_concept_logic(session, concept_id=concept.id, user_id=user.id, topic_ids=[a1.id])
+        assert updated.cefr == "A1"
 
 
 def test_app_removing_cefr_topic_clears_cefr():
@@ -134,11 +139,12 @@ def test_app_removing_cefr_topic_clears_cefr():
         session.add(UserTopic(user_id=user.id, topic_id=other.id, owner=True))
         session.commit()
 
-        concept = create_concept_with_topics(
-            session,
-            term="forest",
-            user_id=user.id,
-            topic_ids=[a1.id, other.id],
+        concept = create_concept_with_topics(session, term="forest", user_id=user.id, topic_ids=[other.id])
+        concept.word_type = "noun"
+        session.add(concept)
+        session.commit()
+        concept = update_concept_logic(
+            session, concept_id=concept.id, user_id=user.id, topic_ids=[a1.id, other.id],
         )
         assert concept.cefr == "A1"
 
@@ -160,7 +166,7 @@ def test_app_removing_cefr_topic_clears_cefr():
 
 def test_a_sentence_takes_no_cefr_level():
     """A level is for words: a card of a sentences pack keeps none and joins no vocab pack,
-    also when an admin sends one. In a vocab pack as well, it has that pack's level."""
+    also when an admin sends one."""
     with Session(engine) as session:
         admin = make_user(session, username="sentence_admin", email="sentence_admin@example.com")
         admin.is_admin = True
@@ -182,4 +188,10 @@ def test_a_sentence_takes_no_cefr_level():
             return {link.topic_id for link in session.exec(select(ConceptTopic).where(ConceptTopic.concept_id == concept.id))}
 
         assert edit(None) == {phrases.id} and concept.cefr is None
-        assert edit([phrases.id, a1.id]) == {phrases.id, a1.id} and concept.cefr == "A1"
+        # A words pack holds words only: a sentence (no word type) is refused there.
+        with pytest.raises(ValueError, match="cannot be in the words pack A1 Vocab"):
+            edit([phrases.id, a1.id])
+        session.refresh(concept)
+        assert concept.cefr is None
+        links = session.exec(select(ConceptTopic.topic_id).where(ConceptTopic.concept_id == concept.id)).all()
+        assert set(links) == {phrases.id}

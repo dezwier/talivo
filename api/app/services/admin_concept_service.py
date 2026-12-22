@@ -13,7 +13,7 @@ from app.services.ai_model_service import current_model, model_order
 from app.services.concept_service.acl import user_can_edit_concept
 from app.services.concept_service.cefr_topics import align_concept_cefr_and_topics
 from app.services.concept_service.pack_twins import PackTwinError, check_pack_twin, pack_state
-from app.services.concept_service.topic_links import set_concept_topic_links
+from app.services.concept_service.topic_links import check_words_pack_holds_words, set_concept_topic_links
 from app.services.image_service.service import (
     generate_concept_image_logic,
     get_concept_image_url,
@@ -143,6 +143,11 @@ def update_concept_admin(
         _apply_concept_topic_ids_admin(session, concept_id, topic_ids)
 
     align_concept_cefr_and_topics(session, concept, cefr_is_authoritative=True)
+    try:
+        check_words_pack_holds_words(session, concept)
+    except ValueError:
+        session.rollback()
+        raise
     try:
         check_pack_twin(session, concept, before)
     except PackTwinError:

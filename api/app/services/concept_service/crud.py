@@ -14,7 +14,7 @@ from sqlmodel import Session, select
 from app.models.concept_topic import ConceptTopic
 from app.models.models import Concept
 from app.schemas.concept import ConceptResponse
-from app.services.concept_service.topic_links import set_concept_topic_links
+from app.services.concept_service.topic_links import check_words_pack_holds_words, set_concept_topic_links
 from app.services.filter_service.queries import apply_user_id_filter
 from app.services.image_service.versions import concept_image_urls
 from app.utils.text_utils import ensure_description_capitalized
@@ -75,8 +75,9 @@ def create_concept_with_topics(
             session, concept, cefr_is_authoritative=False
         )
         try:
+            check_words_pack_holds_words(session, concept)
             check_pack_twin(session, concept, PackState(term="", packs=frozenset()))
-        except PackTwinError:
+        except ValueError:
             session.rollback()
             session.delete(concept)
             session.commit()
@@ -172,8 +173,9 @@ def update_concept_logic(
 
     if updated:
         try:
+            check_words_pack_holds_words(session, concept)
             check_pack_twin(session, concept, before)
-        except PackTwinError:
+        except ValueError:
             session.rollback()
             raise
         try:
