@@ -342,6 +342,11 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       languageCode: languageCode,
       showGenerateButton: canGenerate,
       isGenerating: isGenerating,
+      topicIds: {
+        for (final topic in widget.item.topics)
+          if (topic['id'] case final num id) id.toInt(),
+      },
+      isFromCache: widget.isFromCache,
       onGeneratePressed: widget.onGenerateMissingLemma == null
           ? null
           : () => _onGenerateMissingLemma(

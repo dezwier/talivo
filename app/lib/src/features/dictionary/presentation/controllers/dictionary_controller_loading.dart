@@ -68,8 +68,13 @@ extension DictionaryControllerLoading on DictionaryController {
 
   /// Ends the newest first-page load: shows [payload] (network or cache) or
   /// [error], and stops any list spinner.
-  void _finishFirstPageLoad({Map<String, dynamic>? payload, String? error}) {
+  void _finishFirstPageLoad({
+    Map<String, dynamic>? payload,
+    String? error,
+    bool fromCache = false,
+  }) {
     if (payload != null) {
+      _isShowingCachedPage = fromCache;
       final items = _itemsOf(payload);
       _stateController.setItems(items);
       _stateController.setPagination(
@@ -83,6 +88,13 @@ extension DictionaryControllerLoading on DictionaryController {
     _stateController.setLoading(false);
     _stateController.setRefreshing(false);
     _stateController.setErrorMessage(error);
+  }
+
+  /// The cached page stays: the server has the same, or cannot be reached.
+  void _settleCachedPage() {
+    if (!_isShowingCachedPage) return;
+    _isShowingCachedPage = false;
+    _notifyChanged();
   }
 
   /// The cached first page of the current language pair, or null.
@@ -159,7 +171,7 @@ extension DictionaryControllerLoading on DictionaryController {
           return;
         }
         if (cached != null) {
-          _finishFirstPageLoad(payload: cached);
+          _finishFirstPageLoad(payload: cached, fromCache: true);
           onComplete?.call();
           _notifyChanged();
           unawaited(_revalidateCachedFirstPage(generation, userId, cached));
@@ -198,12 +210,15 @@ extension DictionaryControllerLoading on DictionaryController {
       if (generation != _listGeneration) return;
       await _writeDictionaryCache(userId, result, request);
       if (generation != _listGeneration) return;
-      if (_stateController.currentPage > 1) return;
-      if (!firstPageDiffers(cached, result)) return;
+      if (_stateController.currentPage > 1 || !firstPageDiffers(cached, result)) {
+        _settleCachedPage();
+        return;
+      }
       _finishFirstPageLoad(payload: result);
       _notifyChanged();
     } catch (error, stackTrace) {
       debugPrint('Cards cold-start revalidation failed: $error\n$stackTrace');
+      if (generation == _listGeneration) _settleCachedPage();
     }
   }
 

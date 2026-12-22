@@ -144,6 +144,9 @@ class DictionaryItemWidget extends StatefulWidget {
   /// True while lemmas are being generated after create or edit.
   final bool isLemmaGenerationInProgress;
 
+  /// True while the item comes from a cached page the server has not confirmed.
+  final bool isFromCache;
+
   const DictionaryItemWidget({
     super.key,
     required this.item,
@@ -201,6 +204,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.onPhysicalBackFaceVisibleChanged,
     this.onRefreshConcept,
     this.isLemmaGenerationInProgress = false,
+    this.isFromCache = false,
   });
 
   @override

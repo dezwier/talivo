@@ -38,6 +38,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// whose load is no longer the newest is dropped, so the newest one wins.
   int _listGeneration = 0;
 
+  /// The list is a cached first page the server has not answered for yet.
+  bool _isShowingCachedPage = false;
+  bool get isShowingCachedPage => _isShowingCachedPage;
+
   /// The random sort's shuffle for the list loaded now ([_fetchDictionaryPage]).
   int _randomSeed = 0;
 
@@ -449,7 +453,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     final cached = await _cachedDictionaryPage(userId);
     if (generation != _listGeneration) return; // a newer load owns the list
     if (cached != null) {
-      _finishFirstPageLoad(payload: cached);
+      _finishFirstPageLoad(payload: cached, fromCache: true);
       notifyListeners();
       unawaited(_reloadDictionaryInBackgroundAfterLanguageSwitch());
       return;
@@ -474,6 +478,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         'Background dictionary reload after language switch failed: '
         '$error\n$stackTrace',
       );
+      if (generation == _listGeneration) _settleCachedPage();
     }
   }
 

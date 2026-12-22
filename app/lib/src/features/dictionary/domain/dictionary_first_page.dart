@@ -1,18 +1,24 @@
 /// True when two Cards page-1 payloads show different cards: another total,
-/// or other concepts (or another order) on the page.
+/// other concepts (or another order) on the page, or lemmas in other languages
+/// on a card (made since the page was cached).
 bool firstPageDiffers(Map<String, dynamic> a, Map<String, dynamic> b) {
   int? total(Map<String, dynamic> p) => (p['total'] as num?)?.toInt();
-  List<int> ids(Map<String, dynamic> p) => [
+  List<String> cards(Map<String, dynamic> p) => [
         for (final item in (p['items'] as List<dynamic>? ?? const <dynamic>[]))
           if (item is Map && item['concept_id'] is num)
-            (item['concept_id'] as num).toInt(),
+            '${item['concept_id']}:${_lemmaLanguages(item).join(',')}',
       ];
   if (total(a) != total(b)) return true;
-  final idsA = ids(a);
-  final idsB = ids(b);
-  if (idsA.length != idsB.length) return true;
-  for (var i = 0; i < idsA.length; i++) {
-    if (idsA[i] != idsB[i]) return true;
+  final cardsA = cards(a);
+  final cardsB = cards(b);
+  if (cardsA.length != cardsB.length) return true;
+  for (var i = 0; i < cardsA.length; i++) {
+    if (cardsA[i] != cardsB[i]) return true;
   }
   return false;
 }
+
+List<String> _lemmaLanguages(Map<dynamic, dynamic> item) => [
+      for (final lemma in (item['lemmas'] as List<dynamic>? ?? const <dynamic>[]))
+        if (lemma is Map) '${lemma['language_code']}',
+    ]..sort();

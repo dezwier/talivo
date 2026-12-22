@@ -20,4 +20,18 @@ void main() {
     expect(firstPageDiffers(_page(100, [1, 2, 3]), _page(100, [2, 1, 3])), isTrue);
     expect(firstPageDiffers(_page(100, [1, 2]), _page(100, [1, 2, 3])), isTrue);
   });
+
+  test('a lemma made since it was cached replaces it', () {
+    Map<String, dynamic> page(List<String> codes) => {
+          'total': 1,
+          'items': [
+            {
+              'concept_id': 1,
+              'lemmas': [for (final code in codes) {'language_code': code}],
+            },
+          ],
+        };
+    expect(firstPageDiffers(page(['nl']), page(['nl', 'ee'])), isTrue);
+    expect(firstPageDiffers(page(['ee', 'nl']), page(['nl', 'ee'])), isFalse);
+  });
 }

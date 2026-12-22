@@ -279,6 +279,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       onRefreshConcept:
           isDummyItem || isPendingItem ? null : _refreshConceptInPlace,
       isLemmaGenerationInProgress: isLemmaGenerationInProgress,
+      isFromCache: _isLanguageSwitchInProgress || _controller.isShowingCachedPage,
       cardOuterPaddingOverride: EdgeInsets.zero,
     );
 

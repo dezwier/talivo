@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/app_session.dart';
-import 'package:archipelago/src/features/dictionary/presentation/helpers/first_learner_notice.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/missing_lemma_notice.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_strings_l10n.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/settings_app_tab.dart';
@@ -51,8 +51,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     if (!mounted) return;
     if (result['success'] == true) {
       AppSnackbar.showSuccess(context, l10n.settingsSavedSuccessfully);
-      final chosen = native ?? learning;
-      if (chosen != null) FirstLearnerNotice.languageChosen(context, chosen);
+      MissingLemmaNotice.languagesChanged();
     } else {
       setState(revert);
       AppSnackbar.showError(context, result['message'] as String? ?? l10n.profileFailedToUpdateLanguages);
