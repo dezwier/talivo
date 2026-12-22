@@ -10,7 +10,8 @@ be their photo) and a lemma typed by hand.
   the current text model; an admin's manual run (``stale_prompts``) also makes again, in place,
   a lemma typed by hand (``typed_to_make``; never a learner's own card);
 - breakdown: (lemma, explanation language) pairs of lemmas the current text model wrote, without
-  its breakdown (a card shows only the notes of the model whose text it shows).
+  its breakdown (a card shows only the notes of the model whose text it shows); only of
+  concepts that also have a lemma in the explanation language.
 
 With ``user_languages`` only languages (lemmas) and language pairs (cards) some user has are
 listed; without it those come first, then the others. The nightly jobs list their work here too,
@@ -19,7 +20,8 @@ and ``priority`` orders it for both.
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import replace
 from typing import Literal
 
@@ -62,6 +64,7 @@ from app.services.admin_cards.prompt_filters import (
 )
 from app.services.ai_model_service import current_model, model_order
 from app.services.breakdown_visibility import (
+    both_lemmas_clause,
     model_rank,
     newest_text_clause,
     visible_breakdown_clause,
@@ -231,6 +234,50 @@ def _filtered_lemmas(session: Session, f: CardsFilter) -> list[tuple[int, int, s
     ]
 
 
+def _concepts_by_native(session: Session, f: CardsFilter, natives: list[str]) -> dict[str, set[int]]:
+    """Explanation language -> the concepts under the filters that have a lemma in it: only
+    those get notes in it."""
+    lang_col = func.lower(Lemma.language_code)
+    out: dict[str, set[int]] = defaultdict(set)
+    for lang, cid in session.exec(
+        select(lang_col, Lemma.concept_id).where(Lemma.concept_id.in_(concept_ids_query(f)), lang_col.in_(natives))
+    ).all():
+        out[str(lang)].add(int(cid))
+    return out
+
+
+def _bits(concept_ids: Iterable[int], place: dict[int, int]) -> int:
+    """The concepts as a bitmap (every language is counted against every other: set lookups
+    would be far slower)."""
+    out = bytearray(len(place) // 8 + 1)
+    for cid in concept_ids:
+        i = place.get(cid)
+        if i is not None:
+            out[i >> 3] |= 1 << (i & 7)
+    return int.from_bytes(out, "little")
+
+
+def _cards_per_pair(session: Session, f: CardsFilter, natives: list[str]) -> dict[tuple[str, str], dict[bool, int]]:
+    """(lemma language, native) -> its lemmas whose concept has one in both languages, by whether
+    the newest model wrote the text; pairs without any left out."""
+    concepts: dict[tuple[str, bool], Counter[int]] = defaultdict(Counter)
+    for _lemma_id, cid, lang, newest in _filtered_lemmas(session, f):
+        concepts[(lang, newest)][cid] += 1
+    place = {cid: i for i, cid in enumerate({cid for counted in concepts.values() for cid in counted})}
+    explained = {native: _bits(cids, place) for native, cids in _concepts_by_native(session, f, natives).items()}
+    out: dict[tuple[str, str], dict[bool, int]] = defaultdict(lambda: {True: 0, False: 0})
+    for (lang, newest), counted in concepts.items():
+        # A concept with n lemmas in the language is in the first n bitmaps.
+        layers = [
+            _bits((cid for cid, n in counted.items() if n > layer), place) for layer in range(max(counted.values()))
+        ]
+        for native, mask in explained.items():
+            n = sum((bits & mask).bit_count() for bits in layers)
+            if n:
+                out[(lang, native)][newest] += n
+    return out
+
+
 def _shown_notes(session: Session, f: CardsFilter, natives: list[str], langs: list[str]):
     """Per (lemma, native) with notes a card shows: the shown model's rank, and whether the
     newest model wrote the lemma's text."""
@@ -252,7 +299,7 @@ def _shown_notes(session: Session, f: CardsFilter, natives: list[str], langs: li
         )
         .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
         .where(*lemma_clauses(f), lang_col.in_(langs), native_col.in_(natives), native_col != lang_col)
-        .where(visible_breakdown_clause(), *breakdown_prompt(session, f))
+        .where(visible_breakdown_clause(), both_lemmas_clause(native_col), *breakdown_prompt(session, f))
         .group_by(lang_col, native_col, GrammarBreakdown.lemma_id)
     )
 
@@ -284,7 +331,7 @@ def breakdown_candidates(
 ) -> list[tuple[int, str, str]]:
     """(lemma_id, lemma language, explanation language); with ``user_languages`` (the nightly jobs)
     only for language pairs some user has, else those first and then the others. Only
-    lemmas whose text the newest model wrote (else its notes would not be shown: make the lemma
+    concepts with a lemma in both languages, and only lemmas whose text the newest model wrote (else its notes would not be shown: make the lemma
     first). ``limit``: the pairs no user has are listed only up to that many items in all (every
     lemma in every explanation language is far more than a run makes), one topic level at a time."""
     sel = made_by(f)
@@ -299,6 +346,7 @@ def breakdown_candidates(
         shown[(int(lemma_id), str(native))] = int(rank)
         if is_stale:
             stale.add((int(lemma_id), str(native)))
+    explained = _concepts_by_native(session, f, natives)
     has = topic_users(session, f.topic_ids)
     groups = variant_groups(session)
     speakers = language_speakers(session)
@@ -311,6 +359,8 @@ def breakdown_candidates(
         again: list[Candidate] = []
         for lemma_id, cid, lang, _newest in rows:
             for native in natives:
+                if cid not in explained.get(native, ()):
+                    continue
                 n = has.of_pair(cid, lang, native)
                 if not pair_allowed(native, lang, groups) or (n > 0) != with_users:
                     continue
@@ -343,7 +393,8 @@ def breakdown_candidates(
 
 def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, str], dict[str, int]]:
     """(lemma language, native) -> {"total", "current", "older", "to_make"}, counting only the notes
-    a card shows, narrowed by the model filter. ``to_make`` leaves out lemmas only an older model
+    a card shows, narrowed by the model filter, of concepts with a lemma in both languages (a pair
+    without any is left out). ``to_make`` leaves out lemmas only an older model
     wrote: notes made now would not be shown. With ``user_languages`` a pair counts only the
     cards on topics some user with that pair has."""
     if not f.user_languages:
@@ -369,13 +420,7 @@ def _count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, 
     langs = lemma_languages(session, f)
     sel = made_by(f)
     _order, newest_rank, sel_rank = _ranks(f)
-    lemma_counts: dict[str, dict[bool, int]] = defaultdict(lambda: {True: 0, False: 0})
-    for lang, newest, n in session.exec(
-        select(func.lower(Lemma.language_code), newest_text_clause(), func.count(Lemma.id))
-        .where(*lemma_clauses(f), func.lower(Lemma.language_code).in_(langs))
-        .group_by(func.lower(Lemma.language_code), newest_text_clause())
-    ).all():
-        lemma_counts[str(lang)][bool(newest)] += int(n)
+    cards = _cards_per_pair(session, f, natives)
     per_pair = _shown_notes(session, f, natives, langs).subquery()
     noted: dict[tuple[str, str], list[tuple[bool, int, int]]] = defaultdict(list)
     # (lemma language, native) -> the newest model's notes made again for their instructions.
@@ -390,36 +435,35 @@ def _count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, 
             stale[(str(lang), str(native))] += int(n)
     out: dict[tuple[str, str], dict[str, int]] = {}
     groups = variant_groups(session)
-    for lang, counts in lemma_counts.items():
-        for native in natives:
-            if not pair_allowed(native, lang, groups):
-                continue
-            rows = noted.get((lang, native), [])
-            if f.prompt_status:
-                matches = [(nw, r, n) for nw, r, n in rows if not sel or r == sel_rank]
-                total = sum(n for _, _, n in matches)
-                if total:
-                    current = sum(n for _, r, n in matches if r == newest_rank)
-                    out[(lang, native)] = {
-                        "total": total, "current": current, "older": total - current,
-                        "to_make": sum(n for nw, r, n in matches if nw and r == newest_rank),
-                    }
-                continue
-            makeable = counts[True] - sum(n for newest, _r, n in rows if newest)
-            if sel is None:
-                total = counts[True] + counts[False]
-                current = sum(n for _nw, r, n in rows if r == newest_rank)
-                older = sum(n for _nw, r, n in rows if r != newest_rank)
-            elif sel == MISSING:
-                total, current, older = counts[True] + counts[False] - sum(n for *_x, n in rows), 0, 0
-            else:
-                total = sum(n for _nw, r, n in rows if r == sel_rank)
-                current = total if sel_rank == newest_rank else 0
-                older = total - current
-            to_make = sum(
-                n for newest, r, n in rows if newest and _wanted(sel, sel_rank, r, newest_rank)
-            ) + (makeable if sel in (None, MISSING) else 0) + stale[(lang, native)]
-            out[(lang, native)] = {"total": total, "current": current, "older": older, "to_make": to_make}
+    for (lang, native), counts in cards.items():
+        if not pair_allowed(native, lang, groups):
+            continue
+        rows = noted.get((lang, native), [])
+        if f.prompt_status:
+            matches = [(nw, r, n) for nw, r, n in rows if not sel or r == sel_rank]
+            total = sum(n for _, _, n in matches)
+            if total:
+                current = sum(n for _, r, n in matches if r == newest_rank)
+                out[(lang, native)] = {
+                    "total": total, "current": current, "older": total - current,
+                    "to_make": sum(n for nw, r, n in matches if nw and r == newest_rank),
+                }
+            continue
+        makeable = counts[True] - sum(n for newest, _r, n in rows if newest)
+        if sel is None:
+            total = counts[True] + counts[False]
+            current = sum(n for _nw, r, n in rows if r == newest_rank)
+            older = sum(n for _nw, r, n in rows if r != newest_rank)
+        elif sel == MISSING:
+            total, current, older = counts[True] + counts[False] - sum(n for *_x, n in rows), 0, 0
+        else:
+            total = sum(n for _nw, r, n in rows if r == sel_rank)
+            current = total if sel_rank == newest_rank else 0
+            older = total - current
+        to_make = sum(
+            n for newest, r, n in rows if newest and _wanted(sel, sel_rank, r, newest_rank)
+        ) + (makeable if sel in (None, MISSING) else 0) + stale[(lang, native)]
+        out[(lang, native)] = {"total": total, "current": current, "older": older, "to_make": to_make}
     return out
 
 

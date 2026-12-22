@@ -136,6 +136,7 @@ def test_image_candidates_lack_the_current_models_image(client: TestClient, admi
 def test_the_worker_makes_the_items_listed_when_the_run_started(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
     lemma_id = _lemma(_one_card)
+    _lemma(_one_card, "en")  # a breakdown needs the card in both languages
     _start(client, headers, job_type="vocab_breakdown")
     _concept(admin.id, "Added after the start")
     seen = {}
@@ -253,6 +254,7 @@ def test_a_run_that_cannot_be_queued_is_503(client: TestClient, admin_headers: d
 def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: str, module: str, _one_card):
     if "breakdown" in job_type:
         _lemma(_one_card)
+        _lemma(_one_card, "en")
     run = _start(client, admin_headers, job_type=job_type)
     assert run["job_type"] == module.removesuffix(".job")
     with patch(f"app.crons.jobs.{module}.run_prefill_job", return_value=0) as prefill:

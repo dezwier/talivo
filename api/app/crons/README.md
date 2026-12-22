@@ -173,7 +173,9 @@ python -m app.crons.jobs.vocab_lemma --topics 12 "A1 Vocab"
 ### Grammar breakdown prefill
 
 Make the current text model's `grammar_breakdown` for lemmas whose text it wrote, per explanation
-language some user with that lemma language has as native language.
+language some user with that lemma language has as native language. Only for concepts with a lemma
+in both languages: without the native one the card still waits for its translation (the lemma
+prefill runs first), so its breakdown waits too. The admin's Vocab tab counts the same way.
 
 ```bash
 python -m app.crons.jobs.vocab_breakdown --dry-run

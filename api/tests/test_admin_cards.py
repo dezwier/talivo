@@ -45,6 +45,7 @@ def world(client: TestClient, admin_user) -> SimpleNamespace:
 
     house: current image; nl lemma of the current model (en breakdown current), fr lemma of an
     older model (en breakdown older). cat: older image (a learner's: never redone); nl typed by hand.
+    Both have an en lemma too: only a card with a lemma in both languages gets a breakdown.
     """
     admin, headers = admin_user
     text, image = current_model("text"), current_model("image")
@@ -70,6 +71,7 @@ def world(client: TestClient, admin_user) -> SimpleNamespace:
         house_fr = Lemma(concept_id=house.id, language_code="fr", entry_kind="word")
         cat_nl = Lemma(concept_id=cat.id, language_code="nl", entry_kind="word")
         session.add_all([house_nl, house_fr, cat_nl])
+        session.add_all([Lemma(concept_id=c.id, language_code="en", entry_kind="word") for c in (house, cat)])
         session.flush()
         session.add_all([
             LemmaVersion(lemma_id=house_nl.id, model=text, content="{}"),
@@ -113,12 +115,12 @@ def test_concept_level(client: TestClient, world):
     rows = _get(client, world, "/concepts/rows", sort_by="term")
     assert rows["total"] == 2
     assert [(r["term"], r["image_state"], r["lemma_languages"]) for r in rows["items"]] == [
-        ("cat", "older", ["nl"]), ("house", "current", ["fr", "nl"]),
+        ("cat", "older", ["en", "nl"]), ("house", "current", ["en", "fr", "nl"]),
     ]
     by_pack = _get(client, world, "/concepts/rows", sort_by="pack")
     assert [(r["term"], r["pack_position"]) for r in by_pack["items"]] == [("cat", 1), ("house", 2)]
     by_lemmas = _get(client, world, "/concepts/rows", sort_by="lemma_count", sort_dir="desc")
-    assert [(r["term"], r["lemma_count"]) for r in by_lemmas["items"]] == [("house", 2), ("cat", 1)]
+    assert [(r["term"], r["lemma_count"]) for r in by_lemmas["items"]] == [("house", 3), ("cat", 2)]
 
 
 def test_the_image_model_filter_narrows_the_concept_level(client: TestClient, world):
@@ -251,7 +253,8 @@ def test_row_users_are_the_users_of_the_language_who_have_the_topic(client: Test
         session.add_all([second, tree])
         session.flush()
         tree_nl = Lemma(concept_id=tree.id, language_code="nl", entry_kind="word")
-        session.add_all([ConceptTopic(concept_id=tree.id, topic_id=second.id, position=1), tree_nl])
+        tree_en = Lemma(concept_id=tree.id, language_code="en", entry_kind="word")
+        session.add_all([ConceptTopic(concept_id=tree.id, topic_id=second.id, position=1), tree_nl, tree_en])
         session.flush()
         session.add(LemmaVersion(lemma_id=tree_nl.id, model=LEGACY_MODEL, content="{}"))  # to make again
         session.commit()
@@ -310,6 +313,64 @@ def test_card_level(client: TestClient, world):
     missing = _get(client, world, "/cards/rows", state="missing")
     assert missing["total"] == 2
     assert {(r["lemma_id"], r["native"]) for r in missing["items"]} == {(world.house_fr, "nl"), (world.cat_nl, "en")}
+
+
+def test_a_breakdown_needs_the_cards_lemma_in_both_languages(client: TestClient, world):
+    """Without the lemma in the explanation language the card waits for its translation, and so do
+    its notes: not counted, listed or made, with or without users; a pair without any has no row."""
+    from app.crons.prefill_scope import scheduled_items
+
+    with Session(engine) as session:
+        for code in ("de", "hi"):
+            ensure_lang(session, code)
+        _follower(session, "de", "nl", world.topic)
+        session.commit()
+    scope = {"language": ["nl"], "native": ["de", "en", "hi"]}
+
+    def counted() -> dict:
+        stats = _get(client, world, "/cards/stats", **scope)
+        assert {(p["language"], p["native"]) for p in stats["topic_pairs"]} == {
+            (p["language"], p["native"]) for p in stats["pairs"]}
+        assert stats["total"] == _get(client, world, "/cards/rows", **scope)["total"]
+        with Session(engine) as session:
+            f = CardsFilter.build(topic_ids=[world.topic], languages=scope["language"], natives=scope["native"])
+            assert len(breakdown_candidates(session, f)) == stats["candidates"]
+        return {p["native"]: (p["total"], p["to_make"]) for p in stats["pairs"]}
+
+    # German has a user of the pair, Hindi none; neither has a lemma.
+    assert counted() == {"en": (2, 1)}
+    assert (world.house_nl, "nl", "de") not in scheduled_items("breakdown")
+
+    with Session(engine) as session:
+        session.add_all([
+            Lemma(concept_id=world.house, language_code="de", entry_kind="word"),
+            Lemma(concept_id=world.house, language_code="hi", entry_kind="word"),
+            Lemma(concept_id=world.dog, language_code="hi", entry_kind="word"),  # not on the topic
+        ])
+        session.commit()
+    # Only the card that has both, not all of the pack.
+    assert counted() == {"en": (2, 1), "de": (1, 1), "hi": (1, 1)}
+    made = scheduled_items("breakdown")
+    assert (world.house_nl, "nl", "de") in made and (world.cat_nl, "nl", "de") not in made
+
+
+def test_notes_without_the_explanation_languages_lemma_do_not_count(client: TestClient, world):
+    with Session(engine) as session:
+        ensure_lang(session, "de")
+        session.add(GrammarBreakdown(
+            lemma_id=world.house_nl, explanation_language_code="de", explanation="[]", model=current_model("text"),
+        ))
+        session.commit()
+    stats = _get(client, world, "/cards/stats", language=["nl"], native=["de"])
+    assert (stats["total"], stats["pairs"], stats["by_model"]) == (0, [], [])
+
+
+def test_two_lemmas_of_a_concept_in_one_language_count_twice(client: TestClient, world):
+    with Session(engine) as session:
+        session.add(Lemma(concept_id=world.cat, language_code="nl", entry_kind="word"))
+        session.commit()
+    pair = _get(client, world, "/cards/stats", language=["nl"], native=["en"])["pairs"][0]
+    assert (pair["total"], pair["to_make"]) == (3, 2)
 
 
 def test_notes_on_another_models_text_do_not_count(client: TestClient, world):
@@ -839,7 +900,7 @@ def test_only_with_users_keeps_a_language_or_pair_on_the_topics_its_users_have(c
         session.flush()
         session.add(ConceptTopic(concept_id=tree.id, topic_id=second.id, position=1))
         tree_nl = Lemma(concept_id=tree.id, language_code="nl", entry_kind="word")
-        session.add(tree_nl)
+        session.add_all([tree_nl, Lemma(concept_id=tree.id, language_code="en", entry_kind="word")])
         session.flush()
         session.add(LemmaVersion(lemma_id=tree_nl.id, model=current_model("text"), content="{}"))
         session.commit()

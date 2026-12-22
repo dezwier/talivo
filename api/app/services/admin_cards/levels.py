@@ -59,7 +59,7 @@ from app.services.admin_cards.prompt_filters import (
     prompt_fields,
 )
 from app.services.ai_model_service import current_model
-from app.services.breakdown_visibility import visible_breakdown_clause
+from app.services.breakdown_visibility import both_lemmas_clause, visible_breakdown_clause
 
 TOP_TOPICS = 20
 
@@ -346,7 +346,7 @@ def _card_pairs(session: Session, f: CardsFilter, users: dict) -> list[dict[str,
             select(lang_col, native_col, GrammarBreakdown.prompt_version, func.count(GrammarBreakdown.id))
             .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
             .where(*lemma_clauses(f), lang_col.in_(langs), visible_breakdown_clause(), *breakdown_prompt(session, f))
-            .where(native_col.in_(native_languages(session, f)))
+            .where(native_col.in_(native_languages(session, f)), both_lemmas_clause(native_col))
             .where(*([GrammarBreakdown.model == sel] if sel else []))
             .group_by(lang_col, native_col, GrammarBreakdown.prompt_version)
         ).all()
@@ -378,12 +378,13 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     langs = lemma_languages(session, f)
     lang_col = func.lower(Lemma.language_code)
     sel = made_by(f)
+    native_col = func.lower(GrammarBreakdown.explanation_language_code)
     writer = func.coalesce(GrammarBreakdown.generated_by, GrammarBreakdown.model)
     models = [] if sel == MISSING else session.exec(
         select(writer, func.count(GrammarBreakdown.id))
         .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
         .where(*lemma_clauses(f), lang_col.in_(langs), visible_breakdown_clause(), *breakdown_prompt(session, f))
-        .where(func.lower(GrammarBreakdown.explanation_language_code).in_(native_languages(session, f)))
+        .where(native_col.in_(native_languages(session, f)), both_lemmas_clause(native_col))
         .where(*([GrammarBreakdown.model == sel] if sel else []))
         .group_by(writer).order_by(func.count(GrammarBreakdown.id).desc())
     ).all()

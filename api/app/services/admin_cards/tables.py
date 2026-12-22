@@ -30,7 +30,7 @@ from app.services.admin_cards.filters import (
 from app.services.admin_cards.prompt_filters import breakdown_prompt, lemma_prompt
 from app.services.admin_concept_service import fetch_concept_topics_batch
 from app.services.ai_model_service import current_model
-from app.services.breakdown_visibility import visible_breakdown_clause
+from app.services.breakdown_visibility import both_lemmas_clause, visible_breakdown_clause
 from app.services.concept_service.pack_order import (
     pack_positions,
     pack_sort_key_subquery,
@@ -165,7 +165,7 @@ def lemma_rows(
 def card_rows(
     session: Session, f: CardsFilter, *, state: str | None, sort_dir: str, skip: int, limit: int,
 ) -> tuple[list[dict[str, Any]], int]:
-    """(lemma, explanation language) pairs; ``state`` keeps current / older / missing ones."""
+    """(lemma, explanation language) pairs of concepts with a lemma in both; ``state`` keeps current / older / missing ones."""
     natives = native_languages(session, f)
     model = text_model(f)
     lang_col = func.lower(Lemma.language_code)
@@ -173,7 +173,7 @@ def card_rows(
     pairs = (
         select(Lemma.id.label("lemma_id"), native.label("native"))
         .join(Language, native.in_(natives) & (native != lang_col))
-        .where(*lemma_clauses(f), lang_col.in_(lemma_languages(session, f)))
+        .where(*lemma_clauses(f), lang_col.in_(lemma_languages(session, f)), both_lemmas_clause(native))
     )
     gb = GrammarBreakdown
     # Only the notes a card shows count (the model of the lemma version shown).
