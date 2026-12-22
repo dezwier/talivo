@@ -1,6 +1,8 @@
 """The card work queue and the nightly theory_card job (the LLM is faked)."""
 import copy
+import threading
 
+import pytest
 from factories import ensure_lang, make_user
 from sqlmodel import Session
 
@@ -18,6 +20,13 @@ from app.services.course_service.queue import (
     card_state,
     course_coverage,
 )
+
+
+@pytest.fixture(autouse=True)
+def _one_call_at_a_time(monkeypatch):
+    """The fakes answer in the order of the calls; the tests of several at once set it back."""
+    monkeypatch.setattr(job, "PARALLEL_CALLS", 1)
+
 
 QUEUE_MODEL = "app.services.course_service.queue.current_model"
 
@@ -451,6 +460,64 @@ def test_a_cancelled_run_lists_no_card_it_does_not_make(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert calls == ["batch"] and "alone:" not in out
     assert _made(ids) == [True, False, False]
+
+
+def test_batches_and_cards_made_alone_run_at_once(monkeypatch):
+    from app.services.generation_models import using_model, writer
+
+    monkeypatch.setattr(job, "PARALLEL_CALLS", 4)
+    with Session(engine) as session:
+        _pairs(session, "en-it:1")
+        ids = [_card(session, "en", "it", step, "A1") for step in range(1, 9)]
+    batches, singles = threading.Barrier(4, timeout=10), threading.Barrier(4, timeout=10)
+    writers: set[str] = set()
+
+    def batch(session, cards):  # passes only when four calls are in it together
+        batches.wait()
+        writers.add(writer("theory_card"))
+        return BatchResult(made=[cards[0].id], retry={cards[1].id: ["too long"]})
+
+    def single(session, card, problems):
+        singles.wait()
+        writers.add(writer("theory_card"))
+        return {}
+
+    monkeypatch.setattr(job, "generate_batch", batch)
+    monkeypatch.setattr(job, "generate_card", single)
+    done: list[bool] = []
+    from app.crons.prefill_controls import PrefillRunContext
+
+    with using_model("theory_card", "gpt-6-luna"):
+        assert job.run_cards_job(ids=ids, batch=2, ctx=PrefillRunContext(on_item=done.append)) == 0
+    assert done == [True] * 8 and writers == {"gpt-6-luna"}
+    assert "made 8, failed 0" in take_run_summary()
+
+
+def test_a_long_call_keeps_asking_and_a_cancel_starts_no_other(monkeypatch, capsys):
+    """An admin run renews its lease when it asks whether to stop."""
+    from app.crons.prefill_controls import PrefillRunContext
+
+    monkeypatch.setattr(job, "POLL_SECONDS", 0.01)
+    with Session(engine) as session:
+        ids = _three(session)
+    asked = threading.Event()
+    calls = {"asked": 0, "made": 0}
+
+    def should_cancel():
+        calls["asked"] += 1
+        if calls["asked"] > 5:
+            asked.set()
+        return calls["asked"] > 5
+
+    def single(session, card):
+        calls["made"] += 1
+        assert asked.wait(10)
+        return {}
+
+    monkeypatch.setattr(job, "generate_card", single)
+    assert job.run_cards_job(ids=ids, batch=1, ctx=PrefillRunContext(should_cancel=should_cancel)) == 0
+    assert calls["made"] == 1 and "Cancelled." in capsys.readouterr().out
+    assert "made 1, failed 0" in take_run_summary()
 
 
 def test_prompt_filter_separates_catalog_and_card(monkeypatch):

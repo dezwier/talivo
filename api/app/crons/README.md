@@ -208,7 +208,7 @@ Two jobs make it (`theory_catalog` and `theory_card` are off, `enabled: false`, 
   again. `--cefr A1` only those levels. The cards `--max` keeps are grouped by pair,
   generation and level in step order and made `--batch` per model call (default 10, at most 25;
   `course_service/card_generate.py` `generate_batch`, a 30-minute time-out, one request never
-  resent): the valid cards of a batch are stored, each card the reply broke is asked for alone told
+  resent; four calls at once): the valid cards of a batch are stored, each card the reply broke is asked for alone told
   its problems, one it left out alone from scratch. A batch call that fails (time-out, no JSON)
   notes all its cards failed; the job goes on. Each card made alone gets a line saying why
   (missing from the reply, or its problems); a reply with no usable card prints its top-level shape.
