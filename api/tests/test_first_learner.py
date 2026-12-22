@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.models import Concept, Lemma
+from app.models.models import Concept, ConceptTopic, Lemma, Topic
 
 
 def _lemma_in(user, *codes: str) -> None:
@@ -17,6 +17,23 @@ def _lemma_in(user, *codes: str) -> None:
             session.add(concept)
             session.flush()
             session.add(Lemma(concept_id=concept.id, language_code=code, status="active", source="test"))
+        session.commit()
+
+
+def _starter_pack(user, code: str, *, cards: int, made: int) -> None:
+    """A1.1 Vocab with this many cards, the first `made` of them with a lemma in the language."""
+    with Session(engine) as session:
+        ensure_lang(session, code)
+        topic = Topic(name="A1.1 Vocab", visibility="public", word_type="words")
+        session.add(topic)
+        session.flush()
+        for n in range(cards):
+            concept = Concept(user_id=user.id, term=f"starter-{n}")
+            session.add(concept)
+            session.flush()
+            session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+            if n < made:
+                session.add(Lemma(concept_id=concept.id, language_code=code, status="active", source="test"))
         session.commit()
 
 
@@ -43,6 +60,18 @@ def test_a_language_without_lemmas_counts_even_when_someone_else_has_it(client: 
     make_user(lang_native="sa", lang_learning="eu")
     _lemma_in(me, "eu")
     assert _get(client, me) == {"languages": ["sa"], "pair": True}
+
+
+def test_alone_with_a_language_whose_starter_pack_is_made_is_not_told(client: TestClient):
+    me = make_user(lang_native="eu", lang_learning="ee")
+    _starter_pack(me, "ee", cards=10, made=9)
+    assert _get(client, me) == {"languages": ["eu"], "pair": True}
+
+
+def test_alone_with_a_language_whose_starter_pack_is_half_made_is_told(client: TestClient):
+    me = make_user(lang_native="eu", lang_learning="ee")
+    _starter_pack(me, "ee", cards=10, made=5)
+    assert _get(client, me) == {"languages": ["eu", "ee"], "pair": True}
 
 
 def test_the_same_pair_elsewhere_is_not_first(client: TestClient):
