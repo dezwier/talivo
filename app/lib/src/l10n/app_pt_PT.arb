@@ -349,6 +349,5 @@
   "aboutStructureIntro": "O teu idioma, Cartões, Aprender e Perfil estão sempre a um toque na barra de separadores.",
   "aboutLanguageDrawerDescription": "A bandeira na barra de separadores é o idioma que estás a aprender. Toca nela para mudar para outro idioma: Cartões e Aprender passam a mostrar esse. O que aprendeste em cada idioma fica guardado.",
   "aboutTheoryDrawerDescription": "O teu idioma também tem um curso de gramática. Em Cartões ou Aprender, muda a barra superior de Vocabulário para Teoria.\n\nAprender mostra então um tabuleiro de pequenos cartões de gramática para cada nível QECR. Aprende os próximos cartões numa lição curta: lê cada cartão e depois responde à sua pergunta. Os teus cartões voltam na revisão com uma pergunta curta, para não os esqueceres; Praticar pergunta-os quando quiseres. Toca numa casa para leres o seu cartão.\n\nCartões mostra então os cartões de teoria que aprendeste.",
-  "firstLearnerTranslationsOvernight": "{language}: és o primeiro! As traduções serão geradas durante a noite.",
-  "firstLearnerBreakdownsOvernight": "{native} → {learning}: és o primeiro! Estas análises serão geradas durante a noite."
+  "firstLearnerTranslationsOvernight": "{language}: és o primeiro! As traduções serão geradas durante a noite."
 }

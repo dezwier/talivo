@@ -65,7 +65,7 @@ void main() {
 
   testWidgets('the first with a language hears its translations come overnight',
       (tester) async {
-    answer(const FirstLearnerStatus(languages: {'sa'}, pair: false));
+    answer(const FirstLearnerStatus(languages: {'sa'}));
     final context = await pump(tester);
 
     FirstLearnerNotice.missingTranslation(context, 'sa');
@@ -79,7 +79,7 @@ void main() {
   });
 
   testWidgets('no toast when someone else has the language', (tester) async {
-    answer(const FirstLearnerStatus(languages: {'eu'}, pair: false));
+    answer(const FirstLearnerStatus(languages: {'eu'}));
     final context = await pump(tester);
 
     FirstLearnerNotice.missingTranslation(context, 'sa');
@@ -88,21 +88,6 @@ void main() {
 
     expect(find.textContaining('overnight'), findsNothing);
     expect(calls, 1);
-  });
-
-  testWidgets('the first with a pair hears its breakdowns come overnight',
-      (tester) async {
-    answer(const FirstLearnerStatus(languages: {}, pair: true));
-    final context = await pump(tester);
-
-    FirstLearnerNotice.missingBreakdown(context, 'eu');
-    await settle(tester);
-    expect(find.textContaining('overnight'), findsNothing);
-
-    FirstLearnerNotice.missingBreakdown(context, 'sa');
-    await settle(tester);
-    expect(find.textContaining('learn SA from EU'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('a failed request shows nothing and asks again later',
@@ -115,7 +100,7 @@ void main() {
 
     FirstLearnerNotice.missingTranslation(context, 'sa');
     await settle(tester);
-    FirstLearnerNotice.missingBreakdown(context, 'sa');
+    FirstLearnerNotice.missingTranslation(context, 'eu');
     await settle(tester);
 
     expect(find.textContaining('overnight'), findsNothing);

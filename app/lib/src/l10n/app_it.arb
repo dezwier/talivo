@@ -1089,6 +1089,5 @@
   "studyModeTheory": "Teoria",
   "studyModeSwitchLabel": "Lessico o teoria",
   "theoryCardsEmpty": "Impara le tue prime carte di teoria in Imparare.",
-  "firstLearnerTranslationsOvernight": "{language}: sei il primo! Le traduzioni verranno generate stanotte.",
-  "firstLearnerBreakdownsOvernight": "{native} → {learning}: sei il primo! Queste suddivisioni verranno generate stanotte."
+  "firstLearnerTranslationsOvernight": "{language}: sei il primo! Le traduzioni verranno generate stanotte."
 }

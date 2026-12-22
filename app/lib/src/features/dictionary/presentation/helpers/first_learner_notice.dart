@@ -8,15 +8,15 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
-/// Tells the first user of a language (or language pair) why a card has no
-/// translation, or no breakdown on its back: the nightly jobs make them for
-/// the languages and pairs users have (api `crons.yaml`), so nothing is there
-/// for a language nobody had before. Most languages miss lemmas on many
-/// cards, so a gap alone says nothing: the API says whether the user is the
-/// first (GET /users/me/first-learner), asked when a gap first shows.
+/// Tells the first user of a language why a card has no translation: the
+/// nightly jobs make them for the languages users have (api `crons.yaml`), so
+/// nothing is there for a language nobody had before. Most languages miss
+/// lemmas on many cards, so a gap alone says nothing: the API says whether the
+/// user is the first (GET /users/me/first-learner), asked when a gap first
+/// shows. A missing breakdown gets no toast: the back shows the native lemma.
 ///
-/// A toast at the bottom, once per language and once per pair while the app
-/// runs, and only for the signed-in user's own native and learning language.
+/// A toast at the bottom, once per language while the app runs, and only for
+/// the signed-in user's own native and learning language.
 class FirstLearnerNotice {
   FirstLearnerNotice._();
 
@@ -54,31 +54,6 @@ class FirstLearnerNotice {
       isFirst: (status) => status.languages.contains(code),
       message: (l10n) =>
           l10n.firstLearnerTranslationsOvernight(_name(context, code)),
-    );
-  }
-
-  /// A turned card has no breakdown of its [learningLanguageCode] lemma in
-  /// the user's native language.
-  static void missingBreakdown(
-    BuildContext context,
-    String learningLanguageCode,
-  ) {
-    final user = context.read<AuthProvider?>()?.currentUser;
-    if (user == null) return;
-    final native = _norm(user.langNative);
-    final learning = _norm(user.langLearning);
-    if (native.isEmpty || learning.isEmpty || native == learning) return;
-    if (_norm(learningLanguageCode) != learning) return;
-    if (!_handled.add('pair:$native|$learning')) return;
-    _showIf(
-      context,
-      native: native,
-      learning: learning,
-      isFirst: (status) => status.pair,
-      message: (l10n) => l10n.firstLearnerBreakdownsOvernight(
-        _name(context, learning),
-        _name(context, native),
-      ),
     );
   }
 

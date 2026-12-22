@@ -1089,6 +1089,5 @@
   "studyModeTheory": "Teoría",
   "studyModeSwitchLabel": "Vocabulario o teoría",
   "theoryCardsEmpty": "Aprende tus primeras tarjetas de teoría en Aprender.",
-  "firstLearnerTranslationsOvernight": "{language}: ¡eres el primero! Las traducciones se generarán esta noche.",
-  "firstLearnerBreakdownsOvernight": "{native} → {learning}: ¡eres el primero! Estos desgloses se generarán esta noche."
+  "firstLearnerTranslationsOvernight": "{language}: ¡eres el primero! Las traducciones se generarán esta noche."
 }

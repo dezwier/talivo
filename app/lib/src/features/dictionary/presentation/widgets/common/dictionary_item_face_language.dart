@@ -78,7 +78,6 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
     final learningCard = _learningLemmaForBackGrammar();
     return DictionaryBackGrammarSection(
       learningCard: learningCard,
-      isShown: _reportedPhysicalBackFaceVisible,
       optimisticBreakdown: _optimisticGrammarBreakdownFor(learningCard?.id),
       isAwaitingGeneratedLemma: _isAwaitingBackGrammar(),
       onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,

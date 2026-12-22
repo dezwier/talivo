@@ -1089,6 +1089,5 @@
   "studyModeTheory": "Theorie",
   "studyModeSwitchLabel": "Woordenschat of theorie",
   "theoryCardsEmpty": "Leer je eerste theoriekaarten bij Leren.",
-  "firstLearnerTranslationsOvernight": "{language}: je bent de eerste! De vertalingen worden vannacht gemaakt.",
-  "firstLearnerBreakdownsOvernight": "{native} → {learning}: je bent de eerste! Deze ontledingen worden vannacht gemaakt."
+  "firstLearnerTranslationsOvernight": "{language}: je bent de eerste! De vertalingen worden vannacht gemaakt."
 }
