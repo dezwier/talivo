@@ -1222,6 +1222,6 @@
   "studyModeTheory": "Theory",
   "studyModeSwitchLabel": "Vocab or theory",
   "theoryCardsEmpty": "Learn your first theory cards on Learn.",
-  "firstLearnerTranslationsOvernight": "You're the first one with {language}! Its translations will be generated overnight.",
+  "firstLearnerTranslationsOvernight": "You are among the first to learn {language}! Its translations will be generated overnight.",
   "@firstLearnerTranslationsOvernight": {"placeholders": {"language": {"type": "String"}}}
 }

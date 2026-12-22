@@ -72,7 +72,7 @@ void main() {
     FirstLearnerNotice.missingTranslation(context, 'SA');
     await settle(tester);
 
-    expect(find.textContaining('first one with SA'), findsOneWidget);
+    expect(find.textContaining('among the first to learn SA'), findsOneWidget);
     expect(find.textContaining('overnight'), findsOneWidget);
     expect(calls, 1);
     await tester.pump(const Duration(seconds: 6));
