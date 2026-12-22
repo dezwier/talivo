@@ -1,7 +1,23 @@
 """GET /users/me/first-learner: the user's languages and pair nobody else has yet."""
 
-from factories import bearer, make_user
+from factories import bearer, ensure_lang, make_user
 from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.core.database import engine
+from app.models.models import Concept, Lemma
+
+
+def _lemma_in(user, *codes: str) -> None:
+    """Each language has a lemma: the nightly jobs came by."""
+    with Session(engine) as session:
+        for code in codes:
+            ensure_lang(session, code)
+            concept = Concept(user_id=user.id, term=f"term-{code}")
+            session.add(concept)
+            session.flush()
+            session.add(Lemma(concept_id=concept.id, language_code=code, status="active", source="test"))
+        session.commit()
 
 
 def _get(client: TestClient, user) -> dict:
@@ -18,12 +34,21 @@ def test_alone_with_both_languages_and_the_pair(client: TestClient):
 def test_a_language_someone_else_has_in_either_role_is_not_first(client: TestClient):
     me = make_user(lang_native="eu", lang_learning="sa")
     make_user(lang_native="sa", lang_learning="en")
+    _lemma_in(me, "sa")
     assert _get(client, me) == {"languages": ["eu"], "pair": True}
+
+
+def test_a_language_without_lemmas_counts_even_when_someone_else_has_it(client: TestClient):
+    me = make_user(lang_native="eu", lang_learning="sa")
+    make_user(lang_native="sa", lang_learning="eu")
+    _lemma_in(me, "eu")
+    assert _get(client, me) == {"languages": ["sa"], "pair": True}
 
 
 def test_the_same_pair_elsewhere_is_not_first(client: TestClient):
     me = make_user(lang_native="eu", lang_learning="sa")
     make_user(lang_native="EU", lang_learning="sa")
+    _lemma_in(me, "eu", "sa")
     assert _get(client, me) == {"languages": [], "pair": False}
 
 

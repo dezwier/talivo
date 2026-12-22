@@ -12,8 +12,10 @@ import 'package:archipelago/src/utils/language_display_name.dart';
 /// nightly jobs make them for the languages users have (api `crons.yaml`), so
 /// nothing is there for a language nobody had before. Most languages miss
 /// lemmas on many cards, so a gap alone says nothing: the API says whether the
-/// user is the first (GET /users/me/first-learner), asked when a gap first
-/// shows. A missing breakdown gets no toast: the back shows the native lemma.
+/// user is the first, or the language has no lemmas at all yet (GET
+/// /users/me/first-learner), asked when a gap first shows and when the user
+/// picks a language (with no lemmas there may be no card to show a gap on). A
+/// missing breakdown gets no toast: the back shows the native lemma.
 ///
 /// A toast at the bottom, once per language while the app runs, and only for
 /// the signed-in user's own native and learning language.
@@ -37,6 +39,10 @@ class FirstLearnerNotice {
     _status.clear();
     fetch = FirstLearnerService.get;
   }
+
+  /// The user made [languageCode] their native or learning language.
+  static void languageChosen(BuildContext context, String languageCode) =>
+      missingTranslation(context, languageCode);
 
   /// A card shows no lemma in [languageCode].
   static void missingTranslation(BuildContext context, String languageCode) {

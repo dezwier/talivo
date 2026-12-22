@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/learning_language_popup.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/first_learner_notice.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
@@ -48,7 +49,11 @@ Future<void> applyLearningLanguage(BuildContext context, String code) async {
   if (code.isEmpty) return;
   final auth = context.read<AuthProvider>();
   final result = await auth.updateUserLanguages(null, code);
-  if (!context.mounted || result['success'] == true) return;
+  if (!context.mounted) return;
+  if (result['success'] == true) {
+    FirstLearnerNotice.languageChosen(context, code);
+    return;
+  }
   final l10n = AppLocalizations.of(context)!;
   AppSnackbar.showError(context, result['message'] as String? ?? l10n.profileFailedToUpdateLanguages);
 }

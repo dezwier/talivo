@@ -78,6 +78,23 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
+  testWidgets('picking a language says so too, once with the card gap',
+      (tester) async {
+    answer(const FirstLearnerStatus(languages: {'sa'}));
+    final context = await pump(tester);
+
+    FirstLearnerNotice.languageChosen(context, 'sa');
+    await settle(tester);
+    expect(find.textContaining('overnight'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    FirstLearnerNotice.missingTranslation(context, 'sa');
+    await settle(tester);
+    expect(find.textContaining('overnight'), findsNothing);
+    expect(calls, 1);
+  });
+
   testWidgets('no toast when someone else has the language', (tester) async {
     answer(const FirstLearnerStatus(languages: {'eu'}));
     final context = await pump(tester);
