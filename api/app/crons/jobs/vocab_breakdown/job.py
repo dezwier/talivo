@@ -12,7 +12,7 @@ with it.
 
 Uses the same ``get_or_create_breakdown`` path as the API (no daily quota). Work goes to the model
 25 items per call, four calls at once (``grammar_breakdown_service.batch``), words with their
-card's meaning; an item a batch leaves out is made one by one.
+card's meaning; what a batch leaves out goes again in small groups, then one by one.
 
 Run from the api/ directory:
   python -m app.crons.jobs.vocab_breakdown
@@ -141,7 +141,7 @@ def _process(
     older = _with_breakdown(session, ranked[: max_items * 2]) if not dry_run else set()
 
     # Work waits here and goes to the model BATCH_SIZE at a time (grammar_breakdown_service.batch);
-    # what a batch leaves out is made one by one.
+    # what it leaves out is made one by one.
     pending: list[tuple[int, str, str, str, str]] = []
     # (lemma language -> explanation language, "new" or "newer model") -> notes made, for Ops.
     made: Counter[tuple[str, str]] = stats.setdefault("made", Counter())
@@ -152,7 +152,7 @@ def _process(
         rows = list(pending)
         pending.clear()
         try:
-            done, usage = generate_breakdowns_batched([(r[0], r[2]) for r in rows], overwrite=rerun)
+            done, usage = generate_breakdowns_batched([(r[0], r[2]) for r in rows], overwrite=rerun, should_stop=ctx.cancelled)
         except Exception as e:
             logger.warning("vocab_breakdown batch failed: %s", e)
             done, usage = set(), None

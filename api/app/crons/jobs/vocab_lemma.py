@@ -20,7 +20,8 @@ On exit or KeyboardInterrupt, prints a token/cost report including implicit cach
 (cached_content_token_count) and estimated USD cost (lfd-llm OpenAI rates).
 
 Cards go to the model 25 at a time per language, four calls at once
-(``generation_batch``); a card the batch leaves out or gets wrong is retried on its own.
+(``generation_batch``); cards a batch leaves out or gets wrong go again in small groups, then on
+their own.
 The static rules lead every prompt, so batches of one language share the cached prefix.
 
 The admin's Cards tab hands its own work list (``items``: the first ``max_items`` of the same
@@ -147,6 +148,7 @@ def run(
                 done, usage = generate_lemmas_batched_sync(
                     lang,
                     [BatchCard(cid, term, desc, attr, version) for cid, _l, term, desc, attr, version in rows],
+                    should_stop=ctx.cancelled,
                 )
             except LLMUnavailable as e:
                 # Out of credits or a refused key: every card would fail the same way, so the

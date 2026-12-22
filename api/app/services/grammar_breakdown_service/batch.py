@@ -2,7 +2,8 @@
 
 One prompt carries the rules once and up to ``BATCH_SIZE`` lemmas of one language pair and entry
 kind; each answer is parsed and stored like the one-by-one path (``parse_llm_breakdown``,
-``store_breakdown``). A few calls run at once.
+``store_breakdown``). A few calls run at once, and what they left out goes again in small groups
+(``batch_calls``).
 
 Measured on gpt-6.1-terra (December 2026, 100 A1 words): one-by-one answers came back empty for
 20–28% of words, batches of 25 for none, at about 85% fewer tokens per word; giving each word the
@@ -11,8 +12,7 @@ card's meaning kept the notes on that sense.
 from __future__ import annotations
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
-from contextvars import copy_context
+from collections.abc import Callable
 
 from sqlmodel import Session, select
 
@@ -20,6 +20,13 @@ from app.core.database import engine
 from app.llm_config.versions import breakdown_version
 from app.models.models import Lemma
 from app.services.ai_model_service import current_model
+from app.services.batch_calls import (
+    BATCH_SIZE,
+    BATCH_TIMEOUT_S,
+    PARALLEL_CALLS,
+    chunks,
+    run_batches,
+)
 from app.services.breakdown_visibility import newest_text_clause
 from app.services.generation_models import writer
 from app.services.grammar_breakdown_service.service import (
@@ -32,13 +39,11 @@ from app.services.grammar_breakdown_service.service import (
     store_breakdown,
 )
 from app.services.lemma_service.word_details import VariantNote
-from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
+from app.services.llm_service import CARD_REASONING, call_llm_json
 from app.services.prompt_service import build_grammar_breakdown_batch_prompt
 
 logger = logging.getLogger(__name__)
 
-BATCH_SIZE = 25
-PARALLEL_CALLS = 4
 _OUTPUT_TOKENS_PER_ITEM = 400
 
 Pair = tuple[int, str]  # (lemma_id, explanation language)
@@ -79,6 +84,7 @@ def _run_chunk(
             feature="vocab_breakdown",
             max_output_tokens=GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS + _OUTPUT_TOKENS_PER_ITEM * len(chunk),
             reasoning=CARD_REASONING,
+            timeout_s=BATCH_TIMEOUT_S,
         )
     except Exception as e:
         logger.warning("grammar breakdown batch failed (%s->%s, %s items): %s",
@@ -108,12 +114,14 @@ def generate_breakdowns_batched(
     batch_size: int = BATCH_SIZE,
     parallel_calls: int = PARALLEL_CALLS,
     overwrite: bool = False,
+    should_stop: Callable[[], bool] | None = None,
 ) -> tuple[set[Pair], dict | None]:
     """Generate and store the current model's breakdown for each ``(lemma_id, explanation language)``;
     with ``overwrite`` also where it has one, which the new one replaces (the admin's rerun).
 
     Returns the pairs that now have one (already present counts) and the summed token usage. A pair
-    left out of an answer or unusable is not in the set: the caller retries it one by one.
+    left out of an answer or unusable gets a second call in small groups; one that is still not in
+    the set, or was the only one left, is for the caller to retry on its own.
     """
     model = current_model("text")
     done: set[Pair] = set()
@@ -142,17 +150,16 @@ def generate_breakdowns_batched(
             key = (lemma.language_code.lower(), explanation_language, kind)
             groups.setdefault(key, []).append((lemma_id, text, meaning, note))
 
-    jobs = [
-        (lang, expl, kind, items[start:start + batch_size], overwrite)
-        for (lang, expl, kind), items in groups.items()
-        for start in range(0, len(items), max(1, batch_size))
-    ]
-    total_usage: dict | None = None
-    with ThreadPoolExecutor(max_workers=max(1, parallel_calls)) as pool:
-        futures = [pool.submit(copy_context().run, _run_chunk, *job) for job in jobs]
-        for future in futures:
-            chunk_done, usage = future.result()
-            done |= chunk_done
-            if usage:
-                total_usage = add_usage(total_usage, usage)
-    return done, total_usage
+    def jobs_for(made: set[Pair] | None, size: int) -> list[tuple]:
+        jobs = []
+        for (lang, expl, kind), items in groups.items():
+            left = items if made is None else [item for item in items if (item[0], expl) not in made]
+            if made is not None and len(left) < 2:
+                continue
+            jobs += [(lang, expl, kind, chunk, overwrite) for chunk in chunks(left, size)]
+        return jobs
+
+    made, usage = run_batches(
+        _run_chunk, jobs_for, batch_size=batch_size, parallel_calls=parallel_calls, should_stop=should_stop,
+    )
+    return done | made, usage

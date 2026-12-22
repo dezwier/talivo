@@ -641,6 +641,39 @@ def test_breakdown_writer_does_not_change_lemma_version(client, world, monkeypat
     assert page["items"][0]["writers"] == ["gpt-6-luna"]
 
 
+def test_a_failed_breakdown_batch_is_retried_in_small_groups(client, world, monkeypatch):
+    from app.services import batch_calls
+    from app.services.grammar_breakdown_service import batch
+
+    with Session(engine) as session:
+        lemmas = []
+        for i in range(7):
+            concept = Concept(term=f"thing {i}", word_type="noun")
+            session.add(concept)
+            session.flush()
+            lemma = Lemma(concept_id=concept.id, language_code="nl", entry_kind="word", term=f"ding {i}")
+            session.add(lemma)
+            lemmas.append(lemma)
+        session.commit()
+        ids = [lemma.id for lemma in lemmas]
+    sizes = []
+
+    def fake_call(prompt, **kwargs):
+        asked = [i for i in ids if f"ding-{i}-" in prompt]
+        sizes.append(len(asked))
+        assert kwargs["timeout_s"] == batch_calls.BATCH_TIMEOUT_S
+        if len(asked) == 7:
+            raise TimeoutError("Request timed out.")
+        note = {"feature": "Plural", "explanation": "dingen"}
+        return {"items": [{"id": i, "notes": [note]} for i in asked]}, {"model_name": "m"}
+
+    monkeypatch.setattr(batch, "call_llm_json", fake_call)
+    monkeypatch.setattr(batch, "breakdown_source", lambda _s, lemma, _m: (f"ding-{lemma.id}-", "thing", None))
+    done, usage = batch.generate_breakdowns_batched([(i, "en") for i in ids], overwrite=True)
+    assert sorted(sizes) == [2, 5, 7]
+    assert done == {(i, "en") for i in ids} and usage["llm_calls"] == 2
+
+
 def test_prompt_filters_match_versions_before_paging_and_counting(client, world):
     from sqlmodel import select
 

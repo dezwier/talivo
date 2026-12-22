@@ -164,7 +164,7 @@ an AI-made lemma without one gets that version only, next to its rows (lemma id,
 audio and grammar breakdowns stay; older models' versions stay as the fallback). A new model is
 therefore filled like any missing lemma, with no separate rerun; a lemma a person typed (no
 version at all) is never redone. Users on "newest" see the new versions once the model is at the
-top of the admin's `ai_text_models` list. Cards go 25 per model call, four calls at once.
+top of the admin's `ai_text_models` list. Cards go 25 per model call, four calls at once; what a call leaves out goes again in groups of 5, then one by one.
 
 ```bash
 python -m app.crons.jobs.vocab_lemma

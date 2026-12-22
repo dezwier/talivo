@@ -28,7 +28,8 @@ def test_admin_items_report_each_item():
                 items=[(101, "nl", "en"), (102, "nl", "en")],
                 rerun=True,
             )
-    assert batched.call_args.kwargs == {"overwrite": True}
+    assert batched.call_args.kwargs["overwrite"] is True
+    assert batched.call_args.kwargs["should_stop"]() is False
     assert batched.call_args.args[0] == [(101, "en"), (102, "en")]
     assert stats["filled"] == 1 and stats["errors"] == 1
     assert seen == [True, False]

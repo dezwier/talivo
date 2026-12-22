@@ -2,7 +2,8 @@
 
 One prompt carries the static rules once and up to ``BATCH_SIZE`` cards of one language and
 entry kind; the answer is split per card and each card goes through the same check and save as
-the one-card path (``validate_and_store_lemma``). A few calls run at once.
+the one-card path (``validate_and_store_lemma``). A few calls run at once, and what they left
+out goes again in small groups (``batch_calls``).
 
 Measured on gpt-6.1-terra (December 2026, A1 cards in Lithuanian and Dutch): 25 cards per call
 were as accurate as one per call and used about 60% fewer tokens; 50 saved little more and made
@@ -11,8 +12,7 @@ each failed call cost more. Reasoning above "low" did not improve the result.
 from __future__ import annotations
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
-from contextvars import copy_context
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from lfd_llm.client import LLMUnavailable
@@ -22,13 +22,20 @@ from app.core.database import engine
 from app.llm_config.versions import lemma_version
 from app.models.models import Language
 from app.services.ai_model_service import current_model
+from app.services.batch_calls import (
+    BATCH_SIZE,
+    BATCH_TIMEOUT_S,
+    PARALLEL_CALLS,
+    chunks,
+    run_batches,
+)
 from app.services.lemma_service.generation import validate_and_store_lemma
 from app.services.lemma_service.generation_context import (
     LemmaGenerationContext,
     load_lemma_generation_context,
 )
 from app.services.lemma_service.script import build_script_prompt_metadata
-from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
+from app.services.llm_service import CARD_REASONING, call_llm_json
 from app.services.prompt_service import (
     build_lemma_dynamic_user_suffix,
     build_lemma_static_user_prefix,
@@ -37,8 +44,6 @@ from app.services.prompt_service import (
 
 logger = logging.getLogger(__name__)
 
-BATCH_SIZE = 25
-PARALLEL_CALLS = 4
 _OUTPUT_TOKENS_PER_CARD = 600
 _OUTPUT_TOKENS_BASE = 4000
 
@@ -98,6 +103,7 @@ def _run_chunk(
             feature="vocab_lemma",
             max_output_tokens=_OUTPUT_TOKENS_BASE + _OUTPUT_TOKENS_PER_CARD * len(chunk),
             reasoning=CARD_REASONING,
+            timeout_s=BATCH_TIMEOUT_S,
             log_context=f"batch language={language.code} cards={len(chunk)}",
         )
     except LLMUnavailable:
@@ -138,11 +144,13 @@ def generate_lemmas_batched_sync(
     replace_existing: bool = True,
     batch_size: int = BATCH_SIZE,
     parallel_calls: int = PARALLEL_CALLS,
+    should_stop: Callable[[], bool] | None = None,
 ) -> tuple[set[int], dict | None]:
     """Generate and save the lemmas of ``cards`` in one language.
 
     Returns the concept ids that were saved and the summed token usage. Cards missing from the
-    answer or failing the check are not in the set: the caller retries them one by one.
+    answer or failing the check get a second call in small groups; one that is still not in the
+    set, or was the only one left, is for the caller to retry on its own.
     Raises ``LLMUnavailable`` when OpenAI takes no calls at all (no credits, refused key).
     """
     if not cards:
@@ -171,30 +179,24 @@ def generate_lemmas_batched_sync(
     for item in contexts:
         by_kind.setdefault(item[1].entry_kind, []).append(item)
 
-    jobs = []
-    for entry_kind, items in by_kind.items():
-        for start in range(0, len(items), max(1, batch_size)):
-            chunk = items[start:start + batch_size]
-            static_prefix = build_lemma_static_user_prefix(
-                target_language=language_code,
-                scripts=scripts,
-                entry_kind=entry_kind,
-                word_types={ctx.word_type for _, ctx in chunk if ctx.word_type},
-                has_gender=language.has_gender,
-                has_multiple_articles=language.has_multiple_articles,
-            )
-            jobs.append((entry_kind, static_prefix, chunk))
+    def jobs_for(done: set[int] | None, size: int) -> list[tuple]:
+        jobs = []
+        for entry_kind, items in by_kind.items():
+            left = items if done is None else [item for item in items if item[0] not in done]
+            if done is not None and len(left) < 2:
+                continue
+            for chunk in chunks(left, size):
+                static_prefix = build_lemma_static_user_prefix(
+                    target_language=language_code,
+                    scripts=scripts,
+                    entry_kind=entry_kind,
+                    word_types={ctx.word_type for _, ctx in chunk if ctx.word_type},
+                    has_gender=language.has_gender,
+                    has_multiple_articles=language.has_multiple_articles,
+                )
+                jobs.append((language, entry_kind, static_prefix, chunk, replace_existing, version_of))
+        return jobs
 
-    done: set[int] = set()
-    total_usage: dict | None = None
-    with ThreadPoolExecutor(max_workers=max(1, parallel_calls)) as pool:
-        futures = [
-            pool.submit(copy_context().run, _run_chunk, language, kind, prefix, chunk, replace_existing, version_of)
-            for kind, prefix, chunk in jobs
-        ]
-        for future in futures:
-            chunk_done, usage = future.result()
-            done |= chunk_done
-            if usage:
-                total_usage = add_usage(total_usage, usage)
-    return done, total_usage
+    return run_batches(
+        _run_chunk, jobs_for, batch_size=batch_size, parallel_calls=parallel_calls, should_stop=should_stop,
+    )

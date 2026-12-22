@@ -61,6 +61,7 @@ COURSE_JOBS = {
 }
 KIND = "admin_prefill"
 PROGRESS_EVERY_SECONDS = 1.0
+ALIVE_EVERY_SECONDS = 60.0
 
 job_log = JobLog(engine)
 
@@ -168,6 +169,11 @@ class _Progress:
         with contextlib.suppress(Exception):  # a lost lease ends the run elsewhere
             admin_jobs.progress(self.job, self.state)
 
+    def alive(self) -> None:
+        """Renew the run's lease while its model calls take long (no item is done yet)."""
+        if time.monotonic() - self._saved_at >= ALIVE_EVERY_SECONDS:
+            self.save()
+
 
 def execute_admin_cron_run(job: Job) -> dict[str, int]:
     """The admin worker's handler: run the prefill on the run's items, its output into the log."""
@@ -180,6 +186,7 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
         job_log.append(job.id, line)
 
     def should_cancel() -> bool:
+        progress.alive()  # a run that asks is running
         # A deploy stops the run between items too: its container is killed seconds later.
         return admin_worker_stopping.is_set() or admin_jobs.cancel_requested(job)
 

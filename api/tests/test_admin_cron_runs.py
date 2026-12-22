@@ -226,6 +226,24 @@ def test_admin_runs_keep_a_short_lease_they_renew():
     assert admin_jobs.lease.total_seconds() <= 900
 
 
+def test_a_run_waiting_for_slow_calls_keeps_its_lease(client: TestClient, admin_headers: dict, monkeypatch):
+    from app.services.admin_cron_run_service import service
+
+    monkeypatch.setattr(service, "ALIVE_EVERY_SECONDS", 0.0)
+    _start(client, admin_headers, job_type="vocab_lemma")
+    renewed = []
+    real = admin_jobs.progress
+    monkeypatch.setattr(admin_jobs, "progress", lambda *a, **kw: renewed.append(1) or real(*a, **kw))
+
+    def _fake_run(**kwargs):
+        assert not kwargs["should_cancel"]() and len(renewed) == 1  # no item done yet
+        return 0
+
+    with patch("app.crons.jobs.vocab_lemma.run_prefill_job", side_effect=_fake_run):
+        _work()
+    assert len(renewed) >= 2
+
+
 def test_unknown_run_is_404(client: TestClient, admin_headers: dict):
     for path in ("", "/logs"):
         assert client.get(f"{RUNS}/nope{path}", headers=admin_headers).status_code == 404
