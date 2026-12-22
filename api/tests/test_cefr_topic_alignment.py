@@ -156,3 +156,30 @@ def test_app_removing_cefr_topic_clears_cefr():
             ).all()
         }
         assert topic_ids == {other.id}
+
+
+def test_a_sentence_takes_no_cefr_level():
+    """A level is for words: a card of a sentences pack keeps none and joins no vocab pack,
+    also when an admin sends one. In a vocab pack as well, it has that pack's level."""
+    with Session(engine) as session:
+        admin = make_user(session, username="sentence_admin", email="sentence_admin@example.com")
+        admin.is_admin = True
+        a1 = _public_vocab(session, "A1")
+        phrases = Topic(name="Phrases", visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.SENTENCES)
+        concept = Concept(user_id=admin.id, term="Good morning", cefr="A1")
+        session.add_all([admin, phrases, concept])
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=phrases.id, position=1))
+        session.commit()
+
+        def edit(topic_ids):
+            update_concept_admin(
+                session, concept_id=concept.id, admin_user_id=admin.id, term="Good morning", description=None,
+                example_sentence=None, cefr="A1", word_type=None, attribution=None, topic_ids=topic_ids,
+            )
+            session.commit()
+            session.refresh(concept)
+            return {link.topic_id for link in session.exec(select(ConceptTopic).where(ConceptTopic.concept_id == concept.id))}
+
+        assert edit(None) == {phrases.id} and concept.cefr is None
+        assert edit([phrases.id, a1.id]) == {phrases.id, a1.id} and concept.cefr == "A1"

@@ -106,6 +106,14 @@ def _cefr_topic_ids_by_band(session: Session) -> dict[int, str]:
     return mapping
 
 
+def _on_sentences_topic(session: Session, topic_ids: list[int]) -> bool:
+    if not topic_ids:
+        return False
+    return session.exec(
+        select(Topic.id).where(Topic.id.in_(topic_ids), Topic.word_type == TopicWordType.SENTENCES).limit(1)
+    ).first() is not None
+
+
 def align_concept_cefr_and_topics(
     session: Session,
     concept: Concept,
@@ -127,6 +135,14 @@ def align_concept_cefr_and_topics(
         select(ConceptTopic).where(ConceptTopic.concept_id == concept.id)
     ).all()
     cefr_links = [link for link in links if link.topic_id in band_by_topic_id]
+
+    # A level is for words. A sentence (a card without a word type, of a sentences pack, in no
+    # vocab pack) has none, whoever asks: it is not put in a vocab pack either. A private deck
+    # is a sentences pack by default, so a card with a word type there is still a word.
+    is_word = bool((concept.word_type or "").strip())
+    if not cefr_links and not is_word and _on_sentences_topic(session, [link.topic_id for link in links]):
+        concept.cefr = None
+        return
 
     if cefr_is_authoritative:
         desired_band = normalize_cefr_band(concept.cefr)
