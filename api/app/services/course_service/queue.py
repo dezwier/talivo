@@ -1,8 +1,8 @@
 """What the course jobs work on: the pairs that need a catalog generation, and the cards to make.
 
 "With users" is per pair and CEFR level for the cards (``users_by_pair_level``), per pair for a
-catalog (it has every level). The jobs take everything: first what users have, then (when a run
-has room left) what no user has, in the same order with the speakers (of the learning language, then of the native one)
+catalog (it has every level). The jobs take only what users have (``users_only``). An admin run may
+go on with what no user has, in the same order with the speakers of both languages (``pair_rank``)
 where users would count."""
 from __future__ import annotations
 
@@ -190,7 +190,7 @@ def catalog_pairs(
     and those with a catalog) that need a generation, the pairs some user has first: within those,
     pairs without a generation first, then those whose latest is not exactly 100 per level and
     (``older``) those whose catalog another model made; within each the most users first, then the
-    most speakers of the learning language, then of the native one. The pairs no user has follow
+    most speakers of both languages. The pairs no user has follow
     in the same order.
     ``model`` (the admin's model filter): ``MISSING_MODEL`` only pairs without a catalog, a model
     only pairs whose catalog it made (none for the current one). ``stale_prompts`` (the admin's
@@ -284,8 +284,8 @@ def _ordered(
     pairs no user has, after all of the others), that are not current, in order (as the Cards
     tab's, ``admin_cards.priority``): the pair and level with the most users in that level first;
     then the lower CEFR level; within a level missing, then older (``state_of(row)``); within
-    that the pair with the most users, then the most speakers of the learning language, then of
-    the native one, then by step. Cards whose ``failed_at(row)`` is within
+    that the pair with the most users, then the most speakers of both languages,
+    then by step. Cards whose ``failed_at(row)`` is within
     ``RECENT_FAILURE`` go after all others, in the same order. ``where`` drops rows from the list."""
     level_users = users_by_pair_level(session)
     pairs = rank_pairs_by_busyness(
@@ -353,9 +353,9 @@ def card_candidates(
     """Cards of each user pair's latest generation (and of older ones users are pinned to) to
     make, in order: the pair and level with the most users in that level first; then A1, then A2
     and up; within a level missing, then another model's (the current model's are never made
-    again); within that the pair with the most users, then the most speakers of the learning
-    language, then of the native one, then by step; cards that failed within a week last.
-    Without ``users_only`` (the job) also pairs no user has, after all of the user pairs' cards. ``model`` (the admin's model filter): ``MISSING_MODEL`` only missing cards, a model only
+    again); within that the pair with the most users, then the most speakers of both
+    languages, then by step; cards that failed within a week last.
+    Without ``users_only`` (an admin run) also pairs no user has, after all of the user pairs' cards. ``model`` (the admin's model filter): ``MISSING_MODEL`` only missing cards, a model only
     the cards it made (none for the current one). ``stale_prompts`` (the admin's buttons): also the
     current model's cards not made with today's instructions, as another model's."""
     current = current_model("text")

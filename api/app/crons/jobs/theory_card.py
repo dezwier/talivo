@@ -3,8 +3,8 @@ Make theory cards (front, examples, visual and question bank) via the LLM, sever
 
 The work list is ``course_service.queue.card_candidates`` (the admin Course tab's button makes
 the same, in the same order): cards of each user pair's latest catalog generation, missing before
-made by an older model, A1 before A2, pairs taking turns; then, the same way, those of pairs no user
-has (a catalog made for them). ``--max`` caps it; the cards it keeps are
+made by an older model, A1 before A2, pairs taking turns; never those of pairs no user
+has (unless named with ``--pairs``). ``--max`` caps it; the cards it keeps are
 grouped by pair, generation and level, in step order, and made ``--batch`` at a time (default 10,
 at most 25) in one model request each, never resent. The valid cards of a batch are committed
 together; a card the reply broke is made alone told its problems, one the reply left out alone

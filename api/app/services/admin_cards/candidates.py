@@ -15,7 +15,8 @@ be their photo) and a lemma typed by hand.
 
 With ``user_languages`` only languages (lemmas) and language pairs (cards) some user has are
 listed; without it those come first, then the others. The nightly jobs list their work here too,
-and ``priority`` orders it for both.
+always with ``user_languages``, and ``priority`` orders it for both: a manual run starts with
+exactly what the next night would make.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import replace
+from itertools import groupby
 from typing import Literal
 
 from sqlalchemy import and_, case, exists, func, literal, select
@@ -70,6 +72,7 @@ from app.services.breakdown_visibility import (
     visible_breakdown_clause,
 )
 from app.services.language_variants import pair_allowed, variant_groups
+from app.services.pair_rank import pair_reach
 
 LemmaState = Literal["current", "older", "human", "missing"]
 JobKind = Literal["image", "lemma", "breakdown"]
@@ -327,17 +330,21 @@ def _wanted(
 
 
 def breakdown_candidates(
-    session: Session, f: CardsFilter, limit: int | None = None,
+    session: Session, f: CardsFilter, limit: int | None = None, *, lemma_ids: set[int] | None = None,
 ) -> list[tuple[int, str, str]]:
-    """(lemma_id, lemma language, explanation language); with ``user_languages`` (the nightly jobs)
-    only for language pairs some user has, else those first and then the others. Only
-    concepts with a lemma in both languages, and only lemmas whose text the newest model wrote (else its notes would not be shown: make the lemma
-    first). ``limit``: the pairs no user has are listed only up to that many items in all (every
-    lemma in every explanation language is far more than a run makes), one topic level at a time."""
+    """(lemma_id, lemma language, explanation language), in the order to make them; with
+    ``user_languages`` (the nightly jobs) only for language pairs some user has, else those first
+    and then the others. Only concepts with a lemma in both languages, and only lemmas whose text
+    the newest model wrote (else its notes would not be shown: make the lemma first).
+
+    In both parts what the nightly job would make comes first, then what only a manual run makes
+    again (the newest model's own notes with other instructions). ``limit``: at most that many
+    (every lemma in every explanation language is far more than a run makes, so what no user has is
+    listed pair by pair, only as far as needed). ``lemma_ids``: only those lemmas."""
     sel = made_by(f)
     _order, newest_rank, sel_rank = _ranks(f)
     natives = native_languages(session, f)
-    lemmas = [row for row in _filtered_lemmas(session, f) if row[3]]
+    lemmas = [row for row in _filtered_lemmas(session, f) if row[3] and (lemma_ids is None or row[0] in lemma_ids)]
     shown: dict[tuple[int, str], int] = {}
     stale: set[tuple[int, str]] = set()  # the newest model's notes, not today's instructions
     for _lang, native, lemma_id, rank, _newest, is_stale in session.exec(
@@ -351,44 +358,65 @@ def breakdown_candidates(
     groups = variant_groups(session)
     speakers = language_speakers(session)
     topics = topic_order(session, f, [cid for _lid, cid, _lang, _nw in lemmas])
+    langs = sorted({lang for _lid, _cid, lang, _nw in lemmas})
+    pairs = [(lang, native) for lang in langs for native in natives if pair_allowed(native, lang, groups)]
+    reach = {pair: pair_reach(speakers.get(pair[0], 0), speakers.get(pair[1], 0)) for pair in pairs}
 
-    def make(rows: list[tuple[int, int, str, bool]], with_users: bool) -> list[tuple]:
-        """In the order to make them: what the nightly job makes too, then what only a manual
-        run makes again (the model's own notes with other instructions)."""
-        out: list[Candidate] = []
-        again: list[Candidate] = []
-        for lemma_id, cid, lang, _newest in rows:
-            for native in natives:
-                if cid not in explained.get(native, ()):
-                    continue
-                n = has.of_pair(cid, lang, native)
-                if not pair_allowed(native, lang, groups) or (n > 0) != with_users:
-                    continue
-                rank = shown.get((lemma_id, native))
-                if f.prompt_status:
-                    if rank is None or rank != newest_rank or (sel and rank != sel_rank):
-                        continue
-                elif not _wanted(sel, sel_rank, rank, newest_rank, (lemma_id, native) in stale):
-                    continue
-                own = rank is not None and rank == newest_rank
-                (again if own else out).append(Candidate(
-                    (lemma_id, lang, native), cid, rank is None, rank or 0, n, speakers.get(lang, 0),
-                    f"{lang}:{native}", speakers.get(native, 0),
-                ))
-        return ordered(session, f, out, topics) + ordered(session, f, again, topics)
+    def candidate(row: tuple[int, int, str, bool], native: str, *, used: bool, again: bool) -> Candidate | None:
+        """The card, when it is to be made: on a topic the pair's users have or not (``used``), and
+        the newest model's own notes or not (``again``)."""
+        lemma_id, cid, lang, _newest = row
+        rank = shown.get((lemma_id, native))
+        if (rank is not None and rank == newest_rank) != again or cid not in explained.get(native, ()):
+            return None
+        if f.prompt_status:
+            if not again or (sel and rank != sel_rank):
+                return None
+        elif not _wanted(sel, sel_rank, rank, newest_rank, (lemma_id, native) in stale):
+            return None
+        users = has.of_pair(cid, lang, native)
+        if (users > 0) != used:
+            return None
+        size, learning_speakers = reach[(lang, native)]
+        return Candidate(
+            (lemma_id, lang, native), cid, rank is None, rank or 0, users, size, f"{lang}:{native}", learning_speakers,
+        )
 
-    items = make(lemmas, True)
+    def listed(rows, natives_of, *, used: bool, again: bool) -> list[tuple]:
+        made = (candidate(row, native, used=used, again=again) for row in rows for native in natives_of(row[2]))
+        return ordered(session, f, [c for c in made if c is not None], topics)
+
+    with_users: dict[str, list[str]] = defaultdict(list)
+    for lang, native in pairs:
+        if (lang, native) in has.pairs:
+            with_users[lang].append(native)
+    # The newest model's own notes are made again only when some are asked for.
+    passes = (False, True) if stale or f.prompt_status else (False,)
+    items = [
+        item for again in passes
+        for item in listed(lemmas, lambda lang: with_users.get(lang, []), used=True, again=again)
+    ]
     if f.user_languages:
-        return items
-    # Pairs no user has, after those that have users; with a limit only as far as it needs.
-    by_level: dict[tuple, list[tuple[int, int, str, bool]]] = defaultdict(list)
+        return items[:limit]
+    # What no user has, in ``ordered``'s order without listing all of it: a level's pairs from the
+    # most speakers down, pairs with as many together (they take turns).
+    by_level: dict[tuple, dict[str, list[tuple[int, int, str, bool]]]] = defaultdict(lambda: defaultdict(list))
     for row in lemmas:
-        by_level[topics.get(row[1], NO_TOPIC)].append(row)
-    for level in sorted(by_level):
-        if limit is not None and len(items) >= limit:
-            break
-        items += make(by_level[level], False)
-    return items if limit is None else items[:limit]
+        by_level[topics.get(row[1], NO_TOPIC)][row[2]].append(row)
+    ranked = sorted(pairs, key=lambda pair: reach[pair], reverse=True)
+    tied = [list(group) for _reach, group in groupby(ranked, key=lambda pair: reach[pair])]
+    for again in passes:
+        for level in sorted(by_level):
+            for group in tied:
+                if limit is not None and len(items) >= limit:
+                    return items[:limit]
+                natives_of: dict[str, list[str]] = defaultdict(list)
+                for lang, native in group:
+                    natives_of[lang].append(native)
+                rows = [row for lang in natives_of for row in by_level[level].get(lang, ())]
+                if rows:
+                    items += listed(rows, lambda lang, of=natives_of: of[lang], used=False, again=again)
+    return items[:limit]
 
 
 def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, str], dict[str, int]]:
@@ -473,9 +501,25 @@ def count_breakdown_candidates(cell: dict[str, int]) -> int:
 
 
 def candidates_for(session: Session, kind: JobKind, f: CardsFilter, limit: int | None = None) -> list[tuple]:
-    """The work list; ``limit`` (a run that makes at most that many) may cut it there."""
+    """The work list of the nightly jobs and of the generate buttons, at most ``limit`` of it."""
     if kind == "image":
-        return image_candidates(session, f)
+        return image_candidates(session, f)[:limit]
     if kind == "lemma":
-        return lemma_candidates(session, f)
+        return lemma_candidates(session, f)[:limit]
     return breakdown_candidates(session, f, limit)
+
+
+def work_for(session: Session, kind: JobKind, f: CardsFilter, max_items: int) -> tuple[list[tuple], int]:
+    """A run's items (the first ``max_items``) and how many there are to make in all."""
+    if kind == "breakdown":  # counted without listing them
+        total = sum(cell["to_make"] for cell in count_breakdown_pairs(session, f).values())
+        return (breakdown_candidates(session, f, max_items) if total else []), total
+    items = candidates_for(session, kind, f)
+    return items[:max_items], len(items)
+
+
+def still_to_make(session: Session, kind: JobKind, f: CardsFilter, items: list[tuple]) -> set[tuple]:
+    """Those of ``items`` that are still to make under the filters."""
+    if kind == "breakdown":
+        return set(breakdown_candidates(session, f, lemma_ids={int(item[0]) for item in items})) & set(items)
+    return set(candidates_for(session, kind, f)) & set(items)

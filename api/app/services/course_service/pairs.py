@@ -9,6 +9,7 @@ from sqlmodel import Session
 
 from app.models.language import Language
 from app.models.user import User
+from app.services.pair_rank import pair_reach
 
 _PAIR_ERROR = (
     "course pair must be '{{native}}-{{learning}}' "
@@ -105,8 +106,7 @@ def list_user_language_pairs(session: Session) -> list[CoursePair]:
 
 
 def pair_speakers(session: Session, pairs: Sequence[CoursePair]) -> dict[str, tuple[int, int]]:
-    """Per pair stem, the speakers of its learning language, then of its native language (unknown
-    counts as 0): pairs rank on the language learnt first."""
+    """Per pair stem, its ``pair_reach``: how many people speak both languages (unknown: 0)."""
     codes = {c for p in pairs for c in (p.native, p.learning)}
     if not codes:
         return {}
@@ -116,7 +116,7 @@ def pair_speakers(session: Session, pairs: Sequence[CoursePair]) -> dict[str, tu
             select(Language.code, Language.speakers).where(Language.code.in_(codes))  # type: ignore[attr-defined]
         ).all()
     }
-    return {p.stem: (speakers.get(p.learning, 0), speakers.get(p.native, 0)) for p in pairs}
+    return {p.stem: pair_reach(speakers.get(p.learning, 0), speakers.get(p.native, 0)) for p in pairs}
 
 
 def order_pairs_by_busyness(
@@ -125,20 +125,20 @@ def order_pairs_by_busyness(
     user_counts: Mapping[str, int],
     speakers: Mapping[str, tuple[int, int]] | None = None,
 ) -> list[CoursePair]:
-    """Most users first; equal users by the speakers of the learning language, then of the native
-    language, most first; then by stem."""
+    """Most users first; equal users by the speakers of both languages (``pair_rank``), most first;
+    then by stem."""
     spoken = speakers or {}
 
     def key(p: CoursePair) -> tuple:
-        learning, native = spoken.get(p.stem, (0, 0))
-        return (-int(user_counts.get(p.stem, 0)), -int(learning), -int(native), p.stem)
+        size, learning = spoken.get(p.stem, (0, 0))
+        return (-int(user_counts.get(p.stem, 0)), -int(size), -int(learning), p.stem)
 
     return sorted(pairs, key=key)
 
 
 def rank_pairs_by_busyness(session: Session, pairs: Sequence[CoursePair]) -> list[CoursePair]:
-    """Order pairs by their users (busiest first), then by the speakers of the learning language,
-    then of the native language, then by stem."""
+    """Order pairs by their users (busiest first), then by the speakers of both
+    languages, then by stem."""
     if not pairs:
         return []
     return order_pairs_by_busyness(

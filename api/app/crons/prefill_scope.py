@@ -4,7 +4,8 @@ the button make the same things first.
 
 Only what users have: a language (lemmas) or language pair (breakdowns) on the topics some user
 of it follows or owns. A scheduled run never makes anything else, also when it runs out of work;
-what no user has is made only from the admin, with the Generate button of its own row."""
+what no user has is made only from the admin, with "Only with users" off. That box is the one
+difference between a manual run and the cron."""
 
 from __future__ import annotations
 

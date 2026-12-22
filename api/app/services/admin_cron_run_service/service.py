@@ -25,7 +25,7 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.core.exceptions import InfrastructureError
 from app.core.jobs import ADMIN_QUEUE, admin_jobs, admin_worker_stopping
-from app.services.admin_cards.candidates import JobKind, candidates_for
+from app.services.admin_cards.candidates import JobKind, still_to_make, work_for
 from app.services.admin_cards.filters import CardsFilter
 from app.services.course_service.queue import card_candidates, catalog_pairs
 from app.services.generation_models import resolve_model, using_model
@@ -73,7 +73,23 @@ class RunNotFoundError(Exception):
     """Cron run id was not found."""
 
 
-def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
+def _work(job_type: str, filters: CardsFilter, max_items: int) -> tuple[list[tuple], int]:
+    """A run's items (the first ``max_items`` candidates) and how many candidates there are."""
+    if job_type in COURSE_JOBS:
+        items = _course_candidates(job_type, filters)
+        return items[:max_items], len(items)
+    with Session(engine) as session:
+        return work_for(session, JOB_KINDS[job_type], filters, max_items)
+
+
+def _still_to_make(job_type: str, filters: CardsFilter, items: list[tuple]) -> set[tuple]:
+    if job_type in COURSE_JOBS:
+        return set(_course_candidates(job_type, filters)) & set(items)
+    with Session(engine) as session:
+        return still_to_make(session, JOB_KINDS[job_type], filters, items)
+
+
+def _course_candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
     with Session(engine) as session:
         kind = JOB_KINDS[job_type]
         if kind == "theory_catalog":
@@ -83,14 +99,12 @@ def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
                 stale_prompts=filters.stale_prompts,
             )
             return [(p.stem,) for p in pairs]
-        if kind == "theory_card":
-            ids = card_candidates(
-                session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
-                users_only=filters.user_languages, model=filters.model, prompt_filter=filters.prompt_status,
-                stale_prompts=filters.stale_prompts,
-            )
-            return [(i,) for i in ids]
-        return candidates_for(session, kind, filters)
+        ids = card_candidates(
+            session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
+            users_only=filters.user_languages, model=filters.model, prompt_filter=filters.prompt_status,
+            stale_prompts=filters.stale_prompts,
+        )
+        return [(i,) for i in ids]
 
 
 def _run_prefill_job(job_type: str, items: list[tuple], **hooks: Any) -> int:
@@ -182,7 +196,7 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
             if (saved_filters.get("prompt_status") or stale) and job_type != "vocab_image":
                 filters = CardsFilter.build(**saved_filters)
                 # A queued job may outlive a deployment or another refresh.
-                eligible = set(_candidates(job_type, filters))
+                eligible = _still_to_make(job_type, filters, items)
                 for item in items:
                     if item not in eligible:
                         progress.item(True)
@@ -268,18 +282,17 @@ async def start_run(
 
     selected = resolve_model(job_type, generation_model)
     with using_model(job_type, selected):
-        candidates = await asyncio.to_thread(_candidates, job_type, filters)
-    if not candidates:
+        items, candidate_count = await asyncio.to_thread(_work, job_type, filters, max_items)
+    if not items:
         raise ValueError("Nothing to generate under these filters")
-    items = [list(item) for item in candidates[:max_items]]
     payload = {
         "job_type": job_type,
         "generation_model": selected,
         "max_items": max_items,
-        "candidate_count": len(candidates),
+        "candidate_count": candidate_count,
         "admin_user_id": admin_user_id,
         "filters": filters.as_dict(),
-        "items": items,
+        "items": [list(item) for item in items],
     }
     run_id = str(uuid.uuid4())
     try:

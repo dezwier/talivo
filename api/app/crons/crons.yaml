@@ -8,21 +8,19 @@
 # runs once a day. Long jobs are staggered so one LLM batch does not delay the next.
 #
 # The three vocab jobs (vocab_image, vocab_lemma, vocab_breakdown) make what the Cards tab's generate buttons
-# would under these params, in the same order (app/services/admin_cards/priority.py): languages
-# and language pairs some user has first; public topics, then A1.1 before A1.2, then missing
-# before an older model's, then more users. When that is less than a run can use (2 x max_items),
-# it goes on with the languages (pairs) no user has the same way, more speakers in place of users.
+# would with "Only with users" on, in the same order (app/services/admin_cards/priority.py): more
+# users first, then public topics, A1.1 before A1.2, missing before an older model's. Never a
+# language or pair no user has, also when a run has room left (app/crons/prefill_scope.py).
 # `topics`: topic names (or ids); null for all.
 #
 # The Course: theory_catalog (03:00) plans a pair's atomic bits, one level per call, as the next
 # generation of its theory_card rows: exactly 100 per CEFR level (a pack), asking a short level for
 # what it lacks; a pair whose latest is not 100 per level (made before) gets a new one from scratch; theory_card (04:00) makes the cards (front and question
 # bank) of each user pair's latest generation (and of older ones users are pinned to). Both take
-# user pairs first: catalogs missing before another model's, then the most users, then the most
-# speakers of the learning language, then of the native one; cards the same within each CEFR
-# level, A1 first; then the pairs no user has the same way (catalogs: every pair of enabled
-# languages with a living native language; cards: those with a catalog) (course_service/
-# queue.py catalog_pairs and card_candidates; the admin Course tab's buttons make the same). `max_cards`: what one night makes (0: none; null: the job's default,
+# only user pairs: catalogs missing before another model's, then the most users, then the most
+# speakers of both languages; cards the same within each CEFR level, A1 first; never what no user
+# has (course_service/queue.py catalog_pairs and card_candidates, which the admin Course tab's
+# buttons use too). `max_cards`: what one night makes (0: none; null: the job's default,
 # 100); `batch` (unset: 10, at most 25): cards per model call. theory_catalog and theory_card are
 # off until the Course is settled: run them by hand (admin Course tab or the job). Work that
 # failed in the last week goes after all other work, in both.

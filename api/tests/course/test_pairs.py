@@ -14,6 +14,7 @@ from app.services.course_service.pairs import (
     rank_pairs_by_busyness,
     user_counts_by_pair,
 )
+from app.services.pair_rank import pair_reach
 
 
 def test_order_pairs_by_busyness_user_counts_then_stem():
@@ -28,7 +29,7 @@ def test_order_pairs_by_busyness_user_counts_then_stem():
     assert [p.stem for p in ordered] == ["nl-it", "en-it", "fr-it", "jp-it"]
 
 
-def test_order_pairs_by_busyness_breaks_a_user_tie_on_learning_then_native_speakers():
+def test_order_pairs_by_busyness_breaks_a_user_tie_on_the_speakers_of_both():
     en_it = CoursePair(native="en", learning="it")
     fr_it = CoursePair(native="fr", learning="it")
     nl_it = CoursePair(native="nl", learning="it")
@@ -36,10 +37,19 @@ def test_order_pairs_by_busyness_breaks_a_user_tie_on_learning_then_native_speak
     ordered = order_pairs_by_busyness(
         [it_nl, en_it, fr_it, nl_it],
         user_counts={"en-it": 1, "fr-it": 1, "it-nl": 1, "nl-it": 2},
-        # it-nl has more speakers in all, but fewer learn-side: the language learnt ranks first.
-        speakers={"en-it": (68, 100), "fr-it": (68, 300), "nl-it": (68, 1), "it-nl": (7, 1100)},
+        speakers={
+            "en-it": pair_reach(68, 1500), "fr-it": pair_reach(68, 300), "nl-it": pair_reach(68, 25),
+            "it-nl": pair_reach(25, 68),
+        },
     )
-    assert [p.stem for p in ordered] == ["nl-it", "fr-it", "en-it", "it-nl"]
+    assert [p.stem for p in ordered] == ["nl-it", "en-it", "fr-it", "it-nl"]
+
+
+def test_pair_reach_counts_both_languages_and_puts_unknown_last():
+    million = 10**6
+    fr_it, is_zh = pair_reach(80 * million, 300 * million), pair_reach(1200 * million, million // 3)
+    assert fr_it > is_zh > pair_reach(1200 * million, 0)
+    assert pair_reach(300, 80) > pair_reach(80, 300)  # one pair: the bigger language learnt first
 
 
 def test_rank_and_list_user_pairs(client):

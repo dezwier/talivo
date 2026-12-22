@@ -533,8 +533,8 @@ def test_more_users_go_first_then_missing_then_the_oldest_model(client: TestClie
 
 
 def test_languages_without_users_follow_with_more_speakers_first(client: TestClient):
-    """After every language (pair) with users, those without: missing first, then the most
-    speakers (a pair: of its learning language, then of its native language) instead of users."""
+    """After every language (pair) with users, those without: the most speakers first, one done
+    before the next, in each missing before older."""
     from app.services.admin_cards.priority import Candidate, ordered
 
     no_topic = 10**9
@@ -542,18 +542,18 @@ def test_languages_without_users_follow_with_more_speakers_first(client: TestCli
         Candidate(("few", 1), no_topic, missing=True, users=0, speakers=5, group="few"),
         Candidate(("older-many", 1), no_topic, missing=False, users=0, speakers=900, group="older-many"),
         Candidate(("many", 1), no_topic, missing=True, users=0, speakers=900, group="many"),
-        Candidate(("many-big-native", 1), no_topic, missing=True, users=0, speakers=900, group="mb", native_speakers=50),
+        Candidate(("many-big-native", 1), no_topic, missing=True, users=0, speakers=900, group="mb", learning_speakers=50),
         Candidate(("used", 1), no_topic, missing=False, users=1, speakers=1, group="used"),
     ]
     with Session(engine) as session:
         assert [i[0] for i in ordered(session, CardsFilter(), items)] == [
-            "used", "many-big-native", "many", "few", "older-many",
+            "used", "many-big-native", "many", "older-many", "few",
         ]
 
 
 def test_the_nightly_prefills_never_make_what_no_user_has(client: TestClient, world):
     """A scheduled run keeps to the languages on topics their users have, also when it runs out
-    of work; the rest is made only from the admin, by its row. The tab's own button counts the same."""
+    of work; the rest is made only from the admin, with "only with users" off."""
     from app.crons.prefill_scope import scheduled_filter, scheduled_items
 
     with Session(engine) as session:
@@ -572,9 +572,7 @@ def test_the_nightly_prefills_never_make_what_no_user_has(client: TestClient, wo
         assert scheduled_items("lemma", languages=["nl", "fr"], max_items=max_items) == users
     stats = _get(client, world, "/lemmas/stats", topic_id=topics)
     scoped = _get(client, world, "/lemmas/stats", topic_id=topics, user_languages=True)
-    assert stats["candidates"] > stats["candidates_users"] == scoped["candidates"] == scoped["candidates_users"]
-    cards = _get(client, world, "/cards/stats", topic_id=topics)
-    assert cards["candidates_users"] == _get(client, world, "/cards/stats", topic_id=topics, user_languages=True)["candidates"]
+    assert stats["candidates"] == len(everything) > scoped["candidates"] == len(users)
 
 
 def test_breakdowns_without_users_stop_at_the_limit(client: TestClient, world):
@@ -817,11 +815,11 @@ def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestCli
     lemmas = _get(client, world, "/lemmas/stats", topic_id=topics)
     rows = lemmas["by_language_topic"]
     # As the nightly job makes them: cat in French (missing, A1.1; also on the private pack), house
-    # in French (another model's, also on A1.2), then dog (missing, A1.2). Rows it has nothing to
-    # make for come last: public packs in level order, then the private one.
+    # in French (another model's, also on A1.2). Then the packs nobody follows: public ones in
+    # level order, then the private one.
     expected = [
-        ("A1.1 Vocab", "fr"), ("A1.0 Mine", "fr"), ("A1.2 Vocab", "fr"), ("A1.2 Vocab", "nl"),
-        ("A1.1 Vocab", "nl"), ("A1.0 Mine", "nl"),
+        ("A1.1 Vocab", "fr"), ("A1.1 Vocab", "nl"), ("A1.2 Vocab", "fr"), ("A1.2 Vocab", "nl"),
+        ("A1.0 Mine", "fr"), ("A1.0 Mine", "nl"),
     ]
     assert [(r["topic"], r["key"]) for r in rows] == expected
     assert [r["order"] for r in rows] == list(range(6))
@@ -841,12 +839,12 @@ def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestCli
 
     cards = _get(client, world, "/cards/stats", topic_id=topics)
     pairs = cards["topic_pairs"]
-    # The job would write cat's Dutch notes (on A1.1 and on the private pack): those rows first,
-    # then the rows it has nothing to make for, pack by pack.
+    # The job would write cat's Dutch notes: that row first, then those it has nothing to make
+    # for, then the packs nobody follows.
     assert [(p["topic"], p["language"], p["native"]) for p in pairs] == [
-        ("A1.1 Vocab", "nl", "en"), ("A1.0 Mine", "nl", "en"),
-        ("A1.1 Vocab", "fr", "en"), ("A1.1 Vocab", "fr", "nl"),
+        ("A1.1 Vocab", "nl", "en"), ("A1.1 Vocab", "fr", "en"), ("A1.1 Vocab", "fr", "nl"),
         ("A1.2 Vocab", "fr", "en"), ("A1.2 Vocab", "fr", "nl"), ("A1.2 Vocab", "nl", "en"),
+        ("A1.0 Mine", "nl", "en"),
     ]
     assert [p["order"] for p in pairs] == list(range(len(pairs)))
     assert {(p["language"], p["native"]): p["order"] for p in cards["pairs"]} == {("nl", "en"): 0, ("fr", "en"): 1, ("fr", "nl"): 2}
@@ -969,3 +967,101 @@ def test_a_sentences_pack_gets_rows_like_a_words_pack(client: TestClient, world,
     with Session(engine) as session:
         work = lemma_candidates(session, CardsFilter(languages=("nl",), user_languages=True))
     assert work[0][0] == hello_id
+
+
+def _speakers(session: Session, **counts: int) -> None:
+    for code, n in counts.items():
+        session.get(Language, code).speakers = n
+    session.commit()
+
+
+@pytest.fixture
+def big_and_small(world) -> SimpleNamespace:
+    """house in nl, fr, en, it, zh and is; followers (``world``): en-nl, en-fr and nl-fr."""
+    text = current_model("text")
+    with Session(engine) as session:
+        for code in ("it", "zh", "is"):
+            ensure_lang(session, code)
+        _speakers(session, en=1500, zh=1200, fr=300, it=80, nl=25, **{"is": 1})
+        for code in ("it", "zh", "is"):
+            lemma = Lemma(concept_id=world.house, language_code=code, entry_kind="word")
+            session.add(lemma)
+            session.flush()
+            session.add(LemmaVersion(lemma_id=lemma.id, model=text, content="{}"))
+        session.commit()
+    return world
+
+
+def test_without_filters_the_pairs_no_user_has_follow_by_the_speakers_of_both_languages(client: TestClient, big_and_small):
+    """No topic picked and "only with users" off: every pair with lemmas in both languages has a
+    row; those with users first, the others by how many people speak both languages."""
+    world = big_and_small
+    scope = {"language": ["fr", "is", "it", "nl", "zh"], "native": ["en", "fr", "is", "it", "zh"]}
+
+    def rows(**params) -> list[dict]:
+        response = client.get(f"{BASE}/cards/stats", params={**scope, **params}, headers=world.headers)
+        assert response.status_code == 200, response.text
+        return response.json()["topic_pairs"]
+
+    shown = rows()
+    used = [p for p in shown if p["users"]]
+    assert used and shown[:len(used)] == used  # first
+    others = [(p["native"], p["language"]) for p in shown[len(used):]]
+    # French and Italian (300 x 80) come before Mandarin and Icelandic (1200 x 1), which the
+    # learning language's speakers alone would put on top.
+    assert others.index(("fr", "it")) < others.index(("is", "zh"))
+    size = {"en": 1500, "zh": 1200, "fr": 300, "it": 80, "nl": 25, "is": 1}
+    reach = [size[n] * size[t] for n, t in others]
+    assert reach == sorted(reach, reverse=True)
+    assert [p["order"] for p in shown] == list(range(len(shown)))
+    # The same rows as with that topic picked; with the box on only those with users.
+    assert rows(topic_id=[world.topic]) == shown
+    assert {(p["native"], p["language"]) for p in rows(user_languages=True)} == {(p["native"], p["language"]) for p in used}
+
+
+def test_the_rows_of_pairs_without_users_are_capped_and_counted(client: TestClient, big_and_small, monkeypatch):
+    from app.services.admin_cards import levels
+
+    whole = _get(client, big_and_small, "/cards/stats", language=[], native=[])
+    used = [p for p in whole["topic_pairs"] if p["users"]]
+    assert whole["pairs_left_out"] == 0 and len(whole["topic_pairs"]) > len(used) + 2
+    monkeypatch.setattr(levels, "MAX_PAIRS_WITHOUT_USERS", 2)
+    cut = _get(client, big_and_small, "/cards/stats", language=[], native=[])
+    assert cut["topic_pairs"] == whole["topic_pairs"][:len(used) + 2]
+    assert cut["pairs_left_out"] == len(whole["topic_pairs"]) - len(used) - 2
+
+
+def test_a_manual_run_is_the_nightly_list_then_what_no_user_has(client: TestClient, big_and_small):
+    """The one difference between the cron and a manual run: the box off adds, after all the cron
+    makes, what no user has, in the order of the rows."""
+    from app.crons.prefill_scope import scheduled_items
+
+    with Session(engine) as session:
+        box_on = CardsFilter.build(user_languages=True)
+        box_off = replace(box_on, user_languages=False)
+        for kind, listed in (("breakdown", breakdown_candidates), ("lemma", lemma_candidates)):
+            nightly = scheduled_items(kind)
+            assert listed(session, box_on) == nightly
+            manual = listed(session, box_off)
+            assert manual[:len(nightly)] == nightly and len(manual) > len(nightly)
+        rest = [(p["native"], p["language"]) for p in _get(
+            client, big_and_small, "/cards/stats", language=[], native=[],
+        )["topic_pairs"] if not p["users"] and p["to_make"]]
+        extra = breakdown_candidates(session, box_off)[len(breakdown_candidates(session, box_on)):]
+        assert list(dict.fromkeys((native, lang) for _lid, lang, native in extra)) == rest
+
+
+def test_a_row_without_users_never_stands_among_those_with_users(client: TestClient, world):
+    """cat is also on a pack nobody follows: the job makes it (for the pack that is followed), but
+    that pack's row has no users."""
+    with Session(engine) as session:
+        other = Topic(name="A1.0 Mine", visibility="private", word_type="words")
+        session.add(other)
+        session.flush()
+        session.add(ConceptTopic(concept_id=world.cat, topic_id=other.id, position=1))
+        session.commit()
+        topics = [world.topic, other.id]
+    for path, key in (("/cards/stats", "topic_pairs"), ("/lemmas/stats", "by_language_topic")):
+        rows = _get(client, world, path, topic_id=topics)[key]
+        users = [bool(r.get("users") or r.get("users_native") or r.get("users_learning")) for r in rows]
+        assert users == sorted(users, reverse=True) and not all(users), path

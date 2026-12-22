@@ -363,3 +363,24 @@ def test_explicit_prompt_refresh_rechecks_the_queue(client, admin_headers, _one_
             session.commit()
         _work()
         assert run.call_count == 1
+
+
+def test_a_run_lists_no_more_than_its_maximum_and_counts_the_rest(client: TestClient, admin_headers, _one_card):
+    """Every lemma in every explanation language is far too much to list for a run of a few."""
+    from app.services.admin_cards import candidates
+
+    for code in ("nl", "en", "fr", "de"):
+        with Session(engine) as session:
+            ensure_lang(session, code)
+        _lemma(_one_card, code)
+    listed: list[int | None] = []
+    real = candidates.breakdown_candidates
+
+    def spy(session, f, limit=None, **kwargs):
+        listed.append(limit)
+        return real(session, f, limit, **kwargs)
+
+    filters = {"languages": ["nl"], "natives": ["de", "en", "fr"]}
+    with patch.object(candidates, "breakdown_candidates", spy):
+        run = _start(client, admin_headers, job_type="vocab_breakdown", max_items=1, filters=filters)
+    assert listed == [1] and run["total"] == 1 and run["candidate_count"] == 3

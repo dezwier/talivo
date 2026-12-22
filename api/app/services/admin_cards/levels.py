@@ -1,8 +1,7 @@
 """The Cards tab's charts: how far each level is, under the filters.
 
 Each level answers with a few headline numbers, rows for its charts, and the candidate counts of
-its generate button (``candidates``: what the newest model would make under the filters, only in
-languages and language pairs some user has). With several topics picked, the lemma and card
+its generate button (``candidates``: what the newest model would make under the filters). With several topics picked, the lemma and card
 levels also answer a row per language (pair) and topic, a pack: ``_per_pack``.
 """
 
@@ -60,6 +59,7 @@ from app.services.admin_cards.prompt_filters import (
 )
 from app.services.ai_model_service import current_model
 from app.services.breakdown_visibility import both_lemmas_clause, visible_breakdown_clause
+from app.services.pair_rank import pair_reach
 
 TOP_TOPICS = 20
 
@@ -122,6 +122,8 @@ def concept_level(session: Session, f: CardsFilter) -> dict[str, Any]:
 
 
 MAX_PACKS = 12  # pack rows are counted pack by pack: more than this is too slow for one page
+# Rows of pairs no user has, the most speakers first: every pair of every pack is tens of thousands.
+MAX_PAIRS_WITHOUT_USERS = 1000
 
 
 def _pack_ids(session: Session, f: CardsFilter) -> list[int]:
@@ -172,9 +174,9 @@ def _packs_left_out(session: Session, f: CardsFilter) -> int:
 
 
 def _nightly(f: CardsFilter) -> CardsFilter:
-    """The filters as a nightly job has them: no model or prompt filter, and prompt versions make
-    nothing stale. The rows are ordered by this, whatever the view narrows to."""
-    return replace(f, stale_prompts=False, prompt_status="", model="")
+    """The filters as a nightly job has them: only what users have, no model or prompt filter, and
+    prompt versions make nothing stale. The rows are ordered by this, whatever the view narrows to."""
+    return replace(f, stale_prompts=False, prompt_status="", model="", user_languages=True)
 
 
 def _first_places(items: list[tuple], keys_of) -> dict:
@@ -187,11 +189,16 @@ def _first_places(items: list[tuple], keys_of) -> dict:
 
 
 def _in_order(rows: list[tuple[tuple, Any, dict[str, Any]]], first: dict, *, sort: bool) -> list[dict[str, Any]]:
-    """(tie-break, key, row) -> the rows, each with ``order``: its place when the rows go as a
-    nightly job would make them: by the first item of the row in the job's work list
-    (``priority``: more users on the topic, public topic, level, missing before older), rows the job
-    has nothing to make for last, by their tie-break. With ``sort`` the rows come in that order."""
-    ranked = sorted(range(len(rows)), key=lambda i: (first.get(rows[i][1], float("inf")), rows[i][0]))
+    """(tie-break, key, row) -> the rows, each with ``order``: its place in the order everything is
+    made in (``priority``). Rows with users first, by the row's first item in the nightly job's work
+    list, those it has nothing to make for after, by their tie-break; then the rows without users
+    (the tie-break starts with whether there are any) by their tie-break: public topic, level, more
+    speakers. With ``sort`` the rows come in that order."""
+    def key(i: int) -> tuple:
+        tie_break, row_key, _row = rows[i]
+        return (tie_break[0], first.get(row_key, float("inf")) if tie_break[0] == 0 else 0, tie_break)
+
+    ranked = sorted(range(len(rows)), key=key)
     place = {i: n for n, i in enumerate(ranked)}
     return [{**rows[i][2], "order": place[i]} for i in (ranked if sort else range(len(rows)))]
 
@@ -322,14 +329,6 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(row["to_make"] for row in rows),
         "packs_left_out": _packs_left_out(session, f),
-        # What the tab's own Generate button makes: only what users have (a row's button makes
-        # the rest of its row).
-        "candidates_users": sum(
-            row["to_make"]
-            for row in (rows if f.user_languages else _lemma_rows(
-                session, replace(f, user_languages=True), names, users, speakers,
-            ))
-        ),
     }
 
 
@@ -389,19 +388,23 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         .group_by(writer).order_by(func.count(GrammarBreakdown.id).desc())
     ).all()
     total, current, older = (sum(int(p[key]) for p in pairs) for key in ("total", "current", "older"))
-    # The nightly job's work list places the rows (``_in_order``); only pairs some user has are
-    # listed (the others follow, by speakers: every lemma in every language is too much to list).
-    work = breakdown_candidates(session, replace(_nightly(f), user_languages=True))
+    # The nightly job's work list places the rows with users (``_in_order``).
+    work = breakdown_candidates(session, _nightly(f))
     packs = _pack_keys(session, f, Lemma.id)
 
     def tie_break(row: dict[str, Any]) -> tuple:
-        return (
-            row["users"],
-            (-speakers.get(row["language"], 0), -speakers.get(row["native"], 0), row["language"], row["native"]),
-        )
+        size, learning = pair_reach(speakers.get(row["language"], 0), speakers.get(row["native"], 0))
+        return row["users"], (-size, -learning, row["language"], row["native"])
 
     def pair(row: dict[str, Any]) -> tuple[str, str]:
         return (row["language"], row["native"])
+
+    pack_rows = _per_pack(
+        session, f, lambda one: _card_pairs(session, one, users_by_pair(session, one.topic_ids)), tie_break, pair,
+        _first_places(work, lambda item: [(topic, (item[1], item[2])) for topic in packs.get(item[0], [])]),
+    )
+    # Those with users come first (``_in_order``), then only so many of the others.
+    topic_pairs = pack_rows[:sum(1 for p in pack_rows if p["users"] > 0) + MAX_PAIRS_WITHOUT_USERS]
 
     return {
         "total": total,
@@ -411,20 +414,11 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
             [((0 if tie_break(p)[0] > 0 else 1, -tie_break(p)[0], *tie_break(p)[1]), pair(p), p) for p in pairs],
             _first_places(work, lambda item: [(item[1], item[2])]), sort=False,
         ),
-        # A row per pair and pack (``_packs``).
-        # Without picked topics only pairs with users on the pack (all the admin shows): every
-        # pair of every pack under a CEFR level is tens of thousands of rows.
-        "topic_pairs": [p for p in _per_pack(
-            session, f, lambda one: _card_pairs(session, one, users_by_pair(session, one.topic_ids)), tie_break, pair,
-            _first_places(work, lambda item: [(topic, (item[1], item[2])) for topic in packs.get(item[0], [])]),
-        ) if f.topic_ids or p["users"] > 0],
+        # A row per pair and pack (``_packs``); ``pairs_left_out``: how many more there are.
+        "topic_pairs": topic_pairs,
         "language_names": {code: names.get(code, code.upper()) for p in pairs for code in (p["language"], p["native"])},
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(p["to_make"] for p in pairs),
         "packs_left_out": _packs_left_out(session, f),
-        # What the tab's own Generate button makes: only what users have.
-        "candidates_users": sum(
-            p["to_make"]
-            for p in (pairs if f.user_languages else _card_pairs(session, replace(f, user_languages=True), users))
-        ),
+        "pairs_left_out": len(pack_rows) - len(topic_pairs),
     }

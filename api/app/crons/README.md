@@ -116,13 +116,15 @@ goes first, then the lower level. A catalog has every level, so it stays per pai
    the topic (not all users of the language), before anything below;
 2. concepts on a public topic first;
 3. the lower level first: A1.1 before A1.2 before A2 (with a topic filter, only its topics count);
-4. missing before made by an older model; older: the oldest model first.
-   Without users, more speakers next (a pair: of its learning language, then its native one);
+4. without users: more speakers first (a pair: of both its languages multiplied,
+   `app/services/pair_rank.py`), as the admin's rows;
+   missing before made by an older model; older: the oldest model first;
 5. languages or pairs tied on all of that take turns: one each, then the next each.
 
 A run makes them in that order until `max_items` succeeded. A scheduled run never makes what no
-user has, also when it runs out of work (`app/crons/prefill_scope.py`); that is made only from the
-admin, with the Generate button of its own row. An ancient or fictional
+user has, also when it runs out of work (`app/crons/prefill_scope.py`). A manual run follows the
+tab's filters: with "Only with users" on it makes what the cron makes, with it off the same first
+and then what no user has. An ancient or fictional
 language is never an explanation language (nobody's native language). Each run's note in Ops lists
 what it made per language (pair), new or for a newer model.
 
@@ -132,7 +134,8 @@ make too, so a run starts with the missing and older work, on whatever pack.
 
 The Cards tab's lemma and card charts list their rows in that order too: a row (a language or
 pair; with several topics picked, a language or pair and pack) stands where its first item is in
-the nightly job's work list, and rows the job has nothing to make for come last (`order`,
+the nightly job's work list, rows the job has nothing to make for come after, and rows no user has
+last, by pack and speakers (at most 1,000 pairs of them, `pairs_left_out` counts the rest) (`order`,
 `by_language_topic`, `topic_pairs` in `app/services/admin_cards/levels.py`). The tab's model and
 prompt filters and prompt versions never move a row: they are the view's, for manual runs. A row's
 button runs the work list under that one topic and language (pair); a concept on two picked packs
@@ -192,15 +195,15 @@ Two jobs make it (`theory_catalog` and `theory_card` are off, `enabled: false`, 
   level (A1 to C2), each told the names of the levels before; a level that fails its check is asked
   once more. The pair's next generation of `theory_card` rows is stored only when all six levels are
   in. Without `--pairs`: the user pairs without a generation (`--older`: then those whose latest
-  generation another text model made), each the most users first, then the most speakers of the
-  learning language, then of the native one; never a pair no user has (those only from the
+  generation another text model made), each the most users first, then the most speakers of
+  both languages; never a pair no user has (those only from the
   admin, by their row) (`course_service/queue.py` `catalog_pairs`).
 - `theory_card` (off; 04:00, max 100): makes each card's front (title, key form, rule, table), its
   2–3 examples and question bank (no image), for each user pair's latest generation (and older
   ones users are pinned to), only in the levels users are in: the pair and level with the most
   users in that level first, then A1 before A2 and up; within a level missing before made by an
-  older model, then the pair with the most users, then the most speakers of the learning
-  language, then of the native one, then by step; never a level or pair no user is in (those only
+  older model, then the pair with the most users, then the most speakers of both
+  languages, then by step; never a level or pair no user is in (those only
   from the admin, by their row) (`course_service/queue.py` `card_candidates`); a card the current model made is never made
   again. `--cefr A1` only those levels. The cards `--max` keeps are grouped by pair,
   generation and level in step order and made `--batch` per model call (default 10, at most 25;
