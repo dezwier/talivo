@@ -1,3 +1,4 @@
+import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/membership/data/pack_preview_service.dart';
 import 'package:archipelago/src/features/membership/domain/premium_focus.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
@@ -70,6 +71,21 @@ void main() {
     expect(find.text('Your next words are waiting in A1.2'), findsOneWidget);
     expect(find.text('Get Premium').hitTestable(), findsOneWidget);
     expect(find.byType(PremiumTrialTimeline), findsNothing, reason: 'the store gives no trial');
+  });
+
+  test('a picture served by the API itself (staging) gets its address, the CDN keeps its own', () async {
+    PackPreviewService.fetch = (_, __, ___) async => {
+          'pack': 'A1.2',
+          'cards': [
+            for (final url in ['/assets/5.webp?v=1', 'https://media.example.com/assets/5.webp'])
+              {'term': 'Mare', 'translation': 'Sea', 'image_url': url},
+          ],
+        };
+    final preview = await PackPreviewService.load(native: 'en', learning: 'it');
+    expect([for (final card in preview!.cards) card.imageUrl], [
+      '${ApiConfig.baseUrl}/assets/5.webp?v=1',
+      'https://media.example.com/assets/5.webp',
+    ]);
   });
 
   testWidgets('from a locked pack: that pack', (tester) async {

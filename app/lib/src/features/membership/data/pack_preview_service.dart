@@ -1,3 +1,4 @@
+import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 
 typedef PackPreviewCard = ({String term, String translation, String imageUrl});
@@ -34,7 +35,7 @@ class PackPreviewService {
             (
               term: card['term'] as String,
               translation: card['translation'] as String,
-              imageUrl: card['image_url'] as String,
+              imageUrl: ApiConfig.absoluteUrl(card['image_url'] as String),
             ),
         ],
       );
