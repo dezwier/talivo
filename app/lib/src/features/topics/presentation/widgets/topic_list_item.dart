@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/membership/domain/premium_focus.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -93,7 +94,7 @@ class _TopicListItemState extends State<TopicListItem> {
 
     return InkWell(
       onTap: opensPremium
-          ? () => showPremiumComparisonDrawer(context, source: 'locked_pack')
+          ? () => showPremiumComparisonDrawer(context, source: 'locked_pack', focus: PremiumFocus.ofPack(_currentTopic.packCode))
           : widget.onTap,
       child: Padding(
         padding: EdgeInsets.fromLTRB(

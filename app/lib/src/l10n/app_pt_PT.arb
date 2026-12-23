@@ -344,5 +344,6 @@
   "newCourseBody": "Ao começá-lo, o teu progresso de teoria é reiniciado; o teu vocabulário mantém-se. Não pode ser desfeito.",
   "newCourseLaterHint": "Também podes começá-lo mais tarde nas definições.",
   "newCourseFailed": "Não foi possível começar o novo curso. Tenta novamente.",
-  "newCourseSettingsDescription": "Ao começá-lo, o teu progresso de teoria é reiniciado."
+  "newCourseSettingsDescription": "Ao começá-lo, o teu progresso de teoria é reiniciado.",
+  "premiumHeroContinue": "Continua onde ficaste"
 }

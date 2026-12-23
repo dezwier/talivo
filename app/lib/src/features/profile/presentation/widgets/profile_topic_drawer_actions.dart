@@ -410,7 +410,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
     if (_currentTopic == null) return;
     // A premium pack: following it is what Premium unlocks.
     if (_currentTopic!.locked && _currentTopic!.userSubscribed != true) {
-      showPremiumComparisonDrawer(context, source: 'locked_pack');
+      showPremiumComparisonDrawer(context, source: 'locked_pack', focus: PremiumFocus.ofPack(_currentTopic?.packCode));
       return;
     }
     if (_currentTopic!.userSubscribed == true) {
@@ -443,7 +443,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
       } else if (result['error'] == 'premium_required') {
         // The app thought the pack was free (an old list): the backend decides.
         _mutateState(() => _isSubscribing = false);
-        showPremiumComparisonDrawer(context, source: 'locked_pack');
+        showPremiumComparisonDrawer(context, source: 'locked_pack', focus: PremiumFocus.ofPack(_currentTopic?.packCode));
       } else {
         _mutateState(() => _isSubscribing = false);
         AppSnackbar.showError(

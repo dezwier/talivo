@@ -5,7 +5,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.enums import TopicVisibility, TopicWordType
-from app.models.models import Concept, ConceptTopic, Lemma, LemmaScript, Topic, UserLemmaScript, UserTopic
+from app.models.models import Concept, ConceptImage, ConceptTopic, Lemma, LemmaScript, Topic, UserLemmaScript, UserTopic
 from app.services.pack_access import drop_locked, pack_code
 from app.services.subscription_service import grant_legacy_subscription
 from tests.lessons.conftest import FILTER_CONFIG
@@ -192,3 +192,43 @@ def test_pack_status_names_the_finished_pack_and_the_next(client: TestClient, te
         assert _pack_status(client, headers) == ("A1.1", "A1.2")
     _premium(user.id)
     assert _pack_status(client, headers) == (None, None)
+
+
+def test_pack_preview_shows_the_first_cards_with_a_picture(client: TestClient, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        dutch = ensure_script(session, "nl")
+        _pack(session, "A1.1 Vocab")
+        next_id, later_id = _pack(session, "A1.2 Vocab"), _pack(session, "B1.1 Vocab")
+
+        def card(term: str, topic_id: int, position: int, *, image: bool = True, native: bool = True) -> None:
+            concept_id = _card(session, user.id, term, topic_id)
+            link = session.get(ConceptTopic, (concept_id, topic_id))
+            assert link is not None
+            link.position = position
+            if image:
+                session.add(ConceptImage(
+                    concept_id=concept_id, model="gpt-5-mini", asset_path=f"/assets/{concept_id}.webp", mtime=1))
+            if native:
+                lemma = Lemma(concept_id=concept_id, language_code="nl", description="x", status="active", source="test")
+                session.add(lemma)
+                session.commit()
+                session.add(LemmaScript(lemma_id=lemma.id, script_id=dutch, text=f"{term} nl"))
+            session.commit()
+
+        for position, term in enumerate(["five", "four", "three", "two"]):
+            card(term, next_id, 9 - position)
+        card("no picture", next_id, 1, image=False)
+        card("no Dutch", next_id, 2, native=False)
+        card("later", later_id, 1)
+
+    def preview(**params: str) -> tuple:
+        response = client.get("/api/v1/lessons/pack-preview", params={**PAIR, **params}, headers=headers)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert all(card["image_url"] for card in body["cards"])
+        return body["pack"], [(card["term"], card["translation"]) for card in body["cards"]]
+
+    assert preview() == ("A1.2", [("Two", "Two nl"), ("Three", "Three nl"), ("Four", "Four nl")])
+    assert preview(pack="b1.1") == ("B1.1", [("Later", "Later nl")])
+    assert preview(pack="C2.9") == (None, [])

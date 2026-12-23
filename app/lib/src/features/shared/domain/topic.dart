@@ -55,6 +55,9 @@ class Topic {
 
   static final _packName = RegExp(r'^[ABC][12]\.\d+ Vocab$');
 
+  /// The code of a vocab pack: ``A1.3`` of ``A1.3 Vocab``; null for another topic.
+  String? get packCode => _packName.hasMatch(name) ? name.split(' ').first : null;
+
   /// A vocab pack (``A1.3 Vocab``): its words have a number, their place in the pack.
   bool get isVocabPack =>
       isWordsDeck && visibility == 'public' && _packName.hasMatch(name.trim());

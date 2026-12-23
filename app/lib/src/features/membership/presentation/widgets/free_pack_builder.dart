@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/features/membership/data/free_pack_service.dart';
+import 'package:archipelago/src/features/membership/domain/premium_focus.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/pack_finished_sheet.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/premium_next_line.dart';
@@ -75,9 +76,13 @@ class _FreePackBuilderState extends State<FreePackBuilder> {
     if (wanted && mounted) _unlock();
   }
 
-  void _open(String source) => unawaited(showPremiumComparisonDrawer(context, source: source));
+  void _open(String source, {PremiumFocus? focus}) =>
+      unawaited(showPremiumComparisonDrawer(context, source: source, focus: focus));
 
-  void _unlock() => _open('pack_finished');
+  void _unlock() {
+    final pack = _pack;
+    _open('pack_finished', focus: pack == null ? null : PremiumFocus.pack(pack.next, finished: pack.pack));
+  }
 
   @override
   Widget build(BuildContext context) {

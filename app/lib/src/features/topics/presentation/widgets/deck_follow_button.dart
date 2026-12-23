@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/membership/domain/premium_focus.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs_store.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
@@ -68,7 +69,7 @@ class _DeckFollowButtonState extends State<DeckFollowButton> {
   Future<void> _toggle() async {
     if (_busy) return;
     if (widget.topic.locked && !_following) {
-      showPremiumComparisonDrawer(context, source: 'locked_pack');
+      showPremiumComparisonDrawer(context, source: 'locked_pack', focus: PremiumFocus.ofPack(widget.topic.packCode));
       return;
     }
     final l10n = AppLocalizations.of(context)!;
@@ -105,7 +106,7 @@ class _DeckFollowButtonState extends State<DeckFollowButton> {
         _pending = null;
       });
       if (result['error'] == 'premium_required') {
-        showPremiumComparisonDrawer(context, source: 'locked_pack');
+        showPremiumComparisonDrawer(context, source: 'locked_pack', focus: PremiumFocus.ofPack(widget.topic.packCode));
       } else {
         AppSnackbar.showError(
           context,

@@ -23,12 +23,19 @@ from app.schemas.exercise import (
 )
 from app.schemas.filter import LessonGenerateRequest
 from app.schemas.lemma import NewCardsResponse
-from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse, PackStatusResponse
+from app.schemas.lesson import (
+    CompleteLessonRequest,
+    CompleteLessonResponse,
+    PackPreviewCard,
+    PackPreviewResponse,
+    PackStatusResponse,
+)
 from app.services.course_service.read import lesson_theory_cards
 from app.services.exercise_service.service import generate_exercises
 from app.services.lesson_service.completion import complete_lesson_logic
 from app.services.lesson_service.generation import generate_lesson_concepts
 from app.services.pack_access import free_pack_progress
+from app.services.pack_preview import pack_preview
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +120,21 @@ def get_pack_status(
         finished_pack=progress.pack if progress.finished else None,
         next_pack=progress.next,
     )
+
+
+@router.get("/pack-preview", response_model=PackPreviewResponse)
+def get_pack_preview(
+    native_language: str,
+    learning_language: str,
+    pack: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """A few cards of ``pack`` (``A1.2``), or of the first premium pack: the pictures on the Premium screen."""
+    code, cards = pack_preview(
+        session, native=native_language.lower(), learning=learning_language.lower(), code=pack
+    )
+    return PackPreviewResponse(pack=code, cards=[PackPreviewCard(**card._asdict()) for card in cards])
 
 
 @router.post("/generate", response_model=NewCardsResponse)

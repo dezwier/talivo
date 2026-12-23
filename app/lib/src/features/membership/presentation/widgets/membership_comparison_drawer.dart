@@ -1,115 +1,61 @@
-import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:provider/provider.dart';
 import 'package:lfd_ui/lfd_ui.dart';
+import 'package:provider/provider.dart';
+
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/analytics/app_analytics.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/membership/data/pack_preview_service.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
+import 'package:archipelago/src/features/membership/domain/premium_focus.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_paywall_cta.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/premium_comparison_table.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/premium_hero.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/premium_sections.dart';
 import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 
-const Color _checkGreen = Color.fromARGB(255, 77, 125, 80); // dark green
-const Color _crossRedPastel = Color.fromARGB(255, 230, 104, 104); // pastel red
-
-/// Bottom drawer for premium comparison: handle, title, close, then content.
-/// Shown from Profile when user taps "Join".
-/// When [showCta] is false (e.g. user is already premium), the "Get Premium" button is hidden.
-class PremiumComparisonDrawer extends StatelessWidget {
-  final ScrollController? scrollController;
-  final bool showCta;
-  final String source;
-
+/// The Premium screen, in a bottom drawer: what comes next for the learner, what Premium gives, how
+/// the trial goes and the comparison with free; the plans and the button stay in view under it.
+/// Without [showCta] (they have Premium) nothing is for sale.
+class PremiumComparisonDrawer extends StatefulWidget {
   const PremiumComparisonDrawer({
     super.key,
     this.scrollController,
     this.showCta = true,
     this.source = 'other',
+    this.focus,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final height = scrollController != null
-            ? constraints.maxHeight
-            : MediaQuery.of(context).size.height * 0.9;
-        return Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.darkBackground
-                : AppColors.lightBackground,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle bar
-              const SheetHandle(),
-              // Title + close
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
-                child: Row(
-                  children: [
-                    Text(
-                      l10n.premiumTitle,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              Flexible(
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: PremiumComparisonContent(showCta: showCta, source: source),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Reusable content for the premium comparison: table with per-row info, optional CTA.
-class PremiumComparisonContent extends StatefulWidget {
+  final ScrollController? scrollController;
   final bool showCta;
 
   /// Where Premium was opened from; goes with the purchase event.
   final String source;
-
-  const PremiumComparisonContent({super.key, this.showCta = true, this.source = 'other'});
+  final PremiumFocus? focus;
 
   @override
-  State<PremiumComparisonContent> createState() => _PremiumComparisonContentState();
+  State<PremiumComparisonDrawer> createState() => _PremiumComparisonDrawerState();
 }
 
-class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
+class _PremiumComparisonDrawerState extends State<PremiumComparisonDrawer> {
+  /// Below this height, or with much larger text, the plans scroll with the rest.
+  static const _minHeightForFooter = 560.0;
+
   PlatformLimits? _platformLimits;
-  int? _expandedInfoRowIndex;
+  PackPreview? _preview;
+  bool _previewLoading = true;
   bool _isPurchasing = false;
   bool _productsLoading = true;
   Map<String, ProductDetails> _products = {};
   String _selectedProductId = kPremiumYearlyProductId;
-  /// Banner message shown at top of drawer (never snackbar).
+
+  /// Message over the plans (never a snackbar).
   String? _bannerMessage;
   bool _bannerIsError = true;
   Timer? _stillProcessingTimer;
@@ -117,8 +63,9 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
   @override
   void initState() {
     super.initState();
-    _loadPlatformLimits();
-    _loadProducts();
+    unawaited(_loadPlatformLimits());
+    unawaited(_loadPreview());
+    if (widget.showCta) unawaited(_loadProducts());
   }
 
   Future<void> _loadPlatformLimits() async {
@@ -126,6 +73,25 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     final limits = await PlatformLimitsService.getLimits(forceRefresh: true);
     if (!mounted) return;
     setState(() => _platformLimits = limits);
+  }
+
+  /// The cards at the top; a level of the Course shows itself.
+  Future<void> _loadPreview() async {
+    final user = Provider.of<AuthProvider?>(context, listen: false)?.currentUser;
+    final learning = user?.langLearning ?? '';
+    PackPreview? preview;
+    if (user != null && learning.isNotEmpty && widget.focus?.level == null) {
+      preview = await PackPreviewService.load(
+        native: user.langNative,
+        learning: learning,
+        pack: widget.focus?.pack,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _preview = preview;
+      _previewLoading = false;
+    });
   }
 
   Future<void> _loadProducts() async {
@@ -225,74 +191,140 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     }
   }
 
+  Map<String, int> get _trialDays => {
+        for (final id in _products.keys)
+          if (SubscriptionPurchaseService.freeTrialDays(id) case final days?) id: days,
+      };
+
+  String? _language(BuildContext context) {
+    final code = Provider.of<AuthProvider?>(context)?.currentUser?.langLearning;
+    final languages = Provider.of<LanguagesProvider?>(context)?.languages ?? const [];
+    for (final language in languages) {
+      if (language.code == code) return getLanguageDisplayName(context, language);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final contentColor = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.darkBackground
-        : AppColors.lightBackground;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height =
+            widget.scrollController != null ? constraints.maxHeight : MediaQuery.sizeOf(context).height * 0.9;
+        final footer = widget.showCta &&
+            height >= _minHeightForFooter &&
+            MediaQuery.textScalerOf(context).scale(10) <= 13;
+        return Container(
+          height: height,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: dark ? AppColors.darkBackground : AppColors.lightBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            children: [
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: SingleChildScrollView(
+                        controller: widget.scrollController,
+                        child: _content(context, plansInside: widget.showCta && !footer),
+                      ),
+                    ),
+                    Positioned(top: 12, right: 12, child: _closeButton(context)),
+                  ],
+                ),
+              ),
+              if (footer) _footer(context),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
-    return Container(
-      color: contentColor,
-      child: Column(
+  Widget _closeButton(BuildContext context) => IconButton(
+        icon: const Icon(Icons.close_rounded, size: 20),
+        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.black38,
+          foregroundColor: Colors.white,
+          minimumSize: const Size.square(36),
+          padding: EdgeInsets.zero,
+        ),
+        onPressed: () => Navigator.of(context).pop(),
+      );
+
+  Widget _content(BuildContext context, {required bool plansInside}) {
+    final l10n = AppLocalizations.of(context)!;
+    final trial = widget.showCta ? _trialDays[_selectedProductId] : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PremiumHero(
+          loading: _previewLoading,
+          preview: _preview,
+          focus: widget.focus,
+          language: _language(context),
+          member: !widget.showCta,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PremiumLevelPath(freeLevels: _platformLimits?.freeTheoryLevels ?? const ['A1']),
+              const SizedBox(height: 4),
+              PremiumBenefits(theoryFirst: widget.focus?.level != null),
+              if (trial != null && trial > 1) ...[
+                PremiumSectionTitle(l10n.premiumTrialHow),
+                PremiumTrialTimeline(days: trial),
+              ],
+              PremiumSectionTitle(l10n.premiumCompareTitle),
+              PremiumComparisonTable(limits: _platformLimits),
+              const PremiumAlwaysFree(),
+              if (plansInside) ...[const SizedBox(height: 24), _plans(context)],
+              if (widget.showCta) ...[
+                const SizedBox(height: 12),
+                PremiumPaywallLegal(isBusy: _isPurchasing, onRestore: _onRestorePressed),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _footer(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 14, offset: Offset(0, -3))],
+        ),
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(bottom: 12),
+          child: Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: _plans(context)),
+        ),
+      );
+
+  Widget _plans(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 16),
-          if (_bannerMessage != null) ...[
-            _buildBanner(context),
-            const SizedBox(height: 12),
-          ],
-          _buildComparisonTable(context, l10n),
-          _buildAlwaysFree(context, l10n),
-          if (widget.showCta) ...[
-            const SizedBox(height: 24),
-            PremiumPaywallCta(
-              products: _products,
-              productsLoading: _productsLoading,
-              selectedProductId: _selectedProductId,
-              trialDays: {
-                for (final id in _products.keys)
-                  if (SubscriptionPurchaseService.freeTrialDays(id) case final days?) id: days,
-              },
-              isBusy: _isPurchasing,
-              onSelectPlan: (id) => setState(() => _selectedProductId = id),
-              onSubscribe: _onGetPremiumPressed,
-              onRestore: _onRestorePressed,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// What no one pays for, under the table: it compares only what differs.
-  Widget _buildAlwaysFree(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.check_circle, size: 20, color: _checkGreen),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '${l10n.premiumAlwaysFree}: ',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  TextSpan(text: l10n.premiumAlwaysFreeList),
-                ],
-              ),
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
-            ),
+          if (_bannerMessage != null) ...[_buildBanner(context), const SizedBox(height: 12)],
+          PremiumPaywallCta(
+            products: _products,
+            productsLoading: _productsLoading,
+            selectedProductId: _selectedProductId,
+            trialDays: _trialDays,
+            isBusy: _isPurchasing,
+            onSelectPlan: (id) => setState(() => _selectedProductId = id),
+            onSubscribe: _onGetPremiumPressed,
           ),
         ],
-      ),
-    );
-  }
+      );
 
   Widget _buildBanner(BuildContext context) {
     final msg = _bannerMessage!;
@@ -347,245 +379,17 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
       ),
     );
   }
-
-  Widget _buildSectionHeaderRow(BuildContext context, AppLocalizations l10n, String sectionTitle, {bool isFirstSection = false}) {
-    final theme = Theme.of(context);
-    final onSurface = theme.colorScheme.onSurface;
-    final primary = theme.colorScheme.primary;
-    return Padding(
-      padding: EdgeInsets.only(top: isFirstSection ? 0 : 16),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  sectionTitle,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: primary,
-                    fontWeight: FontWeight.w600,
-                    fontSize: AppTypography.scaleFontSize(16),
-                    letterSpacing: 0.2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
-              child: Center(
-                child: Text(
-                  l10n.premiumFree,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: onSurface,
-                    fontSize: AppTypography.scaleFontSize(14),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
-              child: Center(
-                child: Text(
-                  l10n.premiumMember,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: primary,
-                    fontSize: AppTypography.scaleFontSize(14),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildComparisonTable(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    final onSurface = theme.colorScheme.onSurface;
-    final tableBackground = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.darkBackground
-        : AppColors.lightBackground;
-
-    Widget cell(String text, {bool bold = false}) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
-        child: Center(
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: onSurface.withValues(alpha: 0.9),
-              fontWeight: bold ? FontWeight.w600 : null,
-              fontSize: AppTypography.scaleFontSize(13),
-            ),
-          ),
-        ),
-      );
-    }
-
-    Widget premiumCell(String text) => cell(text, bold: true);
-
-    const notIncluded = Padding(
-      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-      child: Center(child: Icon(Icons.cancel, size: 20, color: _crossRedPastel)),
-    );
-
-    Widget freeCodes(List<String> codes) => codes.isEmpty ? notIncluded : cell(codes.join(', '));
-
-    final free = _platformLimits?.free;
-    final subscriber = _platformLimits?.subscriber;
-    final freeDailyConcepts = free?.dailyLimitConcepts ?? 5;
-    final subDailyConcepts = subscriber?.dailyLimitConcepts ?? 100;
-    final freeAiCaption = free?.aiImageCaptionLimit ?? 0;
-    final subAiCaption = subscriber?.aiImageCaptionLimit ?? 10;
-    final freeTopicIslands = free?.topicIslandsLimit ?? 5;
-    final freeWeeklyExport = free?.weeklyExportLimit ?? 1;
-    final freePacks = _platformLimits?.freeVocabPacks ?? const ['A1.1'];
-    final freeTheory = _platformLimits?.freeTheoryLevels ?? const ['A1'];
-
-    // Sections: (sectionTitle, list of (label, explanation, freeCell, premiumCell))
-    final sections = [
-      (
-        l10n.premiumSectionLearn,
-        [
-          (l10n.premiumVocabPacks, l10n.premiumInfoVocabPacks, freeCodes(freePacks), premiumCell(l10n.premiumVocabPacksMember)),
-          (l10n.premiumTheory, l10n.premiumInfoTheory, freeCodes(freeTheory), premiumCell(l10n.premiumVocabPacksMember)),
-        ],
-      ),
-      (
-        l10n.premiumSectionCards,
-        [
-          (l10n.premiumCreationLimit, l10n.premiumInfoCreationLimit, cell(l10n.premiumCreationLimitFree(freeDailyConcepts)), premiumCell(l10n.premiumCreationLimitMember(subDailyConcepts))),
-          (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, freeAiCaption > 0 ? cell(l10n.premiumAiImageCaptionFree(freeAiCaption)) : notIncluded, premiumCell(l10n.premiumAiImageCaptionMember(subAiCaption))),
-          (l10n.premiumTopicIslands, l10n.premiumInfoTopicIslands, cell(l10n.premiumTopicIslandsFree(freeTopicIslands)), premiumCell(l10n.premiumTopicIslandsMember)),
-          (l10n.premiumExportPrint, l10n.premiumInfoExportPrint, cell(l10n.premiumExportPrintFree(freeWeeklyExport)), premiumCell(l10n.premiumExportPrintMember)),
-        ],
-      ),
-    ];
-
-    final rows = <Widget>[];
-
-    var globalRowIndex = 0;
-    for (var s = 0; s < sections.length; s++) {
-      final (sectionTitle, sectionRows) = sections[s];
-      rows.add(_buildSectionHeaderRow(context, l10n, sectionTitle, isFirstSection: s == 0));
-      for (final (label, explanation, freeCell, premiumCell) in sectionRows) {
-        final i = globalRowIndex++;
-        rows.add(_tableRowWithInfo(context, i, label, explanation, freeCell, premiumCell));
-        rows.add(
-          AnimatedSize(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
-            child: _expandedInfoRowIndex == i
-                ? TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 200),
-                    builder: (context, value, child) => Opacity(
-                      opacity: value,
-                      child: child,
-                    ),
-                    child: _buildInfoExpansion(context, explanation),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        );
-      }
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: tableBackground,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: rows,
-      ),
-    );
-  }
-
-  Widget _tableRowWithInfo(BuildContext context, int rowIndex, String label, String explanation, Widget freeCell, Widget premiumCell) {
-    final theme = Theme.of(context);
-    final isExpanded = _expandedInfoRowIndex == rowIndex;
-    final labelStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: isExpanded ? theme.colorScheme.primary : theme.colorScheme.onSurface,
-      fontSize: AppTypography.scaleFontSize(14),
-      fontWeight: FontWeight.w300,
-    );
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.25),
-          width: 1,
-        ),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              _expandedInfoRowIndex = _expandedInfoRowIndex == rowIndex ? null : rowIndex;
-            });
-          },
-          borderRadius: BorderRadius.circular(5),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                flex: 2,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 6, 4, 4),
-                  child: Text(label, style: labelStyle),
-                ),
-              ),
-              Expanded(child: freeCell),
-              Expanded(child: premiumCell),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoExpansion(BuildContext context, String explanation) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      child: Text(
-        explanation,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-          height: 1.6,
-        ),
-      ),
-    );
-  }
-
 }
 
-/// Shows the premium comparison as a bottom drawer (draggable sheet).
-/// When [showCta] is false, the "Get Premium" button is hidden (e.g. for premium users viewing info).
+/// Opens the Premium screen as a draggable bottom drawer. Without [showCta] (for who has Premium)
+/// nothing is for sale. [focus] is the pack or level they wanted: the top is about it.
 /// [source] says what brought the learner here (`locked_pack`, `theory_level`, ...). Done when it
 /// closes, bought or not.
 Future<void> showPremiumComparisonDrawer(
   BuildContext context, {
   bool showCta = true,
   required String source,
+  PremiumFocus? focus,
 }) {
   if (showCta) analytics.track('premium_viewed', {'source': source});
   return showModalBottomSheet<void>(
@@ -599,6 +403,7 @@ Future<void> showPremiumComparisonDrawer(
         scrollController: scrollController,
         showCta: showCta,
         source: source,
+        focus: focus,
       ),
     ),
   );

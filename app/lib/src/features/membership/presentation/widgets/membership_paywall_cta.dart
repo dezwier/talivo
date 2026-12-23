@@ -3,6 +3,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/premium_colors.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 const String kPremiumPrivacyUrl = 'https://learnfromdata.ai/talivo/privacy';
@@ -19,15 +20,11 @@ class PremiumPlanPicker extends StatelessWidget {
     required this.onSelected,
     this.yearlyPerMonth,
     this.yearlySaving,
-    this.trialDays = const {},
   });
 
   /// The yearly price per month, and what it saves on twelve months, in percent.
   final String? yearlyPerMonth;
   final int? yearlySaving;
-
-  /// The free trial of each product that has one, in days.
-  final Map<String, int> trialDays;
 
   final String selectedProductId;
   final String? monthlyPrice;
@@ -48,7 +45,6 @@ class PremiumPlanPicker extends StatelessWidget {
             price: monthlyPrice,
             selected: selectedProductId == kPremiumMonthlyProductId,
             enabled: enabled && monthlyPrice != null,
-            trialDays: trialDays[kPremiumMonthlyProductId],
             onTap: () => onSelected(kPremiumMonthlyProductId),
           ),
         ),
@@ -61,7 +57,6 @@ class PremiumPlanPicker extends StatelessWidget {
             enabled: enabled && yearlyPrice != null,
             note: yearlyPerMonth == null ? null : l10n.premiumPerMonth(yearlyPerMonth!),
             badge: yearlySaving == null ? null : l10n.premiumSavePercent(yearlySaving!),
-            trialDays: trialDays[kPremiumYearlyProductId],
             onTap: () => onSelected(kPremiumYearlyProductId),
           ),
         ),
@@ -79,13 +74,10 @@ class _PlanCard extends StatelessWidget {
     required this.onTap,
     this.note,
     this.badge,
-    this.trialDays,
   });
 
   final String? note;
   final String? badge;
-  final int? trialDays;
-
   final String title;
   final String? price;
   final bool selected;
@@ -95,85 +87,69 @@ class _PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final borderColor = selected
-        ? theme.colorScheme.primary
-        : theme.colorScheme.outline.withValues(alpha: 0.35);
-    return Material(
-      color: selected
-          ? theme.colorScheme.primary.withValues(alpha: 0.08)
-          : theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-          decoration: BoxDecoration(
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurface.withValues(alpha: 0.7));
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.passthrough,
+        children: [
+          Material(
+            color: selected ? PremiumColors.goldTint(context) : scheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderColor, width: selected ? 2 : 1),
+            child: InkWell(
+              onTap: enabled ? onTap : null,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 11, 12, 9),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: selected ? PremiumColors.goldDark : scheme.outline.withValues(alpha: 0.35),
+                    width: selected ? 2 : 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: muted?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      price ?? '—',
+                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    if (note != null) Text(note!, style: muted),
+                  ],
+                ),
+              ),
+            ),
           ),
-          child: Column(
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: selected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                price ?? '—',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.scaleFontSize(14),
-                ),
-              ),
-              if (note != null)
-                Text(
-                  note!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                  ),
-                ),
-              if (badge != null) ...[
-                const SizedBox(height: 6),
-                Container(
+          if (badge != null)
+            Positioned(
+              top: -10,
+              right: 10,
+              child: IgnorePointer(
+                child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  decoration: BoxDecoration(color: PremiumColors.gold, borderRadius: BorderRadius.circular(9)),
                   child: Text(
                     badge!,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: PremiumColors.onGold,
                     ),
                   ),
                 ),
-              ],
-              if (trialDays != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  AppLocalizations.of(context)!.premiumTrialDays(trialDays!),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ],
-          ),
-        ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-/// Subscribe / restore / legal block shown under the comparison table.
+/// The plans, the button and what a trial costs after it: always in view on the Premium screen.
 class PremiumPaywallCta extends StatelessWidget {
   const PremiumPaywallCta({
     super.key,
@@ -183,7 +159,6 @@ class PremiumPaywallCta extends StatelessWidget {
     required this.isBusy,
     required this.onSelectPlan,
     required this.onSubscribe,
-    required this.onRestore,
     this.trialDays = const {},
   });
 
@@ -215,7 +190,6 @@ class PremiumPaywallCta extends StatelessWidget {
   final bool isBusy;
   final ValueChanged<String> onSelectPlan;
   final VoidCallback onSubscribe;
-  final VoidCallback onRestore;
 
   @override
   Widget build(BuildContext context) {
@@ -255,11 +229,10 @@ class PremiumPaywallCta extends StatelessWidget {
             yearlyPrice: SubscriptionPurchaseService.formatStorePrice(yearly),
             yearlyPerMonth: _perMonth(yearly),
             yearlySaving: yearlySaving(monthly, yearly),
-            trialDays: trialDays,
             enabled: !isBusy,
             onSelected: onSelectPlan,
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: canSubscribe ? onSubscribe : null,
           icon: isBusy
@@ -276,11 +249,13 @@ class PremiumPaywallCta extends StatelessWidget {
                     ? l10n.premiumTrialCta(trial)
                     : l10n.premiumCta,
             style: TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w800,
               fontSize: AppTypography.scaleFontSize(16),
             ),
           ),
           style: FilledButton.styleFrom(
+            backgroundColor: PremiumColors.gold,
+            foregroundColor: PremiumColors.onGold,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -288,7 +263,7 @@ class PremiumPaywallCta extends StatelessWidget {
           ),
         ),
         if (trial != null && selectedPrice != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             l10n.premiumTrialDisclosure(
               trial,
@@ -297,9 +272,27 @@ class PremiumPaywallCta extends StatelessWidget {
                   : l10n.premiumPerMonth(selectedPrice),
             ),
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.35),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Restore, how the subscription renews, and the legal links: at the end of the Premium screen.
+class PremiumPaywallLegal extends StatelessWidget {
+  const PremiumPaywallLegal({super.key, required this.isBusy, required this.onRestore});
+
+  final bool isBusy;
+  final VoidCallback onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         TextButton(
           onPressed: isBusy ? null : onRestore,
           child: Text(l10n.premiumRestorePurchases),
@@ -322,7 +315,6 @@ class PremiumPaywallCta extends StatelessWidget {
             _LegalLink(label: l10n.premiumTermsOfUse, url: kPremiumTermsUrl),
           ],
         ),
-        const SizedBox(height: 24),
       ],
     );
   }

@@ -71,7 +71,7 @@ def open_theory_levels(session: Session, user: Optional[User]) -> Optional[froze
     return None if has_all_packs(session, user) else free_theory_levels()
 
 
-def _public_packs(session: Session) -> list[Topic]:
+def public_packs(session: Session) -> list[Topic]:
     rows = session.exec(
         select(Topic).where(
             Topic.visibility == TopicVisibility.PUBLIC,
@@ -86,7 +86,7 @@ def _pack_ids(session: Session) -> tuple[list[int], list[int]]:
     """(premium pack ids, free pack ids)."""
     premium: list[int] = []
     free: list[int] = []
-    for topic in _public_packs(session):
+    for topic in public_packs(session):
         (premium if is_premium_pack(topic) else free).append(int(topic.id or 0))
     return premium, free
 
@@ -141,7 +141,7 @@ def free_pack_progress(
     """
     if has_all_packs(session, user):
         return None
-    packs = sorted(_public_packs(session), key=lambda topic: pack_rank(topic.name) or 0)
+    packs = sorted(public_packs(session), key=lambda topic: pack_rank(topic.name) or 0)
     locked = next((topic for topic in packs if is_premium_pack(topic)), None)
     followed = set(
         session.exec(

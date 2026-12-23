@@ -129,6 +129,18 @@ class PackStatusResponse(BaseModel):
     next_pack: Optional[str] = Field(None, description="e.g. A1.2")
 
 
+class PackPreviewCard(BaseModel):
+    term: str = Field(..., description="The word in the learning language")
+    translation: str
+    image_url: str
+
+
+class PackPreviewResponse(BaseModel):
+    """The first cards with a picture of a vocab pack; no pack and no cards when there is none."""
+    pack: Optional[str] = Field(None, description="e.g. A1.2")
+    cards: list[PackPreviewCard] = Field(default_factory=list)
+
+
 class CompleteLessonResponse(BaseModel):
     """Response from lesson completion."""
     message: str = Field(..., description="Success message")

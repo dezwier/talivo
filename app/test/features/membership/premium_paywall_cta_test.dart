@@ -30,7 +30,6 @@ void main() {
           isBusy: false,
           onSelectPlan: (_) {},
           onSubscribe: () {},
-          onRestore: () {},
         ),
         scrollable: true,
         size: const Size(400, 900),

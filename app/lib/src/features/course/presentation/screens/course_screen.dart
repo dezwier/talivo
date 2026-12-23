@@ -12,6 +12,7 @@ import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/data/new_course_store.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
+import 'package:archipelago/src/features/course/domain/course_cefr.dart';
 import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
@@ -36,6 +37,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_sc
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/membership/data/free_pack_service.dart';
+import 'package:archipelago/src/features/membership/domain/premium_focus.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/pack_finished_sheet.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/premium_next_line.dart';
@@ -215,13 +217,17 @@ class CourseScreenState extends State<CourseScreen> {
   /// A card to read, over the dimmed hub or board; closing it goes [back] (to the sheet it came from).
   /// A card that takes Premium opens Premium.
   void _open(CourseStep step, {VoidCallback? back}) {
-    if (step.locked) return unawaited(_showPremium('theory_card'));
+    if (step.locked) return unawaited(_showPremium('theory_card', courseNormalizeCefr(step.cefr)));
     setState(() => _reading = (step: step, back: back));
   }
 
-  /// Premium, then the board again: bought, its levels are open.
-  Future<void> _showPremium(String source) async {
-    await showPremiumComparisonDrawer(context, source: source);
+  /// Premium for [level], then the board again: bought, its levels are open.
+  Future<void> _showPremium(String source, String? level, {String? finished}) async {
+    await showPremiumComparisonDrawer(
+      context,
+      source: source,
+      focus: level == null || level.isEmpty ? null : PremiumFocus.level(level, finished: finished),
+    );
     if (mounted) await _controller.refresh();
   }
 
@@ -239,7 +245,7 @@ class CourseScreenState extends State<CourseScreen> {
     );
     if (!first || !mounted) return;
     final wanted = await showPackFinishedSheet(context, finished: finished, next: path.premiumLevel!, theory: true);
-    if (wanted && mounted) await _showPremium('theory_finished');
+    if (wanted && mounted) await _showPremium('theory_finished', path.premiumLevel, finished: finished);
   }
 
   /// The hub is on screen with nothing over it: a message can show.
@@ -368,7 +374,7 @@ class CourseScreenState extends State<CourseScreen> {
       if (!mounted || board == null || _user == null) return;
       counts = _counts;
       if (kind == CourseLessonKind.learn && counts.newBlocked == CourseNewBlocked.premium) {
-        return unawaited(_showPremium('theory_level'));
+        return unawaited(_showPremium('theory_level', _controller.path.premiumLevel, finished: _controller.path.finishedFreeLevel));
       }
       owner = _owner(_user);
       result = await _lesson.start(
@@ -620,7 +626,7 @@ class CourseScreenState extends State<CourseScreen> {
         total: ahead?.total ?? 0,
         pack: ahead?.level ?? '',
         next: ahead?.next ?? '',
-        onTap: () => unawaited(_showPremium('theory_next')),
+        onTap: () => unawaited(_showPremium('theory_next', ahead?.next)),
       ),
       chart: LeitnerDistributionCard(
         distribution: courseLeitnerDistribution(board, path: _controller.path),

@@ -1395,5 +1395,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "premiumHeroLearn": "Learn {language} up to C2",
+  "@premiumHeroLearn": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumHeroWaiting": "Your next words are waiting in {pack}",
+  "@premiumHeroWaiting": {
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumHeroNext": "On to {next}",
+  "@premiumHeroNext": {
+    "placeholders": {
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumHeroContinue": "Pick up where you left off",
+  "premiumPathStart": "start free",
+  "premiumBenefitPacks": "All word packs",
+  "premiumBenefitPacksBody": "100 words per pack, from A1 to C2",
+  "premiumBenefitTheory": "The whole theory course",
+  "premiumBenefitTheoryBody": "Grammar, step by step",
+  "premiumBenefitPrint": "Cards to hold in your hand",
+  "premiumBenefitPrintBody": "Export and print without limits",
+  "premiumTrialHow": "How your free trial works",
+  "premiumTrialToday": "Today",
+  "premiumTrialTodayBody": "Everything open, nothing to pay",
+  "premiumTrialUntilDay": "Until day {day}",
+  "@premiumTrialUntilDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumTrialUntilDayBody": "Cancel for free",
+  "premiumTrialEndDay": "Day {day}",
+  "@premiumTrialEndDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumTrialEndDayBody": "First payment",
+  "premiumCompareTitle": "Free and Premium"
 }
