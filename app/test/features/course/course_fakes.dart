@@ -108,6 +108,7 @@ CourseStep courseStep(
   int bin = 0,
   bool due = false,
   bool graduated = false,
+  bool locked = false,
   String? title,
 }) =>
     CourseStep(
@@ -122,6 +123,7 @@ CourseStep courseStep(
       leitnerBin: bin,
       due: due,
       graduated: graduated,
+      locked: locked,
     );
 
 CourseBoard courseBoard(List<CourseStep> steps,

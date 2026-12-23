@@ -12,6 +12,7 @@ from app.services.platform_config.service import (
     get_leitner_review_bin_8_plus_hours,
     get_leitner_review_intervals_hours,
 )
+from app.services.subscription_service import grant_legacy_subscription
 
 CONTENT = {
     "title": "Present tense",
@@ -293,3 +294,35 @@ def test_reset_progress_without_progress_is_fine(client):
     with Session(engine) as session:
         headers = bearer(_setup(session))
     assert client.delete("/api/v1/course/progress", params=PARAMS, headers=headers).status_code == 204
+
+
+def test_a_free_user_starts_no_new_card_above_a1(client):
+    with Session(engine) as session:
+        user = _setup(session)
+        a1 = _card(session, "nouns.gender.basic", 1)
+        fresh = _card(session, "verbs.past.regular", 2, cefr="A2")
+        learned = _card(session, "verbs.past.irregular", 3, cefr="A2")
+        _deck(session, user.id, learned)
+        headers = bearer(user)
+        ids = [a1.id, fresh.id, learned.id]
+
+    def open_ids():
+        body = client.post("/api/v1/course/review", json={**PARAMS, "card_ids": ids}, headers=headers).json()
+        return {c["id"] for c in body}
+
+    def locked():
+        return [s["locked"] for s in client.get("/api/v1/course", params=PARAMS, headers=headers).json()["steps"]]
+
+    assert locked() == [False, True, False]
+    assert open_ids() == {ids[0], ids[2]}
+    refused = client.get(f"/api/v1/course/cards/{ids[1]}", headers=headers)
+    assert (refused.status_code, refused.json()["detail"]) == (403, "premium_required")
+    assert client.post(f"/api/v1/course/cards/{ids[1]}/examples/0/audio", headers=headers).status_code == 403
+    assert client.get(f"/api/v1/course/cards/{ids[2]}", headers=headers).status_code == 200
+
+    with Session(engine) as session:
+        grant_legacy_subscription(session, user.id)
+        session.commit()
+    assert locked() == [False, False, False]
+    assert open_ids() == set(ids)
+    assert client.get(f"/api/v1/course/cards/{ids[1]}", headers=headers).status_code == 200

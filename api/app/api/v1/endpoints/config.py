@@ -3,7 +3,7 @@ from fastapi import APIRouter
 
 from app.schemas.app_version import AppVersionConfigResponse
 from app.schemas.public_limits import PublicLimitsResponse, TierLimits
-from app.services.pack_access import free_pack_codes
+from app.services.pack_access import free_pack_codes, free_theory_levels
 from app.services.platform_config import PlatformConfigKey, get_int, get_str
 
 router = APIRouter(prefix="/config", tags=["config"])
@@ -25,6 +25,7 @@ def get_public_limits() -> PublicLimitsResponse:
             ai_image_caption_limit=get_int(PlatformConfigKey.AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER),
         ),
         free_vocab_packs=sorted(free_pack_codes()),
+        free_theory_levels=sorted(free_theory_levels()),
     )
 
 

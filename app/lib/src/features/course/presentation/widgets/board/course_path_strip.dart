@@ -15,7 +15,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// The Course hub's today card: the current stop with the stops around it, as tokens of the board
 /// with their names, under "A1 · stop 4 of 9", then today's lessons as on the Learn tab
 /// ([LearnHubSessionCards]): one main button, Review when cards are due, else New (the New lesson
-/// of the current stop; without a new card it is off and says why), and the other two in a band
+/// of the current stop; without a new card it is off and says why, or
+/// opens Premium when that is what the next cards take), and the other two in a band
 /// along the bottom. Until a card is in the deck there is nothing to review or practise: the band
 /// is left out. A tap elsewhere on the card opens the whole board ([onTap]).
 class CoursePathStrip extends StatelessWidget {
@@ -74,9 +75,10 @@ class CoursePathStrip extends StatelessWidget {
     final deck = counts.deckCardIds.length;
     final reviewIsMain = counts.dueCount > 0;
     final started = deck > 0 || reviewIsMain;
+    final takesPremium = counts.newBlocked == CourseNewBlocked.premium; // New then opens Premium
 
     final reviewOn = idle && (refreshing || counts.dueCount > 0);
-    final learnOn = idle && (refreshing || counts.canLearn);
+    final learnOn = idle && (refreshing || counts.canLearn || takesPremium);
     final practiceOn = idle && (refreshing || deck > 0);
     VoidCallback? run(CourseLessonKind kind, bool on) => on ? () => start!(kind) : null;
 
@@ -84,6 +86,7 @@ class CoursePathStrip extends StatelessWidget {
       _ when counts.canLearn => l10n.learnHubLearnNewTitle(counts.newCardIds.length),
       CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
       CourseNewBlocked.allInDeck => l10n.courseLessonNewAllInDeck,
+      CourseNewBlocked.premium => l10n.premiumUnlock(counts.premiumLevel!),
       null => l10n.learnHubStartLearn,
     };
     final reviewSubtitle = counts.dueCount > 0
@@ -98,10 +101,10 @@ class CoursePathStrip extends StatelessWidget {
     final other = reviewIsMain
         ? LearnHubTodayAction(
             cellKey: learnCellKey,
-            icon: Icons.view_carousel_rounded,
+            icon: takesPremium ? Icons.workspace_premium : Icons.view_carousel_rounded,
             tint: LearnHubActionButton.learnTint,
-            title: counts.canLearn ? learnTitle : l10n.learnStartNewCards,
-            subtitle: counts.canLearn ? (here ?? learnTitle) : learnTitle,
+            title: counts.canLearn || takesPremium ? learnTitle : l10n.learnStartNewCards,
+            subtitle: counts.canLearn || takesPremium ? (here ?? learnTitle) : learnTitle,
             isStarting: starting == CourseLessonKind.learn,
             countsRefreshing: refreshing,
             onPressed: run(CourseLessonKind.learn, learnOn),

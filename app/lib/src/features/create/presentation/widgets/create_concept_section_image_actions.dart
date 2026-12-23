@@ -19,7 +19,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
       limits: limits,
     )) {
       if (mounted && !user.isSubscriber) {
-        showPremiumComparisonDrawer(context);
+        showPremiumComparisonDrawer(context, source: 'ai_image');
       }
       return false;
     }
@@ -33,7 +33,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
     final remaining = data['remaining_today'] as int?;
     if (limit <= 0) {
       if (mounted && !user.isSubscriber) {
-        showPremiumComparisonDrawer(context);
+        showPremiumComparisonDrawer(context, source: 'ai_image');
       }
       return false;
     }
@@ -42,7 +42,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
         return false;
       }
       if (!user.isSubscriber) {
-        showPremiumComparisonDrawer(context);
+        showPremiumComparisonDrawer(context, source: 'ai_image');
       } else {
         AppSnackbar.showWarning(
           context,

@@ -183,6 +183,10 @@ class Settings(BaseSettings):
     # Override with FREE_VOCAB_PACKS.
     free_vocab_packs: str = "A1.1"
 
+    # Levels of the Course (theory cards) free users can learn (comma-separated); the rest need
+    # Premium. Override with FREE_THEORY_LEVELS.
+    free_theory_levels: str = "A1"
+
     # Strip whitespace from string-typed fields where the previous manual loader did so.
     _strip_strings = field_validator(
         "google_play_package_name",

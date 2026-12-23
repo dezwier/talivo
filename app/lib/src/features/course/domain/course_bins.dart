@@ -7,11 +7,11 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 /// The cards in the bins: the made ones ([CourseStep.hasCard]; a card coming soon is in none),
 /// less the new cards of stops the [path] keeps locked ([CoursePath.isCardLocked]): New holds only
 /// what the learner can learn now, and a locked stop's cards join it as the path opens the stop.
-/// Without [path], the board's own.
+/// Nor the ones that take Premium. Without [path], the board's own.
 Iterable<CourseStep> _inBins(CourseBoard board, CoursePath? path) {
   final route = path ?? CoursePath.of(courseBoardLevels(board));
   return board.steps.where(
-    (step) => step.hasCard && (step.inDeck || step.graduated || step.leitnerBin > 0 || !route.isCardLocked(step.id)),
+    (step) => step.hasCard && !step.locked && (step.inDeck || step.graduated || step.leitnerBin > 0 || !route.isCardLocked(step.id)),
   );
 }
 

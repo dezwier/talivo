@@ -9,6 +9,9 @@ enum CourseStepState {
   /// A card not in the deck yet.
   fresh,
 
+  /// Not in the deck yet, and it takes Premium.
+  premium,
+
   /// In the deck, not due.
   inDeck,
 
@@ -25,7 +28,7 @@ CourseStepState courseStepState(CourseStep step) {
   if (step.inDeck && step.due) return CourseStepState.due;
   if (step.graduated) return CourseStepState.graduated;
   if (step.inDeck) return CourseStepState.inDeck;
-  return CourseStepState.fresh;
+  return step.locked ? CourseStepState.premium : CourseStepState.fresh;
 }
 
 /// One CEFR level of the board: its cards in course order.

@@ -63,8 +63,11 @@ class CourseStop {
   /// Its cards in the deck.
   int get deckCount => contentCards.where(_inDeck).length;
 
-  /// Made cards not in the deck yet, in step order.
-  List<CourseStep> get freshCards => [for (final step in contentCards) if (!_inDeck(step)) step];
+  /// Made cards the learner can add to the deck, in step order.
+  List<CourseStep> get freshCards => [for (final step in contentCards) if (!_inDeck(step) && !step.locked) step];
+
+  /// Nothing left to add but cards that take Premium.
+  bool get needsPremium => freshCards.isEmpty && contentCards.any((step) => step.locked);
 
   /// A card of the stop is due for review.
   bool get hasDue => contentCards.any((step) => _inDeck(step) && step.due);
@@ -154,6 +157,18 @@ class CoursePath {
   /// with a made card (stops after it are coming soon). Null when no stop has a made card.
   final CourseStop? reached;
 
+  /// The level Premium opens: the current stop's, when all it has left takes Premium.
+  String? get premiumLevel => current != null && current!.needsPremium ? current!.cefr : null;
+
+  /// The free level just finished, when the path stands at the first card of [premiumLevel].
+  String? get finishedFreeLevel {
+    final here = current;
+    if (premiumLevel == null || here!.index > 0 || here.deckCount > 0) return null;
+    final levels = _stops.keys.toList();
+    final at = levels.indexOf(here.cefr);
+    return at > 0 ? levels[at - 1] : null;
+  }
+
   List<CourseStop> stopsOf(String cefr) => _stops[cefr] ?? const [];
 
   /// After [current] and not done: it waits until the stops before it are.
@@ -176,6 +191,7 @@ class CoursePath {
     final here = current;
     if (here == null) return const [];
     final fresh = here.freshCards;
+    if (fresh.isEmpty) return const []; // the rest takes Premium
     return [for (final step in fresh.take(courseLessonSizes(fresh.length).first)) step.id];
   }
 }

@@ -124,7 +124,7 @@ class DefaultFilterSheetTopicActionsDelegate
       },
       onOpenPremiumDrawer: () {
         Navigator.of(context).pop();
-        showPremiumComparisonDrawer(context);
+        showPremiumComparisonDrawer(context, source: 'deck_limit');
       },
     );
   }

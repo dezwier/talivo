@@ -46,7 +46,11 @@ class LearnHubSessionCards extends StatelessWidget {
     this.newLessonSize,
     this.learnSubtitle,
     this.practiceSubtitle,
+    this.unlock,
   });
+
+  /// In place of New once no new card is left: the free pack finished, and Premium for the next.
+  final ({String title, String subtitle, String action, VoidCallback onPressed})? unlock;
 
   final int dueCount;
   final int newAvailableCount;
@@ -101,10 +105,13 @@ class LearnHubSessionCards extends StatelessWidget {
             ? LessonCountsSummary.formatFirstNextReview(firstNextReviewAt)
             : l10n.learnHubNothingDue);
     // A disabled New (the Course says why in its subtitle) has no count to promise.
-    final learnTitle = this.learnSubtitle != null && newAvailableCount <= 0
+    final unlock = newAvailableCount <= 0 && !countsRefreshing ? this.unlock : null;
+    final learnTitle = unlock != null
+        ? unlock.title
+        : this.learnSubtitle != null && newAvailableCount <= 0
         ? l10n.learnStartNewCards
         : l10n.learnHubLearnNewTitle(newSessionCount);
-    final learnSubtitle = this.learnSubtitle ??
+    final learnSubtitle = unlock?.subtitle ?? this.learnSubtitle ??
         l10n.learnHubLearnNewAvailable(newAvailableCount);
     final reviewCanStart =
         canStart && !isStarting && (countsRefreshing || dueCount > 0);
@@ -127,22 +134,22 @@ class LearnHubSessionCards extends StatelessWidget {
             badge: l10n.learnStartNewCards,
             title: learnTitle,
             subtitle: learnSubtitle,
-            actionLabel: l10n.learnHubStartLearn,
+            actionLabel: unlock?.action ?? l10n.learnHubStartLearn,
             actionKey: 'learn-hub-learn-start',
             isStarting: startingScenario == LessonScenario.newCards,
-            onPressed: learnCanStart ? onLearn : null,
+            onPressed: unlock?.onPressed ?? (learnCanStart ? onLearn : null),
           );
     final other = reviewIsPrimary
         ? LearnHubTodayAction(
             tutorialKey: learnTutorialKey,
             cellKey: 'learn-hub-learn',
-            icon: Icons.view_carousel_rounded,
+            icon: unlock != null ? Icons.workspace_premium : Icons.view_carousel_rounded,
             tint: LearnHubActionButton.learnTint,
             title: learnTitle,
             subtitle: learnSubtitle,
             isStarting: startingScenario == LessonScenario.newCards,
             countsRefreshing: countsRefreshing,
-            onPressed: learnCanStart ? onLearn : null,
+            onPressed: unlock?.onPressed ?? (learnCanStart ? onLearn : null),
           )
         : LearnHubTodayAction(
             tutorialKey: reviewTutorialKey,

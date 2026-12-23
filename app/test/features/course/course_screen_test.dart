@@ -23,6 +23,7 @@ import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
@@ -184,6 +185,28 @@ void main() {
     await pumpScreen(tester, FakeCourseService());
     expect(find.text('The course for this language is being prepared. Check back soon.'), findsOneWidget);
     expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
+  });
+
+  testWidgets('a free learner at A2: Unlock A2 opens Premium, then the board loads again', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 2),
+        courseStep(2, cefr: 'A2', locked: true),
+      ]),
+    });
+    await pumpScreen(tester, service);
+    expect(find.text('Unlock A2'), findsWidgets);
+    expect(_enabled(tester, _learnStart), isTrue);
+    await tester.tap(_learnStart);
+    await tester.pumpAndSettle();
+    expect(find.byType(PremiumComparisonDrawer), findsOneWidget);
+    expect(service.reviewCalls, isEmpty, reason: 'no lesson');
+
+    service.boards['en-it'] = courseBoard([courseStep(1, inDeck: true, bin: 2), courseStep(2, cefr: 'A2')]);
+    Navigator.of(tester.element(find.byType(PremiumComparisonDrawer))).pop();
+    await tester.pumpAndSettle();
+    expect(service.boardCalls, ['en-it', 'en-it']);
+    expect(find.text('Unlock A2'), findsNothing);
   });
 
   testWidgets('switching the learning language reloads the board for the new pair', (tester) async {

@@ -32,6 +32,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_lo
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_scroll_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
+import 'package:archipelago/src/features/membership/data/finished_pack_service.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/pack_finished_sheet.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -200,7 +203,34 @@ class CourseScreenState extends State<CourseScreen> {
   static String? _owner(User? user) => user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
 
   /// A card to read, over the dimmed hub or board; closing it goes [back] (to the sheet it came from).
-  void _open(CourseStep step, {VoidCallback? back}) => setState(() => _reading = (step: step, back: back));
+  /// A card that takes Premium opens Premium.
+  void _open(CourseStep step, {VoidCallback? back}) {
+    if (step.locked) return unawaited(_showPremium('theory_card'));
+    setState(() => _reading = (step: step, back: back));
+  }
+
+  /// Premium, then the board again: bought, its levels are open.
+  Future<void> _showPremium(String source) async {
+    await showPremiumComparisonDrawer(context, source: source);
+    if (mounted) await _controller.refresh();
+  }
+
+  /// A free learner through the free level: the message about it, once.
+  Future<void> _tellFinishedLevel() async {
+    final user = _user;
+    final path = _controller.path;
+    final finished = path.finishedFreeLevel;
+    final board = _controller.board;
+    if (user == null || finished == null || board == null || _lessonComing) return;
+    final first = await FinishedPackService.firstTime(
+      userId: user.id,
+      learning: board.learningLanguage,
+      what: 'theory-$finished',
+    );
+    if (!first || !mounted) return;
+    final wanted = await showPackFinishedSheet(context, finished: finished, next: path.premiumLevel!, theory: true);
+    if (wanted && mounted) await _showPremium('theory_finished');
+  }
 
   void _closeCard() {
     final back = _reading?.back;
@@ -274,6 +304,9 @@ class CourseScreenState extends State<CourseScreen> {
       final board = _controller.board;
       if (!mounted || board == null || _user == null) return;
       counts = _counts;
+      if (kind == CourseLessonKind.learn && counts.newBlocked == CourseNewBlocked.premium) {
+        return unawaited(_showPremium('theory_level'));
+      }
       owner = _owner(_user);
       result = await _lesson.start(
         kind,
@@ -356,6 +389,7 @@ class CourseScreenState extends State<CourseScreen> {
         if (identical(_afterLesson, run)) _afterLesson = null;
         if (mounted) setState(() {});
       }
+      if (mounted) unawaited(_tellFinishedLevel());
     }();
     setState(() {
       _afterLesson = run;

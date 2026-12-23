@@ -109,6 +109,8 @@ class CourseStep(BaseModel):
     graduated: bool
     due: bool
     practiced: bool = False
+    # A new card of a level the user needs Premium for.
+    locked: bool = False
 
 
 class CourseBoardResponse(BaseModel):

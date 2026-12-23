@@ -93,7 +93,7 @@ class _TopicListItemState extends State<TopicListItem> {
 
     return InkWell(
       onTap: opensPremium
-          ? () => showPremiumComparisonDrawer(context)
+          ? () => showPremiumComparisonDrawer(context, source: 'locked_pack')
           : widget.onTap,
       child: Padding(
         padding: EdgeInsets.fromLTRB(

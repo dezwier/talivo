@@ -7,8 +7,6 @@
   "learnScreenDescription": "Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you've already learned.",
   "learnTutorialLearnBinButton": "Learn 4 new cards in a tailored lesson that maximizes retention.",
   "learnTutorialPracticeButton": "Practice your learned cards freely, without tracking results.",
-  "premiumCustomizedLessons": "Customized lessons",
-  "premiumInfoLessons": "Take as many lessons as you want to practice your cards.",
   "courseLessonPracticeDeck": "{count, plural, =1{1 card to practice} other{{count} cards to practice}}",
   "courseLessonPracticeEmpty": "No cards to practice yet"
 }

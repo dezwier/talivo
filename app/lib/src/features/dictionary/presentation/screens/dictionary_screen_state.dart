@@ -120,7 +120,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       setState: () => setState(() {}),
       getIsSubscriber: () => authProvider.currentUser?.isSubscriber == true,
       onOpenPremiumDrawer: () {
-        if (mounted) showPremiumComparisonDrawer(context);
+        if (mounted) showPremiumComparisonDrawer(context, source: 'export');
       },
     );
 

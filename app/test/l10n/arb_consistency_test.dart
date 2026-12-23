@@ -126,10 +126,10 @@ void main() {
 
   test('a regional variant falls back to its language', () {
     final us = lookupAppLocalizations(const Locale('en', 'US'));
-    expect(us.premiumCustomizedLessons, 'Customized lessons');
+    expect(us.courseLessonPracticeEmpty, 'No cards to practice yet');
     expect(us.cardsMyCardsCount(2), '2 flashcards');
-    expect(lookupAppLocalizations(const Locale('en')).premiumCustomizedLessons,
-        'Customised lessons');
+    expect(lookupAppLocalizations(const Locale('en')).courseLessonPracticeEmpty,
+        'No cards to practise yet');
     final nl = lookupAppLocalizations(const Locale('nl', 'NL'));
     expect(nl.authSignIn, 'Inloggen');
     expect(lookupAppLocalizations(const Locale('nl')).authSignIn, 'Aanmelden');

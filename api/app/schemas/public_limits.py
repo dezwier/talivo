@@ -21,3 +21,6 @@ class PublicLimitsResponse(BaseModel):
     free_vocab_packs: List[str] = Field(
         default_factory=list, description="Packs free users can learn (A1.1); premium has all"
     )
+    free_theory_levels: List[str] = Field(
+        default_factory=list, description="Course levels free users can learn (A1); premium has all"
+    )

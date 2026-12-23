@@ -4,7 +4,7 @@ part of 'language_learners_tab.dart';
 const double _kRankingCardMinHeight = 225;
 
 /// Leaderboards tab body: filters → ranking section (learning / graduated
-/// words) → period nav → premium trophies CTA.
+/// words) → period nav.
 extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
   Widget _buildLearningWordsSection() {
     return ConstrainedBox(
@@ -58,56 +58,6 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
     );
   }
 
-  Widget _buildPremiumTrophiesCta() {
-    final isSubscriber = Provider.of<AuthProvider>(context, listen: false)
-            .currentUser
-            ?.isSubscriber ??
-        false;
-    if (isSubscriber || widget.onOpenPremiumDrawer == null) {
-      return const SizedBox.shrink();
-    }
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.only(top: 8.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.leaderboardPremiumTrophiesMessage,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.8),
-                ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: widget.onOpenPremiumDrawer,
-              icon: const Icon(Icons.workspace_premium, size: 20),
-              label: Text(
-                l10n.premiumCta,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.scaleFontSize(16),
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
-        ],
-      ),
-    );
-  }
-
   Widget _buildLeaderboardsTab() {
     return ListView(
       controller: _activeScrollControllerForTab(0),
@@ -120,8 +70,6 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
         if (_selectedRankingIndex == 0) _buildLearningWordsSection(),
         if (_selectedRankingIndex == 1) _buildGraduatedSection(),
         _buildPeriodNavRow(),
-        const SizedBox(height: 10),
-        _buildPremiumTrophiesCta(),
       ],
     );
   }

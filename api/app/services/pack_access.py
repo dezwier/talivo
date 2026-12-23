@@ -1,20 +1,25 @@
-"""Premium vocab packs. A free user follows and learns only the free packs (admin setting
+"""What Premium unlocks to learn: vocab packs and Course levels. A free user follows and learns only the free packs (admin setting
 ``free_vocab_packs``, default ``A1.1``); every other pack is a preview: its cards show in the
 dictionary, but it cannot be followed, lessons draw no new cards from it and it does not
 export. Cards a user already learns stay in their reviews. Premium (and admins) have all.
+
+The Course works alike: a free user starts new theory cards of the free levels only (admin setting
+``free_theory_levels``, default ``A1``); a card already in their deck stays theirs.
 """
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import NamedTuple, Optional
 
-from sqlmodel import Session, col, select
+from sqlalchemy import or_
+from sqlmodel import Session, col, func, select
 
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility, TopicWordType
-from app.models.models import User
+from app.models.models import Lemma, User, UserLemmaScript, UserTopic
 from app.models.topic import Topic
 from app.services.concept_service.cefr_topics import pack_number, parse_cefr_vocab_topic_name
+from app.services.concept_service.pack_order import pack_rank
 from app.services.platform_config.registry import PlatformConfigKey
 from app.services.platform_config.service import get_str
 from app.services.subscription_service import is_user_subscriber
@@ -31,9 +36,16 @@ def pack_code(topic_name: Optional[str]) -> Optional[str]:
     return f"{band}.{number}"
 
 
+def _codes(key: PlatformConfigKey) -> frozenset[str]:
+    return frozenset(code.strip().upper() for code in get_str(key).split(",") if code.strip())
+
+
 def free_pack_codes() -> frozenset[str]:
-    raw = get_str(PlatformConfigKey.FREE_VOCAB_PACKS)
-    return frozenset(code.strip().upper() for code in raw.split(",") if code.strip())
+    return _codes(PlatformConfigKey.FREE_VOCAB_PACKS)
+
+
+def free_theory_levels() -> frozenset[str]:
+    return _codes(PlatformConfigKey.FREE_THEORY_LEVELS)
 
 
 def is_premium_pack(topic: Topic) -> bool:
@@ -54,10 +66,12 @@ def is_locked_for(session: Session, topic: Topic, user: Optional[User]) -> bool:
     return is_premium_pack(topic) and not has_all_packs(session, user)
 
 
-def _pack_ids(session: Session) -> tuple[list[int], list[int]]:
-    """(premium pack ids, free pack ids)."""
-    premium: list[int] = []
-    free: list[int] = []
+def open_theory_levels(session: Session, user: Optional[User]) -> Optional[frozenset[str]]:
+    """The Course levels the user may start cards of; None when every level is open."""
+    return None if has_all_packs(session, user) else free_theory_levels()
+
+
+def _public_packs(session: Session) -> list[Topic]:
     rows = session.exec(
         select(Topic).where(
             Topic.visibility == TopicVisibility.PUBLIC,
@@ -65,10 +79,15 @@ def _pack_ids(session: Session) -> tuple[list[int], list[int]]:
             col(Topic.name).like("%.% Vocab"),
         )
     ).all()
-    for topic in rows:
-        if topic.id is None or pack_code(topic.name) is None:
-            continue
-        (premium if is_premium_pack(topic) else free).append(int(topic.id))
+    return [topic for topic in rows if topic.id is not None and pack_code(topic.name) is not None]
+
+
+def _pack_ids(session: Session) -> tuple[list[int], list[int]]:
+    """(premium pack ids, free pack ids)."""
+    premium: list[int] = []
+    free: list[int] = []
+    for topic in _public_packs(session):
+        (premium if is_premium_pack(topic) else free).append(int(topic.id or 0))
     return premium, free
 
 
@@ -99,3 +118,59 @@ def drop_locked(session: Session, user: Optional[User], concept_ids: list[int]) 
         session.exec(locked_query.where(col(ConceptTopic.concept_id).in_(concept_ids))).all()
     )
     return [i for i in concept_ids if i not in locked]
+
+
+class FinishedPack(NamedTuple):
+    finished: str
+    next: str
+
+
+def finished_free_packs(
+    session: Session, user: User, *, native: str, learning: str
+) -> Optional[FinishedPack]:
+    """The last free pack and the premium pack after it, once a free user has started every card
+    of the free packs they follow; None before that, and for who has every pack.
+
+    Counts the cards a lesson can bring: those with a lemma in both languages.
+    """
+    if has_all_packs(session, user):
+        return None
+    packs = sorted(_public_packs(session), key=lambda topic: pack_rank(topic.name) or 0)
+    locked = next((topic for topic in packs if is_premium_pack(topic)), None)
+    followed = set(
+        session.exec(
+            select(UserTopic.topic_id).where(
+                UserTopic.user_id == user.id, col(UserTopic.subscribed).is_(True)
+            )
+        ).all()
+    )
+    mine = [topic for topic in packs if topic.id in followed and not is_premium_pack(topic)]
+    if locked is None or not mine:
+        return None
+    cards = (
+        select(ConceptTopic.concept_id)
+        .where(
+            col(ConceptTopic.topic_id).in_([topic.id for topic in mine]),
+            col(ConceptTopic.concept_id).in_(select(Lemma.concept_id).where(Lemma.language_code == native)),
+            col(ConceptTopic.concept_id).in_(select(Lemma.concept_id).where(Lemma.language_code == learning)),
+        )
+        .distinct()
+    )
+    started = (
+        select(Lemma.concept_id)
+        .join(UserLemmaScript, col(UserLemmaScript.lemma_id) == col(Lemma.id))
+        .where(
+            UserLemmaScript.user_id == user.id,
+            Lemma.language_code == learning,
+            or_(col(UserLemmaScript.leitner_bin) > 0, col(UserLemmaScript.last_review_time).is_not(None)),
+        )
+    )
+    total = session.exec(select(func.count()).select_from(cards.subquery())).one()
+    left = session.exec(
+        select(func.count()).select_from(
+            cards.where(col(ConceptTopic.concept_id).not_in(started)).subquery()
+        )
+    ).one()
+    if total == 0 or left > 0:
+        return None
+    return FinishedPack(finished=pack_code(mine[-1].name) or "", next=pack_code(locked.name) or "")

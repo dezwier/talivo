@@ -200,6 +200,7 @@ class CourseStep {
     this.leitnerBin = 0,
     this.graduated = false,
     this.due = false,
+    this.locked = false,
   });
 
   final int id;
@@ -217,6 +218,9 @@ class CourseStep {
   final bool graduated;
   final bool due;
 
+  /// A card not in the deck yet of a level the learner needs Premium for.
+  final bool locked;
+
   factory CourseStep.fromJson(Map<String, dynamic> json) => CourseStep(
         id: _int(json['id']),
         name: _str(json['name']),
@@ -230,6 +234,7 @@ class CourseStep {
         leitnerBin: _int(json['leitner_bin']),
         graduated: json['graduated'] == true,
         due: json['due'] == true,
+        locked: json['locked'] == true,
       );
 }
 

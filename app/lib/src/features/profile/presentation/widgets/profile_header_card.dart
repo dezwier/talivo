@@ -215,24 +215,22 @@ class ProfileHeaderCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (currentUser.isSubscriber) ...[
-              const SizedBox(height: 12),
-              TrophiesContent(
-                trophies: trophies,
-                isLoading: isLoadingTrophies,
-                languageOrder: orderedLanguageCodes,
-                trophyOwner: currentUser,
-                onTrophyGroupTap: (context, group, owner) {
-                  showTrophyDetailDrawer(
-                    context,
-                    group: group,
-                    owner: owner,
-                    assetNameFor: (category, periodType) =>
-                        'assets/images/trophies/${category}_$periodType.png',
-                  );
-                },
-              ),
-            ],
+            const SizedBox(height: 12),
+            TrophiesContent(
+              trophies: trophies,
+              isLoading: isLoadingTrophies,
+              languageOrder: orderedLanguageCodes,
+              trophyOwner: currentUser,
+              onTrophyGroupTap: (context, group, owner) {
+                showTrophyDetailDrawer(
+                  context,
+                  group: group,
+                  owner: owner,
+                  assetNameFor: (category, periodType) =>
+                      'assets/images/trophies/${category}_$periodType.png',
+                );
+              },
+            ),
           ],
         ),
       ),

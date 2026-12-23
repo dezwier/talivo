@@ -68,7 +68,7 @@ class _DeckFollowButtonState extends State<DeckFollowButton> {
   Future<void> _toggle() async {
     if (_busy) return;
     if (widget.topic.locked && !_following) {
-      showPremiumComparisonDrawer(context);
+      showPremiumComparisonDrawer(context, source: 'locked_pack');
       return;
     }
     final l10n = AppLocalizations.of(context)!;
@@ -105,7 +105,7 @@ class _DeckFollowButtonState extends State<DeckFollowButton> {
         _pending = null;
       });
       if (result['error'] == 'premium_required') {
-        showPremiumComparisonDrawer(context);
+        showPremiumComparisonDrawer(context, source: 'locked_pack');
       } else {
         AppSnackbar.showError(
           context,

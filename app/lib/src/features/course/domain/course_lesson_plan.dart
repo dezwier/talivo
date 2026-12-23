@@ -37,6 +37,9 @@ enum CourseNewBlocked {
 
   /// Every card of the course is in the deck.
   allInDeck,
+
+  /// The next cards take Premium ([CourseLessonCounts.premiumLevel]).
+  premium,
 }
 
 /// What the Course tab's start card offers, read from the board.
@@ -48,6 +51,7 @@ class CourseLessonCounts {
     required this.dueCount,
     required this.deckCardIds,
     required this.masteredFraction,
+    this.premiumLevel,
   });
 
   /// From the board's levels (in course order); New from their [path] (built from [levels] when
@@ -81,6 +85,7 @@ class CourseLessonCounts {
       dueCount: due,
       deckCardIds: deck,
       masteredFraction: cards == 0 ? 0 : graduated / cards,
+      premiumLevel: route.premiumLevel,
     );
   }
 
@@ -107,14 +112,19 @@ class CourseLessonCounts {
   /// Graduated cards of the cards that exist.
   final double masteredFraction;
 
+  /// The level Premium opens, when the next cards take it.
+  final String? premiumLevel;
+
   bool get canLearn => newCardIds.isNotEmpty;
 
   /// Null while New has cards.
   CourseNewBlocked? get newBlocked => canLearn
       ? null
-      : comingSoonCount > 0
-          ? CourseNewBlocked.comingSoon
-          : CourseNewBlocked.allInDeck;
+      : premiumLevel != null
+          ? CourseNewBlocked.premium
+          : comingSoonCount > 0
+              ? CourseNewBlocked.comingSoon
+              : CourseNewBlocked.allInDeck;
 }
 
 /// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [deckCardIds], at

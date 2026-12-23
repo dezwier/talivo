@@ -119,6 +119,12 @@ class CompleteLessonRequest(BaseModel):
         }
 
 
+class PackStatusResponse(BaseModel):
+    """A free user's vocab packs: which free pack is finished, and the premium one after it."""
+    finished_pack: Optional[str] = Field(None, description="e.g. A1.1; null while cards are left to start")
+    next_pack: Optional[str] = Field(None, description="e.g. A1.2")
+
+
 class CompleteLessonResponse(BaseModel):
     """Response from lesson completion."""
     message: str = Field(..., description="Success message")

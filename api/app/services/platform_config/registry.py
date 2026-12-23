@@ -19,6 +19,7 @@ class PlatformConfigKey(str, Enum):
     AI_IMAGE_CAPTION_LIMIT_FREE = "ai_image_caption_limit_free"
     AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER = "ai_image_caption_limit_subscriber"
     FREE_VOCAB_PACKS = "free_vocab_packs"
+    FREE_THEORY_LEVELS = "free_theory_levels"
     CARDS_DUE_NOTIFY_THRESHOLD = "cards_due_notify_threshold"
     EXERCISE_FLOWS = "exercise_flows"
     LEITNER_REVIEW_BIN_1_HOURS = "leitner_review_bin_1_hours"
@@ -117,6 +118,17 @@ _ENTRIES: dict[PlatformConfigKey, Setting] = {
         type="str",
         group="Quotas",
         default=_settings_default(lambda: settings.free_vocab_packs),
+    ),
+    PlatformConfigKey.FREE_THEORY_LEVELS: Setting(
+        key=PlatformConfigKey.FREE_THEORY_LEVELS.value,
+        label="Free theory levels",
+        description=(
+            "Course levels free users can learn, comma-separated (A1, A2). New theory cards of "
+            "every other level need Premium; cards already learned stay in the reviews."
+        ),
+        type="str",
+        group="Quotas",
+        default=_settings_default(lambda: settings.free_theory_levels),
     ),
     PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD: Setting(
         key=PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD.value,

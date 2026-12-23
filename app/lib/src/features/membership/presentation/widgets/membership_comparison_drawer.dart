@@ -13,7 +13,6 @@ import 'package:archipelago/src/features/shared/data/platform_limits_service.dar
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-// Check (V) and cross (X) colors for the comparison table
 const Color _checkGreen = Color.fromARGB(255, 77, 125, 80); // dark green
 const Color _crossRedPastel = Color.fromARGB(255, 230, 104, 104); // pastel red
 
@@ -23,8 +22,14 @@ const Color _crossRedPastel = Color.fromARGB(255, 230, 104, 104); // pastel red
 class PremiumComparisonDrawer extends StatelessWidget {
   final ScrollController? scrollController;
   final bool showCta;
+  final String source;
 
-  const PremiumComparisonDrawer({super.key, this.scrollController, this.showCta = true});
+  const PremiumComparisonDrawer({
+    super.key,
+    this.scrollController,
+    this.showCta = true,
+    this.source = 'other',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +78,7 @@ class PremiumComparisonDrawer extends StatelessWidget {
                 child: SingleChildScrollView(
                   controller: scrollController,
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: PremiumComparisonContent(showCta: showCta),
+                  child: PremiumComparisonContent(showCta: showCta, source: source),
                 ),
               ),
             ],
@@ -88,7 +93,10 @@ class PremiumComparisonDrawer extends StatelessWidget {
 class PremiumComparisonContent extends StatefulWidget {
   final bool showCta;
 
-  const PremiumComparisonContent({super.key, this.showCta = true});
+  /// Where Premium was opened from; goes with the purchase event.
+  final String source;
+
+  const PremiumComparisonContent({super.key, this.showCta = true, this.source = 'other'});
 
   @override
   State<PremiumComparisonContent> createState() => _PremiumComparisonContentState();
@@ -170,7 +178,13 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
         _showBanner(l10n.premiumStoreUnavailable, isError: false);
         return;
       }
+      final trial = SubscriptionPurchaseService.freeTrialDays(_selectedProductId) != null;
       await SubscriptionPurchaseService.purchase(_selectedProductId);
+      analytics.track('premium_purchased', {
+        'source': widget.source,
+        'plan': _selectedProductId == kPremiumYearlyProductId ? 'yearly' : 'monthly',
+        'trial': trial,
+      });
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (!SubscriptionPurchaseService.isUserCanceled(e)) {
@@ -229,18 +243,52 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
             const SizedBox(height: 12),
           ],
           _buildComparisonTable(context, l10n),
+          _buildAlwaysFree(context, l10n),
           if (widget.showCta) ...[
             const SizedBox(height: 24),
             PremiumPaywallCta(
               products: _products,
               productsLoading: _productsLoading,
               selectedProductId: _selectedProductId,
+              trialDays: {
+                for (final id in _products.keys)
+                  if (SubscriptionPurchaseService.freeTrialDays(id) case final days?) id: days,
+              },
               isBusy: _isPurchasing,
               onSelectPlan: (id) => setState(() => _selectedProductId = id),
               onSubscribe: _onGetPremiumPressed,
               onRestore: _onRestorePressed,
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  /// What no one pays for, under the table: it compares only what differs.
+  Widget _buildAlwaysFree(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.check_circle, size: 20, color: _checkGreen),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${l10n.premiumAlwaysFree}: ',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(text: l10n.premiumAlwaysFreeList),
+                ],
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
+          ),
         ],
       ),
     );
@@ -389,18 +437,12 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
 
     Widget premiumCell(String text) => cell(text, bold: true);
 
-    Widget checkCell(bool value) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-        child: Center(
-          child: Icon(
-            value ? Icons.check_circle : Icons.cancel,
-            size: 20,
-            color: value ? _checkGreen : _crossRedPastel,
-          ),
-        ),
-      );
-    }
+    const notIncluded = Padding(
+      padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      child: Center(child: Icon(Icons.cancel, size: 20, color: _crossRedPastel)),
+    );
+
+    Widget freeCodes(List<String> codes) => codes.isEmpty ? notIncluded : cell(codes.join(', '));
 
     final free = _platformLimits?.free;
     final subscriber = _platformLimits?.subscriber;
@@ -410,42 +452,25 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     final subAiCaption = subscriber?.aiImageCaptionLimit ?? 10;
     final freeTopicIslands = free?.topicIslandsLimit ?? 5;
     final freeWeeklyExport = free?.weeklyExportLimit ?? 1;
-    final freePacks = (_platformLimits?.freeVocabPacks ?? const ['A1.1']).join(', ');
+    final freePacks = _platformLimits?.freeVocabPacks ?? const ['A1.1'];
+    final freeTheory = _platformLimits?.freeTheoryLevels ?? const ['A1'];
 
     // Sections: (sectionTitle, list of (label, explanation, freeCell, premiumCell))
     final sections = [
       (
-        l10n.premiumSectionVocabPacks,
+        l10n.premiumSectionLearn,
         [
-          (l10n.premiumVocabPacks, l10n.premiumInfoVocabPacks, cell(freePacks), premiumCell(l10n.premiumVocabPacksMember)),
+          (l10n.premiumVocabPacks, l10n.premiumInfoVocabPacks, freeCodes(freePacks), premiumCell(l10n.premiumVocabPacksMember)),
+          (l10n.premiumTheory, l10n.premiumInfoTheory, freeCodes(freeTheory), premiumCell(l10n.premiumVocabPacksMember)),
         ],
       ),
       (
         l10n.premiumSectionCards,
         [
-          (l10n.premiumTranslateLanguages, l10n.premiumInfoTranslateLanguages, checkCell(true), checkCell(true)),
           (l10n.premiumCreationLimit, l10n.premiumInfoCreationLimit, cell(l10n.premiumCreationLimitFree(freeDailyConcepts)), premiumCell(l10n.premiumCreationLimitMember(subDailyConcepts))),
-          (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, cell(l10n.premiumAiImageCaptionFree(freeAiCaption)), premiumCell(l10n.premiumAiImageCaptionMember(subAiCaption))),
+          (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, freeAiCaption > 0 ? cell(l10n.premiumAiImageCaptionFree(freeAiCaption)) : notIncluded, premiumCell(l10n.premiumAiImageCaptionMember(subAiCaption))),
           (l10n.premiumTopicIslands, l10n.premiumInfoTopicIslands, cell(l10n.premiumTopicIslandsFree(freeTopicIslands)), premiumCell(l10n.premiumTopicIslandsMember)),
-        ],
-      ),
-      (
-        l10n.premiumSectionPhysical,
-        [
           (l10n.premiumExportPrint, l10n.premiumInfoExportPrint, cell(l10n.premiumExportPrintFree(freeWeeklyExport)), premiumCell(l10n.premiumExportPrintMember)),
-        ],
-      ),
-      (
-        l10n.premiumSectionLessonsReviews,
-        [
-          (l10n.premiumLessons, l10n.premiumInfoLessons, checkCell(true), checkCell(true)),
-          (l10n.premiumCustomizedLessons, l10n.premiumInfoCustomizedLessons, checkCell(true), checkCell(true)),
-        ],
-      ),
-      (
-        l10n.premiumSectionTracking,
-        [
-          (l10n.premiumTrophies, l10n.premiumInfoTrophies, checkCell(false), checkCell(true)),
         ],
       ),
     ];
@@ -555,9 +580,15 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
 
 /// Shows the premium comparison as a bottom drawer (draggable sheet).
 /// When [showCta] is false, the "Get Premium" button is hidden (e.g. for premium users viewing info).
-void showPremiumComparisonDrawer(BuildContext context, {bool showCta = true}) {
-  if (showCta) analytics.track('premium_viewed');
-  showModalBottomSheet(
+/// [source] says what brought the learner here (`locked_pack`, `theory_level`, ...). Done when it
+/// closes, bought or not.
+Future<void> showPremiumComparisonDrawer(
+  BuildContext context, {
+  bool showCta = true,
+  required String source,
+}) {
+  if (showCta) analytics.track('premium_viewed', {'source': source});
+  return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -567,6 +598,7 @@ void showPremiumComparisonDrawer(BuildContext context, {bool showCta = true}) {
       childBuilder: (scrollController) => PremiumComparisonDrawer(
         scrollController: scrollController,
         showCta: showCta,
+        source: source,
       ),
     ),
   );

@@ -20,7 +20,6 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_ac
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_loading_content.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab.dart';
-import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
@@ -210,8 +209,6 @@ class ProfileScreenState extends State<ProfileScreen> {
               Expanded(
                 child: CommunityDrawerTab(
                   scrollController: scrollController,
-                  onOpenPremiumDrawer: () =>
-                      showPremiumComparisonDrawer(context),
                 ),
               ),
             ],

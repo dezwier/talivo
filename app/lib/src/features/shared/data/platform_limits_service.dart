@@ -36,6 +36,7 @@ class PlatformLimits {
     required this.free,
     required this.subscriber,
     this.freeVocabPacks = const ['A1.1'],
+    this.freeTheoryLevels = const ['A1'],
   });
 
   final PlatformTierLimits free;
@@ -43,6 +44,9 @@ class PlatformLimits {
 
   /// The vocab packs free users can learn (A1.1); premium has every pack.
   final List<String> freeVocabPacks;
+
+  /// The Course levels free users can start new cards of; premium has every level.
+  final List<String> freeTheoryLevels;
 
   factory PlatformLimits.fromJson(Map<String, dynamic> json) {
     return PlatformLimits(
@@ -56,6 +60,10 @@ class PlatformLimits {
               ?.map((e) => e.toString())
               .toList() ??
           const ['A1.1'],
+      freeTheoryLevels: (json['free_theory_levels'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const ['A1'],
     );
   }
 }

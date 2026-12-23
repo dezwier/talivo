@@ -56,22 +56,34 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       );
     }
 
-    return LearnHubSessionCards(
-      dueCount: dueCardsCount,
-      newAvailableCount: newCardsCount,
-      practiceEligibleCount: practiceCount,
-      masteredFraction: masteredFraction,
-      started: learningCount + graduatedCount > 0,
-      firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
-      canStart: canStartAnyScenario,
-      startingScenario: _startingScenario,
-      countsRefreshing: widget.sessionStatsRefreshing,
-      reviewTutorialKey: _tutorialDueKey,
-      learnTutorialKey: _tutorialStartKey,
-      practiceTutorialKey: _tutorialPracticeKey,
-      onReview: () => start(LessonScenario.reviewCards),
-      onLearn: () => start(LessonScenario.newCards),
-      onPractice: () => start(LessonScenario.practiceCards),
+    return FinishedPackBuilder(
+      newCount: widget.leitnerDistribution?.newConceptsCount,
+      refreshing: widget.sessionStatsRefreshing,
+      builder: (context, pack, onUnlock) => LearnHubSessionCards(
+        unlock: pack == null
+            ? null
+            : (
+                title: AppLocalizations.of(context)!.packFinishedTitle(pack.finished),
+                subtitle: '${pack.next} · ${AppLocalizations.of(context)!.premiumMember}',
+                action: AppLocalizations.of(context)!.premiumUnlock(pack.next),
+                onPressed: onUnlock,
+              ),
+        dueCount: dueCardsCount,
+        newAvailableCount: newCardsCount,
+        practiceEligibleCount: practiceCount,
+        masteredFraction: masteredFraction,
+        started: learningCount + graduatedCount > 0,
+        firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
+        canStart: canStartAnyScenario,
+        startingScenario: _startingScenario,
+        countsRefreshing: widget.sessionStatsRefreshing,
+        reviewTutorialKey: _tutorialDueKey,
+        learnTutorialKey: _tutorialStartKey,
+        practiceTutorialKey: _tutorialPracticeKey,
+        onReview: () => start(LessonScenario.reviewCards),
+        onLearn: () => start(LessonScenario.newCards),
+        onPractice: () => start(LessonScenario.practiceCards),
+      ),
     );
   }
 }

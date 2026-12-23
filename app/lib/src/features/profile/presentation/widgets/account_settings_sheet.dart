@@ -128,7 +128,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
         errorMessage: (error) => _errorMessage(error, strings),
         header: SettingsSubscriptionHeader(
           currentUser: widget.currentUser,
-          onOpenPremiumDrawer: ({bool showCta = true}) => showPremiumComparisonDrawer(context, showCta: showCta),
+          onOpenPremiumDrawer: ({bool showCta = true}) => showPremiumComparisonDrawer(context, showCta: showCta, source: 'settings'),
         ),
         onMessage: _showMessage,
         onDataDeleted: widget.onDataDeleted,

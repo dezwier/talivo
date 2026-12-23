@@ -505,7 +505,6 @@
   "leaderboardNext": "Next",
   "leaderboardPrevious": "Previous",
   "leaderboardUnknownError": "Unknown error",
-  "leaderboardPremiumTrophiesMessage": "Anyone can compete in the leaderboards. Premium users have their trophies shown on the profile page.",
   "learnDueForReview": "Due",
   "learnBinWithNewCards": "New cards",
   "learnBinDrawerEmptyTitle": "No cards in this bin",
@@ -566,9 +565,13 @@
   "learnBinGroupMastered": "Mastered",
   "learnFinishLesson": "Finish lesson",
   "learnTheoryCardExercise": "Grammar card",
-  "@learnTheoryCardExercise": {"description": "Lesson header: a theory card shown to discover"},
+  "@learnTheoryCardExercise": {
+    "description": "Lesson header: a theory card shown to discover"
+  },
   "learnTheoryQuestionExercise": "Grammar question",
-  "@learnTheoryQuestionExercise": {"description": "Lesson header: a theory card's question"},
+  "@learnTheoryQuestionExercise": {
+    "description": "Lesson header: a theory card's question"
+  },
   "learnSwipeForgot": "I forgot",
   "learnSwipeKnow": "I know",
   "learnReportPerfectLessonMessage": "Perfect lesson. You completed every card without hints or mistakes.",
@@ -659,13 +662,17 @@
   "accountMethodLinked": "{method} linked.",
   "@accountMethodLinked": {
     "placeholders": {
-      "method": { "type": "String" }
+      "method": {
+        "type": "String"
+      }
     }
   },
   "accountMethodUnlinked": "{method} unlinked.",
   "@accountMethodUnlinked": {
     "placeholders": {
-      "method": { "type": "String" }
+      "method": {
+        "type": "String"
+      }
     }
   },
   "accountDangerZone": "Danger zone",
@@ -673,7 +680,9 @@
   "accountTypeToConfirm": "Type {phrase} to confirm.",
   "@accountTypeToConfirm": {
     "placeholders": {
-      "phrase": { "type": "String" }
+      "phrase": {
+        "type": "String"
+      }
     }
   },
   "accountFailed": "Something went wrong. Try again.",
@@ -683,7 +692,9 @@
   "profileEmailConfirmationSent": "We sent a confirmation link to {email}. Your email changes once you open it.",
   "@profileEmailConfirmationSent": {
     "placeholders": {
-      "email": { "type": "String" }
+      "email": {
+        "type": "String"
+      }
     }
   },
   "profileErrorCheckingUsername": "Error checking username",
@@ -879,7 +890,6 @@
   "premiumTitle": "Premium",
   "premiumFree": "Free",
   "premiumMember": "Premium",
-  "premiumTranslateLanguages": "100+ languages",
   "premiumCreationLimit": "Daily AI generations",
   "premiumCreationLimitFree": "{count} per day",
   "@premiumCreationLimitFree": {
@@ -924,8 +934,6 @@
     }
   },
   "premiumExportPrintMember": "Unlimited",
-  "premiumLessons": "Unlimited lessons",
-  "premiumCustomizedLessons": "Customised lessons",
   "premiumTopicIslands": "Topic Decks",
   "premiumTopicIslandsFree": "Up to {count}",
   "@premiumTopicIslandsFree": {
@@ -936,11 +944,9 @@
     }
   },
   "premiumTopicIslandsMember": "Unlimited",
-  "premiumTrophies": "Compete with community",
   "premiumCta": "Get Premium",
-  "premiumSectionVocabPacks": "Vocab packs",
   "premiumVocabPacks": "Vocab packs",
-  "premiumInfoVocabPacks": "Word packs from A1 to C2, 100 cards each, in a fixed learning order. Free: the first pack. Premium: every pack. You can always preview a pack's cards.",
+  "premiumInfoVocabPacks": "Word packs from A1 to C2, 100 cards each, in a fixed learning order. Free: the first pack. Premium: every pack.",
   "premiumVocabPacksMember": "All levels A1–C2",
   "premiumPackLocked": "Premium pack",
   "premiumPlanMonthly": "Monthly",
@@ -958,17 +964,10 @@
   "premiumRestoreNoneFound": "No subscription to restore was found for this store account.",
   "premiumRestoreSuccess": "Your Premium subscription was restored.",
   "premiumSectionCards": "Card creation",
-  "premiumSectionPhysical": "Physical Cards",
-  "premiumSectionLessonsReviews": "Lessons & Reviews",
-  "premiumSectionTracking": "Tracking",
-  "premiumInfoTranslateLanguages": "We have over 100 languages available to create cards in, many spoken languages but also Latin and Esperanto!",
-  "premiumInfoLessons": "Take as many lessons as you want to practise your cards.",
   "premiumInfoCreationLimit": "Each new card, lemma regeneration, or grammar breakdown counts as one generation. Premium includes a much higher daily limit.",
   "premiumInfoExportPrint": "Export and print physical flashcards! With options to design cards the way you want them.",
   "premiumInfoTopicIslands": "Topic Decks bundle related cards together and let you become fluent in particular topics.",
   "premiumInfoAiImageCaption": "Generate images based on a given caption with AI or vice versa to speed up the creation process.",
-  "premiumInfoCustomizedLessons": "Tweak your lessons to specific cards and topic decks.",
-  "premiumInfoTrophies": "Earn trophies and compete with the community.",
   "reportContentTitle": "Report content",
   "reportReasonLabel": "Reason",
   "reportReasonSpam": "Spam or scams",
@@ -1110,7 +1109,13 @@
   "settingsCourseResetDescription": "Start your Course over.",
   "settingsCourseResetTitle": "Reset your Course?",
   "settingsCourseResetBody": "This removes your Course progress for {language}: the cards you learned and your review bins. The path starts over. This can't be undone.",
-  "@settingsCourseResetBody": {"placeholders": {"language": {"type": "String"}}},
+  "@settingsCourseResetBody": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
   "settingsCourseResetConfirm": "Reset",
   "settingsCourseResetDone": "Course reset. The path starts over.",
   "settingsCourseResetFailed": "Couldn't reset the course. Try again.",
@@ -1144,8 +1149,12 @@
   "filterPackLevelPacksOn": "{selected} of {total} packs on",
   "@filterPackLevelPacksOn": {
     "placeholders": {
-      "selected": {"type": "int"},
-      "total": {"type": "int"}
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "filterPackLevelShowPacks": "Show the packs",
@@ -1160,7 +1169,11 @@
   "questionStreak": "{count} in a row",
   "@questionStreak": {
     "description": "First-try right answers in a row in a lesson's grammar questions.",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "questionCloseReveal": "Reveal",
   "questionCloseHint": "Hint",
@@ -1174,7 +1187,9 @@
   "courseLessonPracticeDeck": "{count, plural, =1{1 card to practise} other{{count} cards to practise}}",
   "@courseLessonPracticeDeck": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "courseLessonPracticeEmpty": "No cards to practise yet",
@@ -1192,21 +1207,158 @@
   "theoryCardExamples": "Examples",
   "courseNextStop": "Next",
   "courseStopNewCards": "{count, plural, =1{1 new card} other{{count} new cards}}",
-  "@courseStopNewCards": {"placeholders": {"count": {"type": "int"}}},
+  "@courseStopNewCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "courseStopProgress": "{count, plural, =1{{done} of 1 card added} other{{done} of {count} cards added}}",
-  "@courseStopProgress": {"placeholders": {"done": {"type": "int"}, "count": {"type": "int"}}},
+  "@courseStopProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "courseStopLearn": "Learn",
   "courseStopLocked": "Finish the stops before this one first.",
   "courseStripStop": "{cefr} · stop {position} of {total}",
-  "@courseStripStop": {"placeholders": {"cefr": {"type": "String"}, "position": {"type": "int"}, "total": {"type": "int"}}},
+  "@courseStripStop": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "learnBinCardLocked": "Unlocks on the path",
   "courseStopCardComingSoon": "Coming soon",
   "courseStopPart": "{topic} {part}",
-  "@courseStopPart": {"placeholders": {"topic": {"type": "String"}, "part": {"type": "int"}}},
+  "@courseStopPart": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      },
+      "part": {
+        "type": "int"
+      }
+    }
+  },
   "studyModeVocabulary": "Vocab",
   "studyModeTheory": "Theory",
   "studyModeSwitchLabel": "Vocab or theory",
   "theoryCardsEmpty": "Learn your first theory cards on Learn.",
   "firstLearnerTranslationsOvernight": "You are among the first to learn {language}! Its translations will be generated overnight.",
-  "@firstLearnerTranslationsOvernight": {"placeholders": {"language": {"type": "String"}}}
+  "@firstLearnerTranslationsOvernight": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumSectionLearn": "Learning",
+  "premiumTheory": "Theory course",
+  "premiumInfoTheory": "The course teaches grammar and more, step by step, from A1 to C2. Free: all of A1. Premium: every level. Cards you've already added stay yours to review.",
+  "premiumAlwaysFree": "Always free",
+  "premiumAlwaysFreeList": "100+ languages, unlimited lessons and reviews, leaderboards and trophies",
+  "premiumPerMonth": "{price} per month",
+  "@premiumPerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumPerYear": "{price} per year",
+  "@premiumPerYear": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumSavePercent": "Save {percent}%",
+  "@premiumSavePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumTrialDays": "{days, plural, one{{days} day free} other{{days} days free}}",
+  "@premiumTrialDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumTrialCta": "{days, plural, one{Try {days} day free} other{Try {days} days free}}",
+  "@premiumTrialCta": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumTrialDisclosure": "{days, plural, one{{days} day free} other{{days} days free}}, then {price}. Cancel at least 24 hours before the trial ends and you pay nothing.",
+  "@premiumTrialDisclosure": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumUnlock": "Unlock {level}",
+  "@premiumUnlock": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "packFinishedTitle": "{pack} finished!",
+  "@packFinishedTitle": {
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "packFinishedVocabBody": "You've learned every new card in {finished}. Your reviews stay free. Continue with {next} and every pack up to C2 with Premium.",
+  "@packFinishedVocabBody": {
+    "placeholders": {
+      "finished": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "packFinishedTheoryBody": "You've learned every new theory card in {finished}. Your reviews stay free. Continue with {next} and every level up to C2 with Premium.",
+  "@packFinishedTheoryBody": {
+    "placeholders": {
+      "finished": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "packFinishedLater": "Not now"
 }

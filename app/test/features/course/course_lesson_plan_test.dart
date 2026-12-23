@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,6 +65,38 @@ void main() {
     expect(nextLevel.newCardIds, [2]);
 
     expect(_counts([courseStep(1)]).newBlocked, isNull);
+  });
+
+  test('the next level takes Premium: no new card, and which level to unlock', () {
+    final steps = [
+      courseStep(1, inDeck: true, bin: 1),
+      courseStep(2, cefr: 'A2', locked: true),
+      courseStep(3, cefr: 'A2', locked: true),
+    ];
+    final counts = _counts(steps);
+    expect(counts.newCardIds, isEmpty);
+    expect(counts.freshCount, 0);
+    expect(counts.newBlocked, CourseNewBlocked.premium);
+    expect(counts.premiumLevel, 'A2');
+    final path = CoursePath.of(courseBoardLevels(courseBoard(steps)));
+    expect(path.finishedFreeLevel, 'A1');
+
+    // A1 not finished yet: its cards come first, nothing about Premium.
+    final before = [courseStep(1), courseStep(2, cefr: 'A2', locked: true)];
+    expect(_counts(before).newCardIds, [1]);
+    expect(_counts(before).newBlocked, isNull);
+    expect(CoursePath.of(courseBoardLevels(courseBoard(before))).finishedFreeLevel, isNull);
+  });
+
+  test('cards of a Premium level learned before stay in review; finished A1 is no news then', () {
+    final steps = [
+      courseStep(1, inDeck: true, bin: 1),
+      courseStep(2, cefr: 'A2', inDeck: true, bin: 1, due: true),
+      courseStep(3, cefr: 'A2', locked: true),
+    ];
+    expect(_counts(steps).dueCount, 1);
+    expect(_counts(steps).newBlocked, CourseNewBlocked.premium);
+    expect(CoursePath.of(courseBoardLevels(courseBoard(steps))).finishedFreeLevel, isNull);
   });
 
   test('Review counts the due cards; Practice the cards in the deck', () {

@@ -63,6 +63,13 @@ Create **two subscription products** with those ids (not one subscription with t
 
 You can add more later (for example a family plan). For a single Premium tier, monthly + yearly is enough.
 
+### Free trial (yearly)
+
+1. Open `talivo_premium_yearly` → its base plan → **Add offer**.
+2. Eligibility **New customer acquisition**, *never had any subscription in this app*. Add one phase: **Free trial**, 7 days. Activate.
+
+The app reads the offer from Play: the Premium drawer shows "Try 7 days free" with the price it renews at, and buys that offer. No app release is needed to change or end it.
+
 ---
 
 ## Step 4: Link a license-test Gmail account (for testing)
@@ -166,6 +173,7 @@ So the order is:
 - [ ] App exists in Play Console  
 - [ ] Payments profile and agreements accepted  
 - [ ] Subscription products `talivo_premium_monthly` (€4.99) and `talivo_premium_yearly` (€39.99) created and active  
+- [ ] Offer on yearly: 7 days free trial, new customers
 - [ ] License testers added  
 - [ ] Google Play Android Developer API enabled, service account created and JSON key stored  
 - [ ] Service account granted access in Play Console (API access)  

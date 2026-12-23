@@ -1,11 +1,11 @@
 """Premium vocab packs: free users follow and learn only the free packs (A1.1)."""
-from factories import ensure_script, learn_in
+from factories import ensure_lang, ensure_script, learn_in
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.enums import TopicVisibility, TopicWordType
-from app.models.models import Concept, ConceptTopic, Lemma, LemmaScript, Topic, UserTopic
+from app.models.models import Concept, ConceptTopic, Lemma, LemmaScript, Topic, UserLemmaScript, UserTopic
 from app.services.pack_access import drop_locked, pack_code
 from app.services.subscription_service import grant_legacy_subscription
 from tests.lessons.conftest import FILTER_CONFIG
@@ -150,3 +150,43 @@ def test_drop_locked_keeps_order_and_spares_premium(client: TestClient, test_use
 
 def test_public_limits_name_the_free_packs(client: TestClient):
     assert client.get("/api/v1/config/limits").json()["free_vocab_packs"] == ["A1.1"]
+    assert client.get("/api/v1/config/limits").json()["free_theory_levels"] == ["A1"]
+
+
+PAIR = {"native_language": "nl", "learning_language": "en"}
+
+
+def _pack_status(client: TestClient, headers: dict) -> tuple:
+    body = client.get("/api/v1/lessons/pack-status", params=PAIR, headers=headers).json()
+    return body["finished_pack"], body["next_pack"]
+
+
+def test_pack_status_names_the_finished_pack_and_the_next(client: TestClient, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        ensure_lang(session, "nl")
+        free_id = _pack(session, "A1.1 Vocab")
+        _pack(session, "A1.10 Vocab")
+        _pack(session, "A1.2 Vocab")
+        cards = [_card(session, user.id, term, free_id) for term in ("one", "two")]
+        _card(session, user.id, "no Dutch", free_id)  # no lesson brings it: it does not count
+        for card in cards:
+            session.add(Lemma(concept_id=card, language_code="nl", description="x", status="active", source="test"))
+        session.commit()
+        assert _pack_status(client, headers) == (None, None)  # not followed
+        session.add(UserTopic(user_id=user.id, topic_id=free_id, subscribed=True))
+        session.commit()
+
+        def start(card: int) -> None:
+            lemma = session.exec(select(Lemma).where(Lemma.concept_id == card, Lemma.language_code == "en")).one()
+            session.add(UserLemmaScript(
+                user_id=user.id, lemma_id=lemma.id, script_id=ensure_script(session, "en"), leitner_bin=1,
+            ))
+            session.commit()
+
+        start(cards[0])
+        assert _pack_status(client, headers) == (None, None)
+        start(cards[1])
+        assert _pack_status(client, headers) == ("A1.1", "A1.2")
+    _premium(user.id)
+    assert _pack_status(client, headers) == (None, None)

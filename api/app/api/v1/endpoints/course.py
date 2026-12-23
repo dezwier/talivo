@@ -10,18 +10,30 @@ from sqlmodel import Session
 from app.core.database import get_session
 from app.core.exceptions import ValidationError
 from app.core.security import get_current_user
-from app.models.models import User
+from app.models.models import TheoryCard, User
 from app.schemas.course import (
     CourseBoardResponse,
     CourseReviewRequest,
     CourseStatusResponse,
     ExampleAudioResponse,
+    TheoryCardContent,
     TheoryCardResponse,
 )
 from app.services.audio_service import language_has_tts_support
 from app.services.course_service import example_audio, read, reset
+from app.services.pack_access import PREMIUM_REQUIRED
 
 router = APIRouter(prefix="/course", tags=["course"])
+
+
+def _open_card(session: Session, user: User, card_id: int) -> tuple[TheoryCard, TheoryCardContent]:
+    """The card with its content; 404 when the user has no such card, 403 when it needs Premium."""
+    found = read.visible_card(session, user_id=user.id, card_id=card_id)
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Card not found")
+    if read.is_locked_card(session, user=user, card=found[0]):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, PREMIUM_REQUIRED)
+    return found
 
 
 @router.get("", response_model=CourseBoardResponse)
@@ -59,12 +71,10 @@ def get_card(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    response = read.card_for_user(
-        session, user_id=current_user.id, card_id=card_id, rng=random.Random()
+    card, content = _open_card(session, current_user, card_id)
+    return read.card_response(
+        session, user_id=current_user.id, card=card, content=content, rng=random.Random()
     )
-    if response is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Card not found")
-    return response
 
 
 @router.post("/cards/{card_id}/examples/{index}/audio", response_model=ExampleAudioResponse)
@@ -75,10 +85,7 @@ def get_example_audio(
     session: Session = Depends(get_session),
 ):
     """The clip of the card's example ``index`` (its stored text only), made on first ask."""
-    found = read.visible_card(session, user_id=current_user.id, card_id=card_id)
-    if found is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Card not found")
-    card, content = found
+    card, content = _open_card(session, current_user, card_id)
     if not 0 <= index < len(content.examples):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Example not found")
     language = card.learning_language_code

@@ -17,6 +17,13 @@ In App Store Connect:
 
 The Flutter client queries both ids (`kPremiumMonthlyProductId` / `kPremiumYearlyProductId` in `app/lib/src/features/membership/data/subscription_purchase_service.dart`). Keep the store ids aligned.
 
+### Free trial (yearly)
+
+1. Open `talivo_premium_yearly` → Subscription Prices → **+** → **Create Introductory Offer**.
+2. All countries, a start date and no end date, type **Free**, duration **1 week**.
+
+The app reads the offer from the store: the Premium drawer shows "Try 7 days free" and what comes after it only to who can still have it (one introductory offer per subscription group and Apple ID). No app release is needed to add, change or end the offer. Apple applies it to the purchase by itself.
+
 ## 2) Ensure paid agreements are active
 
 In App Store Connect:
@@ -66,6 +73,7 @@ Optional but recommended:
 
 - [ ] `talivo_premium_monthly` and `talivo_premium_yearly` exist in the same subscription group
 - [ ] Euro prices €4.99 / €39.99 (other storefronts are converted by Apple)
+- [ ] Introductory offer on yearly: free, 1 week
 - [ ] Paid agreement, tax, and banking completed
 - [ ] Sandbox tester account created
 - [ ] `APPLE_BUNDLE_ID` configured in API runtime

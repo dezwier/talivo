@@ -178,7 +178,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         final remaining = _controller.cardsRemainingToday ?? 0;
         if (remaining == 0) {
           if (!isSubscriber) {
-            showPremiumComparisonDrawer(context);
+            showPremiumComparisonDrawer(context, source: 'create_limit');
           } else {
             AppSnackbar.showError(
               context,
@@ -192,7 +192,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           );
         }
       } else if (!isSubscriber) {
-        showPremiumComparisonDrawer(context);
+        showPremiumComparisonDrawer(context, source: 'create_limit');
       } else {
         AppSnackbar.showSuccess(
           context,
@@ -484,8 +484,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                                   ?.currentUser?.isSubscriber ??
                                               false;
                                           if (!isSubscriber) {
-                                            showPremiumComparisonDrawer(
-                                                context);
+                                            showPremiumComparisonDrawer(context, source: 'create_limit');
                                           } else {
                                             AppSnackbar.showSuccess(
                                               context,
@@ -667,7 +666,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       isSubscriber: auth.currentUser?.isSubscriber ?? false,
       onOpenPremiumDrawer: () {
         Navigator.of(context).pop();
-        showPremiumComparisonDrawer(context);
+        showPremiumComparisonDrawer(context, source: 'deck_limit');
       },
     );
   }

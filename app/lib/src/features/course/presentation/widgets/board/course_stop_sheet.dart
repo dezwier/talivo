@@ -123,8 +123,8 @@ class CourseStopSheet extends StatelessWidget {
                       minimumSize: const Size.fromHeight(52),
                       textStyle: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                     ),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(l10n.courseStopLearn),
+                    icon: Icon(stop.needsPremium ? Icons.workspace_premium : Icons.play_arrow_rounded),
+                    label: Text(stop.needsPremium ? l10n.premiumUnlock(stop.cefr) : l10n.courseStopLearn),
                   ),
                 )
               else
@@ -137,7 +137,7 @@ class CourseStopSheet extends StatelessWidget {
   }
 }
 
-/// One card of the stop: added (a gold check), new (an empty ring), or not made yet (a clock,
+/// One card of the stop: added (a gold check), new (an empty ring), taking Premium (a lock), or not made yet (a clock,
 /// "Coming soon", not tappable).
 class _CardRow extends StatelessWidget {
   const _CardRow({required this.step, required this.onOpen});
@@ -156,7 +156,9 @@ class _CardRow extends StatelessWidget {
         ? (Icons.schedule_rounded, muted.withValues(alpha: 0.6))
         : added
             ? (Icons.check_circle_rounded, kCourseGooseCurrentGoldDeep)
-            : (Icons.radio_button_unchecked_rounded, muted);
+            : step.locked
+                ? (Icons.lock_outline_rounded, muted)
+                : (Icons.radio_button_unchecked_rounded, muted);
     return ListTile(
       key: ValueKey<String>(CourseStopSheet.cardKey(step.id)),
       enabled: !soon,

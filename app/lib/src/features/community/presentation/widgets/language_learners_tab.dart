@@ -15,7 +15,6 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/compact_search_field.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab_period.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/ranking_pages.dart';
 import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
@@ -30,11 +29,7 @@ class CommunityDrawerTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
 
-  /// When set, free users see a premium CTA below rankings; tapping the button calls this (e.g. close sheet and open premium drawer).
-  final VoidCallback? onOpenPremiumDrawer;
-
-  const CommunityDrawerTab(
-      {super.key, this.scrollController, this.onOpenPremiumDrawer});
+  const CommunityDrawerTab({super.key, this.scrollController});
 
   @override
   State<CommunityDrawerTab> createState() => _CommunityDrawerTabState();

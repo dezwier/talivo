@@ -5,7 +5,7 @@ from typing import Literal, Optional
 
 from sqlmodel import Session, select
 
-from app.models.models import TheoryCard, TheoryQuestion, UserTheoryCard
+from app.models.models import TheoryCard, TheoryQuestion, User, UserTheoryCard
 from app.schemas.course import (
     CourseBoardResponse,
     CourseReviewRequest,
@@ -18,6 +18,7 @@ from app.services.course_service.content import stored_content
 from app.services.course_service.naming import card_category, card_topic
 from app.services.course_service.pin import course_generation, latest_made_generation, pinned_generation
 from app.services.course_service.question_pick import answer_stats, pick_question
+from app.services.pack_access import open_theory_levels
 from app.services.platform_config.service import (
     get_leitner_graduation_bin,
     get_leitner_review_bin_8_plus_hours,
@@ -39,6 +40,11 @@ def _decks(session: Session, user_id: int, card_ids: list[int]) -> dict[int, Use
 
 def _in_deck(deck: Optional[UserTheoryCard]) -> bool:
     return deck is not None and deck.leitner_bin > 0
+
+
+def _locked(card: TheoryCard, deck: Optional[UserTheoryCard], open_levels: Optional[frozenset[str]]) -> bool:
+    """A card not in the user's deck yet, of a level they need Premium for."""
+    return open_levels is not None and not _in_deck(deck) and card.cefr.strip().upper() not in open_levels
 
 
 def _due(deck: Optional[UserTheoryCard], now: datetime) -> bool:
@@ -104,6 +110,7 @@ def board(session: Session, *, user_id: int, native: str, learning: str, now: da
     if generation is not None:
         cards = _pinned_cards(session, native, learning, generation)
         decks = _decks(session, user_id, [c.id for c in cards])
+        open_levels = open_theory_levels(session, session.get(User, user_id))
         for card in cards:
             deck = decks.get(card.id)
             content = stored_content(card.id, card.content)
@@ -116,6 +123,7 @@ def board(session: Session, *, user_id: int, native: str, learning: str, now: da
                     in_deck=_in_deck(deck), leitner_bin=deck.leitner_bin if deck else 0,
                     graduated=bool(deck and deck.graduated_at is not None), due=_due(deck, now),
                     practiced=bool(deck and deck.practiced_at is not None),
+                    locked=_locked(card, deck, open_levels),
                 )
             )
     return CourseBoardResponse(
@@ -175,6 +183,8 @@ def review_cards(
         cards = [c for c in cards if c.cefr == request.cefr]
     shown = _with_content(cards)
     decks = _decks(session, user_id, [c.id for c, _ in shown])
+    open_levels = open_theory_levels(session, session.get(User, user_id))
+    shown = [(c, x) for c, x in shown if not _locked(c, decks.get(c.id), open_levels)]
     if request.due_only:
         shown = [(c, x) for c, x in shown if _due(decks.get(c.id), now)]
     due = sorted(
@@ -205,15 +215,10 @@ def visible_card(
     return card, content
 
 
-def card_for_user(
-    session: Session, *, user_id: int, card_id: int, rng: random.Random
-) -> Optional[TheoryCardResponse]:
-    """One card, or None when unknown, without content, or outside the user's pinned generation."""
-    found = visible_card(session, user_id=user_id, card_id=card_id)
-    if found is None:
-        return None
-    card, content = found
-    return card_response(session, user_id=user_id, card=card, content=content, rng=rng)
+def is_locked_card(session: Session, *, user: User, card: TheoryCard) -> bool:
+    """The user needs Premium to open the card."""
+    deck = _decks(session, user.id, [card.id]).get(card.id)
+    return _locked(card, deck, open_theory_levels(session, user))
 
 
 def lesson_theory_cards(
