@@ -67,7 +67,11 @@ def _table(raw: Any, problems: list[str]) -> TheoryTable | None:
     for cell in header + [c for r in rows for c in r]:
         shown = len(cell.replace("`", ""))  # the app shows a cell without its backticks
         if shown > limits.TABLE_CELL_MAX:
-            problems.append(f"table cell '{cell}' is {shown} characters (at most {limits.TABLE_CELL_MAX})")
+            problems.append(
+                f"table cell '{cell}' is {shown} characters (at most {limits.TABLE_CELL_MAX}; a cell is a "
+                "form or a few words, never a sentence: drop the subject and keep only what changes "
+                "('from Milan', not 'You're from Milan'), or give no table when the forms need a sentence)"
+            )
     return TheoryTable(header=header, rows=rows)
 
 

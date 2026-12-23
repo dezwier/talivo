@@ -178,3 +178,11 @@ def test_a_table_needs_two_rows_and_a_title_no_backticks():
     assert any("table has 1 rows (from 2 to 4" in p and "add a row that teaches something more" in p for p in problems)
     assert any("title has backticks" in p for p in problems_of(table_card(title="The sound of `š`")))
     assert parse_card_content(table_card(title="The sound of š"))
+
+
+def test_a_long_table_cell_says_how_to_shorten_it():
+    """Seen on prod: en-it 'essere di' failed both tries with cells like "You're from Milan"."""
+    data = table_card()
+    data["table"]["rows"][0][-1] = "You're from Milan"
+    problems = problems_of(data)
+    assert any("is 17 characters (at most 16; " in p and "drop the subject" in p for p in problems), problems
