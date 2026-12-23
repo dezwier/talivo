@@ -1087,5 +1087,7 @@
   "newCourseFailed": "Der neue Kurs konnte nicht gestartet werden. Versuche es erneut.",
   "newCourseSettingsLabel": "Neuer Kurs verfügbar",
   "newCourseSettingsDescription": "Der Start setzt deinen Theorie-Fortschritt zurück.",
-  "newCourseSettingsStart": "Starten"
+  "newCourseSettingsStart": "Starten",
+  "premiumCardBody": "Alle Pakete und die ganze Theorie bis C2",
+  "premiumNextLine": "{done} von {total} in {pack} · danach: {next} mit Premium"
 }

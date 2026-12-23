@@ -2,18 +2,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/core/api/api_client.dart';
 
-/// A free pack the learner finished, and the premium one after it (`A1.1`, `A1.2`).
-class FinishedPack {
-  const FinishedPack({required this.finished, required this.next});
+/// How far a free learner is in the free vocab pack ([pack], `A1.1`), and the premium one after it
+/// ([next], `A1.2`).
+class FreePackProgress {
+  const FreePackProgress({required this.pack, required this.next, required this.started, required this.total});
 
-  final String finished;
+  final String pack;
   final String next;
+  final int started;
+  final int total;
+
+  bool get isFinished => total > 0 && started >= total;
 }
 
-/// When a free learner is through what is free: which vocab pack they finished, and whether the
-/// message about it was shown.
-class FinishedPackService {
-  FinishedPackService._();
+/// How far a free learner is in what is free, and whether the message about a finished pack was
+/// shown.
+class FreePackService {
+  FreePackService._();
 
   /// `GET /lessons/pack-status`; replaced in tests.
   static Future<dynamic> Function(String native, String learning) fetch = _fetch;
@@ -23,14 +28,16 @@ class FinishedPackService {
         queryParameters: {'native_language': native, 'learning_language': learning},
       );
 
-  /// Null while cards of the free packs are left, for Premium, and when the API does not answer.
-  static Future<FinishedPack?> load({required String native, required String learning}) async {
+  /// Null for Premium, without a free pack, and when the API does not answer.
+  static Future<FreePackProgress?> load({required String native, required String learning}) async {
     try {
       final data = await fetch(native, learning);
       if (data is! Map) return null;
-      final finished = data['finished_pack'];
+      final pack = data['pack'];
       final next = data['next_pack'];
-      return finished is String && next is String ? FinishedPack(finished: finished, next: next) : null;
+      final total = data['card_count'];
+      if (pack is! String || next is! String || total is! int || total <= 0) return null;
+      return FreePackProgress(pack: pack, next: next, started: data['started_count'] as int? ?? 0, total: total);
     } catch (_) {
       return null;
     }

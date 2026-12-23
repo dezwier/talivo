@@ -1087,5 +1087,7 @@
   "newCourseFailed": "Nepavyko pradėti naujo kurso. Bandyk dar kartą.",
   "newCourseSettingsLabel": "Yra naujas kursas",
   "newCourseSettingsDescription": "Pradėjus jį, teorijos pažanga prasidės iš naujo.",
-  "newCourseSettingsStart": "Pradėti"
+  "newCourseSettingsStart": "Pradėti",
+  "premiumCardBody": "Visi paketai ir teorija iki C2",
+  "premiumNextLine": "{pack}: {done} iš {total} · toliau: {next} su Premium"
 }

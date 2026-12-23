@@ -169,6 +169,23 @@ class CoursePath {
     return at > 0 ? levels[at - 1] : null;
   }
 
+  /// While the learner is in a free level and the one after it takes Premium: how far they are
+  /// (made cards in the deck), and that next level.
+  ({String level, int done, int total, String next})? get beforePremium {
+    final here = current;
+    if (here == null || here.needsPremium) return null;
+    final levels = _stops.keys.toList();
+    final at = levels.indexOf(here.cefr);
+    if (at + 1 >= levels.length || !stopsOf(levels[at + 1]).any((stop) => stop.needsPremium)) return null;
+    final stops = stopsOf(here.cefr);
+    return (
+      level: here.cefr,
+      done: stops.fold(0, (sum, stop) => sum + stop.deckCount),
+      total: stops.fold(0, (sum, stop) => sum + stop.contentCards.length),
+      next: levels[at + 1],
+    );
+  }
+
   List<CourseStop> stopsOf(String cefr) => _stops[cefr] ?? const [];
 
   /// After [current] and not done: it waits until the stops before it are.

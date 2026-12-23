@@ -120,16 +120,22 @@ def drop_locked(session: Session, user: Optional[User], concept_ids: list[int]) 
     return [i for i in concept_ids if i not in locked]
 
 
-class FinishedPack(NamedTuple):
-    finished: str
+class FreePackProgress(NamedTuple):
+    pack: str
     next: str
+    started: int
+    total: int
+
+    @property
+    def finished(self) -> bool:
+        return self.started >= self.total
 
 
-def finished_free_packs(
+def free_pack_progress(
     session: Session, user: User, *, native: str, learning: str
-) -> Optional[FinishedPack]:
-    """The last free pack and the premium pack after it, once a free user has started every card
-    of the free packs they follow; None before that, and for who has every pack.
+) -> Optional[FreePackProgress]:
+    """How far a free user is in the free packs they follow: the last of them, the premium pack
+    after it, and the cards started. None without such a pack, and for who has every pack.
 
     Counts the cards a lesson can bring: those with a lemma in both languages.
     """
@@ -171,6 +177,11 @@ def finished_free_packs(
             cards.where(col(ConceptTopic.concept_id).not_in(started)).subquery()
         )
     ).one()
-    if total == 0 or left > 0:
+    if total == 0:
         return None
-    return FinishedPack(finished=pack_code(mine[-1].name) or "", next=pack_code(locked.name) or "")
+    return FreePackProgress(
+        pack=pack_code(mine[-1].name) or "",
+        next=pack_code(locked.name) or "",
+        started=total - left,
+        total=total,
+    )

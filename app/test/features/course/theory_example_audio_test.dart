@@ -246,6 +246,9 @@ void main() {
     await tester.pumpWidget(const SizedBox()); // the page closes
     ask.complete('https://media.example/late.mp3');
     await playing;
+    for (var n = 0; n < 3; n++) {
+      await tester.pump(const Duration(milliseconds: 1)); // the player's stop
+    }
     expect(played, isEmpty);
   });
 }

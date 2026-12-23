@@ -28,7 +28,7 @@ from app.services.course_service.read import lesson_theory_cards
 from app.services.exercise_service.service import generate_exercises
 from app.services.lesson_service.completion import complete_lesson_logic
 from app.services.lesson_service.generation import generate_lesson_concepts
-from app.services.pack_access import finished_free_packs
+from app.services.pack_access import free_pack_progress
 
 logger = logging.getLogger(__name__)
 
@@ -100,11 +100,19 @@ def get_pack_status(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """The free pack a free user finished and the premium pack after it; both null otherwise."""
-    done = finished_free_packs(
+    """How far a free user is in the free pack, and the premium pack after it; empty for Premium."""
+    progress = free_pack_progress(
         session, current_user, native=native_language.lower(), learning=learning_language.lower()
     )
-    return PackStatusResponse(finished_pack=done.finished, next_pack=done.next) if done else PackStatusResponse()
+    if progress is None:
+        return PackStatusResponse()
+    return PackStatusResponse(
+        pack=progress.pack,
+        started_count=progress.started,
+        card_count=progress.total,
+        finished_pack=progress.pack if progress.finished else None,
+        next_pack=progress.next,
+    )
 
 
 @router.post("/generate", response_model=NewCardsResponse)

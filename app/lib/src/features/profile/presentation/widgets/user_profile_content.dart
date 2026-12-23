@@ -74,7 +74,11 @@ class UserProfileContent extends StatelessWidget {
     this.isAddFriendDisabled = false,
     this.addFriendIcon = Icons.person_add_alt_1_outlined,
     this.onDeleteLanguageProgress,
+    this.belowHeader,
   });
+
+  /// Between the header and the languages (Premium, on a free learner's own profile).
+  final Widget? belowHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +131,12 @@ class UserProfileContent extends StatelessWidget {
               isAddFriendDisabled:
                   user.id == currentUser.id ? false : isAddFriendDisabled,
               addFriendIcon: addFriendIcon,
+              showPremiumBadge: isOwnProfile && user.isSubscriber,
             ),
+            if (belowHeader != null) ...[
+              const SizedBox(height: 16),
+              belowHeader!,
+            ],
             const SizedBox(height: 16),
             LearningLanguagesCard(
               entries: languageEntries,

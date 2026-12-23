@@ -1377,5 +1377,23 @@
   "newCourseFailed": "Couldn't start the new course. Try again.",
   "newCourseSettingsLabel": "New course available",
   "newCourseSettingsDescription": "Starting it resets your Theory progress.",
-  "newCourseSettingsStart": "Start"
+  "newCourseSettingsStart": "Start",
+  "premiumCardBody": "All packs and theory up to C2",
+  "premiumNextLine": "{done} of {total} in {pack} · next: {next} with Premium",
+  "@premiumNextLine": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "pack": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  }
 }

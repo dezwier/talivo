@@ -88,6 +88,17 @@ void main() {
     expect(CoursePath.of(courseBoardLevels(courseBoard(before))).finishedFreeLevel, isNull);
   });
 
+  test('in A1 with A2 in Premium: how far A1 is; nothing to say when A2 is open', () {
+    CoursePath path({required bool locked}) => CoursePath.of(courseBoardLevels(courseBoard([
+          for (var id = 1; id <= 3; id++) courseStep(id, inDeck: true, bin: 1),
+          courseStep(4),
+          courseStep(5, hasCard: false),
+          courseStep(6, cefr: 'A2', locked: locked),
+        ])));
+    expect(path(locked: true).beforePremium, (level: 'A1', done: 3, total: 4, next: 'A2'));
+    expect(path(locked: false).beforePremium, isNull);
+  });
+
   test('cards of a Premium level learned before stay in review; finished A1 is no news then', () {
     final steps = [
       courseStep(1, inDeck: true, bin: 1),

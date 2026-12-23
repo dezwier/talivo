@@ -185,7 +185,9 @@ def test_pack_status_names_the_finished_pack_and_the_next(client: TestClient, te
             session.commit()
 
         start(cards[0])
-        assert _pack_status(client, headers) == (None, None)
+        assert _pack_status(client, headers) == (None, "A1.2")
+        body = client.get("/api/v1/lessons/pack-status", params=PAIR, headers=headers).json()
+        assert (body["pack"], body["started_count"], body["card_count"]) == ("A1.1", 1, 2)
         start(cards[1])
         assert _pack_status(client, headers) == ("A1.1", "A1.2")
     _premium(user.id)

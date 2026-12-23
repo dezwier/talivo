@@ -1087,5 +1087,7 @@
   "newCourseFailed": "Kon de nieuwe cursus niet starten. Probeer het opnieuw.",
   "newCourseSettingsLabel": "Nieuwe cursus beschikbaar",
   "newCourseSettingsDescription": "Als je hem start, begint je theorievoortgang opnieuw.",
-  "newCourseSettingsStart": "Starten"
+  "newCourseSettingsStart": "Starten",
+  "premiumCardBody": "Alle pakketten en theorie tot C2",
+  "premiumNextLine": "{done} van {total} in {pack} · hierna: {next} met Premium"
 }

@@ -1,8 +1,9 @@
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
-import 'package:archipelago/src/features/membership/data/finished_pack_service.dart';
-import 'package:archipelago/src/features/membership/presentation/widgets/finished_pack_builder.dart';
+import 'package:archipelago/src/features/membership/data/free_pack_service.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/free_pack_builder.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/pack_finished_sheet.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/premium_next_line.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
@@ -22,38 +23,45 @@ User _user({bool subscriber = false}) => User(
       createdAt: '2026-01-01T00:00:00Z',
     );
 
+Map<String, Object?> _progress(int started) => {
+      'pack': 'A1.1',
+      'next_pack': 'A1.2',
+      'started_count': started,
+      'card_count': 100,
+    };
+
 void main() {
   late AuthProvider auth;
   late int asked;
   Object? answer;
-  final fetch = FinishedPackService.fetch;
+  final fetch = FreePackService.fetch;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     asked = 0;
-    answer = {'finished_pack': 'A1.1', 'next_pack': 'A1.2'};
-    FinishedPackService.fetch = (native, learning) async {
+    answer = _progress(100);
+    FreePackService.fetch = (native, learning) async {
       asked++;
       return answer;
     };
   });
   tearDown(() {
     auth.dispose();
-    FinishedPackService.fetch = fetch;
+    FreePackService.fetch = fetch;
   });
 
   Future<void> pump(WidgetTester tester, {required int newCount, bool refreshing = false}) async {
     await pumpLocalizedApp(
       tester,
       SingleChildScrollView(
-        child: FinishedPackBuilder(
+        child: FreePackBuilder(
           newCount: newCount,
           refreshing: refreshing,
           builder: (context, pack, onUnlock) => LearnHubSessionCards(
             unlock: pack == null
                 ? null
-                : (title: '${pack.finished} finished!', subtitle: '${pack.next} · Premium', action: 'Unlock ${pack.next}', onPressed: onUnlock),
+                : (title: '${pack.pack} finished!', subtitle: '${pack.next} · Premium', action: 'Unlock ${pack.next}', onPressed: onUnlock),
             dueCount: 0,
             newAvailableCount: newCount,
             practiceEligibleCount: 2,
@@ -76,7 +84,7 @@ void main() {
 
   testWidgets('after the last new card: the message once, then Unlock on the hub', (tester) async {
     await pump(tester, newCount: 4);
-    expect(asked, 0);
+    expect(asked, 1);
     await pump(tester, newCount: 4, refreshing: true);
     await pump(tester, newCount: 0);
     expect(find.byType(PackFinishedSheet), findsOneWidget);
@@ -104,10 +112,24 @@ void main() {
   });
 
   testWidgets('out of new cards with the pack not finished (filters): nothing', (tester) async {
-    answer = {'finished_pack': null, 'next_pack': null};
+    answer = _progress(50);
     await pump(tester, newCount: 0);
     expect(asked, 1);
     expect(find.textContaining('Unlock'), findsNothing);
+  });
+
+  testWidgets('from 70% of the pack: what comes next, in a line that opens Premium', (tester) async {
+    answer = _progress(69);
+    await pump(tester, newCount: 31);
+    expect(find.byKey(const ValueKey(PremiumNextLine.lineKey)), findsNothing);
+    answer = _progress(72);
+    await pump(tester, newCount: 31, refreshing: true);
+    await pump(tester, newCount: 28);
+    expect(find.text('72 of 100 in A1.1 · next: A1.2 with Premium'), findsOneWidget);
+    expect(find.byType(PackFinishedSheet), findsNothing);
+    await tester.tap(find.byKey(const ValueKey(PremiumNextLine.lineKey)));
+    await tester.pumpAndSettle();
+    expect(find.byType(PremiumComparisonDrawer), findsOneWidget);
   });
 
   testWidgets('Premium is never asked nor told', (tester) async {

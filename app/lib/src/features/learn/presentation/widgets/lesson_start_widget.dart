@@ -5,7 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
-import 'package:archipelago/src/features/membership/presentation/widgets/finished_pack_builder.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/free_pack_builder.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';

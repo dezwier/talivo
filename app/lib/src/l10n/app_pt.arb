@@ -1087,5 +1087,7 @@
   "newCourseFailed": "Não foi possível começar o novo curso. Tente novamente.",
   "newCourseSettingsLabel": "Novo curso disponível",
   "newCourseSettingsDescription": "Ao começá-lo, o seu progresso de teoria é reiniciado.",
-  "newCourseSettingsStart": "Começar"
+  "newCourseSettingsStart": "Começar",
+  "premiumCardBody": "Todos os pacotes e a teoria até ao C2",
+  "premiumNextLine": "{done} de {total} em {pack} · a seguir: {next} com o Premium"
 }

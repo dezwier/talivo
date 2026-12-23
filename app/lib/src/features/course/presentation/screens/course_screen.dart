@@ -35,9 +35,10 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_lo
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_scroll_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
-import 'package:archipelago/src/features/membership/data/finished_pack_service.dart';
+import 'package:archipelago/src/features/membership/data/free_pack_service.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/pack_finished_sheet.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/premium_next_line.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -231,7 +232,7 @@ class CourseScreenState extends State<CourseScreen> {
     final finished = path.finishedFreeLevel;
     final board = _controller.board;
     if (user == null || finished == null || board == null || _lessonComing) return;
-    final first = await FinishedPackService.firstTime(
+    final first = await FreePackService.firstTime(
       userId: user.id,
       learning: board.learningLanguage,
       what: 'theory-$finished',
@@ -593,26 +594,34 @@ class CourseScreenState extends State<CourseScreen> {
     }
     final path = _controller.path;
     final strip = courseStripWindow(path);
+    final ahead = path.beforePremium;
     final idle = !_lesson.onScreen;
     final counts = _counts;
     return LearnHubLayout(
       header: greeting,
-      sessionCards: strip == null
-          ? CourseLessonStartCard(
-              counts: counts,
-              starting: _lesson.starting,
-              refreshing: _afterLesson != null,
-              onStart: idle ? _startFromCard : null,
-            )
-          : CoursePathStrip(
-              window: strip,
-              isLocked: path.isLocked,
-              counts: counts,
-              starting: _lesson.starting,
-              refreshing: _afterLesson != null,
-              onTap: idle ? _openBoard : null,
-              onStart: idle ? _startFromCard : null,
-            ),
+      sessionCards: PremiumNextLine.under(
+        strip == null
+            ? CourseLessonStartCard(
+                counts: counts,
+                starting: _lesson.starting,
+                refreshing: _afterLesson != null,
+                onStart: idle ? _startFromCard : null,
+              )
+            : CoursePathStrip(
+                window: strip,
+                isLocked: path.isLocked,
+                counts: counts,
+                starting: _lesson.starting,
+                refreshing: _afterLesson != null,
+                onTap: idle ? _openBoard : null,
+                onStart: idle ? _startFromCard : null,
+              ),
+        done: ahead?.done ?? 0,
+        total: ahead?.total ?? 0,
+        pack: ahead?.level ?? '',
+        next: ahead?.next ?? '',
+        onTap: () => unawaited(_showPremium('theory_next')),
+      ),
       chart: LeitnerDistributionCard(
         distribution: courseLeitnerDistribution(board, path: _controller.path),
         userId: _user?.id ?? 0,

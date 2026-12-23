@@ -56,14 +56,14 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       );
     }
 
-    return FinishedPackBuilder(
+    return FreePackBuilder(
       newCount: widget.leitnerDistribution?.newConceptsCount,
       refreshing: widget.sessionStatsRefreshing,
       builder: (context, pack, onUnlock) => LearnHubSessionCards(
         unlock: pack == null
             ? null
             : (
-                title: AppLocalizations.of(context)!.packFinishedTitle(pack.finished),
+                title: AppLocalizations.of(context)!.packFinishedTitle(pack.pack),
                 subtitle: '${pack.next} · ${AppLocalizations.of(context)!.premiumMember}',
                 action: AppLocalizations.of(context)!.premiumUnlock(pack.next),
                 onPressed: onUnlock,

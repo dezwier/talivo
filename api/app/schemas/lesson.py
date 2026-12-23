@@ -120,7 +120,11 @@ class CompleteLessonRequest(BaseModel):
 
 
 class PackStatusResponse(BaseModel):
-    """A free user's vocab packs: which free pack is finished, and the premium one after it."""
+    """A free user's vocab packs: how far the free pack is, and the premium one after it. All null
+    (0) for Premium and without a free pack."""
+    pack: Optional[str] = Field(None, description="The free pack they are in, e.g. A1.1")
+    started_count: int = Field(0, description="Cards of it they started")
+    card_count: int = Field(0, description="Cards of it a lesson can bring")
     finished_pack: Optional[str] = Field(None, description="e.g. A1.1; null while cards are left to start")
     next_pack: Optional[str] = Field(None, description="e.g. A1.2")
 

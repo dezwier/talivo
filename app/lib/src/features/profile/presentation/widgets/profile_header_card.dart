@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophies_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   final User currentUser;
@@ -49,7 +50,11 @@ class ProfileHeaderCard extends StatelessWidget {
     this.onReportUserTap,
     this.isAddFriendDisabled = false,
     this.addFriendIcon = Icons.person_add_alt_1_outlined,
+    this.showPremiumBadge = false,
   });
+
+  /// The Premium badge behind the username (own profile only: not told to others).
+  final bool showPremiumBadge;
 
   Widget _buildActionBadgeIconButton({
     required BuildContext context,
@@ -206,6 +211,21 @@ class ProfileHeaderCard extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (showPremiumBadge)
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: Tooltip(
+                                    message: AppLocalizations.of(context)!.premiumMember,
+                                    child: Icon(
+                                      Icons.workspace_premium,
+                                      size: 20,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                         style: Theme.of(context).textTheme.bodyMedium,
