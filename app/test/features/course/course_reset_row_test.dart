@@ -121,6 +121,27 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('a new course: the row starts it, then is Reset course again', (tester) async {
+    service.newCourse = 2;
+    await pumpRow(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('New course available'), findsOneWidget);
+    expect(find.text('Reset course'), findsNothing);
+
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('resets your Theory progress; your vocabulary stays'), findsOneWidget);
+    expect(service.resetCalls, isEmpty);
+    await tester.tap(find.text('Start new course'));
+    await _settle(tester);
+
+    expect(service.resetCalls, ['en-it new']);
+    expect(fired, 1);
+    expect(find.text('New course started.'), findsOneWidget);
+    expect(find.text('Reset course'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('no learning language: no row', (tester) async {
     await pumpRow(tester, learning: null);
     expect(find.text('Reset course'), findsNothing);

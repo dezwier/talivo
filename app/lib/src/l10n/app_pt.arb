@@ -1077,5 +1077,15 @@
   "packFinishedTitle": "{pack} concluído!",
   "packFinishedVocabBody": "Você aprendeu todos os cartões novos de {finished}. As suas revisões continuam grátis. Com o Premium, continue com {next} e todos os pacotes até ao C2.",
   "packFinishedTheoryBody": "Você aprendeu todos os cartões de teoria novos de {finished}. As suas revisões continuam grátis. Com o Premium, continue com {next} e todos os níveis até ao C2.",
-  "packFinishedLater": "Agora não"
+  "packFinishedLater": "Agora não",
+  "newCourseTitle": "Há um novo curso de {language}",
+  "newCourseBody": "Ao começá-lo, o seu progresso de teoria é reiniciado; o seu vocabulário mantém-se. Não pode ser desfeito.",
+  "newCourseLaterHint": "Também pode começá-lo mais tarde nas definições.",
+  "newCourseStart": "Começar o novo curso",
+  "newCourseLater": "Mais tarde",
+  "newCourseStarted": "Novo curso iniciado.",
+  "newCourseFailed": "Não foi possível começar o novo curso. Tente novamente.",
+  "newCourseSettingsLabel": "Novo curso disponível",
+  "newCourseSettingsDescription": "Ao começá-lo, o seu progresso de teoria é reiniciado.",
+  "newCourseSettingsStart": "Começar"
 }

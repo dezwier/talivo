@@ -1077,5 +1077,15 @@
   "packFinishedTitle": "{pack} baigta!",
   "packFinishedVocabBody": "Išmokote visas naujas {finished} korteles. Kartojimas lieka nemokamas. Su Premium tęskite {next} ir visus paketus iki C2.",
   "packFinishedTheoryBody": "Išmokote visas naujas {finished} teorijos korteles. Kartojimas lieka nemokamas. Su Premium tęskite {next} ir visus lygius iki C2.",
-  "packFinishedLater": "Ne dabar"
+  "packFinishedLater": "Ne dabar",
+  "newCourseTitle": "Paruoštas naujas kursas ({language})",
+  "newCourseBody": "Pradėjus jį, tavo teorijos pažanga prasidės iš naujo; žodynas liks. Šio veiksmo atšaukti negalima.",
+  "newCourseLaterHint": "Jį gali pradėti ir vėliau nustatymuose.",
+  "newCourseStart": "Pradėti naują kursą",
+  "newCourseLater": "Vėliau",
+  "newCourseStarted": "Naujas kursas pradėtas.",
+  "newCourseFailed": "Nepavyko pradėti naujo kurso. Bandyk dar kartą.",
+  "newCourseSettingsLabel": "Yra naujas kursas",
+  "newCourseSettingsDescription": "Pradėjus jį, teorijos pažanga prasidės iš naujo.",
+  "newCourseSettingsStart": "Pradėti"
 }

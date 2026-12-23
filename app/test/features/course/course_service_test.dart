@@ -113,6 +113,21 @@ void main() {
     expect(transport.query, {'native_language': 'en', 'learning_language': 'it'});
   });
 
+  test('resetProgress with startNew asks for the new course', () async {
+    await service.resetProgress(nativeLanguage: 'en', learningLanguage: 'it', startNew: true);
+    expect(transport.query, {'native_language': 'en', 'learning_language': 'it', 'start_new': 'true'});
+  });
+
+  test('newGeneration reads GET /course/status; null from an older API', () async {
+    transport.reply = {'has_course': true, 'new_generation': 2};
+    expect(await service.newGeneration(nativeLanguage: 'EN', learningLanguage: 'it'), 2);
+    expect(transport.path, '/course/status');
+    transport.reply = {'has_course': true};
+    expect(await service.newGeneration(nativeLanguage: 'en', learningLanguage: 'it'), isNull);
+    transport.error = NotFoundException('no');
+    expect(await service.newGeneration(nativeLanguage: 'en', learningLanguage: 'it'), isNull);
+  });
+
   test('hasCourse reads GET /course/status (never the board, which pins)', () async {
     transport.reply = {'has_course': true};
     expect(await service.hasCourse(nativeLanguage: 'EN', learningLanguage: ' It '), isTrue);

@@ -10,12 +10,14 @@ import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/course/data/new_course_store.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_restart_helper.dart';
 import 'package:archipelago/src/common_widgets/in_place_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_board_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
@@ -24,6 +26,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/board/cours
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_stop_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/lesson/course_lesson_view.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/new_course_sheet.dart';
 import 'package:archipelago/src/features/course/domain/course_bins.dart';
 import 'package:archipelago/src/features/course/domain/course_strip.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leave_lesson_dialog.dart';
@@ -104,6 +107,9 @@ class CourseScreenState extends State<CourseScreen> {
   /// back to (the sheet it was opened from).
   ({CourseStep step, VoidCallback? back})? _reading;
 
+  /// The check for a new course, or its message, is on its way.
+  bool _tellingNewCourse = false;
+
   /// The course was reset while the tab was away: the next [_resume] loads the board as a new one.
   bool _restartOnResume = false;
 
@@ -156,12 +162,14 @@ class CourseScreenState extends State<CourseScreen> {
     final user = _user;
     final fresh = restart || _restartOnResume;
     _restartOnResume = false;
-    unawaited(_controller.resume(
-      userId: user?.id,
-      nativeLanguage: user?.langNative,
-      learningLanguage: user?.langLearning,
-      restart: fresh,
-    ));
+    unawaited(_controller
+        .resume(
+          userId: user?.id,
+          nativeLanguage: user?.langNative,
+          learningLanguage: user?.langLearning,
+          restart: fresh,
+        )
+        .then((_) => _tellNewCourse()));
   }
 
   @override
@@ -187,11 +195,12 @@ class CourseScreenState extends State<CourseScreen> {
       _controller.forgetUnless(user?.id);
       return;
     }
-    unawaited(_controller.setPair(
-      userId: user?.id,
-      nativeLanguage: user?.langNative,
-      learningLanguage: user?.langLearning,
-    ));
+    final before = _controller.board;
+    unawaited(_controller
+        .setPair(userId: user?.id, nativeLanguage: user?.langNative, learningLanguage: user?.langLearning)
+        .then((_) {
+      if (_controller.board != before) unawaited(_tellNewCourse());
+    }));
   }
 
   /// Scrolls the course back to the start when the Course tab is reselected.
@@ -230,6 +239,59 @@ class CourseScreenState extends State<CourseScreen> {
     if (!first || !mounted) return;
     final wanted = await showPackFinishedSheet(context, finished: finished, next: path.premiumLevel!, theory: true);
     if (wanted && mounted) await _showPremium('theory_finished');
+  }
+
+  /// The hub is on screen with nothing over it: a message can show.
+  bool get _hubFree =>
+      mounted &&
+      widget.isCurrentTab &&
+      !_lessonComing &&
+      _afterLesson == null &&
+      !_boardShown &&
+      _reading == null &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
+
+  /// A newer version of the course is ready: the message about it, once. Later: it stays in
+  /// Settings. One that finds something over the hub waits for the next time the tab is shown.
+  Future<void> _tellNewCourse() async {
+    final user = _user;
+    final board = _controller.board;
+    if (_tellingNewCourse || user == null || board == null || board.steps.isEmpty || !_hubFree) return;
+    _tellingNewCourse = true;
+    try {
+      final owner = _owner(user);
+      final (native, learning) = (board.nativeLanguage, board.learningLanguage);
+      final generation = await widget.service.newGeneration(nativeLanguage: native, learningLanguage: learning);
+      if (generation == null) return;
+      final shown = await NewCourseStore.wasShown(
+          userId: user.id, native: native, learning: learning, generation: generation);
+      if (shown || !_hubFree || _owner(_user) != owner) return;
+      await NewCourseStore.markShown(userId: user.id, native: native, learning: learning, generation: generation);
+      if (!mounted) return;
+      final wanted = await showNewCourseSheet(context, language: _newCourseLanguage(learning));
+      if (wanted && mounted && _owner(_user) == owner) await _startNewCourse(user.id, native, learning);
+    } catch (_) {
+      // Offline or a server error: asked again the next time the tab is shown.
+    } finally {
+      _tellingNewCourse = false;
+    }
+  }
+
+  String _newCourseLanguage(String code) => getLanguageDisplayName(
+        context,
+        Language(code: code, name: code.toUpperCase(), hasGender: false, hasMultipleArticles: false),
+      );
+
+  /// The new course; [CourseResetSignal] loads its board.
+  Future<void> _startNewCourse(int userId, String native, String learning) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await restartCourse(
+          service: widget.service, userId: userId, native: native, learning: learning, startNew: true);
+      if (mounted) AppSnackbar.showSuccess(context, l10n.newCourseStarted);
+    } catch (_) {
+      if (mounted) AppSnackbar.showError(context, l10n.newCourseFailed);
+    }
   }
 
   void _closeCard() {

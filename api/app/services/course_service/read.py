@@ -16,7 +16,8 @@ from app.schemas.course import (
 )
 from app.services.course_service.content import stored_content
 from app.services.course_service.naming import card_category, card_topic
-from app.services.course_service.pin import course_generation, latest_made_generation, pinned_generation
+from app.services.course_service.new_generation import MIN_CARDS_FOR_COURSE
+from app.services.course_service.pin import course_generation, followed_generation, move_unstarted
 from app.services.course_service.question_pick import answer_stats, pick_question
 from app.services.pack_access import open_theory_levels
 from app.services.platform_config.service import (
@@ -75,17 +76,11 @@ def _with_content(cards: list[TheoryCard]) -> list[tuple[TheoryCard, TheoryCardC
     return out
 
 
-# The app shows its Vocabulary | Theory switch once the pair's catalog has this many written cards.
-MIN_CARDS_FOR_COURSE = 20
-
-
 def has_course(session: Session, *, user_id: int, native: str, learning: str) -> bool:
-    """Whether the generation the user follows (their pin, else the one ``board`` would pin) has
+    """Whether the generation the user follows (the one ``board`` would show) has
     at least ``MIN_CARDS_FOR_COURSE`` cards with content. Only reads: no pin is created, nothing
     is committed."""
-    generation = pinned_generation(session, user_id=user_id, native=native, learning=learning)
-    if generation is None:
-        generation = latest_made_generation(session, native=native, learning=learning)
+    generation = followed_generation(session, user_id=user_id, native=native, learning=learning)
     if generation is None:
         return False
     rows = session.exec(
@@ -105,6 +100,7 @@ def has_course(session: Session, *, user_id: int, native: str, learning: str) ->
 
 
 def board(session: Session, *, user_id: int, native: str, learning: str, now: datetime) -> CourseBoardResponse:
+    move_unstarted(session, user_id=user_id, native=native, learning=learning)
     generation = course_generation(session, user_id=user_id, native=native, learning=learning)
     steps: list[CourseStep] = []
     if generation is not None:

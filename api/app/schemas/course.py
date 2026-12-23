@@ -126,6 +126,8 @@ class CourseBoardResponse(BaseModel):
 
 class CourseStatusResponse(BaseModel):
     has_course: bool
+    # A newer generation than the learner's, ready to start (their progress starts over); else None.
+    new_generation: Optional[int] = None
 
 
 class CourseReviewRequest(BaseModel):

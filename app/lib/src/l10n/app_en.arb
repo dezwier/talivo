@@ -1360,5 +1360,22 @@
       }
     }
   },
-  "packFinishedLater": "Not now"
+  "packFinishedLater": "Not now",
+  "newCourseTitle": "A new {language} course is ready",
+  "@newCourseTitle": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "newCourseBody": "Starting it resets your Theory progress; your vocabulary stays. This can't be undone.",
+  "newCourseLaterHint": "You can also start it later in Settings.",
+  "newCourseStart": "Start new course",
+  "newCourseLater": "Later",
+  "newCourseStarted": "New course started.",
+  "newCourseFailed": "Couldn't start the new course. Try again.",
+  "newCourseSettingsLabel": "New course available",
+  "newCourseSettingsDescription": "Starting it resets your Theory progress.",
+  "newCourseSettingsStart": "Start"
 }

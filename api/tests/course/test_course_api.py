@@ -283,10 +283,10 @@ def test_reset_progress_clears_one_pair_of_one_user(client):
         assert len(session.exec(select(UserTheoryCard).where(UserTheoryCard.user_id == other_id)).all()) == 1
         pins = session.exec(select(UserCourse)).all()
         assert sorted((p.user_id, p.learning_language_code) for p in pins) == sorted(
-            [(user_id, "fr"), (other_id, "it")]
+            [(user_id, "fr"), (user_id, "it"), (other_id, "it")]
         )
     body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
-    assert body["generation"] == 2  # the latest made generation
+    assert body["generation"] == 1  # the newer one is not ready (too few written cards): theirs again
     assert all(not s["in_deck"] and not s["practiced"] for s in body["steps"])
 
 

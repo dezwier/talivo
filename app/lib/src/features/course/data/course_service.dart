@@ -57,12 +57,36 @@ class CourseService {
     }
   }
 
+  /// The newer version of the pair's course the learner may start (`GET /course/status`); null
+  /// when there is none ready, also from an older API that does not say.
+  Future<int?> newGeneration({required String nativeLanguage, required String learningLanguage}) async {
+    try {
+      final data = await _transport.get(
+        '/course/status',
+        queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
+      );
+      final generation = data is Map ? data['new_generation'] : null;
+      return generation is int ? generation : null;
+    } on NotFoundException {
+      return null;
+    }
+  }
+
   /// `DELETE /course/progress`: the learner's Course of a language pair starts over (deck and
-  /// review bins; the cards stay).
-  Future<void> resetProgress({required String nativeLanguage, required String learningLanguage}) async {
+  /// review bins; the cards stay). With [startNew] in the newer version ([newGeneration]); the
+  /// server refuses, and keeps everything, when there is none.
+  Future<void> resetProgress({
+    required String nativeLanguage,
+    required String learningLanguage,
+    bool startNew = false,
+  }) async {
     await _transport.delete(
       '/course/progress',
-      queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
+      queryParameters: {
+        'native_language': _code(nativeLanguage),
+        'learning_language': _code(learningLanguage),
+        if (startNew) 'start_new': 'true',
+      },
     );
   }
 

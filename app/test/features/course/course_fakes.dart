@@ -55,10 +55,21 @@ class FakeCourseService implements CourseService {
     return boards[pair(nativeLanguage, learningLanguage)]?.steps.any((step) => step.hasCard) ?? false;
   }
 
+  /// The newer version of the course that is ready; started, there is none left.
+  int? newCourse;
+
   @override
-  Future<void> resetProgress({required String nativeLanguage, required String learningLanguage}) async {
-    resetCalls.add(pair(nativeLanguage, learningLanguage));
+  Future<int?> newGeneration({required String nativeLanguage, required String learningLanguage}) async => newCourse;
+
+  @override
+  Future<void> resetProgress({
+    required String nativeLanguage,
+    required String learningLanguage,
+    bool startNew = false,
+  }) async {
+    resetCalls.add('${pair(nativeLanguage, learningLanguage)}${startNew ? ' new' : ''}');
     if (resetError != null) throw resetError!;
+    newCourse = null;
   }
 
   @override

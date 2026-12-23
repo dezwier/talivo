@@ -806,5 +806,15 @@
   "packFinishedTitle": "{pack} terminé !",
   "packFinishedVocabBody": "Tu as appris toutes les nouvelles cartes de {finished}. Tes révisions restent gratuites. Avec Premium, continue avec {next} et tous les packs jusqu'au C2.",
   "packFinishedTheoryBody": "Tu as appris toutes les nouvelles cartes de théorie de {finished}. Tes révisions restent gratuites. Avec Premium, continue avec {next} et tous les niveaux jusqu'au C2.",
-  "packFinishedLater": "Pas maintenant"
+  "packFinishedLater": "Pas maintenant",
+  "newCourseTitle": "Un nouveau cours est prêt : {language}",
+  "newCourseBody": "Le commencer réinitialise ta progression en théorie ; ton vocabulaire est conservé. Cette action est irréversible.",
+  "newCourseLaterHint": "Tu peux aussi le commencer plus tard dans les réglages.",
+  "newCourseStart": "Commencer le nouveau cours",
+  "newCourseLater": "Plus tard",
+  "newCourseStarted": "Nouveau cours commencé.",
+  "newCourseFailed": "Impossible de commencer le nouveau cours. Réessaie.",
+  "newCourseSettingsLabel": "Nouveau cours disponible",
+  "newCourseSettingsDescription": "Le commencer réinitialise ta progression en théorie.",
+  "newCourseSettingsStart": "Commencer"
 }

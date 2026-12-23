@@ -1077,5 +1077,15 @@
   "packFinishedTitle": "{pack} klaar!",
   "packFinishedVocabBody": "Je hebt alle nieuwe kaarten van {finished} geleerd. Je herhalingen blijven gratis. Met Premium ga je verder met {next} en alle pakketten tot C2.",
   "packFinishedTheoryBody": "Je hebt alle nieuwe theoriekaarten van {finished} geleerd. Je herhalingen blijven gratis. Met Premium ga je verder met {next} en alle niveaus tot C2.",
-  "packFinishedLater": "Niet nu"
+  "packFinishedLater": "Niet nu",
+  "newCourseTitle": "Er is een nieuwe cursus {language}",
+  "newCourseBody": "Als je hem start, begint je theorievoortgang opnieuw; je woordenschat blijft. Dit kan niet ongedaan worden gemaakt.",
+  "newCourseLaterHint": "Je kunt hem ook later starten via Instellingen.",
+  "newCourseStart": "Nieuwe cursus starten",
+  "newCourseLater": "Later",
+  "newCourseStarted": "Nieuwe cursus gestart.",
+  "newCourseFailed": "Kon de nieuwe cursus niet starten. Probeer het opnieuw.",
+  "newCourseSettingsLabel": "Nieuwe cursus beschikbaar",
+  "newCourseSettingsDescription": "Als je hem start, begint je theorievoortgang opnieuw.",
+  "newCourseSettingsStart": "Starten"
 }

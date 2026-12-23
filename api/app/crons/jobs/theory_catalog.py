@@ -13,8 +13,8 @@ are cut. A pair's generation is stored only when all six levels are in.
 A pair whose latest generation is not exactly 100 per level (one made before the levels were packs
 of 100) gets a new generation from scratch, like a pair without one: a catalog planned at 100 per
 level makes a better path than one patched to it. An older generation the same text model made is deleted
-when the new one is stored (with its learners' progress and pins: they start the new one once it has
-made cards); another model's stays for the learners pinned to it.
+when the new one is stored, unless a learner is on it: those keep theirs until they start the new
+course themselves (new_generation.py), as with another model's.
 
 Without --pairs, the user pairs without a generation, busiest first, then those whose latest is not
 100 per level (--older: also those whose latest another text model made); after all of those, every

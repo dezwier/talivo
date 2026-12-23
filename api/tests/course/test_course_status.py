@@ -22,7 +22,7 @@ def _pins():
 def test_no_cards_no_course(client):
     with Session(engine) as session:
         headers = bearer(_setup(session))
-    assert _status(client, headers) == {"has_course": False}
+    assert _status(client, headers) == {"has_course": False, "new_generation": None}
     assert _pins() == []
 
 
@@ -31,7 +31,7 @@ def test_only_cards_not_made_yet_is_no_course(client):
         user = _setup(session)
         _card(session, "a.b.c", 1, content=None)
         headers = bearer(user)
-    assert _status(client, headers) == {"has_course": False}
+    assert _status(client, headers) == {"has_course": False, "new_generation": None}
     assert _pins() == []
 
 
@@ -42,14 +42,14 @@ def test_twenty_written_cards_are_a_course_and_nothing_is_pinned(client):
         for step in range(2, MIN_CARDS_FOR_COURSE + 1):  # 19 written cards: not yet
             _card(session, f"a.b.s{step}", step)
         headers = bearer(user)
-    assert _status(client, headers) == {"has_course": False}
+    assert _status(client, headers) == {"has_course": False, "new_generation": None}
     with Session(engine) as session:
         _card(session, "a.b.last", MIN_CARDS_FOR_COURSE + 1)
     assert MIN_CARDS_FOR_COURSE == 20
-    assert _status(client, headers) == {"has_course": True}
+    assert _status(client, headers) == {"has_course": True, "new_generation": None}
     assert _pins() == [], "a status check must not pin a generation"
     # Another pair: none.
-    assert _status(client, headers, {"native_language": "en", "learning_language": "de"}) == {"has_course": False}
+    assert _status(client, headers, {"native_language": "en", "learning_language": "de"}) == {"has_course": False, "new_generation": None}
 
 
 def test_a_pinned_learner_follows_their_generation(client):
@@ -60,7 +60,7 @@ def test_a_pinned_learner_follows_their_generation(client):
         session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it", generation=1))
         session.commit()
         headers = bearer(user)
-    assert _status(client, headers) == {"has_course": False}, "their generation has no made card"
+    assert _status(client, headers) == {"has_course": False, "new_generation": None}, "their generation has no made card"
     assert len(_pins()) == 1
 
 

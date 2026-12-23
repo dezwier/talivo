@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_stop_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/new_course_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/lesson/theory_question_exercise_widget.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
@@ -607,6 +608,62 @@ void main() {
     await letItRecord(tester);
     expect(sent.single.kind, 'new');
     expect(service.boardCalls, ['en-it', 'en-it']);
+  });
+
+  group('a new course is ready', () {
+    late FakeCourseService service;
+    setUp(() => service = FakeCourseService(boards: {
+          'en-it': courseBoard([courseStep(1, inDeck: true, bin: 2)]),
+        })
+          ..newCourse = 2);
+
+    testWidgets('Later: nothing changes, and the message shows once per new course', (tester) async {
+      await pumpScreen(tester, service);
+      expect(find.textContaining('course is ready'), findsOneWidget);
+      expect(find.textContaining('resets your Theory progress; your vocabulary stays'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey(NewCourseSheet.laterKey)));
+      await tester.pumpAndSettle();
+      expect(service.resetCalls, isEmpty);
+
+      await pumpScreen(tester, service, isCurrentTab: false);
+      await pumpScreen(tester, service);
+      expect(find.byType(NewCourseSheet), findsNothing);
+
+      service.newCourse = 3; // another one
+      await pumpScreen(tester, service, isCurrentTab: false);
+      await pumpScreen(tester, service);
+      expect(find.byType(NewCourseSheet), findsOneWidget);
+    });
+
+    testWidgets('Start: the course starts over in the new one and its board loads', (tester) async {
+      await pumpScreen(tester, service);
+      service.boardCalls.clear();
+      await tester.tap(find.byKey(const ValueKey(NewCourseSheet.startKey)));
+      await letItRecord(tester);
+      await tester.pumpAndSettle();
+      expect(service.resetCalls, ['en-it new']);
+      expect(service.boardCalls, ['en-it', 'en-it'], reason: 'the old cards, then the new board');
+      expect(find.text('New course started.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('not started: it says so and the board stays', (tester) async {
+      service.resetError = Exception('offline');
+      await pumpScreen(tester, service);
+      await tester.tap(find.byKey(const ValueKey(NewCourseSheet.startKey)));
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't start the new course. Try again."), findsOneWidget);
+      expect(find.byType(LeitnerDistributionCard), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('off the tab: no message until it is shown', (tester) async {
+      await pumpScreen(tester, service, isCurrentTab: false, settle: false);
+      await tester.pump();
+      expect(find.byType(NewCourseSheet), findsNothing);
+      await pumpScreen(tester, service);
+      expect(find.byType(NewCourseSheet), findsOneWidget);
+    });
   });
 
   testWidgets('the course reset in Settings closes the open lesson without keeping its answers', (tester) async {

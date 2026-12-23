@@ -20,7 +20,7 @@ from app.schemas.course import (
     TheoryCardResponse,
 )
 from app.services.audio_service import language_has_tts_support
-from app.services.course_service import example_audio, read, reset
+from app.services.course_service import example_audio, pin, read, reset
 from app.services.pack_access import PREMIUM_REQUIRED
 
 router = APIRouter(prefix="/course", tags=["course"])
@@ -56,12 +56,16 @@ def get_status(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Whether the pair has a course for the learner (20+ written cards); read only, unlike ``GET /course``,
-    which pins a new learner's generation. The app shows its Vocabulary | Theory switch on it."""
+    """Whether the pair has a course for the learner (20+ written cards), and the newer generation they
+    may start; read only, unlike ``GET /course``, which pins a new learner's generation. The app shows
+    its Vocabulary | Theory switch and its "new course" message on it."""
     return CourseStatusResponse(
         has_course=read.has_course(
             session, user_id=current_user.id, native=native_language, learning=learning_language
-        )
+        ),
+        new_generation=pin.new_generation(
+            session, user_id=current_user.id, native=native_language, learning=learning_language
+        ),
     )
 
 
@@ -114,10 +118,16 @@ def review(
 def reset_progress(
     native_language: str,
     learning_language: str,
+    start_new: bool = False,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Start the user's Course over for the pair: deck, bins, practice stops and generation pin."""
-    reset.reset_progress(
-        session, user_id=current_user.id, native=native_language, learning=learning_language
-    )
+    """Start the user's Course over for the pair: deck, bins and practice stops go, and the
+    newer generation starts when one is ready. ``start_new``: only then (else 409, nothing changes)."""
+    try:
+        reset.reset_progress(
+            session, user_id=current_user.id, native=native_language, learning=learning_language,
+            start_new=start_new,
+        )
+    except reset.NoNewCourse as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, "No new course is ready") from exc

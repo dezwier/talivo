@@ -1077,5 +1077,15 @@
   "packFinishedTitle": "{pack} geschafft!",
   "packFinishedVocabBody": "Du hast alle neuen Karten von {finished} gelernt. Deine Wiederholungen bleiben kostenlos. Mit Premium geht es weiter mit {next} und allen Paketen bis C2.",
   "packFinishedTheoryBody": "Du hast alle neuen Theoriekarten von {finished} gelernt. Deine Wiederholungen bleiben kostenlos. Mit Premium geht es weiter mit {next} und allen Niveaus bis C2.",
-  "packFinishedLater": "Nicht jetzt"
+  "packFinishedLater": "Nicht jetzt",
+  "newCourseTitle": "Ein neuer Kurs ist da: {language}",
+  "newCourseBody": "Wenn du ihn startest, wird dein Theorie-Fortschritt zurückgesetzt; dein Wortschatz bleibt. Das kann nicht rückgängig gemacht werden.",
+  "newCourseLaterHint": "Du kannst ihn auch später in den Einstellungen starten.",
+  "newCourseStart": "Neuen Kurs starten",
+  "newCourseLater": "Später",
+  "newCourseStarted": "Neuer Kurs gestartet.",
+  "newCourseFailed": "Der neue Kurs konnte nicht gestartet werden. Versuche es erneut.",
+  "newCourseSettingsLabel": "Neuer Kurs verfügbar",
+  "newCourseSettingsDescription": "Der Start setzt deinen Theorie-Fortschritt zurück.",
+  "newCourseSettingsStart": "Starten"
 }

@@ -314,7 +314,7 @@ def _left(session):
     return tuple(len(session.exec(select(t)).all()) for t in (TheoryQuestion, UserTheoryCard, Exercise, UserCourse))
 
 
-def test_a_new_catalog_by_the_same_model_replaces_the_old_one(monkeypatch):
+def test_a_new_catalog_replaces_one_of_the_same_model_nobody_is_on(monkeypatch):
     calls = []
     monkeypatch.setattr(job, "call_llm_json", _fake(calls))
     monkeypatch.setattr(job, "current_model", lambda kind: "model-x")
@@ -322,13 +322,28 @@ def test_a_new_catalog_by_the_same_model_replaces_the_old_one(monkeypatch):
     with Session(engine) as session:
         _pair(session)
         _old_catalog(session, {"A1": 92, "A2": 91, "B1": 95, "B2": 74, "C1": 58, "C2": 44}, model="model-x")
-        _learner_on(session, 1)
-        assert _left(session) == (1, 1, 1, 1)
+        card = session.exec(select(TheoryCard).order_by(TheoryCard.step)).first()
+        session.add(TheoryQuestion(theory_card_id=card.id, slug="q", type="mcq", kind="theory", prompt="?",
+                                   payload={"choices": ["a", "b"], "answer": 0}, llm_model="m"))
+        session.commit()
     assert job.run_catalog_job(pairs=["en-it"]) == 0
     assert {r.generation for r in _rows()} == {2} and len(_rows()) == 600  # generation 1 is gone
     with Session(engine) as session:
-        # its question, deck row, exercise and pin go too: the learner starts the new one
-        assert _left(session) == (0, 0, 0, 0)
+        assert _left(session) == (0, 0, 0, 0)  # its question too
+
+
+def test_a_new_catalog_by_the_same_model_keeps_the_one_a_learner_is_on(monkeypatch):
+    monkeypatch.setattr(job, "call_llm_json", _fake([]))
+    monkeypatch.setattr(job, "current_model", lambda kind: "model-x")
+    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        _pair(session)
+        _old_catalog(session, {"A1": 92, "A2": 91, "B1": 95, "B2": 74, "C1": 58, "C2": 44}, model="model-x")
+        _learner_on(session, 1)
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    assert {r.generation for r in _rows()} == {1, 2}
+    with Session(engine) as session:
+        assert _left(session) == (1, 1, 1, 1)
 
 
 def test_a_catalog_by_another_model_stays_for_its_learners(monkeypatch):

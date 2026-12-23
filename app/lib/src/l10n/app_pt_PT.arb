@@ -340,5 +340,9 @@
   "premiumSavePercent": "Poupa {percent}%",
   "premiumTrialDisclosure": "{days, plural, one{{days} dia grátis} other{{days} dias grátis}}, depois {price}. Cancela pelo menos 24 horas antes do fim do período experimental e não pagas nada.",
   "packFinishedVocabBody": "Aprendeste todos os cartões novos de {finished}. As tuas revisões continuam grátis. Com o Premium, continua com {next} e todos os pacotes até ao C2.",
-  "packFinishedTheoryBody": "Aprendeste todos os cartões de teoria novos de {finished}. As tuas revisões continuam grátis. Com o Premium, continua com {next} e todos os níveis até ao C2."
+  "packFinishedTheoryBody": "Aprendeste todos os cartões de teoria novos de {finished}. As tuas revisões continuam grátis. Com o Premium, continua com {next} e todos os níveis até ao C2.",
+  "newCourseBody": "Ao começá-lo, o teu progresso de teoria é reiniciado; o teu vocabulário mantém-se. Não pode ser desfeito.",
+  "newCourseLaterHint": "Também podes começá-lo mais tarde nas definições.",
+  "newCourseFailed": "Não foi possível começar o novo curso. Tenta novamente.",
+  "newCourseSettingsDescription": "Ao começá-lo, o teu progresso de teoria é reiniciado."
 }
