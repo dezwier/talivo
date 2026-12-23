@@ -420,7 +420,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
 
     Widget cell(String text, {bool bold = false}) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
         child: Center(
           child: Text(
             text,
