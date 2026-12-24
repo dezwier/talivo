@@ -26,7 +26,7 @@ import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbol_lesson_controller.dart';
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_lesson_view.dart';
-import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_sheet.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_overlay.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The Learn tab in Symbols mode: the symbols of the learning language's script, on the Learn
@@ -65,6 +65,9 @@ class SymbolsScreenState extends State<SymbolsScreen> {
   /// Whose lesson is on screen: `user|native|learning`. Another user or pair ends it.
   String? _lessonOwner;
 
+  /// A symbol's card open over the hub (from a bin).
+  SymbolCard? _reading;
+
   /// The board reloading after a lesson.
   Future<void>? _afterLesson;
 
@@ -80,6 +83,8 @@ class SymbolsScreenState extends State<SymbolsScreen> {
   void didUpdateWidget(covariant SymbolsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isCurrentTab && !oldWidget.isCurrentTab) scheduleMicrotask(_resume);
+    // A card left open would keep Back for itself on the other tabs.
+    if (!widget.isCurrentTab && oldWidget.isCurrentTab) _reading = null;
   }
 
   @override
@@ -217,7 +222,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
       items: symbolBinCards(board, bin.bin),
       titleOf: (card) => '${card.symbol}   ${card.sound}',
       keyOf: (card) => ValueKey<String>(SymbolsScreen.binCardKey(card.key)),
-      onOpen: (card) => unawaited(showSymbolCardSheet(context, card, learningLanguage: board.learningLanguage)),
+      onOpen: (card) => setState(() => _reading = card),
     ));
   }
 
@@ -242,6 +247,11 @@ class SymbolsScreenState extends State<SymbolsScreen> {
                       scrollKey: SymbolsScreen.listKey,
                       child: _hub(context, l10n),
                     ),
+                  ),
+                  SymbolCardOverlay(
+                    card: _lesson.onScreen ? null : _reading,
+                    board: _controller.board,
+                    onClose: () => setState(() => _reading = null),
                   ),
                   // The lesson over the hub, as on the Learn tab.
                   if (_lesson.onScreen)

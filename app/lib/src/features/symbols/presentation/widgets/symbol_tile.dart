@@ -15,6 +15,7 @@ class SymbolTile extends StatelessWidget {
     this.showSound = true,
     this.badge,
     this.size = 76,
+    this.expand = false,
   });
 
   final SymbolCard card;
@@ -25,6 +26,9 @@ class SymbolTile extends StatelessWidget {
   /// A small mark in the corner (due, mastered).
   final Widget? badge;
   final double size;
+
+  /// As wide as its place allows ([size] is then its height only): a cell of a grid.
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +47,7 @@ class SymbolTile extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Container(
-            width: size,
+            width: expand ? null : size,
             height: size,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),

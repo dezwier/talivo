@@ -8,13 +8,14 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
-import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_sheet.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_overlay.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The Cards tab in Symbols mode: every symbol of the learning language, deck after deck in the
 /// rows they are taught in. A symbol learned shows clearly (a dot when it is due, a check when
-/// mastered), one not learned yet faintly; a tap opens it with its sound and example word.
+/// mastered), one not learned yet faintly; a tap opens its card over the grid, as a rule's card
+/// opens: three sides to turn through ([SymbolFlipCard]).
 class SymbolCardsScreen extends StatefulWidget {
   const SymbolCardsScreen({super.key, this.isCurrentTab = true, this.service = const SymbolsService()});
 
@@ -48,6 +49,8 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   void didUpdateWidget(covariant SymbolCardsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isCurrentTab && !oldWidget.isCurrentTab) scheduleMicrotask(_resume);
+    // A card left open would keep Back for itself on the other tabs.
+    if (!widget.isCurrentTab && oldWidget.isCurrentTab) _reading = null;
   }
 
   @override
@@ -89,6 +92,9 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
   }
 
+  /// The symbol whose card is open over the grid.
+  SymbolCard? _reading;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -113,26 +119,38 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
           );
         }
         if (board == null) return const Center(child: CircularProgressIndicator());
-        return AppRefreshIndicator(
-          onRefresh: _controller.refresh,
-          child: ListView(
-            key: const ValueKey<String>(SymbolCardsScreen.listKey),
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-            children: [
-              for (final deck in board.decks) ..._deck(context, l10n, deck, board.learningLanguage),
-            ],
-          ),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            AppRefreshIndicator(
+              onRefresh: _controller.refresh,
+              child: ListView(
+                key: const ValueKey<String>(SymbolCardsScreen.listKey),
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+                children: [
+                  for (final deck in board.decks) ..._deck(context, l10n, deck),
+                ],
+              ),
+            ),
+            SymbolCardOverlay(card: _reading, board: board, onClose: () => setState(() => _reading = null)),
+          ],
         );
       },
     );
   }
 
-  List<Widget> _deck(BuildContext context, AppLocalizations l10n, SymbolDeck deck, String learningLanguage) {
+  /// A deck: its name and count, then its symbols kind after kind (the basic ones, the voiced
+  /// ones, the combinations), each kind a grid as wide as the screen.
+  List<Widget> _deck(BuildContext context, AppLocalizations l10n, SymbolDeck deck) {
     final theme = Theme.of(context);
     final all = deck.symbols.toList();
     final learned = all.where((card) => card.inDeck).length;
+    final kinds = <String, List<SymbolGroup>>{};
+    for (final group in deck.groups) {
+      kinds.putIfAbsent(group.kind, () => []).add(group);
+    }
     return [
       Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 4),
@@ -150,27 +168,51 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
           ],
         ),
       ),
-      for (final group in deck.groups)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final card in group.symbols)
-                SymbolTile(
-                  key: ValueKey<String>(SymbolCardsScreen.tileKey(card.key)),
-                  card: card,
-                  size: 62,
-                  dimmed: !card.inDeck,
-                  badge: _badge(context, card),
-                  onTap: () => unawaited(showSymbolCardSheet(context, card, learningLanguage: learningLanguage)),
-                ),
-            ],
-          ),
-        ),
+      for (final groups in kinds.values)
+        Padding(padding: const EdgeInsets.only(top: 10), child: _grid(context, groups)),
     ];
   }
+
+  static const _gap = 8.0;
+
+  /// The symbols of one kind in rows that fill the width: five across, as the rows they are
+  /// taught in (a, i, u, e, o), or three across where every row has three (kya, kyu, kyo).
+  Widget _grid(BuildContext context, List<SymbolGroup> groups) {
+    final cards = [for (final group in groups) ...group.symbols];
+    final columns = groups.every((group) => group.symbols.length == 3) ? 3 : 5;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cell = (constraints.maxWidth - _gap * (columns - 1)) / columns;
+        final height = cell.clamp(56.0, 76.0);
+        return Column(
+          children: [
+            for (var start = 0; start < cards.length; start += columns)
+              Padding(
+                padding: EdgeInsets.only(top: start == 0 ? 0 : _gap),
+                child: Row(
+                  children: [
+                    for (var i = start; i < start + columns; i++) ...[
+                      if (i > start) const SizedBox(width: _gap),
+                      Expanded(child: i < cards.length ? _tile(context, cards[i], height) : const SizedBox.shrink()),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _tile(BuildContext context, SymbolCard card, double height) => SymbolTile(
+        key: ValueKey<String>(SymbolCardsScreen.tileKey(card.key)),
+        card: card,
+        size: height,
+        expand: true,
+        dimmed: !card.inDeck,
+        badge: _badge(context, card),
+        onTap: () => setState(() => _reading = card),
+      );
 
   Widget? _badge(BuildContext context, SymbolCard card) {
     final scheme = Theme.of(context).colorScheme;

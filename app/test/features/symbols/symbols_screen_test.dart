@@ -18,6 +18,8 @@ import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/screens/symbol_cards_screen.dart';
 import 'package:archipelago/src/features/symbols/presentation/screens/symbols_screen.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/drawing_pad.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_overlay.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_flip_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_draw_exercise_widget.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_match_exercise_widget.dart';
 
@@ -165,5 +167,40 @@ void main() {
     expect(find.text('Katakana'), findsOneWidget);
     expect(find.text('2 of 7 learned'), findsOneWidget);
     expect(byKey(SymbolCardsScreen.tileKey('katakana.u')), findsOneWidget);
+
+    // The tiles of a row fill the width: five across, the first and the last at the edges.
+    final first = tester.getRect(byKey(SymbolCardsScreen.tileKey('hiragana.a')));
+    final fifth = tester.getRect(byKey(SymbolCardsScreen.tileKey('hiragana.o')));
+    expect(first.left, 16);
+    expect(fifth.right, 420 - 16);
+    expect(fifth.top, first.top);
+  });
+
+  testWidgets('a tap opens the symbol as a card over the grid; it turns through its three sides', (tester) async {
+    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
+    await tester.tap(byKey(SymbolCardsScreen.tileKey('hiragana.a')));
+    await tester.pumpAndSettle();
+    expect(byKey(SymbolCardOverlay.cardKey), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
+
+    Future<void> turn() async {
+      final card = tester.getRect(byKey(SymbolFlipCard.cardKey));
+      await tester.tapAt(Offset(card.right - 30, card.top + 40));
+      await tester.pumpAndSettle();
+    }
+
+    await turn();
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsOneWidget);
+    await turn();
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.test)), findsOneWidget);
+    expect(find.descendant(of: byKey(SymbolFlipCard.cardKey), matching: find.text('あ')), findsNothing,
+        reason: 'the test side asks for the symbol');
+    await turn();
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(byKey(SymbolCardOverlay.cardKey), findsNothing);
   });
 }
