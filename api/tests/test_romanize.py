@@ -166,7 +166,7 @@ def test_those_languages_are_respelled_when_saved_and_by_the_migration():
     from app.models.models import Concept, Lemma, LemmaScript, Script
     from app.services.lemma_service.script import validate_and_collect_script_texts
 
-    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "231_respell_computed_romanization.py"
+    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "231_respell_romanization.py"
     spec = importlib.util.spec_from_file_location("migration_231", path)
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)

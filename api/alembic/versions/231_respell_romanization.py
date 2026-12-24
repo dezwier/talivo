@@ -11,7 +11,7 @@ from alembic import op
 from app.utils.romanize import respell as respell_word
 from app.utils.text_utils import ensure_capitalized
 
-revision = "231_respell_computed_romanization"
+revision = "231_respell_romanization"
 down_revision = "230_respell_geez_romanization"
 branch_labels = None
 depends_on = None
