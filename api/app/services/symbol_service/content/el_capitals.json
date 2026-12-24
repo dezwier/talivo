@@ -95,52 +95,6 @@
      }
     },
     {
-     "key": "capitals.theta",
-     "symbol": "Θ",
-     "romanization": "th",
-     "say": "θήτα",
-     "accept": [
-      "θ"
-     ],
-     "example": {
-      "text": "Θάλασσα",
-      "romanization": "Thalassa"
-     }
-    },
-    {
-     "key": "capitals.iota",
-     "symbol": "Ι",
-     "romanization": "i",
-     "label": "i (iota)",
-     "say": "ιώτα",
-     "accept": [
-      "ι"
-     ],
-     "example": {
-      "text": "Ιδέα",
-      "romanization": "Idea"
-     }
-    },
-    {
-     "key": "capitals.kappa",
-     "symbol": "Κ",
-     "romanization": "k",
-     "say": "κάπα",
-     "accept": [
-      "κ"
-     ],
-     "example": {
-      "text": "Καφές",
-      "romanization": "Kafes"
-     }
-    }
-   ]
-  },
-  {
-   "key": "3",
-   "kind": "letter",
-   "symbols": [
-    {
      "key": "capitals.lambda",
      "symbol": "Λ",
      "romanization": "l",
@@ -172,7 +126,13 @@
       "text": "Νερό",
       "romanization": "Nero"
      }
-    },
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
     {
      "key": "capitals.xi",
      "symbol": "Ξ",
@@ -182,52 +142,6 @@
      "example": {
       "text": "Ξύλο",
       "romanization": "Xilo"
-     }
-    },
-    {
-     "key": "capitals.omicron",
-     "symbol": "Ο",
-     "romanization": "o",
-     "label": "o (omikron)",
-     "say": "όμικρον",
-     "accept": [
-      "ο"
-     ],
-     "example": {
-      "text": "Ομάδα",
-      "romanization": "Omada"
-     }
-    }
-   ]
-  },
-  {
-   "key": "4",
-   "kind": "letter",
-   "symbols": [
-    {
-     "key": "capitals.pi",
-     "symbol": "Π",
-     "romanization": "p",
-     "say": "πι",
-     "accept": [
-      "π"
-     ],
-     "example": {
-      "text": "Πόρτα",
-      "romanization": "Porta"
-     }
-    },
-    {
-     "key": "capitals.rho",
-     "symbol": "Ρ",
-     "romanization": "r",
-     "say": "ρο",
-     "accept": [
-      "ρ"
-     ],
-     "example": {
-      "text": "Ρολόι",
-      "romanization": "Roloi"
      }
     },
     {
@@ -242,19 +156,6 @@
      }
     },
     {
-     "key": "capitals.tau",
-     "symbol": "Τ",
-     "romanization": "t",
-     "say": "ταυ",
-     "accept": [
-      "τ"
-     ],
-     "example": {
-      "text": "Τραπέζι",
-      "romanization": "Trapezi"
-     }
-    },
-    {
      "key": "capitals.upsilon",
      "symbol": "Υ",
      "romanization": "i",
@@ -264,51 +165,6 @@
      "example": {
       "text": "Υπολογιστής",
       "romanization": "Ipologistis"
-     }
-    }
-   ]
-  },
-  {
-   "key": "5",
-   "kind": "letter",
-   "symbols": [
-    {
-     "key": "capitals.phi",
-     "symbol": "Φ",
-     "romanization": "f",
-     "say": "φι",
-     "accept": [
-      "φ"
-     ],
-     "example": {
-      "text": "Φίλος",
-      "romanization": "Filos"
-     }
-    },
-    {
-     "key": "capitals.chi",
-     "symbol": "Χ",
-     "romanization": "ch",
-     "say": "χι",
-     "accept": [
-      "χ"
-     ],
-     "example": {
-      "text": "Χέρι",
-      "romanization": "Cheri"
-     }
-    },
-    {
-     "key": "capitals.psi",
-     "symbol": "Ψ",
-     "romanization": "ps",
-     "say": "ψι",
-     "accept": [
-      "ψ"
-     ],
-     "example": {
-      "text": "Ψωμί",
-      "romanization": "Psomi"
      }
     },
     {

@@ -52,7 +52,7 @@ cyrillic:
   size: "30 to 42 letters a language"
   languages: {ru: ru, uk: uk, be: be, bg: bg, sr: sr-Cyrl, mk: mk, kk: kk, ky: ky-Cyrl, tg: tg-Cyrl, mn: mn-Cyrl}
   decisions:
-    - "Two decks, Lowercase then Capitals: one symbol a card, never both cases together. Where a capital is the small letter larger (К к), a drawing of either counts (accept); where the shapes differ (Б б), only the right one does."
+    - "Two decks, Lowercase then Capitals: one symbol a card, never both cases together. Capitals holds only the letters whose capital is another shape (А Б Е Ё, and a few more per language); a capital that is the small letter larger (К к) has no card, and a drawing of it counts for the small letter (accept)."
     - "Each language has its own deck, in its own alphabet's order, with its own example words."
     - "A letter is spoken by its name in the language (say), not by its bare sound."
     - "Signs without a sound (ь, ъ) are cards with their name as the label; they are spoken by name."
@@ -67,7 +67,7 @@ greek:
   size: "24 letters, plus final sigma"
   languages: {el: el, ag: null}
   decisions:
-    - "Two decks, Lowercase then Capitals, as Cyrillic: one symbol a card. Final sigma (ς) is a card of its own in Lowercase."
+    - "Two decks, Lowercase then Capitals, as Cyrillic: one symbol a card, and Capitals holds only the capitals of another shape (Α Β Γ Δ Ε Ζ Η Λ Μ Ν Ξ Σ Υ Ω). Final sigma (ς) is a card of its own in Lowercase."
     - "Modern Greek and Ancient Greek have separate decks: the letters sound different and the examples are different words."
     - "Ancient Greek letters are romanized by the reconstructed classical sounds; accents and breathings are a last group."
   revisit:

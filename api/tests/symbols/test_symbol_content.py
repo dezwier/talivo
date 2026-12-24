@@ -113,6 +113,7 @@ def test_cases_spoken_names_and_shared_decks():
 
     b = content.symbol("ru", "cyrillic.b")
     assert b.symbol == "б" and content.symbol("ru", "capitals.b").symbol == "Б"  # a case a deck
+    assert [x.symbol for x in content.decks_for("ru")[1].symbols] == ["А", "Б", "Е", "Ё"]  # only another shape
     assert [d.name for d in content.decks_for("ru")] == ["Lowercase", "Capitals"]
     assert "К" in content.symbol("ru", "cyrillic.k").accept and "Б" not in b.accept  # same shape only
     assert audio.spoken_text("ru", "cyrillic.b") == "бэ"  # its name, not the bare letter
