@@ -10,7 +10,8 @@ abstract class HandwritingReader {
   Future<bool> prepare(String language);
 
   /// What [strokes], drawn on a pad [padSize] wide and high, read as: the best guesses first.
-  /// Null when nothing can be read (no reader for the language, no model yet, an error).
+  /// Waits a while for a reader that is still getting ready. Null when nothing can be read (no
+  /// reader for the language, its model did not arrive, an error).
   Future<List<String>?> read(String language, List<InkStroke> strokes, {required double padSize});
 }
 
@@ -20,7 +21,6 @@ abstract class HandwritingReader {
 class MlKitHandwritingReader implements HandwritingReader {
   MlKitHandwritingReader();
 
-  /// The one the lessons use; swapped in tests.
   /// The app's reader; replaced in tests.
   static HandwritingReader instance = MlKitHandwritingReader();
 
@@ -42,6 +42,9 @@ class MlKitHandwritingReader implements HandwritingReader {
     'bn': 'bn',
     'ta': 'ta',
   };
+
+  /// How long a check waits for the model before the learner judges the drawing themselves.
+  static const modelWait = Duration(seconds: 25);
 
   final _models = DigitalInkRecognizerModelManager();
   final _recognizers = <String, DigitalInkRecognizer>{};
@@ -74,7 +77,9 @@ class MlKitHandwritingReader implements HandwritingReader {
   @override
   Future<List<String>?> read(String language, List<InkStroke> strokes, {required double padSize}) async {
     final tag = _tag(language);
-    if (tag == null || strokes.isEmpty || !_ready.contains(tag)) return null;
+    if (tag == null || strokes.isEmpty) return null;
+    // The model may still be on its way (the first lesson on this phone): the check waits for it.
+    if (!_ready.contains(tag) && !await prepare(language).timeout(modelWait, onTimeout: () => false)) return null;
     try {
       final ink = Ink()
         ..strokes = [

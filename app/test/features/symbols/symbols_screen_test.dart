@@ -176,7 +176,19 @@ void main() {
     expect(fifth.top, first.top);
   });
 
-  testWidgets('a tap opens the symbol as a card over the grid; it turns through its three sides', (tester) async {
+  testWidgets('the toggle shows the grid with or without the sounds', (tester) async {
+    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board())));
+    Finder inTile(String text) =>
+        find.descendant(of: byKey(SymbolCardsScreen.tileKey('hiragana.ka')), matching: find.text(text));
+    expect(inTile('か'), findsOneWidget);
+    expect(inTile('ka'), findsOneWidget);
+    await tester.tap(find.descendant(of: byKey(SymbolCardsScreen.viewToggleKey), matching: find.text('あ')));
+    await tester.pumpAndSettle();
+    expect(inTile('か'), findsOneWidget);
+    expect(inTile('ka'), findsNothing);
+  });
+
+  testWidgets('a tap opens the symbol as a card over the grid; it turns between its two sides', (tester) async {
     await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
     await tester.tap(byKey(SymbolCardsScreen.tileKey('hiragana.a')));
     await tester.pumpAndSettle();
@@ -192,10 +204,6 @@ void main() {
 
     await turn();
     expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsOneWidget);
-    await turn();
-    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.test)), findsOneWidget);
-    expect(find.descendant(of: byKey(SymbolFlipCard.cardKey), matching: find.text('あ')), findsNothing,
-        reason: 'the test side asks for the symbol');
     await turn();
     expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
 

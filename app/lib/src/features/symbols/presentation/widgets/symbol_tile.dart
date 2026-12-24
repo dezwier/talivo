@@ -64,7 +64,7 @@ class SymbolTile extends StatelessWidget {
                         child: Text(
                           card.symbol,
                           maxLines: 1,
-                          style: TextStyle(fontSize: size * 0.42, height: 1.1, color: ink),
+                          style: TextStyle(fontSize: size * (showSound ? 0.42 : 0.5), height: 1.1, color: ink),
                         ),
                       ),
                       if (showSound)

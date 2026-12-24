@@ -20,6 +20,7 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
@@ -76,7 +77,18 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     super.initState();
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
+    _controller.addListener(_warmReader);
     scheduleMicrotask(_syncPair);
+  }
+
+  String? _warmed;
+
+  /// The handwriting model is fetched once the hub shows, well before the first drawing.
+  void _warmReader() {
+    final language = _controller.board?.learningLanguage;
+    if (language == null || language == _warmed) return;
+    _warmed = language;
+    unawaited(MlKitHandwritingReader.instance.prepare(language));
   }
 
   @override

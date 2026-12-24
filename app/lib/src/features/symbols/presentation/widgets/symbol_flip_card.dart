@@ -9,21 +9,17 @@ import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart'
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_exercise_frame.dart';
 
-/// The sides of a symbol's card, in the order it turns through them, as a word's card has them.
+/// The two sides of a symbol's card, as a word's card has them: its front and its back.
 enum SymbolCardSide {
   /// The script alone: the symbol, said aloud, and a word written with it.
   immersion,
 
   /// What it is: its sound in Latin letters, and the word read and translated.
   explanation,
-
-  /// The sound alone: the learner recalls the symbol, then turns to the immersion side.
-  test,
 }
 
 /// A symbol as a card in the word card's shell (as wide, as round, the same shadow and turn: tap
-/// a half or drag sideways). It has three sides and turns on through them: immersion, explanation,
-/// test, and round again (back the other way). Dots at its foot say which side shows.
+/// a half or drag sideways). Its front is the immersion side, its back the explanation side.
 class SymbolFlipCard extends StatefulWidget {
   const SymbolFlipCard({super.key, required this.card, this.learningLanguage, this.deckName});
 
@@ -74,8 +70,8 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
     final now = _halfTurns;
     if (now != _shown) {
       _shown = now;
-      // Arriving at the script or at the sound alone, it is said.
-      if (_side != SymbolCardSide.explanation) {
+      // Back at the script, it is said again.
+      if (_side == SymbolCardSide.immersion) {
         SymbolAudioService.instance.play(widget.card, learningLanguage: widget.learningLanguage ?? '');
       }
     }
@@ -176,27 +172,6 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
             ],
           ],
         ),
-      SymbolCardSide.test => Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Where the symbol goes: the learner recalls it, then turns the card.
-            Container(
-              width: 168,
-              height: 168,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                border: Border.all(color: scheme.outline.withValues(alpha: 0.25)),
-              ),
-              child: Icon(Icons.question_mark_rounded, size: 56, color: scheme.onSurfaceVariant.withValues(alpha: 0.5)),
-            ),
-            const SizedBox(height: 20),
-            sound,
-            const SizedBox(height: 12),
-            speaker,
-          ],
-        ),
     };
   }
 
@@ -217,21 +192,6 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
           ),
           Expanded(
             child: Center(child: SingleChildScrollView(child: _content(context, side))),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (final each in SymbolCardSide.values)
-                Container(
-                  width: 7,
-                  height: 7,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: each == side ? scheme.primary : scheme.outline.withValues(alpha: 0.3),
-                  ),
-                ),
-            ],
           ),
         ],
       ),
