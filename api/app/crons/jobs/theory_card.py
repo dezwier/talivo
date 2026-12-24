@@ -23,7 +23,7 @@ import argparse
 import logging
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
-from contextvars import copy_context
+from contextvars import ContextVar, copy_context
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -34,8 +34,9 @@ from app.core.config import settings
 from app.core.database import engine
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
-from app.crons.summary import set_run_summary
+from app.crons.summary import RunBreakdown, set_run_summary
 from app.models.theory_card import TheoryCard
+from app.services.ai_model_service import current_model
 from app.services.course_service.card_generate import (
     BATCH_MAX,
     BatchResult,
@@ -125,9 +126,20 @@ def group_batches(session: Session, ids: list[int], size: int) -> list[list[int]
     return batches
 
 
+# What the run's `_make_cards` counted per level and pair, for `_finish` to put in the note.
+_last_breakdown: ContextVar[RunBreakdown | None] = ContextVar("theory_card_breakdown", default=None)
+
+
 class _Tally:
     def __init__(self) -> None:
         self.made = self.failed = self.errors = self.skipped = 0
+        # made and failed per CEFR level and pair, for the run's note in Ops
+        self.breakdown = RunBreakdown(current_model("text"))
+        self.groups: dict[int, tuple[str, str]] = {}
+
+    def count(self, card_id: int, ok: bool) -> None:
+        level, pair = self.groups.get(card_id, ("no level", "—"))
+        self.breakdown.add(level, pair, ok)
 
 
 def _cost(usage: dict, share: int = 1) -> str:
@@ -195,6 +207,7 @@ def _report(outcome: _Outcome, labels: dict[int, str], tally: _Tally, ctx: Prefi
         for card_id in ids:
             tally.failed += 1
             tally.errors += int(outcome.error)
+            tally.count(card_id, False)
             ctx.item_done(False)
             print(f"ERROR {labels[card_id]} {outcome.why}", flush=True)
         return
@@ -208,6 +221,7 @@ def _report(outcome: _Outcome, labels: dict[int, str], tally: _Tally, ctx: Prefi
             print(f"BATCH reply had no usable card: {batch.reply_shape}", flush=True)
     for card_id in ids if batch is None else batch.made:
         tally.made += 1
+        tally.count(card_id, True)
         ctx.item_done(True)
         how = "" if batch is None else " (batch)"
         print(f"OK [{tally.made}] {labels[card_id]}{how} {_cost(usage, len(ids))}", flush=True)
@@ -230,6 +244,7 @@ def _to_make(session: Session, ids: list[int], tally: _Tally, ctx: PrefillRunCon
             print(f"SKIP {_label(card)}: already made by the current model", flush=True)
         else:
             labels[card_id] = _label(card)
+            tally.groups[card_id] = (card.cefr or "no level", f"{card.native_language_code} → {card.learning_language_code}")
     return labels
 
 
@@ -280,13 +295,17 @@ def _make_cards(
                     submit(_call_one, card_id, problems)
     if cancelled:
         print("Cancelled.", flush=True)
+    _last_breakdown.set(tally.breakdown)
     return tally.made, tally.failed, tally.errors, tally.skipped
 
 
 def _finish(ids: list[int], made: int, failed: int, errors: int, skipped: int) -> int:
     print(f"Done. made={made}, failed={failed}, skipped={skipped}", flush=True)
+    breakdown = _last_breakdown.get()
+    _last_breakdown.set(None)
     set_run_summary(
-        f"{len(ids)} cards to make", f"made {made}, failed {failed}" + (f", skipped {skipped}" if skipped else "")
+        f"{len(ids)} cards to make", f"made {made}, failed {failed}" + (f", skipped {skipped}" if skipped else ""),
+        breakdown.table() if breakdown else None,
     )
     return 1 if errors else 0
 

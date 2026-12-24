@@ -39,7 +39,7 @@ from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import delete, func, select, tuple_
+from sqlalchemy import delete, func
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -47,7 +47,7 @@ from app.core.database import engine
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
 from app.crons.prefill_scope import scheduled_items
-from app.crons.summary import made_summary, set_run_summary
+from app.crons.summary import RunBreakdown, lemma_topics, set_run_summary
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.services.ai_model_service import current_model
 from app.services.lemma_service.generation_usage import (
@@ -67,20 +67,6 @@ from app.services.grammar_breakdown_service.service import get_or_create_breakdo
 from .llm_prompts import phrase_for_log
 
 logger = logging.getLogger(__name__)
-
-
-def _with_breakdown(session: Session, rows: list[tuple[int, str, str]]) -> set[tuple[int, str]]:
-    """The (lemma, native) pairs among ``rows`` that already have a breakdown (an older model's):
-    what the run's note counts as "newer model" rather than "new"."""
-    if not rows:
-        return set()
-    keys = [(lemma_id, native) for lemma_id, _target, native in rows]
-    found = session.exec(
-        select(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code))
-        .where(tuple_(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code)).in_(keys))
-    ).all()
-    session.rollback()
-    return {(int(lemma_id), str(native)) for lemma_id, native in found}
 
 
 def _print_pairs(title: str, rows: list[tuple[int, str, str]]) -> None:
@@ -138,13 +124,13 @@ def _process(
 ) -> dict[str, Any]:
     """Make the breakdowns of ``ranked`` in order, until ``max_items`` succeeded."""
     stats.update({"processed": 0, "filled": 0, "errors": 0, "skipped": 0, "dry_run_list_len": 0})
-    older = _with_breakdown(session, ranked[: max_items * 2]) if not dry_run else set()
 
     # Work waits here and goes to the model BATCH_SIZE at a time (grammar_breakdown_service.batch);
     # what it leaves out is made one by one.
-    pending: list[tuple[int, str, str, str, str]] = []
-    # (lemma language -> explanation language, "new" or "newer model") -> notes made, for Ops.
-    made: Counter[tuple[str, str]] = stats.setdefault("made", Counter())
+    pending: list[tuple[int, str, str, str]] = []
+    # Made and failed per lemma and pair (lemma language -> explanation language), for the
+    # run's note in Ops (per topic there).
+    breakdown: RunBreakdown = stats.setdefault("breakdown", RunBreakdown(current_model("text")))
 
     def _flush() -> None:
         if not pending:
@@ -158,12 +144,12 @@ def _process(
             done, usage = set(), None
         if cost_stats is not None and usage:
             cost_stats.add_usage(usage, calls=int(usage.get("llm_calls") or 1))
-        for lemma_id, target, native, phrase, kind in rows:
+        for lemma_id, target, native, phrase in rows:
             ok = (lemma_id, native) in done or (not ctx.cancelled() and _generate_one(lemma_id, native, phrase))
             ctx.item_done(ok)
+            breakdown.add(lemma_id, f"{target} → {native}", ok)
             if ok:
                 stats["filled"] += 1
-                made[(f"{target} → {native}", kind)] += 1
                 if cost_stats is not None:
                     cost_stats.lemmas_generated += 1
                 print(
@@ -234,7 +220,7 @@ def _process(
             stats["dry_run_list_len"] += 1
             continue
 
-        pending.append((lemma_id, target, native, phrase, "newer model" if (lemma_id, native) in older else "new"))
+        pending.append((lemma_id, target, native, phrase))
         if len(pending) >= BATCH_SIZE * PARALLEL_CALLS:
             _flush()
 
@@ -306,7 +292,7 @@ def run_prefill_job(
         if not dry_run:
             set_run_summary(
                 f"made {stats['filled']} breakdowns · failed {stats['errors']}",
-                made_summary(stats.get("made") or {}),
+                breakdown.table(lemma_topics(breakdown.keys())) if (breakdown := stats.get("breakdown")) else None,
             )
         logger.info(
             "vocab_breakdown done: candidates=%s processed=%s filled=%s errors=%s dry_run_lines=%s",

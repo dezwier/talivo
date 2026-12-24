@@ -201,3 +201,35 @@ def test_every_cron_job_module_imports_on_its_own():
     for module in ("app.crons.jobs.vocab_breakdown", "app.crons.jobs.vocab_lemma", "app.crons.runner"):
         result = subprocess.run([sys.executable, "-c", f"import {module}"], capture_output=True, text=True)
         assert result.returncode == 0, f"{module}: {result.stderr[-500:]}"
+
+
+def test_run_breakdown_is_a_table_per_topic_and_language():
+    from app.crons.summary import RunBreakdown, set_run_summary, take_run_summary
+
+    b = RunBreakdown("gpt-x")
+    b.add(1, "nl", True, 3)
+    b.add(1, "nl", False)
+    b.add(2, "fr", True)
+    b.add(3, "nl", True)  # no topic known
+    table = b.table({1: "A1.2 Vocab", 2: "A1.1 Vocab"})
+    assert table.split("\n") == [
+        "Topic\tLanguage\tMade\tFailed\tModel",
+        "A1.1 Vocab\tfr\t1\t0\tgpt-x",
+        "A1.2 Vocab\tnl\t3\t1\tgpt-x",
+        "no topic\tnl\t1\t0\tgpt-x",
+    ]
+    assert RunBreakdown("gpt-x").table() is None
+    set_run_summary("made 5", table)
+    assert take_run_summary().split("\n")[1] == "Topic\tLanguage\tMade\tFailed\tModel"
+
+
+def test_run_breakdown_folds_the_rows_past_its_limit():
+    from app.crons.summary import SUMMARY_MAX_CHARS, TABLE_MAX_ROWS, RunBreakdown
+
+    b = RunBreakdown("gpt-6.1-terra-preview")
+    for i in range(TABLE_MAX_ROWS + 5):
+        b.add(f"A1.{i} Vocab", "en → nl", True, 2)
+    lines = b.table().split("\n")
+    assert len(lines) == TABLE_MAX_ROWS + 2
+    assert lines[-1] == "+5 more\t—\t10\t0\tgpt-6.1-terra-preview"
+    assert len(b.table()) < SUMMARY_MAX_CHARS - 100

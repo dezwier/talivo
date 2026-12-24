@@ -54,7 +54,7 @@ from app.crons.jobs.vocab_lemma_candidates import (
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
 from app.crons.prefill_scope import scheduled_items
-from app.crons.summary import made_summary, set_run_summary
+from app.crons.summary import RunBreakdown, concept_topics, set_run_summary
 from app.models.concept import Concept
 from app.services.ai_model_service import current_model
 from app.services.lemma_service.generation import run_batch_lemma_generation_sync
@@ -129,8 +129,8 @@ def run(
         "skipped": 0,
         "dry_run_list_len": 0,
     }
-    # (language, "new" or "newer model") -> lemmas made, for the run's note in Ops.
-    made: Counter[tuple[str, str]] = Counter()
+    # Made and failed per concept and language, for the run's note in Ops (per topic there).
+    breakdown = RunBreakdown(current_model("text"))
     # Cards wait here and go to the model BATCH_SIZE at a time per language (generation_batch).
     pending: list[tuple[int, str, str, str | None, str | None, int | None]] = []
     flush_size = BATCH_SIZE * PARALLEL_CALLS
@@ -156,7 +156,8 @@ def run(
                 stats["unavailable"] = str(e)
                 left = [r for rs in list(by_lang.values())[list(by_lang).index(lang):] for r in rs]
                 stats["errors"] += len(left)
-                for _row in left:
+                for row in left:
+                    breakdown.add(row[0], row[1], False)
                     ctx.item_done(False)
                 print(f"STOPPED: {e}", file=sys.stderr, flush=True)
                 logger.error("vocab_lemma stopped, OpenAI unavailable: %s", e)
@@ -171,9 +172,9 @@ def run(
                     not ctx.cancelled() and _generate_one(cid, lang, term, desc, attr, version)
                 )
                 ctx.item_done(ok)
+                breakdown.add(cid, lang, ok)
                 if ok:
                     stats["filled"] += 1
-                    made[(lang, "newer model" if version is not None else "new")] += 1
                     if cost_stats is not None:
                         cost_stats.lemmas_generated += 1
                     print(f'"{term}" -> {lang} | OK', flush=True)
@@ -254,6 +255,7 @@ def run(
                 session.rollback()
         if read_error is not None:
             stats["errors"] += 1
+            breakdown.add(concept_id, language_code, False)
             print(
                 f'concept_id={concept_id} -> {language_code} | '
                 f"ERROR: database connection dropped while reading concept: {read_error}",
@@ -297,7 +299,7 @@ def run(
         f"made {stats['filled']} lemmas · failed {stats['errors']}"
         + (" · stopped: OpenAI unavailable (credits or key)" if unavailable else ""),
         unavailable,
-        made_summary(made),
+        breakdown.table(concept_topics(breakdown.keys())),
     )
     return stats
 

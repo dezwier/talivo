@@ -26,10 +26,8 @@ import argparse
 import logging
 import sys
 import time
-from collections import Counter
 from typing import Any, Callable
 
-from sqlalchemy import select
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -41,11 +39,9 @@ from app.crons.prefill_controls import (
     sleep_with_cancel,
 )
 from app.crons.prefill_scope import scheduled_items
-from app.crons.summary import made_summary, set_run_summary
-from app.crons.topic_filter import topic_level_key
-from app.models.concept_topic import ConceptTopic
-from app.models.topic import Topic
+from app.crons.summary import RunBreakdown, concept_topics, set_run_summary
 from app.schemas.concept import GenerateImageRequest
+from app.services.ai_model_service import current_model
 from app.services.image_service.service import (
     concept_image_served_to_apps,
     concept_image_write_confirmed,
@@ -58,16 +54,6 @@ from app.utils.railway_remote import is_railway_runtime
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
-
-
-def _topic_name(session: Session, concept_id: int) -> str:
-    """The concept's lowest topic (A1.1 Vocab before A1.2 Vocab), for the run's note."""
-    names = session.exec(
-        select(Topic.name).join(ConceptTopic, ConceptTopic.topic_id == Topic.id)
-        .where(ConceptTopic.concept_id == concept_id)
-    ).scalars().all()
-    session.rollback()
-    return min(names, key=topic_level_key) if names else "no topic"
 
 
 class ImagePrefillMisconfiguredError(Exception):
@@ -167,7 +153,7 @@ def _print_image_prefill_summary(
     if not dry_run:
         set_run_summary(
             f"made {filled} images · failed {errors}" + (f" · skipped {skipped}" if skipped else ""),
-            made_summary(stats.get("made") or {}),
+            breakdown.table(concept_topics(breakdown.keys())) if (breakdown := stats.get("breakdown")) else None,
         )
 
 
@@ -219,7 +205,8 @@ def run(
         "errors": 0,
         "skipped": 0,
         "dry_run_list_len": 0,
-        "made": Counter(),  # (topic, "image") -> images made, for the run's note in Ops
+        # made and failed per concept, for the run's note in Ops (per topic there)
+        "breakdown": RunBreakdown(current_model("image")),
     })
 
     for concept_id, concept_term in candidates:
@@ -313,7 +300,7 @@ def run(
             ctx.item_done(generated)
             if generated:
                 stats["filled"] += 1
-                stats["made"][(_topic_name(session, concept_id), "image")] += 1
+                stats["breakdown"].add(concept_id, "", True)
                 if cost_stats is not None:
                     cost_stats.lemmas_generated += 1
                 ctx.print(
@@ -321,6 +308,7 @@ def run(
                 )
             else:
                 stats["errors"] += 1
+                stats["breakdown"].add(concept_id, "", False)
                 ctx.print(
                     f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
                     f"{_short_generation_error(last_error)} · {elapsed:.1f}s"
@@ -332,6 +320,7 @@ def run(
             session.rollback()
             ctx.item_done(False)
             stats["errors"] += 1
+            stats["breakdown"].add(concept_id, "", False)
             ctx.print(
                 f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
                 f"{_short_generation_error(str(e))}"

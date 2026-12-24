@@ -36,7 +36,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
-from app.crons.summary import set_run_summary
+from app.crons.summary import RunBreakdown, set_run_summary
 from app.services.ai_model_service import current_model
 from app.services.course_service.catalog_prompt import (
     LEVEL_COUNTS,
@@ -249,21 +249,24 @@ def run_catalog_job(
             set_run_summary("0 catalogs to make")
             return 0
         print(f"Pairs: {', '.join(p.stem for p in queue)}", flush=True)
+        breakdown = RunBreakdown(current_model("text"))  # made and failed per pair, for the note in Ops
         for pair in queue:
             try:
                 _process_pair(session, pair, dry_run=dry_run)
                 made += 1
+                breakdown.add("Catalog", f"{pair.native} → {pair.learning}", True)
             except Exception as exc:
                 session.rollback()
                 if not dry_run:
                     _note_failure(session, pair)
                 failed += 1
+                breakdown.add("Catalog", f"{pair.native} → {pair.learning}", False)
                 errors.append(f"{pair.stem}: {exc}")
                 print(f"ERROR {pair.stem}: {exc}", flush=True)
     print(f"Done. made={made}, skipped={failed}", flush=True)
     set_run_summary(
-        f"Pairs: {', '.join(p.stem for p in queue)}",
-        f"made={made}, skipped={failed}",
+        f"made {made} catalogs · failed {failed}",
+        breakdown.table(),
         *(f"ERROR {err}" for err in errors[:8]),
     )
     return 1 if failed else 0
