@@ -24,6 +24,7 @@ import 'package:archipelago/src/features/shared/providers/language_activity_prov
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/study_mode_provider.dart';
+import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
@@ -110,11 +111,13 @@ void main() async {
           return previous ?? LanguageActivityProvider(authProvider);
         },
       ),
-      // Vocabulary or Theory, app-wide; Theory only for a pair with a course.
+      // Symbols, Words or Rules, app-wide; Rules only for a pair with a course, Symbols only for
+      // a language whose script has symbol cards.
       ChangeNotifierProvider(
         create: (_) => StudyModeProvider(
           authProvider,
           hasCourse: courseAvailabilityCheck(),
+          hasSymbols: symbolsAvailabilityCheck(),
         ),
       ),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),

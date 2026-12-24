@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 from app.models.exercise import Exercise
 from app.models.lesson import Lesson
 from app.models.user_lemma_script import UserLemmaScript
+from app.models.user_symbol_card import UserSymbolCard
 from app.models.user_theory_card import UserTheoryCard
 from app.services.platform_config import (
     get_leitner_graduation_bin,
@@ -16,7 +17,7 @@ from app.services.platform_config import (
 
 
 class LeitnerProgress(Protocol):
-    """Leitner state shared by UserLemmaScript and UserTheoryCard."""
+    """Leitner state shared by UserLemmaScript, UserTheoryCard and UserSymbolCard."""
 
     leitner_bin: int
     last_review_time: Optional[datetime]
@@ -141,6 +142,37 @@ def update_srs_for_theory_card(
     earlier = session.exec(
         select(Exercise.id).where(
             Exercise.user_theory_card_id == user_card.id,
+            Exercise.lesson_id != lesson_id,
+        )
+    ).first()
+    apply_leitner(
+        user_card,
+        [ex.result for ex in card_exercises],
+        max(ex.end_time for ex in card_exercises),
+        is_new=earlier is None and user_card.leitner_bin == 0,
+    )
+
+
+def update_srs_for_symbol_card(
+    session: Session,
+    user_card: UserSymbolCard,
+    lesson_id: int,
+    lesson_exercises: list[Exercise],
+) -> None:
+    """Symbol-card SRS update from the card's exercises in one lesson (same rule as word cards).
+
+    Seeing the symbol again (``symbol_discovery``) of a card already in the deck (bin > 0) is
+    stored but is no Leitner result: only its answers move the bin."""
+    card_exercises = [
+        ex for ex in lesson_exercises
+        if ex.user_symbol_card_id == user_card.id
+        and not (ex.exercise_type == "symbol_discovery" and (user_card.leitner_bin or 0) > 0)
+    ]
+    if not card_exercises:
+        return
+    earlier = session.exec(
+        select(Exercise.id).where(
+            Exercise.user_symbol_card_id == user_card.id,
             Exercise.lesson_id != lesson_id,
         )
     ).first()

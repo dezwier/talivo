@@ -261,7 +261,7 @@ def test_old_payload_still_completes(client, test_user):
     body = client.post("/api/v1/lessons/complete", json=payload, headers=headers).json()
     assert body == {
         "message": "Lesson completed successfully", "created_exercises_count": 1,
-        "updated_user_lemmas_count": 1, "updated_theory_cards_count": 0,
+        "updated_user_lemmas_count": 1, "updated_theory_cards_count": 0, "updated_symbol_cards_count": 0,
     }
 
 
@@ -382,7 +382,7 @@ def test_mixed_lesson_updates_both(client, test_user):
     assert mixed.status_code == 200, mixed.text
     assert mixed.json() == {
         "message": "Lesson completed successfully", "created_exercises_count": 1,
-        "updated_user_lemmas_count": 1, "updated_theory_cards_count": 1,
+        "updated_user_lemmas_count": 1, "updated_theory_cards_count": 1, "updated_symbol_cards_count": 0,
     }
     assert _word_bin(user.id) == 2 and _deck_row(card_id).leitner_bin == 1
 

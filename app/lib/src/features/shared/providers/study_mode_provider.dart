@@ -10,65 +10,95 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 /// Whether [native]-[learning] has a course: at least one made theory card.
 typedef CourseAvailabilityCheck = Future<bool> Function(String native, String learning);
 
+/// Whether [learning] has symbols to learn (a script with its own symbol cards).
+typedef SymbolsAvailabilityCheck = Future<bool> Function(String learning);
+
 /// The app-wide [StudyMode] of the signed-in user's language pair.
 ///
-/// Remembered on the device per user and pair ([StudyModeStore]), Vocabulary by default. Theory
-/// needs a course: [hasCourse] says whether the pair has one (the last answer on this device at
-/// once, then the server's), and without one the mode is Vocabulary and the switch is hidden.
-/// Another user or another language starts over with that pair's own mode and course.
+/// Remembered on the device per user and pair ([StudyModeStore]), Words (vocabulary) by default.
+/// Rules (theory) needs a course and Symbols a script with symbol cards: [has] says whether the
+/// pair has them (the last answer on this device at once, then the server's). A mode the pair
+/// does not have is never shown, and with Words alone the switch is hidden. Another user or
+/// another language starts over with that pair's own mode and answers.
 class StudyModeProvider extends ChangeNotifier {
   StudyModeProvider(
     this._auth, {
     required CourseAvailabilityCheck hasCourse,
+    SymbolsAvailabilityCheck? hasSymbols,
     StudyModeStore store = const StudyModeStore(),
-  })  : _check = hasCourse,
+  })  : _checkCourse = hasCourse,
+        _checkSymbols = hasSymbols,
         _store = store {
     _auth.addListener(_sync);
     _sync();
   }
 
   final AuthProvider _auth;
-  final CourseAvailabilityCheck _check;
+  final CourseAvailabilityCheck _checkCourse;
+  final SymbolsAvailabilityCheck? _checkSymbols;
   final StudyModeStore _store;
 
   _Pair? _pair;
   StudyMode _chosen = StudyMode.vocabulary;
 
   /// A mode asked for before it could be applied: before the user or the pair's remembered mode
-  /// was known (a notification at cold start), or Theory before the server said there is a course.
+  /// was known (a notification at cold start), or one the server has not answered for yet.
   StudyMode? _requested;
-  bool _hasCourse = false;
+
+  /// The modes beside Words the pair has.
+  final Set<StudyMode> _has = {};
+
+  /// The modes the server answered for (this pair).
+  final Set<StudyMode> _checked = {};
   bool _ready = true;
-  bool _checked = false;
   bool _checking = false;
   int _ticket = 0;
   Future<void>? _pending;
   bool _disposed = false;
 
-  /// The mode the app shows: Theory only while the pair has a course.
-  StudyMode get mode => _hasCourse && _chosen == StudyMode.theory ? StudyMode.theory : StudyMode.vocabulary;
+  /// The modes the server is asked about; Words is always there.
+  Iterable<StudyMode> get _askable =>
+      [StudyMode.theory, if (_checkSymbols != null) StudyMode.symbols];
 
-  /// The pair has a course: the switch shows.
-  bool get hasCourse => _hasCourse;
+  /// Whether the pair has [mode]: Words always.
+  bool has(StudyMode mode) => mode == StudyMode.vocabulary || _has.contains(mode);
+
+  /// The modes the pair has, in the order the switch shows them.
+  List<StudyMode> get modes => [
+        for (final mode in StudyMode.values)
+          if (has(mode)) mode,
+      ];
+
+  /// The mode the app shows: the picked one while the pair has it, else Words.
+  StudyMode get mode => has(_chosen) ? _chosen : StudyMode.vocabulary;
+
+  /// The pair has a course.
+  bool get hasCourse => has(StudyMode.theory);
+
+  /// The pair's learning language has symbols.
+  bool get hasSymbols => has(StudyMode.symbols);
+
+  /// More than Words to pick from: the switch shows.
+  bool get hasChoice => _has.isNotEmpty;
 
   /// The current pair's remembered mode is in. Until then [mode] is not the pair's yet: the home
-  /// shell shows placeholders instead of building either mode's screens.
+  /// shell shows placeholders instead of building any mode's screens.
   bool get ready => _ready;
 
-  /// Completes once the current pair's remembered mode and course answer are in (for tests).
+  /// Completes once the current pair's remembered mode and the server's answers are in (for tests).
   Future<void> get settled => _pending ?? Future<void>.value();
 
   /// Picks [mode] for the current pair and remembers it. Asked before the pair's remembered mode
-  /// is in, it wins over it once it is; Theory waits for the server's answer while the course is
-  /// not known, and does nothing for a pair without one.
+  /// is in, it wins over it once it is; a mode the pair is not known to have waits for the
+  /// server's answer, and does nothing for a pair without it.
   Future<void> select(StudyMode mode) async {
     final pair = _pair;
     if (pair == null || !_ready) {
       _requested = mode;
       return;
     }
-    if (mode == StudyMode.theory && !_hasCourse) {
-      if (!_checked) _requested = mode;
+    if (!has(mode)) {
+      if (!_checked.contains(mode)) _requested = mode;
       return;
     }
     _requested = null;
@@ -82,12 +112,15 @@ class StudyModeProvider extends ChangeNotifier {
     await _store.saveMode(pair.userId, pair.native, pair.learning, mode);
   }
 
-  /// A waiting [_requested] once it can be applied: Vocabulary at once, Theory with a course.
+  /// A waiting [_requested] once it can be applied: Words at once, another mode when the pair
+  /// has it.
   void _applyRequested(_Pair pair) {
     final requested = _requested;
     if (requested == null) return;
-    if (requested == StudyMode.theory && !_hasCourse) {
-      if (_checked) _requested = null; // no course: stays Vocabulary
+    if (!has(requested)) {
+      if (_checked.contains(requested) || !_askable.contains(requested)) {
+        _requested = null; // the pair has none: stays as it is
+      }
       return;
     }
     _requested = null;
@@ -98,7 +131,9 @@ class StudyModeProvider extends ChangeNotifier {
     final pair = _Pair.of(_auth.currentUser);
     if (pair == _pair) {
       // The same pair: a check that failed is tried again.
-      if (pair != null && !_checked && !_checking) _pending = _askServer(pair, _ticket);
+      if (pair != null && !_checked.containsAll(_askable) && !_checking) {
+        _pending = _askServer(pair, _ticket);
+      }
       return;
     }
     // A request made before anyone was signed in is for the first pair; another pair drops it.
@@ -106,8 +141,8 @@ class StudyModeProvider extends ChangeNotifier {
     _pair = pair;
     final ticket = ++_ticket;
     _chosen = StudyMode.vocabulary;
-    _hasCourse = false;
-    _checked = false;
+    _has.clear();
+    _checked.clear();
     _checking = false;
     _ready = pair == null;
     _notify();
@@ -119,9 +154,10 @@ class StudyModeProvider extends ChangeNotifier {
       final stored = await _store.read(pair.userId, pair.native, pair.learning);
       if (ticket != _ticket || _disposed) return;
       _chosen = stored.mode ?? StudyMode.vocabulary;
-      _hasCourse = stored.hasCourse ?? false;
+      if (stored.hasCourse ?? false) _has.add(StudyMode.theory);
+      if (_checkSymbols != null && (stored.hasSymbols ?? false)) _has.add(StudyMode.symbols);
     } catch (_) {
-      // Nothing remembered: Vocabulary until the server answers.
+      // Nothing remembered: Words until the server answers.
     }
     if (ticket != _ticket || _disposed) return;
     _ready = true;
@@ -133,19 +169,34 @@ class StudyModeProvider extends ChangeNotifier {
   Future<void> _askServer(_Pair pair, int ticket) async {
     _checking = true;
     try {
-      final has = await _check(pair.native, pair.learning);
+      await Future.wait([
+        for (final mode in _askable)
+          if (!_checked.contains(mode)) _ask(pair, ticket, mode),
+      ]);
+    } finally {
+      if (ticket == _ticket) _checking = false;
+    }
+  }
+
+  /// One mode's answer; offline or a server error keeps the last answer, and the next change of
+  /// the user tries again.
+  Future<void> _ask(_Pair pair, int ticket, StudyMode mode) async {
+    try {
+      final has = mode == StudyMode.symbols
+          ? await _checkSymbols!(pair.learning)
+          : await _checkCourse(pair.native, pair.learning);
       if (ticket != _ticket || _disposed) return;
-      _checked = true;
-      if (has != _hasCourse) {
-        _hasCourse = has;
+      _checked.add(mode);
+      if (has != _has.contains(mode)) {
+        has ? _has.add(mode) : _has.remove(mode);
         _notify();
       }
       _applyRequested(pair);
-      unawaited(_store.saveHasCourse(pair.userId, pair.native, pair.learning, has));
+      unawaited(mode == StudyMode.symbols
+          ? _store.saveHasSymbols(pair.userId, pair.native, pair.learning, has)
+          : _store.saveHasCourse(pair.userId, pair.native, pair.learning, has));
     } catch (_) {
-      // Offline or a server error: the last answer stays; the next change of the user tries again.
-    } finally {
-      if (ticket == _ticket) _checking = false;
+      // The last answer stays.
     }
   }
 

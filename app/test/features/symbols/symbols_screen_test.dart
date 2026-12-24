@@ -1,0 +1,169 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_sounds/lfd_sounds.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
+import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
+import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
+import 'package:archipelago/src/features/symbols/presentation/screens/symbol_cards_screen.dart';
+import 'package:archipelago/src/features/symbols/presentation/screens/symbols_screen.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/drawing_pad.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_draw_exercise_widget.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_match_exercise_widget.dart';
+
+import '../../support/pump_app.dart';
+import '../course/course_fakes.dart' show mockAudioPlayerChannels;
+import 'symbol_fixtures.dart';
+
+class _FakeSymbols implements SymbolsService {
+  _FakeSymbols(this.shown);
+
+  SymbolBoard shown;
+  int boardCalls = 0;
+
+  @override
+  Future<SymbolBoard> board({required String nativeLanguage, required String learningLanguage}) async {
+    boardCalls++;
+    return shown;
+  }
+
+  @override
+  Future<bool> hasSymbols({required String learningLanguage}) async => true;
+
+  @override
+  Future<String> audioUrl({required String learningLanguage, required String key}) async => 'clip';
+}
+
+void main() {
+  late AuthProvider auth;
+  late List<PendingLesson> sent;
+  late SymbolAudioService realAudio;
+  late HandwritingReader realReader;
+  final originalSend = LessonService.send;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    LessonOutboxStore.debugReset();
+    auth = AuthProvider()
+      ..debugSetCurrentUserForTest(User(
+        id: 7,
+        username: 'tester',
+        email: 'tester@example.com',
+        langNative: 'en',
+        langLearning: 'jp',
+        createdAt: '2026-01-01T00:00:00Z',
+      ));
+    sent = [];
+    LessonService.send = (lesson) async => sent.add(lesson);
+    AnswerSounds.debugOnPlay = (_) {};
+    mockAudioPlayerChannels();
+    realAudio = SymbolAudioService.instance;
+    realReader = MlKitHandwritingReader.instance;
+    MlKitHandwritingReader.instance = FakeReader(null);
+    SymbolAudioService.instance = SymbolAudioService(player: (_) async {});
+  });
+
+  tearDown(() {
+    auth.dispose();
+    LessonService.send = originalSend;
+    AnswerSounds.debugOnPlay = null;
+    SymbolAudioService.instance = realAudio;
+    MlKitHandwritingReader.instance = realReader;
+  });
+
+  Finder byKey(String key) => find.byKey(ValueKey<String>(key));
+
+  Future<void> pump(WidgetTester tester, Widget screen) async {
+    await pumpLocalizedApp(
+      tester,
+      screen,
+      providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+      size: const Size(420, 1200),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the hub shows the decks to pick from and starts lessons', (tester) async {
+    await pump(tester, SymbolsScreen(service: _FakeSymbols(board())));
+    expect(byKey(SymbolsScreen.deckKey('hiragana')), findsOneWidget);
+    expect(byKey(SymbolsScreen.deckKey('katakana')), findsOneWidget);
+    expect(tester.widget<ChoiceChip>(byKey(SymbolsScreen.deckKey('hiragana'))).selected, isTrue);
+  });
+
+  testWidgets('a New lesson of the picked deck, start to report: its answers go out once', (tester) async {
+    final service = _FakeSymbols(board());
+    // The reader reads every drawing as ア, ウ or イ: right for each katakana drawn.
+    final reader = FakeReader(['ア', 'イ', 'ウ']);
+    MlKitHandwritingReader.instance = reader;
+    await pump(tester, SymbolsScreen(service: service));
+    await tester.tap(byKey(SymbolsScreen.deckKey('katakana')));
+    await tester.pumpAndSettle();
+    await tester.tap(byKey('learn-hub-learn-start'));
+    await tester.pumpAndSettle();
+    expect(byKey(SymbolsScreen.lessonKey), findsOneWidget);
+
+    Future<void> next() async {
+      await tester.tap(find.text('Next').hitTestable().first);
+      await tester.pumpAndSettle();
+    }
+
+    // Three discoveries and the summary.
+    for (var i = 0; i < 4; i++) {
+      await next();
+    }
+    // Six matches: pick the asked symbol.
+    for (var i = 0; i < 6; i++) {
+      final match = tester.widget<SymbolMatchExerciseWidget>(find.byType(SymbolMatchExerciseWidget));
+      await tester.tap(byKey(SymbolMatchExerciseWidget.optionKey(match.exercise.symbolTask!.card.key)));
+      await tester.pumpAndSettle();
+      await next();
+    }
+    // Three traces (skipped: a fail) and three drawings (read right).
+    for (var i = 0; i < 6; i++) {
+      expect(find.byType(SymbolDrawExerciseWidget), findsOneWidget);
+      if (i < 3) {
+        await tester.tap(byKey(SymbolDrawExerciseWidget.skipKey));
+      } else {
+        final pad = byKey(DrawingPad.padKey);
+        final gesture = await tester.startGesture(tester.getCenter(pad));
+        await gesture.moveBy(const Offset(30, 30));
+        await gesture.moveBy(const Offset(30, 30));
+        await gesture.up();
+        await tester.pump();
+        await tester.tap(byKey(SymbolDrawExerciseWidget.checkKey));
+      }
+      await tester.pumpAndSettle();
+      await next();
+    }
+    expect(find.byType(LessonReportCardWidget), findsOneWidget);
+    expect(find.byType(ExerciseCarouselWidget), findsNothing);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(sent, hasLength(1));
+    final lesson = sent.single;
+    expect(lesson.kind, 'new');
+    final answers = lesson.symbolExercises;
+    expect(answers, hasLength(15), reason: '3 symbols: discovery, two matches, trace, draw');
+    expect({for (final a in answers) a['symbol_key']}, {'katakana.a', 'katakana.i', 'katakana.u'});
+    expect(answers.where((a) => a['exercise_type'] == 'symbol_trace').every((a) => a['result'] == 'fail'), isTrue);
+    expect(answers.where((a) => a['exercise_type'] == 'symbol_draw').every((a) => a['result'] == 'success'), isTrue);
+  });
+
+  testWidgets('the cards screen lists every symbol by deck, and says how many are learned', (tester) async {
+    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a', 'hiragana.i'}))));
+    expect(find.text('Hiragana'), findsOneWidget);
+    expect(find.text('Katakana'), findsOneWidget);
+    expect(find.text('2 of 7 learned'), findsOneWidget);
+    expect(byKey(SymbolCardsScreen.tileKey('katakana.u')), findsOneWidget);
+  });
+}

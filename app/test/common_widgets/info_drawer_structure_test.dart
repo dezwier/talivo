@@ -58,14 +58,14 @@ void main() {
     expect(find.textContaining('grammar cards'), findsNothing);
   });
 
-  testWidgets('with a course, Theory sits after Learn and says how to get there', (tester) async {
+  testWidgets('with a course, Rules sits after Learn and says how to get there', (tester) async {
     await _pumpDrawer(tester, showTheory: true);
 
-    expect(_structure(tester), ['Language', 'Cards', 'Learn', 'Theory', 'Profile']);
-    final help = tester.widget<Text>(find.textContaining('from Vocab to Theory')).data!;
+    expect(_structure(tester), ['Language', 'Cards', 'Learn', 'Rules', 'Profile']);
+    final help = tester.widget<Text>(find.textContaining('switch the top bar to Rules')).data!;
     expect(help, contains('board of small grammar cards'));
     expect(help, contains('Tap a square to read its card'));
-    expect(help, contains('theory cards you learned'));
+    expect(help, contains('rule cards you learned'));
   });
 
   testWidgets('Cards explains its three round buttons; export lives in a deck', (tester) async {

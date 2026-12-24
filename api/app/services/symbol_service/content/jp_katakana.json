@@ -1,0 +1,1243 @@
+{
+ "language": "jp",
+ "deck": "katakana",
+ "order": 2,
+ "name": "Katakana",
+ "script_code": "katakana",
+ "example_script": "kanji",
+ "groups": [
+  {
+   "key": "a",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.a",
+     "symbol": "ア",
+     "romanization": "a",
+     "example": {
+      "text": "アパート",
+      "romanization": "apāto"
+     }
+    },
+    {
+     "key": "katakana.i",
+     "symbol": "イ",
+     "romanization": "i",
+     "accept": [
+      "亻"
+     ],
+     "example": {
+      "text": "ナイフ",
+      "romanization": "naifu"
+     }
+    },
+    {
+     "key": "katakana.u",
+     "symbol": "ウ",
+     "romanization": "u",
+     "example": {
+      "text": "ウェイター",
+      "romanization": "ueitā"
+     }
+    },
+    {
+     "key": "katakana.e",
+     "symbol": "エ",
+     "romanization": "e",
+     "accept": [
+      "工"
+     ]
+    },
+    {
+     "key": "katakana.o",
+     "symbol": "オ",
+     "romanization": "o",
+     "accept": [
+      "才"
+     ],
+     "example": {
+      "text": "オフ",
+      "romanization": "ofu"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ka",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.ka",
+     "symbol": "カ",
+     "romanization": "ka",
+     "accept": [
+      "力"
+     ],
+     "example": {
+      "text": "カップ",
+      "romanization": "kappu"
+     }
+    },
+    {
+     "key": "katakana.ki",
+     "symbol": "キ",
+     "romanization": "ki",
+     "example": {
+      "text": "ケーキ",
+      "romanization": "kēki"
+     }
+    },
+    {
+     "key": "katakana.ku",
+     "symbol": "ク",
+     "romanization": "ku",
+     "accept": [
+      "久"
+     ],
+     "example": {
+      "text": "クラス",
+      "romanization": "kurasu"
+     }
+    },
+    {
+     "key": "katakana.ke",
+     "symbol": "ケ",
+     "romanization": "ke",
+     "example": {
+      "text": "ジャケット",
+      "romanization": "jaketto"
+     }
+    },
+    {
+     "key": "katakana.ko",
+     "symbol": "コ",
+     "romanization": "ko",
+     "example": {
+      "text": "コート",
+      "romanization": "kōto"
+     }
+    }
+   ]
+  },
+  {
+   "key": "sa",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.sa",
+     "symbol": "サ",
+     "romanization": "sa",
+     "example": {
+      "text": "サラダ",
+      "romanization": "sarada"
+     }
+    },
+    {
+     "key": "katakana.shi",
+     "symbol": "シ",
+     "romanization": "shi",
+     "example": {
+      "text": "シャツ",
+      "romanization": "shatsu"
+     }
+    },
+    {
+     "key": "katakana.su",
+     "symbol": "ス",
+     "romanization": "su",
+     "example": {
+      "text": "スープ",
+      "romanization": "sūpu"
+     }
+    },
+    {
+     "key": "katakana.se",
+     "symbol": "セ",
+     "romanization": "se",
+     "accept": [
+      "世"
+     ],
+     "example": {
+      "text": "セント",
+      "romanization": "sento"
+     }
+    },
+    {
+     "key": "katakana.so",
+     "symbol": "ソ",
+     "romanization": "so",
+     "example": {
+      "text": "ソファ",
+      "romanization": "sofa"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ta",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.ta",
+     "symbol": "タ",
+     "romanization": "ta",
+     "accept": [
+      "夕"
+     ],
+     "example": {
+      "text": "タクシー",
+      "romanization": "takushī"
+     }
+    },
+    {
+     "key": "katakana.chi",
+     "symbol": "チ",
+     "romanization": "chi",
+     "accept": [
+      "千"
+     ],
+     "example": {
+      "text": "チーズ",
+      "romanization": "chīzu"
+     }
+    },
+    {
+     "key": "katakana.tsu",
+     "symbol": "ツ",
+     "romanization": "tsu",
+     "example": {
+      "text": "ブーツ",
+      "romanization": "būtsu"
+     }
+    },
+    {
+     "key": "katakana.te",
+     "symbol": "テ",
+     "romanization": "te",
+     "example": {
+      "text": "テレビ",
+      "romanization": "terebi"
+     }
+    },
+    {
+     "key": "katakana.to",
+     "symbol": "ト",
+     "romanization": "to",
+     "accept": [
+      "卜"
+     ],
+     "example": {
+      "text": "トマト",
+      "romanization": "tomato"
+     }
+    }
+   ]
+  },
+  {
+   "key": "na",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.na",
+     "symbol": "ナ",
+     "romanization": "na",
+     "example": {
+      "text": "バナナ",
+      "romanization": "banana"
+     }
+    },
+    {
+     "key": "katakana.ni",
+     "symbol": "ニ",
+     "romanization": "ni",
+     "accept": [
+      "二"
+     ],
+     "example": {
+      "text": "ニュース",
+      "romanization": "nyūsu"
+     }
+    },
+    {
+     "key": "katakana.nu",
+     "symbol": "ヌ",
+     "romanization": "nu",
+     "accept": [
+      "又"
+     ]
+    },
+    {
+     "key": "katakana.ne",
+     "symbol": "ネ",
+     "romanization": "ne",
+     "accept": [
+      "礻"
+     ],
+     "example": {
+      "text": "ビジネス",
+      "romanization": "bijinesu"
+     }
+    },
+    {
+     "key": "katakana.no",
+     "symbol": "ノ",
+     "romanization": "no",
+     "accept": [
+      "丿"
+     ],
+     "example": {
+      "text": "ノート",
+      "romanization": "nōto"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ha",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.ha",
+     "symbol": "ハ",
+     "romanization": "ha",
+     "accept": [
+      "八"
+     ]
+    },
+    {
+     "key": "katakana.hi",
+     "symbol": "ヒ",
+     "romanization": "hi",
+     "accept": [
+      "匕"
+     ]
+    },
+    {
+     "key": "katakana.fu",
+     "symbol": "フ",
+     "romanization": "fu",
+     "example": {
+      "text": "フォーク",
+      "romanization": "fōku"
+     }
+    },
+    {
+     "key": "katakana.he",
+     "symbol": "ヘ",
+     "romanization": "he",
+     "accept": [
+      "へ"
+     ]
+    },
+    {
+     "key": "katakana.ho",
+     "symbol": "ホ",
+     "romanization": "ho",
+     "example": {
+      "text": "ホテル",
+      "romanization": "hoteru"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ma",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.ma",
+     "symbol": "マ",
+     "romanization": "ma",
+     "example": {
+      "text": "マイル",
+      "romanization": "mairu"
+     }
+    },
+    {
+     "key": "katakana.mi",
+     "symbol": "ミ",
+     "romanization": "mi",
+     "accept": [
+      "三"
+     ]
+    },
+    {
+     "key": "katakana.mu",
+     "symbol": "ム",
+     "romanization": "mu",
+     "accept": [
+      "厶"
+     ],
+     "example": {
+      "text": "ジム",
+      "romanization": "jimu"
+     }
+    },
+    {
+     "key": "katakana.me",
+     "symbol": "メ",
+     "romanization": "me",
+     "example": {
+      "text": "メモ",
+      "romanization": "memo"
+     }
+    },
+    {
+     "key": "katakana.mo",
+     "symbol": "モ",
+     "romanization": "mo",
+     "example": {
+      "text": "モデル",
+      "romanization": "moderu"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ya",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.ya",
+     "symbol": "ヤ",
+     "romanization": "ya"
+    },
+    {
+     "key": "katakana.yu",
+     "symbol": "ユ",
+     "romanization": "yu",
+     "example": {
+      "text": "ユーロ",
+      "romanization": "yūro"
+     }
+    },
+    {
+     "key": "katakana.yo",
+     "symbol": "ヨ",
+     "romanization": "yo"
+    }
+   ]
+  },
+  {
+   "key": "ra",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.ra",
+     "symbol": "ラ",
+     "romanization": "ra",
+     "example": {
+      "text": "ランプ",
+      "romanization": "ranpu"
+     }
+    },
+    {
+     "key": "katakana.ri",
+     "symbol": "リ",
+     "romanization": "ri",
+     "accept": [
+      "り"
+     ],
+     "example": {
+      "text": "リスト",
+      "romanization": "risuto"
+     }
+    },
+    {
+     "key": "katakana.ru",
+     "symbol": "ル",
+     "romanization": "ru",
+     "example": {
+      "text": "ドル",
+      "romanization": "doru"
+     }
+    },
+    {
+     "key": "katakana.re",
+     "symbol": "レ",
+     "romanization": "re",
+     "example": {
+      "text": "レストラン",
+      "romanization": "resutoran"
+     }
+    },
+    {
+     "key": "katakana.ro",
+     "symbol": "ロ",
+     "romanization": "ro",
+     "accept": [
+      "口"
+     ],
+     "example": {
+      "text": "ブログ",
+      "romanization": "burogu"
+     }
+    }
+   ]
+  },
+  {
+   "key": "wa",
+   "kind": "basic",
+   "symbols": [
+    {
+     "key": "katakana.wa",
+     "symbol": "ワ",
+     "romanization": "wa",
+     "example": {
+      "text": "ワイン",
+      "romanization": "wain"
+     }
+    },
+    {
+     "key": "katakana.wo",
+     "symbol": "ヲ",
+     "romanization": "wo",
+     "label": "wo (particle o)"
+    },
+    {
+     "key": "katakana.n",
+     "symbol": "ン",
+     "romanization": "n",
+     "example": {
+      "text": "パン",
+      "romanization": "pan"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ga",
+   "kind": "voiced",
+   "symbols": [
+    {
+     "key": "katakana.ga",
+     "symbol": "ガ",
+     "romanization": "ga",
+     "example": {
+      "text": "ジャガイモ",
+      "romanization": "jagaimo"
+     }
+    },
+    {
+     "key": "katakana.gi",
+     "symbol": "ギ",
+     "romanization": "gi",
+     "example": {
+      "text": "ギター",
+      "romanization": "gitā"
+     }
+    },
+    {
+     "key": "katakana.gu",
+     "symbol": "グ",
+     "romanization": "gu",
+     "example": {
+      "text": "グラス",
+      "romanization": "gurasu"
+     }
+    },
+    {
+     "key": "katakana.ge",
+     "symbol": "ゲ",
+     "romanization": "ge",
+     "example": {
+      "text": "ゲーム",
+      "romanization": "gēmu"
+     }
+    },
+    {
+     "key": "katakana.go",
+     "symbol": "ゴ",
+     "romanization": "go"
+    }
+   ]
+  },
+  {
+   "key": "za",
+   "kind": "voiced",
+   "symbols": [
+    {
+     "key": "katakana.za",
+     "symbol": "ザ",
+     "romanization": "za",
+     "example": {
+      "text": "デザイン",
+      "romanization": "dezain"
+     }
+    },
+    {
+     "key": "katakana.ji",
+     "symbol": "ジ",
+     "romanization": "ji",
+     "example": {
+      "text": "ジーンズ",
+      "romanization": "jīnzu"
+     }
+    },
+    {
+     "key": "katakana.zu",
+     "symbol": "ズ",
+     "romanization": "zu",
+     "example": {
+      "text": "フレーズ",
+      "romanization": "furēzu"
+     }
+    },
+    {
+     "key": "katakana.ze",
+     "symbol": "ゼ",
+     "romanization": "ze",
+     "example": {
+      "text": "プレゼント",
+      "romanization": "purezento"
+     }
+    },
+    {
+     "key": "katakana.zo",
+     "symbol": "ゾ",
+     "romanization": "zo"
+    }
+   ]
+  },
+  {
+   "key": "da",
+   "kind": "voiced",
+   "symbols": [
+    {
+     "key": "katakana.da",
+     "symbol": "ダ",
+     "romanization": "da",
+     "example": {
+      "text": "ダンス",
+      "romanization": "dansu"
+     }
+    },
+    {
+     "key": "katakana.dji",
+     "symbol": "ヂ",
+     "romanization": "ji",
+     "label": "ji (d-row)"
+    },
+    {
+     "key": "katakana.dzu",
+     "symbol": "ヅ",
+     "romanization": "zu",
+     "label": "zu (d-row)"
+    },
+    {
+     "key": "katakana.de",
+     "symbol": "デ",
+     "romanization": "de",
+     "example": {
+      "text": "デパート",
+      "romanization": "depāto"
+     }
+    },
+    {
+     "key": "katakana.do",
+     "symbol": "ド",
+     "romanization": "do",
+     "example": {
+      "text": "ドレス",
+      "romanization": "doresu"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ba",
+   "kind": "voiced",
+   "symbols": [
+    {
+     "key": "katakana.ba",
+     "symbol": "バ",
+     "romanization": "ba",
+     "example": {
+      "text": "バス",
+      "romanization": "basu"
+     }
+    },
+    {
+     "key": "katakana.bi",
+     "symbol": "ビ",
+     "romanization": "bi",
+     "example": {
+      "text": "ビール",
+      "romanization": "bīru"
+     }
+    },
+    {
+     "key": "katakana.bu",
+     "symbol": "ブ",
+     "romanization": "bu",
+     "example": {
+      "text": "クラブ",
+      "romanization": "kurabu"
+     }
+    },
+    {
+     "key": "katakana.be",
+     "symbol": "ベ",
+     "romanization": "be",
+     "accept": [
+      "べ"
+     ],
+     "example": {
+      "text": "ベッド",
+      "romanization": "beddo"
+     }
+    },
+    {
+     "key": "katakana.bo",
+     "symbol": "ボ",
+     "romanization": "bo",
+     "example": {
+      "text": "ボール",
+      "romanization": "bōru"
+     }
+    }
+   ]
+  },
+  {
+   "key": "pa",
+   "kind": "voiced",
+   "symbols": [
+    {
+     "key": "katakana.pa",
+     "symbol": "パ",
+     "romanization": "pa",
+     "example": {
+      "text": "パンツ",
+      "romanization": "pantsu"
+     }
+    },
+    {
+     "key": "katakana.pi",
+     "symbol": "ピ",
+     "romanization": "pi",
+     "example": {
+      "text": "ピアノ",
+      "romanization": "piano"
+     }
+    },
+    {
+     "key": "katakana.pu",
+     "symbol": "プ",
+     "romanization": "pu",
+     "example": {
+      "text": "プール",
+      "romanization": "pūru"
+     }
+    },
+    {
+     "key": "katakana.pe",
+     "symbol": "ペ",
+     "romanization": "pe",
+     "accept": [
+      "ぺ"
+     ],
+     "example": {
+      "text": "ペン",
+      "romanization": "pen"
+     }
+    },
+    {
+     "key": "katakana.po",
+     "symbol": "ポ",
+     "romanization": "po",
+     "example": {
+      "text": "スポーツ",
+      "romanization": "supōtsu"
+     }
+    }
+   ]
+  },
+  {
+   "key": "small",
+   "kind": "special",
+   "symbols": [
+    {
+     "key": "katakana.sokuon",
+     "symbol": "ッ",
+     "romanization": "(doubles the next consonant)",
+     "accept": [
+      "ツ"
+     ],
+     "silent": true,
+     "example": {
+      "text": "カップ",
+      "romanization": "kappu"
+     }
+    },
+    {
+     "key": "katakana.long",
+     "symbol": "ー",
+     "romanization": "(lengthens the vowel)",
+     "accept": [
+      "一",
+      "-",
+      "—"
+     ],
+     "silent": true,
+     "example": {
+      "text": "バー",
+      "romanization": "bā"
+     }
+    }
+   ]
+  },
+  {
+   "key": "kya",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.kya",
+     "symbol": "キャ",
+     "romanization": "kya",
+     "accept": [
+      "キヤ"
+     ]
+    },
+    {
+     "key": "katakana.kyu",
+     "symbol": "キュ",
+     "romanization": "kyu",
+     "accept": [
+      "キユ"
+     ]
+    },
+    {
+     "key": "katakana.kyo",
+     "symbol": "キョ",
+     "romanization": "kyo",
+     "accept": [
+      "キヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "sha",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.sha",
+     "symbol": "シャ",
+     "romanization": "sha",
+     "accept": [
+      "シヤ"
+     ],
+     "example": {
+      "text": "シャワー",
+      "romanization": "shawā"
+     }
+    },
+    {
+     "key": "katakana.shu",
+     "symbol": "シュ",
+     "romanization": "shu",
+     "accept": [
+      "シユ"
+     ]
+    },
+    {
+     "key": "katakana.sho",
+     "symbol": "ショ",
+     "romanization": "sho",
+     "accept": [
+      "シヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "cha",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.cha",
+     "symbol": "チャ",
+     "romanization": "cha",
+     "accept": [
+      "チヤ"
+     ]
+    },
+    {
+     "key": "katakana.chu",
+     "symbol": "チュ",
+     "romanization": "chu",
+     "accept": [
+      "チユ"
+     ]
+    },
+    {
+     "key": "katakana.cho",
+     "symbol": "チョ",
+     "romanization": "cho",
+     "accept": [
+      "チヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "nya",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.nya",
+     "symbol": "ニャ",
+     "romanization": "nya",
+     "accept": [
+      "ニヤ"
+     ]
+    },
+    {
+     "key": "katakana.nyu",
+     "symbol": "ニュ",
+     "romanization": "nyu",
+     "accept": [
+      "ニユ"
+     ],
+     "example": {
+      "text": "メニュー",
+      "romanization": "menyū"
+     }
+    },
+    {
+     "key": "katakana.nyo",
+     "symbol": "ニョ",
+     "romanization": "nyo",
+     "accept": [
+      "ニヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "hya",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.hya",
+     "symbol": "ヒャ",
+     "romanization": "hya",
+     "accept": [
+      "ヒヤ"
+     ]
+    },
+    {
+     "key": "katakana.hyu",
+     "symbol": "ヒュ",
+     "romanization": "hyu",
+     "accept": [
+      "ヒユ"
+     ]
+    },
+    {
+     "key": "katakana.hyo",
+     "symbol": "ヒョ",
+     "romanization": "hyo",
+     "accept": [
+      "ヒヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "mya",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.mya",
+     "symbol": "ミャ",
+     "romanization": "mya",
+     "accept": [
+      "ミヤ"
+     ]
+    },
+    {
+     "key": "katakana.myu",
+     "symbol": "ミュ",
+     "romanization": "myu",
+     "accept": [
+      "ミユ"
+     ]
+    },
+    {
+     "key": "katakana.myo",
+     "symbol": "ミョ",
+     "romanization": "myo",
+     "accept": [
+      "ミヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "rya",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.rya",
+     "symbol": "リャ",
+     "romanization": "rya",
+     "accept": [
+      "リヤ"
+     ]
+    },
+    {
+     "key": "katakana.ryu",
+     "symbol": "リュ",
+     "romanization": "ryu",
+     "accept": [
+      "リユ"
+     ]
+    },
+    {
+     "key": "katakana.ryo",
+     "symbol": "リョ",
+     "romanization": "ryo",
+     "accept": [
+      "リヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "gya",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.gya",
+     "symbol": "ギャ",
+     "romanization": "gya",
+     "accept": [
+      "ギヤ"
+     ]
+    },
+    {
+     "key": "katakana.gyu",
+     "symbol": "ギュ",
+     "romanization": "gyu",
+     "accept": [
+      "ギユ"
+     ]
+    },
+    {
+     "key": "katakana.gyo",
+     "symbol": "ギョ",
+     "romanization": "gyo",
+     "accept": [
+      "ギヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ja",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.ja",
+     "symbol": "ジャ",
+     "romanization": "ja",
+     "accept": [
+      "ジヤ"
+     ]
+    },
+    {
+     "key": "katakana.ju",
+     "symbol": "ジュ",
+     "romanization": "ju",
+     "accept": [
+      "ジユ"
+     ],
+     "example": {
+      "text": "ジュース",
+      "romanization": "jūsu"
+     }
+    },
+    {
+     "key": "katakana.jo",
+     "symbol": "ジョ",
+     "romanization": "jo",
+     "accept": [
+      "ジヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "bya",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.bya",
+     "symbol": "ビャ",
+     "romanization": "bya",
+     "accept": [
+      "ビヤ"
+     ]
+    },
+    {
+     "key": "katakana.byu",
+     "symbol": "ビュ",
+     "romanization": "byu",
+     "accept": [
+      "ビユ"
+     ]
+    },
+    {
+     "key": "katakana.byo",
+     "symbol": "ビョ",
+     "romanization": "byo",
+     "accept": [
+      "ビヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "pya",
+   "kind": "combination",
+   "symbols": [
+    {
+     "key": "katakana.pya",
+     "symbol": "ピャ",
+     "romanization": "pya",
+     "accept": [
+      "ピヤ"
+     ]
+    },
+    {
+     "key": "katakana.pyu",
+     "symbol": "ピュ",
+     "romanization": "pyu",
+     "accept": [
+      "ピユ"
+     ]
+    },
+    {
+     "key": "katakana.pyo",
+     "symbol": "ピョ",
+     "romanization": "pyo",
+     "accept": [
+      "ピヨ"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "foreign",
+   "kind": "foreign",
+   "symbols": [
+    {
+     "key": "katakana.xfa",
+     "symbol": "ファ",
+     "romanization": "fa",
+     "accept": [
+      "フア"
+     ]
+    },
+    {
+     "key": "katakana.xfi",
+     "symbol": "フィ",
+     "romanization": "fi",
+     "accept": [
+      "フイ"
+     ]
+    },
+    {
+     "key": "katakana.xfe",
+     "symbol": "フェ",
+     "romanization": "fe",
+     "accept": [
+      "フエ"
+     ]
+    },
+    {
+     "key": "katakana.xfo",
+     "symbol": "フォ",
+     "romanization": "fo",
+     "accept": [
+      "フオ"
+     ]
+    },
+    {
+     "key": "katakana.xti",
+     "symbol": "ティ",
+     "romanization": "ti",
+     "accept": [
+      "テイ"
+     ],
+     "example": {
+      "text": "パーティー",
+      "romanization": "pātī"
+     }
+    },
+    {
+     "key": "katakana.xdi",
+     "symbol": "ディ",
+     "romanization": "di",
+     "accept": [
+      "デイ"
+     ]
+    },
+    {
+     "key": "katakana.xwi",
+     "symbol": "ウィ",
+     "romanization": "wi",
+     "accept": [
+      "ウイ"
+     ]
+    },
+    {
+     "key": "katakana.xwe",
+     "symbol": "ウェ",
+     "romanization": "we",
+     "accept": [
+      "ウエ"
+     ]
+    },
+    {
+     "key": "katakana.xwo",
+     "symbol": "ウォ",
+     "romanization": "wo",
+     "accept": [
+      "ウオ"
+     ]
+    },
+    {
+     "key": "katakana.xshe",
+     "symbol": "シェ",
+     "romanization": "she",
+     "accept": [
+      "シエ"
+     ]
+    },
+    {
+     "key": "katakana.xje",
+     "symbol": "ジェ",
+     "romanization": "je",
+     "accept": [
+      "ジエ"
+     ]
+    },
+    {
+     "key": "katakana.xche",
+     "symbol": "チェ",
+     "romanization": "che",
+     "accept": [
+      "チエ"
+     ]
+    },
+    {
+     "key": "katakana.xvu",
+     "symbol": "ヴ",
+     "romanization": "vu"
+    }
+   ]
+  }
+ ]
+}

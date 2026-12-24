@@ -13,7 +13,16 @@ enum ExerciseType {
   closeFreeExercise,
   swipeExercise,
   theoryDiscovery,
-  theoryQuestion;
+  theoryQuestion,
+  symbolDiscovery,
+  symbolSummary,
+  symbolMatch,
+  symbolTrace,
+  symbolDraw;
+
+  /// An exercise on a symbol of a script ([Exercise.symbolTask]), built by the app, not the API.
+  bool get isSymbol =>
+      this == symbolDiscovery || this == symbolSummary || this == symbolMatch || this == symbolTrace || this == symbolDraw;
 
   /// An exercise on a theory card ([Exercise.theoryCard]), built by the app, not the API.
   bool get isTheory => this == ExerciseType.theoryDiscovery || this == ExerciseType.theoryQuestion;
@@ -49,6 +58,16 @@ enum ExerciseType {
         return '4.1 Theory Card';
       case ExerciseType.theoryQuestion:
         return '4.2 Theory Question';
+      case ExerciseType.symbolDiscovery:
+        return '5.1 Symbol';
+      case ExerciseType.symbolSummary:
+        return '5.2 Symbol Summary';
+      case ExerciseType.symbolMatch:
+        return '5.3 Symbol Match';
+      case ExerciseType.symbolTrace:
+        return '5.4 Symbol Trace';
+      case ExerciseType.symbolDraw:
+        return '5.5 Symbol Draw';
     }
   }
 
@@ -83,6 +102,16 @@ enum ExerciseType {
         return 'theory_discovery';
       case ExerciseType.theoryQuestion:
         return 'theory_question';
+      case ExerciseType.symbolDiscovery:
+        return 'symbol_discovery';
+      case ExerciseType.symbolSummary:
+        return 'symbol_summary';
+      case ExerciseType.symbolMatch:
+        return 'symbol_match';
+      case ExerciseType.symbolTrace:
+        return 'symbol_trace';
+      case ExerciseType.symbolDraw:
+        return 'symbol_draw';
     }
   }
 }

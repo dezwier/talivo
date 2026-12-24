@@ -38,6 +38,7 @@ from app.models.models import (
     Trophy,
     User,
     UserCourse,
+    UserSymbolCard,
     UserTheoryCard,
     UserTopic,
 )
@@ -47,6 +48,7 @@ from app.services.moderation import reports
 from app.services.notification_service.inbox import inbox
 from app.services.notification_service.push import device_tokens
 from app.services.social import relationships
+from app.services.symbol_service.reset import delete_symbol_cards
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +96,7 @@ def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
 
 
 def _delete_learning_history(session: Session, user_id: int) -> None:
-    """The user's lessons, their exercises and the progress per card (word and theory cards).
+    """The user's lessons, their exercises and the progress per card (word, theory and symbol cards).
 
     Exercises are found through the lessons, not through the progress rows: an exercise on a
     card that was deleted since has no progress row left, and its lesson cannot go before it.
@@ -104,7 +106,7 @@ def _delete_learning_history(session: Session, user_id: int) -> None:
         select(Exercise).where(Exercise.lesson_id.in_(lesson_ids))  # type: ignore[attr-defined]
     ).all():
         session.delete(exercise)
-    for model in (UserLemmaScript, UserTheoryCard, UserCourse, Lesson):
+    for model in (UserLemmaScript, UserTheoryCard, UserSymbolCard, UserCourse, Lesson):
         for row in session.exec(select(model).where(model.user_id == user_id)).all():
             session.delete(row)
     session.flush()
@@ -180,6 +182,8 @@ def delete_user_lemma_progress_for_language(
         )
     ).all():
         session.delete(pin)
+    # The symbols (script characters) of the language start over too.
+    exercises_deleted += delete_symbol_cards(session, user_id=user_id, language=language_code)
 
     session.commit()
 

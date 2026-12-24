@@ -3,15 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The top bar's "Vocab | Theory" switch: two equal segments on a translucent track, the
-/// picked one on a thumb that slides over (white in the light theme, a raised grey in the dark),
-/// as Apple's segmented control.
-/// The track is [height] high; taps land on the whole [hitHeight] (the left half Vocab, the
-/// right half Theory).
+/// The top bar's "Symbols | Words | Rules" switch: one equal segment per mode the language pair
+/// has ([modes], two or three), on a translucent track, the picked one on a thumb that slides
+/// over (white in the light theme, a raised grey in the dark), as Apple's segmented control.
+/// The track is [height] high; taps land on the whole [hitHeight], each on the segment under it.
 class StudyModeSwitch extends StatelessWidget {
-  const StudyModeSwitch({super.key, required this.mode, required this.onChanged});
+  const StudyModeSwitch({super.key, required this.mode, required this.modes, required this.onChanged});
 
   final StudyMode mode;
+
+  /// The modes to pick from, in the order shown.
+  final List<StudyMode> modes;
   final ValueChanged<StudyMode> onChanged;
 
   static const height = 36.0;
@@ -32,9 +34,12 @@ class StudyModeSwitch extends StatelessWidget {
     final ink = Theme.of(context).colorScheme.onSurface;
     final dark = _dark(context);
     String label(StudyMode mode) => switch (mode) {
+          StudyMode.symbols => l10n.studyModeSymbols,
           StudyMode.vocabulary => l10n.studyModeVocabulary,
           StudyMode.theory => l10n.studyModeTheory,
         };
+    final count = modes.length;
+    final picked = modes.indexOf(mode).clamp(0, count - 1);
     return Semantics(
       container: true,
       label: l10n.studyModeSwitchLabel,
@@ -42,7 +47,9 @@ class StudyModeSwitch extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTapUp: (details) {
           final width = context.size?.width ?? 0;
-          onChanged(details.localPosition.dx < width / 2 ? StudyMode.vocabulary : StudyMode.theory);
+          if (width <= 0) return;
+          final index = (details.localPosition.dx * count / width).floor().clamp(0, count - 1);
+          onChanged(modes[index]);
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: (hitHeight - height) / 2),
@@ -62,9 +69,9 @@ class StudyModeSwitch extends StatelessWidget {
                       AnimatedAlign(
                         duration: _duration,
                         curve: Curves.easeOutCubic,
-                        alignment: mode == StudyMode.vocabulary ? Alignment.centerLeft : Alignment.centerRight,
+                        alignment: Alignment(count < 2 ? 0 : -1 + 2 * picked / (count - 1), 0),
                         child: FractionallySizedBox(
-                          widthFactor: 0.5,
+                          widthFactor: 1 / count,
                           heightFactor: 1,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
@@ -79,7 +86,7 @@ class StudyModeSwitch extends StatelessWidget {
                       ),
                       Row(
                         children: [
-                          for (final each in StudyMode.values)
+                          for (final each in modes)
                             Expanded(
                               child: _Segment(label: label(each), mode: each, selected: each == mode, onTap: onChanged),
                             ),
@@ -115,7 +122,7 @@ class _Segment extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       onTap: () => onTap(mode),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Center(
           child: AnimatedDefaultTextStyle(
             duration: StudyModeSwitch._duration,

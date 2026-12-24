@@ -113,6 +113,13 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
 - `course_catalog_failure`: one row per pair (`native_language_code`, `learning_language_code`, unique) whose last `theory_catalog` run failed, with `failed_at`; deleted when the pair's catalog is made. Pairs failed within 7 days go last. Not user data.
 - `example_audio`: the clip of a theory card's example sentence, one per (`language_code`, `text_key`) (primary key; `text_key` as `lemma_audio`'s, of the stripped sentence), with `asset_path` (`/assets/audio/examples/{language_code}/{text_key}.mp3`, in R2 when it is on) and `mtime` (the URL's `?v=`). Made on first play (`POST /course/cards/{card_id}/examples/{index}/audio`); cards and regenerations with the same sentence share it, old ones stay. Not user data. Migration `210_example_audio`.
 - `exercise.user_theory_card_id` and `exercise.theory_question_id` (nullable, indexed) link theory exercises (types `theory_discovery`, `theory_question`). Migration `208_theory_cards`.
+
+### Symbols
+
+A script's characters (Japanese hiragana and katakana first) as cards with Leitner bins. The content is files, not tables: `api/app/services/symbol_service/content/<language>_<deck>.json` (`order`, `name`, `script_code`, `example_script`, groups of symbols with a stable `key` such as `hiragana.ka`, unique within a language). A language has symbols when a file exists for it; adding a script is adding a file.
+
+- `user_symbol_card`: a learner's deck and Leitner state per symbol (`user_id`, `language_code`, `symbol_key`, unique together as `uq_user_symbol_card`; `leitner_bin`, `next_review_at`, `last_review_time`, `graduated_at`), same rule and intervals as word and theory cards. Deleted with the account, a data reset, a language reset and `DELETE /symbols/progress`.
+- `exercise.user_symbol_card_id` (nullable, indexed) links symbol exercises (types `symbol_discovery`, `symbol_match`, `symbol_trace`, `symbol_draw`). Migration `229_symbol_cards`.
 - The old Course's `grammar_*` and `user_grammar*` tables, with its job settings in `lfd_cron_settings`, are dropped (migration `211_drop_old_course`, no downgrade). Practice time is lesson time only.
 
 ### Topic

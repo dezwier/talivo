@@ -168,7 +168,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     final currentExercise = widget.exercises[widget.currentIndex];
 
     // A theory card's discovery is recorded (a word's is not): it was read once Next is tapped.
-    if (currentExercise.type == ExerciseType.theoryDiscovery) {
+    if (currentExercise.type == ExerciseType.theoryDiscovery ||
+        currentExercise.type == ExerciseType.symbolDiscovery) {
       widget.onExerciseComplete
           ?.call(currentExercise, ExerciseOutcome.succeeded);
     }
@@ -363,6 +364,16 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
           AppLocalizations.of(context)!.learnTheoryCardExercise,
         ExerciseType.theoryQuestion =>
           AppLocalizations.of(context)!.learnTheoryQuestionExercise,
+        ExerciseType.symbolDiscovery =>
+          AppLocalizations.of(context)!.symbolDiscoveryExercise,
+        ExerciseType.symbolSummary =>
+          AppLocalizations.of(context)!.symbolSummaryExercise,
+        ExerciseType.symbolMatch =>
+          AppLocalizations.of(context)!.symbolMatchExercise,
+        ExerciseType.symbolTrace =>
+          AppLocalizations.of(context)!.symbolTraceExercise,
+        ExerciseType.symbolDraw =>
+          AppLocalizations.of(context)!.symbolDrawExercise,
         _ => type.displayName,
       };
 
@@ -381,11 +392,16 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
       case ExerciseType.closeFreeExercise:
       case ExerciseType.swipeExercise:
       case ExerciseType.theoryQuestion:
+      case ExerciseType.symbolMatch:
+      case ExerciseType.symbolTrace:
+      case ExerciseType.symbolDraw:
         return false;
       case ExerciseType.discovery:
       case ExerciseType.summary:
       case ExerciseType.matchImageAudio:
       case ExerciseType.theoryDiscovery:
+      case ExerciseType.symbolDiscovery:
+      case ExerciseType.symbolSummary:
         return true;
     }
   }

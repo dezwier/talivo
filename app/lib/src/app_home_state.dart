@@ -38,6 +38,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       GlobalKey<CourseScreenState>();
   final GlobalKey<TheoryCardsScreenState> _theoryCardsScreenKey =
       GlobalKey<TheoryCardsScreenState>();
+  final GlobalKey<SymbolsScreenState> _symbolsScreenKey =
+      GlobalKey<SymbolsScreenState>();
+  final GlobalKey<SymbolCardsScreenState> _symbolCardsScreenKey =
+      GlobalKey<SymbolCardsScreenState>();
   final GlobalKey<ProfileScreenState> _profileScreenKey =
       GlobalKey<ProfileScreenState>();
 
@@ -131,7 +135,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Center(
-            child: StudyModeSwitch(mode: studyMode.mode, onChanged: studyMode.select),
+            child: StudyModeSwitch(mode: studyMode.mode, modes: studyMode.modes, onChanged: studyMode.select),
           ),
         ),
       const Padding(
@@ -274,7 +278,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _startupLoadTimers.clear();
   }
 
-  /// Cards and Learn show their vocabulary or theory screen ([StudyModeTabSlot]).
+  /// Cards and Learn show their symbols, vocabulary or theory screen ([StudyModeTabSlot]).
   List<Widget> _buildScreens(void Function() onNavigateToProfile,
       int currentIndex, StudyModeProvider studyMode) {
     final mode = studyMode.mode;
@@ -285,6 +289,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       StudyModeTabSlot(
         mode: mode,
         ready: ready,
+        symbols: (_) => SymbolCardsScreen(
+          key: _symbolCardsScreenKey,
+          isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.symbols),
+        ),
         vocabulary: (_) => CardsScreen(
           key: _cardsScreenKey,
           isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.vocabulary),
@@ -299,6 +307,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       StudyModeTabSlot(
         mode: mode,
         ready: ready,
+        symbols: (_) => SymbolsScreen(
+          key: _symbolsScreenKey,
+          isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.symbols),
+        ),
         vocabulary: (_) => LearnTabScreen(
           key: _learnScreenKey,
           isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.vocabulary),
@@ -491,16 +503,25 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _onBottomNavTap(int tappedIndex) {
     final index = AppHomeTabIndex.clamp(tappedIndex);
     if (index == _currentIndex) {
-      final theory =
-          context.read<StudyModeProvider>().mode == StudyMode.theory;
+      final mode = context.read<StudyModeProvider>().mode;
       if (index == AppHomeTabIndex.cards) {
-        theory
-            ? _theoryCardsScreenKey.currentState?.scrollToTop()
-            : _cardsScreenKey.currentState?.scrollToTop();
+        switch (mode) {
+          case StudyMode.symbols:
+            _symbolCardsScreenKey.currentState?.scrollToTop();
+          case StudyMode.vocabulary:
+            _cardsScreenKey.currentState?.scrollToTop();
+          case StudyMode.theory:
+            _theoryCardsScreenKey.currentState?.scrollToTop();
+        }
       } else if (index == AppHomeTabIndex.learn) {
-        theory
-            ? _courseScreenKey.currentState?.scrollToTop()
-            : _learnScreenKey.currentState?.scrollToTop();
+        switch (mode) {
+          case StudyMode.symbols:
+            _symbolsScreenKey.currentState?.scrollToTop();
+          case StudyMode.vocabulary:
+            _learnScreenKey.currentState?.scrollToTop();
+          case StudyMode.theory:
+            _courseScreenKey.currentState?.scrollToTop();
+        }
       } else if (index == AppHomeTabIndex.profile) {
         _profileScreenKey.currentState?.scrollToTop();
       }

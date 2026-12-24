@@ -89,6 +89,7 @@ erDiagram
         int lesson_id FK
         int user_theory_card_id FK
         int theory_question_id FK
+        int user_symbol_card_id FK
         string exercise_type
         string result
         datetime start_time
@@ -136,6 +137,16 @@ erDiagram
         datetime next_review_at
     }
 
+    UserSymbolCard {
+        int id PK
+        int user_id FK
+        string language_code FK
+        string symbol_key
+        int leitner_bin
+        datetime next_review_at
+        datetime graduated_at
+    }
+
     UserCourse {
         int id PK
         int user_id FK
@@ -157,6 +168,8 @@ erDiagram
     User ||--o{ UserCourse : pinned
     UserTheoryCard ||--o{ Exercise : practised
     TheoryQuestion ||--o{ Exercise : asked
+    User ||--o{ UserSymbolCard : has
+    UserSymbolCard ||--o{ Exercise : practised
 ```
 
 

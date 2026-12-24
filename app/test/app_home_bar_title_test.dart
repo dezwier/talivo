@@ -49,12 +49,12 @@ void main() {
 
   final switchFinder = find.byKey(const ValueKey<String>(AppHomeBarTitle.switchKey));
 
-  testWidgets('with a course, every tab shows the Vocab | Theory switch, no title', (tester) async {
+  testWidgets('with a course, every tab shows the Words | Rules switch, no title', (tester) async {
     for (final tab in [AppHomeTabIndex.cards, AppHomeTabIndex.learn, AppHomeTabIndex.profile]) {
       await pumpTitle(tester, course: true, tab: tab);
       expect(switchFinder, findsOneWidget);
-      expect(find.text('Vocab'), findsOneWidget);
-      expect(find.text('Theory'), findsOneWidget);
+      expect(find.text('Words'), findsOneWidget);
+      expect(find.text('Rules'), findsOneWidget);
       expect(find.byKey(const ValueKey<String>(AppHomeBarTitle.titleKey)), findsNothing);
     }
   });
@@ -63,7 +63,7 @@ void main() {
     await pumpTitle(tester, course: false, tab: AppHomeTabIndex.learn);
     expect(switchFinder, findsNothing);
     expect(find.byKey(const ValueKey<String>(AppHomeBarTitle.titleKey)), findsOneWidget);
-    expect(find.text('Theory'), findsNothing);
+    expect(find.text('Rules'), findsNothing);
   });
 
   testWidgets('Profile without a course shows its title, not the switch', (tester) async {
@@ -72,15 +72,15 @@ void main() {
     expect(find.text('Profile'), findsOneWidget);
   });
 
-  testWidgets('tapping Theory switches the whole app to Theory', (tester) async {
+  testWidgets('tapping Rules switches the whole app to Rules', (tester) async {
     final provider = await pumpTitle(tester, course: true, tab: AppHomeTabIndex.cards);
-    await tester.tap(find.text('Theory'));
+    await tester.tap(find.text('Rules'));
     await tester.pumpAndSettle();
     expect(provider.mode, StudyMode.theory);
     final widget = tester.widget<StudyModeSwitch>(find.byType(StudyModeSwitch));
     expect(widget.mode, StudyMode.theory);
 
-    await tester.tap(find.text('Vocab'));
+    await tester.tap(find.text('Words'));
     await tester.pumpAndSettle();
     expect(provider.mode, StudyMode.vocabulary);
  
@@ -117,9 +117,9 @@ class _HeldStore extends StudyModeStore {
   final held = Completer<void>();
 
   @override
-  Future<({StudyMode? mode, bool? hasCourse})> read(int userId, String native, String learning) async {
+  Future<({StudyMode? mode, bool? hasCourse, bool? hasSymbols})> read(int userId, String native, String learning) async {
     await held.future;
-    return (mode: null, hasCourse: true);
+    return (mode: null, hasCourse: true, hasSymbols: null);
   }
 
   @override

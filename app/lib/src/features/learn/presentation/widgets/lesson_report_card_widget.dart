@@ -7,6 +7,9 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/discovery_summary_tile_grid.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_answer.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Report shown at the end of a lesson: the score (exercises correct out of
@@ -14,11 +17,13 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// row, the native word in front so the learner can test themselves again. Cards with a mistake or a hint come first under "Review"; the cards
 /// answered right every time follow under "Others" (or under "Review" when no
 /// card had a mistake or hint). Theory cards of the lesson ([theoryAnswers]) are listed
-/// by their title in the same sections; their questions count in the score.
+/// by their title in the same sections; their questions count in the score. So are the lesson's
+/// symbols ([symbolAnswers]), as tiles; every answer on one but its discovery counts.
 class LessonReportCardWidget extends StatelessWidget {
   final List<ExercisePerformance> performances;
   final List<Exercise> exercises;
   final List<TheoryAnswer> theoryAnswers;
+  final List<SymbolAnswer> symbolAnswers;
   final String? nativeLanguageCode;
   final String? learningLanguageCode;
   final VoidCallback onDone;
@@ -28,6 +33,7 @@ class LessonReportCardWidget extends StatelessWidget {
     required this.performances,
     required this.exercises,
     this.theoryAnswers = const [],
+    this.symbolAnswers = const [],
     required this.nativeLanguageCode,
     required this.learningLanguageCode,
     required this.onDone,
@@ -96,6 +102,31 @@ class LessonReportCardWidget extends StatelessWidget {
     );
   }
 
+  /// The lesson's symbols in the order first answered, split as [_splitCards] splits words.
+  ({List<SymbolCard> review, List<SymbolCard> correct}) _splitSymbols() {
+    final byKey = {
+      for (final e in exercises)
+        if (e.symbolTask != null) e.symbolTask!.card.key: e.symbolTask!.card,
+    };
+    final order = <String>[];
+    final reviewKeys = <String>{};
+    for (final answer in symbolAnswers) {
+      if (!byKey.containsKey(answer.symbolKey)) continue;
+      if (!answer.succeeded) reviewKeys.add(answer.symbolKey);
+      if (!order.contains(answer.symbolKey)) order.add(answer.symbolKey);
+    }
+    return (
+      review: [
+        for (final key in order)
+          if (reviewKeys.contains(key)) byKey[key]!
+      ],
+      correct: [
+        for (final key in order)
+          if (!reviewKeys.contains(key)) byKey[key]!
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) =>
       // Its buttons stay above Apple's floating tab bar.
@@ -107,15 +138,25 @@ class LessonReportCardWidget extends StatelessWidget {
     final questions = theoryAnswers
         .where((a) => a.exerciseType == TheoryExerciseType.question)
         .toList();
-    final total = performances.length + questions.length;
+    // Nor is a symbol's discovery.
+    final symbolTries = symbolAnswers
+        .where((a) => a.exerciseType != SymbolExerciseType.discovery)
+        .toList();
+    final total = performances.length + questions.length + symbolTries.length;
     final succeeded = performances
             .where((p) => p.outcome == ExerciseOutcome.succeeded)
             .length +
-        questions.where((a) => a.result == TheoryResult.success).length;
+        questions.where((a) => a.result == TheoryResult.success).length +
+        symbolTries.where((a) => a.succeeded).length;
     final cards = _splitCards();
     final theory = _splitTheoryCards();
-    final hasReview = cards.review.isNotEmpty || theory.review.isNotEmpty;
-    final hasCorrect = cards.correct.isNotEmpty || theory.correct.isNotEmpty;
+    final symbols = _splitSymbols();
+    final hasReview = cards.review.isNotEmpty ||
+        theory.review.isNotEmpty ||
+        symbols.review.isNotEmpty;
+    final hasCorrect = cards.correct.isNotEmpty ||
+        theory.correct.isNotEmpty ||
+        symbols.correct.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -157,6 +198,7 @@ class LessonReportCardWidget extends StatelessWidget {
                           context, l10n.learnReportReviewSection),
                       if (cards.review.isNotEmpty) _buildGrid(cards.review),
                       _buildTheoryList(theory.review),
+                      _buildSymbolTiles(symbols.review),
                     ],
                     if (hasCorrect) ...[
                       _buildSectionTitle(
@@ -167,6 +209,7 @@ class LessonReportCardWidget extends StatelessWidget {
                       ),
                       if (cards.correct.isNotEmpty) _buildGrid(cards.correct),
                       _buildTheoryList(theory.correct),
+                      _buildSymbolTiles(symbols.correct),
                     ],
                     const SizedBox(height: 20),
                   ],
@@ -203,6 +246,16 @@ class LessonReportCardWidget extends StatelessWidget {
       nativeLanguage: nativeLanguageCode,
       learningLanguage: learningLanguageCode,
       nativeFirst: true,
+    );
+  }
+
+  Widget _buildSymbolTiles(List<SymbolCard> cards) {
+    if (cards.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [for (final card in cards) SymbolTile(card: card)],
     );
   }
 

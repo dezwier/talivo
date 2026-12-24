@@ -20,6 +20,11 @@ from app.models.models import (
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
 from app.services.course_service.review import record_theory_exercises, valid_theory_items
 from app.services.srs_service import update_srs_for_lesson_script
+from app.services.symbol_service.review import (
+    record_symbol_exercises,
+    symbol_learning_language,
+    valid_symbol_items,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -34,9 +39,9 @@ def _recorded_lesson_response(
     if lesson is None:
         return None
     rows = session.exec(
-        select(Exercise.user_lemma_script_id, Exercise.user_theory_card_id).where(
-            Exercise.lesson_id == lesson.id
-        )
+        select(
+            Exercise.user_lemma_script_id, Exercise.user_theory_card_id, Exercise.user_symbol_card_id
+        ).where(Exercise.lesson_id == lesson.id)
     ).all()
     word_rows = [row[0] for row in rows if row[0] is not None]
     return CompleteLessonResponse(
@@ -46,6 +51,10 @@ def _recorded_lesson_response(
         updated_theory_cards_count=(
             0 if lesson.kind == "practice"
             else len({row[1] for row in rows if row[1] is not None})
+        ),
+        updated_symbol_cards_count=(
+            0 if lesson.kind == "practice"
+            else len({row[2] for row in rows if row[2] is not None})
         ),
     )
 
@@ -150,7 +159,7 @@ def complete_lesson_logic(
         if ex.exercise_type not in ['discovery', 'summary']
     ]
 
-    if not valid_exercises and not request.theory_exercises:
+    if not valid_exercises and not request.theory_exercises and not request.symbol_exercises:
         if request.exercises and not exercises:
             return CompleteLessonResponse(
                 message="Nothing to record: these cards no longer exist",
@@ -159,7 +168,8 @@ def complete_lesson_logic(
             )
         raise ValueError("No valid exercises provided (only discovery/summary exercises)")
 
-    # The lesson is in the language of its cards (its word cards, else its first theory card).
+    # The lesson is in the language of its cards (its word cards, else its first theory card,
+    # else its first symbol).
     # The user's current one can differ: a lesson saved on the phone may arrive after they
     # switched language.
     card_languages = {
@@ -167,6 +177,9 @@ def complete_lesson_logic(
     }
     if not valid_exercises:
         card_languages = _theory_learning_languages(session, request)
+    if not valid_exercises and not card_languages:
+        symbol_language = symbol_learning_language(request.symbol_exercises)
+        card_languages = {symbol_language} if symbol_language else set()
     if len(card_languages) == 1:
         learning_language = card_languages.pop()
 
@@ -186,11 +199,18 @@ def complete_lesson_logic(
         session, user_id=request.user_id, native=native_language,
         learning=learning_language, items=request.theory_exercises,
     )
-    # A lesson of theory cards only takes its times from their answers.
-    timed = valid_exercises or theory_items
+    # Symbols that are not of the lesson's language, or no longer exist, are left out the same way.
+    symbol_items = valid_symbol_items(
+        user_id=request.user_id, learning=learning_language, items=request.symbol_exercises
+    )
+    # A lesson of theory cards or symbols only takes its times from their answers.
+    timed = valid_exercises or theory_items or symbol_items
     if not timed:
         return CompleteLessonResponse(
-            message="Nothing to record: these theory cards cannot be answered",
+            message=(
+                "Nothing to record: these theory cards cannot be answered" if request.theory_exercises
+                else "Nothing to record: these symbols cannot be answered"
+            ),
             created_exercises_count=0,
             updated_user_lemmas_count=0,
         )
@@ -309,6 +329,10 @@ def complete_lesson_logic(
         session, user_id=request.user_id, lesson=lesson, items=theory_items,
         update_srs=not _leaves_srs_alone(request.kind),
     )
+    updated_symbol_cards_count = record_symbol_exercises(
+        session, user_id=request.user_id, lesson=lesson, items=symbol_items,
+        update_srs=not _leaves_srs_alone(request.kind),
+    )
 
     # Flush lesson and exercise records; they commit together with the SRS updates below,
     # so a failed SRS update (or a client retry after one) cannot leave a lesson without them.
@@ -423,4 +447,5 @@ def complete_lesson_logic(
         created_exercises_count=created_exercises_count,
         updated_user_lemmas_count=updated_user_lemmas_count,
         updated_theory_cards_count=updated_theory_cards_count,
+        updated_symbol_cards_count=updated_symbol_cards_count,
     )

@@ -34,15 +34,17 @@ class LessonResultsHelper {
     if (user == null || lessonId == null) return null;
     final exercises = LessonService.exercisesPayload(_lessons.exercisePerformances);
     final theory = [for (final answer in _lessons.theoryAnswers) answer.toJson()];
-    if (exercises.isEmpty && theory.isEmpty) return null;
+    final symbols = [for (final answer in _lessons.symbolAnswers) answer.toJson()];
+    if (exercises.isEmpty && theory.isEmpty && symbols.isEmpty) return null;
     return PendingLesson(
       id: lessonId,
       userId: user.id,
       kind: _cardMode(),
       exercises: exercises,
       theoryExercises: theory,
+      symbolExercises: symbols,
       // Word-only lessons are sent exactly as before.
-      nativeLanguage: theory.isEmpty ? null : _nativeLanguage(),
+      nativeLanguage: theory.isEmpty && symbols.isEmpty ? null : _nativeLanguage(),
       savedAt: DateTime.now(),
     );
   }

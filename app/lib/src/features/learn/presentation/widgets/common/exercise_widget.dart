@@ -13,6 +13,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/sc
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_free_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/swipe_exercise_widget.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_discovery_exercise_widget.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_draw_exercise_widget.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_match_exercise_widget.dart';
 
 /// Base widget that routes to specific exercise type widgets
 class ExerciseWidget extends StatelessWidget {
@@ -237,6 +240,42 @@ class ExerciseWidget extends StatelessWidget {
           onExerciseComplete: onExerciseComplete,
           learningLanguage: learningLanguage,
           streak: theoryStreak,
+        );
+      // Symbol exercises have no concept either: keyed by the exercise (its id names the symbol).
+      case ExerciseType.symbolDiscovery:
+        return SymbolDiscoveryExerciseWidget(
+          key: ValueKey('symbol_${exercise.id}'),
+          exercise: exercise,
+          learningLanguage: learningLanguage,
+          autoPlay: autoPlay,
+          onExerciseStart: onExerciseStart,
+        );
+      case ExerciseType.symbolSummary:
+        return SymbolSummaryExerciseWidget(
+          key: ValueKey('symbol_${exercise.id}'),
+          exercise: exercise,
+          learningLanguage: learningLanguage,
+        );
+      case ExerciseType.symbolMatch:
+        return SymbolMatchExerciseWidget(
+          key: ValueKey('symbol_${exercise.id}'),
+          exercise: exercise,
+          learningLanguage: learningLanguage,
+          autoPlay: autoPlay,
+          onComplete: onComplete,
+          onExerciseStart: onExerciseStart,
+          onExerciseComplete: onExerciseComplete,
+        );
+      case ExerciseType.symbolTrace:
+      case ExerciseType.symbolDraw:
+        return SymbolDrawExerciseWidget(
+          key: ValueKey('symbol_${exercise.id}'),
+          exercise: exercise,
+          learningLanguage: learningLanguage,
+          autoPlay: autoPlay,
+          onComplete: onComplete,
+          onExerciseStart: onExerciseStart,
+          onExerciseComplete: onExerciseComplete,
         );
       case ExerciseType.swipeExercise:
         return SwipeExerciseWidget(

@@ -41,6 +41,7 @@ from app.models.user_course import UserCourse
 from app.models.user_device_token import UserDeviceToken
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.user_notification import UserNotification
+from app.models.user_symbol_card import UserSymbolCard
 from app.models.user_theory_card import UserTheoryCard
 from app.models.user_topic import UserTopic
 from app.models.user_user import UserUser
@@ -82,6 +83,7 @@ __all__ = [
     'TheoryCard',
     'TheoryQuestion',
     'UserTheoryCard',
+    'UserSymbolCard',
     'UserCourse',
     'CourseCatalogFailure',
     'CardSetupState',

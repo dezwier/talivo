@@ -10,6 +10,7 @@ class PendingLesson {
     required this.exercises,
     required this.savedAt,
     this.theoryExercises = const [],
+    this.symbolExercises = const [],
     this.nativeLanguage,
   });
 
@@ -26,6 +27,9 @@ class PendingLesson {
   /// The request's `theory_exercises` (answers on theory cards), ready to send.
   final List<Map<String, dynamic>> theoryExercises;
 
+  /// The request's `symbol_exercises` (answers on symbols of a script), ready to send.
+  final List<Map<String, dynamic>> symbolExercises;
+
   /// The lesson's own native language; null: the API takes the user's current one.
   final String? nativeLanguage;
 
@@ -36,6 +40,7 @@ class PendingLesson {
         'exercises': exercises,
         'saved_at': savedAt.toUtc().toIso8601String(),
         if (theoryExercises.isNotEmpty) 'theory_exercises': theoryExercises,
+        if (symbolExercises.isNotEmpty) 'symbol_exercises': symbolExercises,
         if (nativeLanguage != null) 'native_language': nativeLanguage,
       };
 
@@ -51,6 +56,7 @@ class PendingLesson {
       return null;
     }
     final theory = json['theory_exercises'];
+    final symbols = json['symbol_exercises'];
     final native = json['native_language'];
     return PendingLesson(
       id: id,
@@ -64,6 +70,11 @@ class PendingLesson {
       theoryExercises: [
         if (theory is List)
           for (final answer in theory)
+            if (answer is Map) Map<String, dynamic>.from(answer),
+      ],
+      symbolExercises: [
+        if (symbols is List)
+          for (final answer in symbols)
             if (answer is Map) Map<String, dynamic>.from(answer),
       ],
       nativeLanguage: native is String && native.isNotEmpty ? native : null,

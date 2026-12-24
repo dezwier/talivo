@@ -39,6 +39,16 @@ class TheoryExerciseData(BaseModel):
     end_time: datetime
 
 
+class SymbolExerciseData(BaseModel):
+    """One answer on a symbol (a script character, ``symbol_service``) in a lesson."""
+    language_code: str = Field(..., max_length=2)
+    symbol_key: str = Field(..., max_length=64)
+    exercise_type: Literal["symbol_discovery", "symbol_match", "symbol_trace", "symbol_draw"]
+    result: Literal["success", "hint", "fail"]
+    start_time: datetime
+    end_time: datetime
+
+
 class UserLemmaUpdate(BaseModel):
     """Legacy update payload kept for backward compatibility."""
     lemma_id: int = Field(..., description="Lemma ID")
@@ -77,6 +87,9 @@ class CompleteLessonRequest(BaseModel):
     exercises: List[ExerciseData] = Field(..., description="List of exercises completed (excluding discovery/summary)")
     theory_exercises: List[TheoryExerciseData] = Field(
         default_factory=list, description="Answers on theory cards in this lesson"
+    )
+    symbol_exercises: List[SymbolExerciseData] = Field(
+        default_factory=list, description="Answers on symbols (script characters) in this lesson"
     )
     user_lemmas: Optional[List[UserLemmaUpdate]] = Field(
         default_factory=list,
@@ -147,6 +160,7 @@ class CompleteLessonResponse(BaseModel):
     created_exercises_count: int = Field(..., description="Number of exercise records created")
     updated_user_lemmas_count: int = Field(..., description="Number of user lemma-script rows updated/created")
     updated_theory_cards_count: int = Field(0, description="Number of theory cards whose Leitner state was updated")
+    updated_symbol_cards_count: int = Field(0, description="Number of symbols whose Leitner state was updated")
 
     class Config:
         json_schema_extra = {

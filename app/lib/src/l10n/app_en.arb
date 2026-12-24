@@ -153,7 +153,7 @@
   "aboutStructureIntro": "Your language, Cards, Learn and Profile are always one tap away in the tab bar.",
   "aboutLanguageDrawerTitle": "Language",
   "aboutLanguageDrawerDescription": "The flag in the tab bar is the language you are learning. Tap it to switch to another language: Cards and Learn then show that one. What you learned in each language stays.",
-  "aboutTheoryDrawerDescription": "Your language also has a grammar course. On Cards or Learn, switch the top bar from Vocab to Theory.\n\nLearn then shows a board of small grammar cards for each CEFR level. Learn the next cards in a short lesson: read each card, then answer its question. Your cards come back in Review with a short question, so they stick; Practice asks them any time. Tap a square to read its card.\n\nCards then lists the theory cards you learned.",
+  "aboutTheoryDrawerDescription": "Your language also has a grammar course. On Cards or Learn, switch the top bar to Rules.\n\nLearn then shows a board of small grammar cards for each CEFR level. Learn the next cards in a short lesson: read each card, then answer its question. Your cards come back in Review with a short question, so they stick; Practice asks them any time. Tap a square to read its card.\n\nCards then lists the rule cards you learned.",
   "aboutStructure": "Structure",
   "aboutPolicies": "Policies",
   "aboutTalivo": "About Talivo",
@@ -1254,9 +1254,9 @@
       }
     }
   },
-  "studyModeVocabulary": "Vocab",
-  "studyModeTheory": "Theory",
-  "studyModeSwitchLabel": "Vocab or theory",
+  "studyModeVocabulary": "Words",
+  "studyModeTheory": "Rules",
+  "studyModeSwitchLabel": "Symbols, words or rules",
   "theoryCardsEmpty": "Learn your first theory cards on Learn.",
   "firstLearnerTranslationsOvernight": "You are among the first to learn {language}! Its translations will be generated overnight.",
   "@firstLearnerTranslationsOvernight": {
@@ -1449,5 +1449,59 @@
     }
   },
   "premiumTrialEndDayBody": "First payment",
-  "premiumCompareTitle": "Free and Premium"
+  "premiumCompareTitle": "Free and Premium",
+  "studyModeSymbols": "Symbols",
+  "symbolsHubDescription": "Learn to read and write the script, symbol by symbol.",
+  "symbolsLoadFailed": "The symbols did not load.",
+  "symbolsNewAllInDeck": "You have started every symbol here",
+  "symbolsReviewNothingDue": "No symbols to review right now",
+  "symbolsPracticeEmpty": "No symbols to practise yet",
+  "symbolsPracticeDeck": "{count, plural, =1{1 symbol to practise} other{{count} symbols to practise}}",
+  "@symbolsPracticeDeck": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "symbolCardsLearned": "{learned} of {total} learned",
+  "@symbolCardsLearned": {
+    "placeholders": {
+      "learned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "symbolDiscoveryExercise": "New symbol",
+  "symbolSummaryExercise": "Your new symbols",
+  "symbolMatchExercise": "Read",
+  "symbolTraceExercise": "Trace",
+  "symbolDrawExercise": "Draw",
+  "symbolMatchPickSound": "How does this symbol sound?",
+  "symbolMatchPickSymbol": "Which symbol makes this sound?",
+  "symbolTracePrompt": "Trace the symbol",
+  "symbolDrawPrompt": "Draw the symbol",
+  "symbolDrawUndo": "Undo",
+  "symbolDrawClear": "Clear",
+  "symbolDrawShow": "Show",
+  "symbolDrawCheck": "Check",
+  "symbolDrawSkip": "Skip",
+  "symbolTraceMissed": "Go over the red parts too.",
+  "symbolTraceStray": "Stay on the symbol.",
+  "symbolDrawRight": "Well drawn!",
+  "symbolDrawReadsAs": "That reads as {text}.",
+  "@symbolDrawReadsAs": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "symbolDrawSelfCheck": "Compare with the symbol.",
+  "symbolDrawGotIt": "I got it",
+  "symbolDrawNotYet": "Not yet",
+  "symbolPlaySound": "Play the sound"
 }

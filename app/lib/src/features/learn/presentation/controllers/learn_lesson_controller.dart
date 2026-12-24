@@ -7,6 +7,8 @@ import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_answer.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
 
 /// Controller for managing lesson flow, exercise tracking, and performance.
 class LearnLessonController extends ChangeNotifier {
@@ -32,6 +34,16 @@ class LearnLessonController extends ChangeNotifier {
   /// Theory exercises answered in this lesson: one answer each, however often they are shown.
   final Set<String> _answeredTheoryExercises = {};
 
+  /// Answers on the lesson's symbols, oldest first: sent with the others.
+  final List<SymbolAnswer> _symbolAnswers = [];
+
+  /// Per symbol exercise answered in this lesson, where its answer is in [_symbolAnswers]: one
+  /// answer each, which answering again (Mark as correct) changes.
+  final Map<String, int> _symbolAnswerIndex = {};
+
+  /// The language of the lesson's symbols; set by the lesson that asks them.
+  String symbolLanguage = '';
+
   /// Per word exercise, where its answer of the attempt on screen is in [_exercisePerformances]:
   /// from its first answer until the exercise is started again (shown anew, e.g. after Previous).
   final Map<String, int> _attemptPerformanceIndex = {};
@@ -40,10 +52,11 @@ class LearnLessonController extends ChangeNotifier {
   List<ExercisePerformance> get exercisePerformances =>
       List.unmodifiable(_exercisePerformances);
   List<TheoryAnswer> get theoryAnswers => List.unmodifiable(_theoryAnswers);
+  List<SymbolAnswer> get symbolAnswers => List.unmodifiable(_symbolAnswers);
 
-  /// Something was answered in this lesson: a word exercise or a theory card.
+  /// Something was answered in this lesson: a word exercise, a theory card or a symbol.
   bool get hasAnswers =>
-      _exercisePerformances.isNotEmpty || _theoryAnswers.isNotEmpty;
+      _exercisePerformances.isNotEmpty || _theoryAnswers.isNotEmpty || _symbolAnswers.isNotEmpty;
 
   /// Clear all performance tracking data
   void clearPerformance() {
@@ -53,6 +66,8 @@ class LearnLessonController extends ChangeNotifier {
     _exercisePerformances.clear();
     _theoryAnswers.clear();
     _answeredTheoryExercises.clear();
+    _symbolAnswers.clear();
+    _symbolAnswerIndex.clear();
     _attemptPerformanceIndex.clear();
     _exerciseStartTimes.clear();
     _dbUpdateFuture = null;
@@ -64,13 +79,14 @@ class LearnLessonController extends ChangeNotifier {
     // Only track interactive exercises (not a word's discovery or summary; a theory card's
     // discovery is recorded)
     if (exercise.type == ExerciseType.discovery ||
-        exercise.type == ExerciseType.summary) {
+        exercise.type == ExerciseType.summary ||
+        exercise.type == ExerciseType.symbolSummary) {
       return;
     }
 
-    // Don't track if already started; a theory card's time restarts each time it is shown (it is
-    // answered once, so time spent elsewhere after Previous does not count).
-    if (_exerciseStartTimes.containsKey(exercise.id) && !exercise.isTheory) {
+    // Don't track if already started; a theory card's or a symbol's time restarts each time it is
+    // shown (it is answered once, so time spent elsewhere after Previous does not count).
+    if (_exerciseStartTimes.containsKey(exercise.id) && !exercise.isTheory && !exercise.isSymbol) {
       return;
     }
 
@@ -104,7 +120,8 @@ class LearnLessonController extends ChangeNotifier {
   }) {
     // Only track interactive exercises (not a word's discovery or summary)
     if (exercise.type == ExerciseType.discovery ||
-        exercise.type == ExerciseType.summary) {
+        exercise.type == ExerciseType.summary ||
+        exercise.type == ExerciseType.symbolSummary) {
       return;
     }
 
@@ -118,6 +135,29 @@ class LearnLessonController extends ChangeNotifier {
       // A theory exercise is a theory answer, not a word performance (discovery included).
       final answer = theoryAnswerFor(exercise, outcome, start: actualStartTime, end: endTime);
       if (answer != null && _answeredTheoryExercises.add(exercise.id)) addTheoryAnswer(answer);
+      return;
+    }
+    if (exercise.isSymbol) {
+      // A symbol exercise is a symbol answer: one per exercise, changed when it is answered again
+      // (Mark as correct), at the time it was first given.
+      final index = _symbolAnswerIndex[exercise.id];
+      final first = index == null ? null : _symbolAnswers[index];
+      final answer = symbolAnswerFor(
+        exercise,
+        outcome,
+        languageCode: symbolLanguage,
+        start: first?.startTime ?? actualStartTime,
+        end: first?.endTime ?? endTime,
+      );
+      if (answer == null) return;
+      _lessonId ??= LessonService.newLessonId();
+      if (index != null) {
+        _symbolAnswers[index] = answer;
+      } else {
+        _symbolAnswerIndex[exercise.id] = _symbolAnswers.length;
+        _symbolAnswers.add(answer);
+      }
+      notifyListeners();
       return;
     }
     final conceptId = exercise.concept.conceptIdAsInt;

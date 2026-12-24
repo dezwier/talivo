@@ -8,8 +8,9 @@ import 'package:archipelago/src/features/shared/providers/study_mode_provider.da
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The centre of the home top bar (narrow shell), between the logo and the bell: on every tab
-/// (Cards, Learn and Profile) the "Vocab | Theory" switch when the language pair has a course;
-/// otherwise (no course yet) the screen's title; nothing while the pair's mode loads.
+/// (Cards, Learn and Profile) the "Symbols | Words | Rules" switch when the language pair has
+/// more than Words (a course, symbols); otherwise the screen's title; nothing while the pair's
+/// mode loads.
 class AppHomeBarTitle extends StatelessWidget {
   const AppHomeBarTitle({super.key, required this.tabIndex});
 
@@ -20,7 +21,7 @@ class AppHomeBarTitle extends StatelessWidget {
 
   /// Whether the switch shows on [tabIndex] with [studyMode].
   static bool showsSwitch(int tabIndex, StudyModeProvider? studyMode) =>
-      (studyMode?.ready ?? false) && studyMode!.hasCourse;
+      (studyMode?.ready ?? false) && studyMode!.hasChoice;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +36,7 @@ class AppHomeBarTitle extends StatelessWidget {
         child: StudyModeSwitch(
           key: const ValueKey<String>(switchKey),
           mode: studyMode.mode,
+          modes: studyMode.modes,
           onChanged: studyMode.select,
         ),
       );

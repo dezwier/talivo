@@ -1,0 +1,187 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
+import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_sheet.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+/// The Cards tab in Symbols mode: every symbol of the learning language, deck after deck in the
+/// rows they are taught in. A symbol learned shows clearly (a dot when it is due, a check when
+/// mastered), one not learned yet faintly; a tap opens it with its sound and example word.
+class SymbolCardsScreen extends StatefulWidget {
+  const SymbolCardsScreen({super.key, this.isCurrentTab = true, this.service = const SymbolsService()});
+
+  /// When false, the symbols are not loaded until the tab is first shown.
+  final bool isCurrentTab;
+  final SymbolsService service;
+
+  static const listKey = 'symbol-cards-list';
+  static const failedKey = 'symbol-cards-failed';
+
+  static String tileKey(String key) => 'symbol-cards-tile-$key';
+
+  @override
+  State<SymbolCardsScreen> createState() => SymbolCardsScreenState();
+}
+
+class SymbolCardsScreenState extends State<SymbolCardsScreen> {
+  final ScrollController _scrollController = ScrollController();
+  late final SymbolsController _controller = SymbolsController(service: widget.service);
+  late final AuthProvider _auth;
+
+  @override
+  void initState() {
+    super.initState();
+    _auth = context.read<AuthProvider>();
+    _auth.addListener(_syncPair);
+    scheduleMicrotask(_syncPair);
+  }
+
+  @override
+  void didUpdateWidget(covariant SymbolCardsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isCurrentTab && !oldWidget.isCurrentTab) scheduleMicrotask(_resume);
+  }
+
+  @override
+  void dispose() {
+    _auth.removeListener(_syncPair);
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// Lessons may have moved the bins meanwhile.
+  void _resume() {
+    if (!mounted || !widget.isCurrentTab) return;
+    final user = _auth.currentUser;
+    unawaited(_controller.resume(
+      userId: user?.id,
+      nativeLanguage: user?.langNative,
+      learningLanguage: user?.langLearning,
+    ));
+  }
+
+  void _syncPair() {
+    if (!mounted) return;
+    final user = _auth.currentUser;
+    if (!widget.isCurrentTab) {
+      _controller.forgetUnless(user?.id);
+      return;
+    }
+    unawaited(_controller.setPair(
+      userId: user?.id,
+      nativeLanguage: user?.langNative,
+      learningLanguage: user?.langLearning,
+    ));
+  }
+
+  /// Scrolls back to the first symbol when the tab is reselected.
+  void scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        final board = _controller.board;
+        if (board == null && _controller.failed) {
+          return Center(
+            key: const ValueKey<String>(SymbolCardsScreen.failedKey),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.cloud_off_rounded, size: 40, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(height: 12),
+                Text(l10n.symbolsLoadFailed, style: theme.textTheme.bodyLarge),
+                const SizedBox(height: 16),
+                OutlinedButton(onPressed: () => unawaited(_controller.refresh()), child: Text(l10n.commonRetry)),
+              ],
+            ),
+          );
+        }
+        if (board == null) return const Center(child: CircularProgressIndicator());
+        return AppRefreshIndicator(
+          onRefresh: _controller.refresh,
+          child: ListView(
+            key: const ValueKey<String>(SymbolCardsScreen.listKey),
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+            children: [
+              for (final deck in board.decks) ..._deck(context, l10n, deck, board.learningLanguage),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _deck(BuildContext context, AppLocalizations l10n, SymbolDeck deck, String learningLanguage) {
+    final theme = Theme.of(context);
+    final all = deck.symbols.toList();
+    final learned = all.where((card) => card.inDeck).length;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(deck.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            ),
+            Text(
+              l10n.symbolCardsLearned(learned, all.length),
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+      for (final group in deck.groups)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final card in group.symbols)
+                SymbolTile(
+                  key: ValueKey<String>(SymbolCardsScreen.tileKey(card.key)),
+                  card: card,
+                  size: 62,
+                  dimmed: !card.inDeck,
+                  badge: _badge(context, card),
+                  onTap: () => unawaited(showSymbolCardSheet(context, card, learningLanguage: learningLanguage)),
+                ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Widget? _badge(BuildContext context, SymbolCard card) {
+    final scheme = Theme.of(context).colorScheme;
+    if (card.graduated) return Icon(Icons.check_circle_rounded, size: 13, color: scheme.primary);
+    if (card.inDeck && card.due) {
+      return Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: scheme.tertiary, shape: BoxShape.circle),
+      );
+    }
+    return null;
+  }
+}

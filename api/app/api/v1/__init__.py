@@ -32,6 +32,7 @@ from app.api.v1.endpoints import (
     lemma_generation,
     lessons,
     shop,
+    symbols,
     topics_read,
     topics_sharing,
     topics_social,
@@ -102,6 +103,7 @@ api_router.include_router(flashcard_export.router)
 api_router.include_router(flashcard_exports.router)
 api_router.include_router(lessons.router)
 api_router.include_router(course.router)
+api_router.include_router(symbols.router)
 api_router.include_router(user_lemma_stats.router)
 api_router.include_router(users.router)
 api_router.include_router(

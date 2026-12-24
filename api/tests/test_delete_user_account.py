@@ -140,6 +140,7 @@ USER_FOREIGN_KEYS = {
     ("lemma", "updated_by_user_id"), ("lesson", "user_id"),
     ("subscription", "user_id"), ("trophy", "user_id"), ("user_course", "user_id"),
     ("user_device_token", "user_id"), ("user_theory_card", "user_id"),
+    ("user_symbol_card", "user_id"),
     ("user_lemma_script", "user_id"),
     ("user_notification", "user_id"), ("user_notification", "actor_user_id"),
     ("user_topic", "user_id"),

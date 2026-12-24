@@ -27,6 +27,10 @@ void main() {
   Widget slot(StudyMode mode, {required List<StudyMode> built, bool ready = true}) => localizedApp(StudyModeTabSlot(
         mode: mode,
         ready: ready,
+        symbols: (context) {
+          built.add(StudyMode.symbols);
+          return const _Counter('symbols');
+        },
         vocabulary: (context) {
           built.add(StudyMode.vocabulary);
           return const _Counter('learn');

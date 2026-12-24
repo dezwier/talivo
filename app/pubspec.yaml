@@ -132,6 +132,7 @@ dependencies:
   # Stay on +1: 0.8.13+2 and newer require sdk: ^3.9.0.
   image_picker_android: 0.8.13+1
   image_picker_platform_interface: ^2.11.1
+  google_mlkit_digital_ink_recognition: ^0.15.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -51,6 +51,10 @@ class ExerciseType(str, Enum):
     SWIPE_EXERCISE = "swipe_exercise"
     THEORY_DISCOVERY = "theory_discovery"
     THEORY_QUESTION = "theory_question"
+    SYMBOL_DISCOVERY = "symbol_discovery"
+    SYMBOL_MATCH = "symbol_match"
+    SYMBOL_TRACE = "symbol_trace"
+    SYMBOL_DRAW = "symbol_draw"
 
 
 class LemmaEntryKind(str, Enum):

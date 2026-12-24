@@ -34,6 +34,7 @@ class LessonService {
           if (p.exerciseType != ExerciseType.discovery &&
               p.exerciseType != ExerciseType.summary &&
               !p.exerciseType.isTheory &&
+              !p.exerciseType.isSymbol &&
               p.learningLemmaId != null &&
               p.learningScriptId != null)
             {
@@ -86,7 +87,8 @@ class LessonService {
     var taken = 0;
     for (final lesson in await LessonOutboxStore.pending()) {
       if (lesson.userId != userId) continue;
-      final sent = lesson.exercises.isEmpty && lesson.theoryExercises.isEmpty ? _Sent.refused : await _trySend(lesson);
+      final sent = lesson.exercises.isEmpty && lesson.theoryExercises.isEmpty && lesson.symbolExercises.isEmpty
+          ? _Sent.refused : await _trySend(lesson);
       if (sent == _Sent.later) break; // no connection or the API is down: the rest waits too
       await LessonOutboxStore.remove(lesson.id);
       if (sent == _Sent.taken) taken++;
@@ -118,6 +120,7 @@ class LessonService {
         'exercises': lesson.exercises,
         'user_lemmas': const <Object>[], // the API works progress out from the exercises
         if (lesson.theoryExercises.isNotEmpty) 'theory_exercises': lesson.theoryExercises,
+        if (lesson.symbolExercises.isNotEmpty) 'symbol_exercises': lesson.symbolExercises,
         if (lesson.nativeLanguage != null) 'native_language': lesson.nativeLanguage,
       };
 

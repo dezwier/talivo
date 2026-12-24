@@ -1,0 +1,361 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/clear_of_bottom_bar.dart';
+import 'package:archipelago/src/common_widgets/hub_greeting.dart';
+import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
+import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_scroll_view.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leave_lesson_dialog.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
+import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
+import 'package:archipelago/src/features/symbols/presentation/controllers/symbol_lesson_controller.dart';
+import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_lesson_view.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_sheet.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+/// The Learn tab in Symbols mode: the symbols of the learning language's script, on the Learn
+/// tab's hub ([LearnHubLayout]): today's lessons (New, Review, Practice), the deck New learns from
+/// when the language has several (Hiragana, Katakana), then the symbols' Leitner bins. A lesson
+/// runs here in the Learn tab's lesson widgets.
+class SymbolsScreen extends StatefulWidget {
+  const SymbolsScreen({
+    super.key,
+    this.isCurrentTab = true,
+    this.service = const SymbolsService(),
+  });
+
+  /// When false, the board is not loaded until the tab is first shown.
+  final bool isCurrentTab;
+  final SymbolsService service;
+
+  static const listKey = 'symbols-hub-list';
+  static const failedKey = 'symbols-failed';
+  static const lessonKey = 'symbols-lesson';
+  static const startKey = 'symbols-lesson-start';
+
+  static String deckKey(String key) => 'symbols-deck-$key';
+  static String binCardKey(String key) => 'symbols-bin-card-$key';
+
+  @override
+  State<SymbolsScreen> createState() => SymbolsScreenState();
+}
+
+class SymbolsScreenState extends State<SymbolsScreen> {
+  final ScrollController _scrollController = ScrollController();
+  late final SymbolsController _controller = SymbolsController(service: widget.service);
+  late final AuthProvider _auth;
+  late final SymbolLessonController _lesson = SymbolLessonController(auth: _auth);
+
+  /// Whose lesson is on screen: `user|native|learning`. Another user or pair ends it.
+  String? _lessonOwner;
+
+  /// The board reloading after a lesson.
+  Future<void>? _afterLesson;
+
+  @override
+  void initState() {
+    super.initState();
+    _auth = context.read<AuthProvider>();
+    _auth.addListener(_syncPair);
+    scheduleMicrotask(_syncPair);
+  }
+
+  @override
+  void didUpdateWidget(covariant SymbolsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isCurrentTab && !oldWidget.isCurrentTab) scheduleMicrotask(_resume);
+  }
+
+  @override
+  void dispose() {
+    _auth.removeListener(_syncPair);
+    _lesson.dispose();
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  User? get _user => _auth.currentUser;
+
+  static String? _owner(User? user) => user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
+
+  void _resume() {
+    if (!mounted || !widget.isCurrentTab) return;
+    final user = _user;
+    unawaited(_controller.resume(
+      userId: user?.id,
+      nativeLanguage: user?.langNative,
+      learningLanguage: user?.langLearning,
+    ));
+  }
+
+  /// Follows the signed-in user and their languages; the board loads once the tab is shown.
+  void _syncPair() {
+    if (!mounted) return;
+    final user = _user;
+    if (_lesson.onScreen && _owner(user) != _lessonOwner) _lesson.abandon(); // its answers are kept
+    if (!widget.isCurrentTab) {
+      _controller.forgetUnless(user?.id);
+      return;
+    }
+    unawaited(_controller.setPair(
+      userId: user?.id,
+      nativeLanguage: user?.langNative,
+      learningLanguage: user?.langLearning,
+    ));
+  }
+
+  /// Scrolls the hub back to the top when the tab is reselected.
+  void scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
+  }
+
+  Future<void> _start(SymbolLessonKind kind) async {
+    final pending = _afterLesson;
+    if (pending != null) await pending;
+    final board = _controller.board;
+    final user = _user;
+    if (!mounted || board == null || user == null) return;
+    final started = _lesson.start(
+      kind,
+      nativeLanguage: _controller.nativeLanguage ?? user.langNative,
+      board: board,
+      counts: _controller.counts,
+    );
+    if (started) {
+      _lessonOwner = _owner(user);
+      return;
+    }
+    if (_lesson.onScreen) return;
+    final l10n = AppLocalizations.of(context)!;
+    AppSnackbar.showNeutral(
+      context,
+      switch (kind) {
+        SymbolLessonKind.learn => l10n.symbolsNewAllInDeck,
+        SymbolLessonKind.review => l10n.symbolsReviewNothingDue,
+        SymbolLessonKind.practice => l10n.symbolsPracticeEmpty,
+      },
+    );
+    unawaited(_controller.refresh()); // the board said otherwise: it is out of date
+  }
+
+  /// The last exercise is done: the report, while the lesson goes out.
+  void _finish() {
+    _lesson.finish();
+    unawaited(_tellWhenRecorded(_lesson.recorded));
+  }
+
+  /// Profile's activity follows these lessons as it follows the others.
+  Future<bool> _tellWhenRecorded(Future<bool> recorded) async {
+    final completions = Provider.of<LessonCompletionNotifier?>(context, listen: false);
+    final sent = await recorded;
+    if (sent) completions?.notifyLessonCompleted();
+    return sent;
+  }
+
+  void _reportDone() {
+    final recorded = _lesson.recorded;
+    _lesson.closeReport();
+    _refreshBoardAfter(recorded);
+  }
+
+  /// The close button or the edge swipe during a lesson: answers ask whether to keep them.
+  Future<void> _leave() async {
+    if (_lesson.showReport) return _reportDone();
+    if (!_lesson.hasAnswers) {
+      await _lesson.leave(save: false);
+      return;
+    }
+    final save = await showLeaveLessonDialog(context);
+    if (save == null || !mounted) return;
+    if (!save) {
+      await _lesson.leave(save: false);
+      return;
+    }
+    _refreshBoardAfter(_tellWhenRecorded(_lesson.leave(save: true)));
+  }
+
+  /// Reloads the board once [recorded] went out (the bins moved).
+  void _refreshBoardAfter(Future<bool> recorded) {
+    late final Future<void> run;
+    run = () async {
+      try {
+        await recorded;
+        await _controller.refresh();
+      } finally {
+        if (identical(_afterLesson, run)) _afterLesson = null;
+        if (mounted) setState(() {});
+      }
+    }();
+    setState(() => _afterLesson = run);
+  }
+
+  void _openBin(LeitnerBinData bin) {
+    final board = _controller.board;
+    if (board == null) return;
+    unawaited(showLeitnerBinSheet<SymbolCard>(
+      context,
+      bin: bin,
+      settings: board.leitner,
+      items: symbolBinCards(board, bin.bin),
+      titleOf: (card) => '${card.symbol}   ${card.sound}',
+      keyOf: (card) => ValueKey<String>(SymbolsScreen.binCardKey(card.key)),
+      onOpen: (card) => unawaited(showSymbolCardSheet(context, card, learningLanguage: board.learningLanguage)),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ScreenHeader(title: l10n.studyModeSymbols, description: l10n.symbolsHubDescription, icon: Icons.draw_rounded),
+        Expanded(
+          child: AppSnackbarHost(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_controller, _auth, _lesson]),
+              builder: (context, _) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  AppRefreshIndicator(
+                    onRefresh: _controller.refresh,
+                    child: LearnHubScrollView(
+                      controller: _scrollController,
+                      scrollKey: SymbolsScreen.listKey,
+                      child: _hub(context, l10n),
+                    ),
+                  ),
+                  // The lesson over the hub, as on the Learn tab.
+                  if (_lesson.onScreen)
+                    overlayDismissScope(
+                      enabled: true,
+                      onDismiss: () => unawaited(_leave()),
+                      child: Material(
+                        key: const ValueKey<String>(SymbolsScreen.lessonKey),
+                        color: Theme.of(context).colorScheme.surface,
+                        // Its buttons stay above Apple's floating tab bar.
+                        child: ClearOfBottomBar(
+                          child: SymbolLessonView(
+                            controller: _lesson,
+                            onFinish: _finish,
+                            onDismiss: () => unawaited(_leave()),
+                            onReportDone: _reportDone,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _hub(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final learning = _user?.langLearning?.trim().toLowerCase();
+    final board = _controller.board;
+    final greeting = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: HubGreeting(languageCode: learning, subtitle: l10n.symbolsHubDescription),
+    );
+    Widget alone(Widget child) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [greeting, Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), child: child)],
+        );
+    if (_user == null) return alone(const SizedBox.shrink());
+    if (board == null && _controller.failed) {
+      return alone(Padding(
+        key: const ValueKey<String>(SymbolsScreen.failedKey),
+        padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
+        child: Column(
+          children: [
+            Icon(Icons.cloud_off_rounded, size: 40, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(height: 12),
+            Text(l10n.symbolsLoadFailed, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+            const SizedBox(height: 16),
+            OutlinedButton(onPressed: () => unawaited(_controller.refresh()), child: Text(l10n.commonRetry)),
+          ],
+        ),
+      ));
+    }
+    if (board == null) return alone(const LearnHubLoadingPlaceholder());
+    final idle = !_lesson.onScreen;
+    final counts = _controller.counts;
+    final deck = _controller.deck;
+    final deckSize = counts.deckCards.length;
+    // New is about the picked deck: what is left of it.
+    final deckFresh = deck?.symbols.where((card) => !card.inDeck).length ?? 0;
+    void Function()? start(SymbolLessonKind kind) => idle ? () => unawaited(_start(kind)) : null;
+    return LearnHubLayout(
+      header: greeting,
+      sessionCards: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (board.decks.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final each in board.decks)
+                    ChoiceChip(
+                      key: ValueKey<String>(SymbolsScreen.deckKey(each.key)),
+                      label: Text(each.name),
+                      selected: each.key == deck?.key,
+                      onSelected: idle ? (_) => _controller.selectDeck(each.key) : null,
+                    ),
+                ],
+              ),
+            ),
+          KeyedSubtree(
+            key: const ValueKey<String>(SymbolsScreen.startKey),
+            child: LearnHubSessionCards(
+              dueCount: counts.dueCards.length,
+              newAvailableCount: deckFresh,
+              practiceEligibleCount: deckSize,
+              masteredFraction: counts.masteredFraction,
+              started: deckSize > 0,
+              canStart: idle,
+              countsRefreshing: _afterLesson != null,
+              newLessonSize: counts.newCards.isEmpty ? symbolNewLessonSize : counts.newCards.length,
+              learnSubtitle: counts.newCards.isEmpty ? l10n.symbolsNewAllInDeck : deck?.name,
+              practiceSubtitle: deckSize > 0 ? l10n.symbolsPracticeDeck(deckSize) : l10n.symbolsPracticeEmpty,
+              onReview: start(SymbolLessonKind.review),
+              onLearn: start(SymbolLessonKind.learn),
+              onPractice: start(SymbolLessonKind.practice),
+            ),
+          ),
+        ],
+      ),
+      chart: LeitnerDistributionCard(
+        distribution: symbolLeitnerDistribution(board),
+        userId: _user?.id ?? 0,
+        onBinTap: idle ? _openBin : null,
+        countsRefreshing: _afterLesson != null,
+      ),
+      footer: const [SizedBox(height: LearnHubLayout.bottomGap)],
+    );
+  }
+}
