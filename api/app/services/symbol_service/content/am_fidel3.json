@@ -16,7 +16,7 @@
      "romanization": "kä",
      "example": {
       "text": "ከፈተ",
-      "romanization": "kefete"
+      "romanization": "käfätä"
      }
     },
     {
@@ -43,7 +43,7 @@
      "romanization": "ka",
      "example": {
       "text": "ካርታ",
-      "romanization": "karta"
+      "romanization": "karəta"
      }
     },
     {
@@ -52,7 +52,7 @@
      "romanization": "ke",
      "example": {
       "text": "ኬክ",
-      "romanization": "kēk"
+      "romanization": "kek"
      }
     },
     {
@@ -61,7 +61,7 @@
      "romanization": "kə",
      "example": {
       "text": "ክፍል",
-      "romanization": "kifil"
+      "romanization": "kəfəl"
      }
     },
     {
@@ -85,7 +85,7 @@
      "romanization": "wä",
      "example": {
       "text": "ወንዝ",
-      "romanization": "wänz"
+      "romanization": "wänəz"
      }
     },
     {
@@ -99,7 +99,7 @@
      "romanization": "wi",
      "example": {
       "text": "ሰማያዊ",
-      "romanization": "semayawi"
+      "romanization": "sämayawi"
      }
     },
     {
@@ -122,7 +122,7 @@
      "romanization": "wə",
      "example": {
       "text": "ውጤት",
-      "romanization": "wut'et"
+      "romanization": "wət'et"
      }
     },
     {
@@ -131,7 +131,7 @@
      "romanization": "wo",
      "example": {
       "text": "ሰዎች",
-      "romanization": "sewoch"
+      "romanization": "säwoch"
      }
     }
    ]
@@ -146,7 +146,7 @@
      "romanization": "t'ä",
      "example": {
       "text": "ጠዋት",
-      "romanization": "t'ewat"
+      "romanization": "t'äwat"
      }
     },
     {
@@ -174,7 +174,7 @@
      "romanization": "t'e",
      "example": {
       "text": "ጤናማ",
-      "romanization": "t’ēnama"
+      "romanization": "t'enama"
      }
     },
     {
@@ -183,7 +183,7 @@
      "romanization": "t'ə",
      "example": {
       "text": "ጥርስ",
-      "romanization": "t'irs"
+      "romanization": "t'ərəs"
      }
     },
     {
@@ -191,8 +191,8 @@
      "symbol": "ጦ",
      "romanization": "t'o",
      "example": {
-      "text": "አቋርጦ",
-      "romanization": "aqwarito"
+      "text": "ስጦታ",
+      "romanization": "sət'ota"
      }
     }
    ]
@@ -207,7 +207,7 @@
      "romanization": "fä",
      "example": {
       "text": "ፈረስ",
-      "romanization": "färas"
+      "romanization": "färäs"
      }
     },
     {
@@ -230,7 +230,7 @@
      "romanization": "fa",
      "example": {
       "text": "ዘፋኝ",
-      "romanization": "zäfañ"
+      "romanization": "zäfany"
      }
     },
     {
@@ -239,7 +239,7 @@
      "romanization": "fe",
      "example": {
       "text": "ሾፌር",
-      "romanization": "shofēr"
+      "romanization": "shofer"
      }
     },
     {
@@ -248,7 +248,7 @@
      "romanization": "fə",
      "example": {
       "text": "ፍቅር",
-      "romanization": "fəḳər"
+      "romanization": "fəqər"
      }
     },
     {
@@ -290,7 +290,7 @@
      "romanization": "zi",
      "example": {
       "text": "እዚህ",
-      "romanization": "izih"
+      "romanization": "əzih"
      }
     },
     {
@@ -308,7 +308,7 @@
      "romanization": "ze",
      "example": {
       "text": "ዜና",
-      "romanization": "zēna"
+      "romanization": "zena"
      }
     },
     {
@@ -317,7 +317,7 @@
      "romanization": "zə",
      "example": {
       "text": "ዝናብ",
-      "romanization": "zinab"
+      "romanization": "zənab"
      }
     },
     {
@@ -382,7 +382,7 @@
      "label": "he (haleta)",
      "example": {
       "text": "መሄድ",
-      "romanization": "mehed"
+      "romanization": "mähed"
      }
     },
     {
@@ -402,7 +402,7 @@
      "label": "ho (haleta)",
      "example": {
       "text": "ሆቴል",
-      "romanization": "hotēl"
+      "romanization": "hotel"
      }
     }
    ]

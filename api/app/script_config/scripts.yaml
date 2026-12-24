@@ -166,9 +166,10 @@ geez:
     - "Every cell is a card (238). The labialised signs (ሏ, ሟ, ቋ ...) and the Ge'ez numerals are left out."
     - "Letters that sound alike in Amharic carry the name Amharic gives them (ha haleta, ha hamer, ha bizuhan; sä nigus, sä isat; a alfa, a ayn; ts' tselot, ts' tsehay)."
     - "The first order of ሀ ሐ ኀ አ ዐ is romanized a, as it is said, so their first and fourth orders sound alike: their labels say which (1st, 4th). Ejectives are written with an apostrophe (t', ch', p', ts')."
-    - "Examples are the language's word cards (picked by code: a word that starts with the sign where one exists)."
+    - "Examples are the language's word cards (picked by code: a word that starts with the sign where one exists). Their romanization is not the word card's but the word sign by sign as the cards romanize the signs (ውሃ = wəha), so the coloured sign reads as its own card does; a last sixth-order sign is a bare consonant."
   revisit:
     - "The frequency order is from 1,004 word cards; count again on a larger vocabulary or a real corpus."
+    - "The word cards romanize Amharic unevenly (the sixth order as i, ə or ï; the first as e or ä), so a word reads differently on its word card than on a symbol card. Fix it in the word data, then use the word card's own romanization here. A sign-by-sign romanization also writes a ə where Amharic says none (wänəz for wenz)."
     - "238 cards is a lot: with a model that can judge it, teach each order's pattern with a few letters and test the rest, not every cell."
     - "A lesson takes four symbols, so a family of seven is cut over two lessons. A lesson size a deck can set (seven here) would keep a family together."
     - "72 rare signs have no example word (ሠ ኀ ኸ ዐ ዠ ጰ rows mostly). Pick again as the word cards grow."

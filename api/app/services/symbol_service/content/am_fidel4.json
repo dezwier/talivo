@@ -16,7 +16,7 @@
      "romanization": "nyä",
      "example": {
       "text": "ማግኘት",
-      "romanization": "magñät"
+      "romanization": "magənyät"
      }
     },
     {
@@ -30,7 +30,7 @@
      "romanization": "nyi",
      "example": {
       "text": "ጎብኚ",
-      "romanization": "gobñi"
+      "romanization": "gobənyi"
      }
     },
     {
@@ -38,8 +38,8 @@
      "symbol": "ኛ",
      "romanization": "nya",
      "example": {
-      "text": "ጓደኛ",
-      "romanization": "gwadeñña"
+      "text": "ብቸኛ",
+      "romanization": "bəchänya"
      }
     },
     {
@@ -53,7 +53,7 @@
      "romanization": "nyə",
      "example": {
       "text": "ዘጠኝ",
-      "romanization": "zät'äññ"
+      "romanization": "zät'äny"
      }
     },
     {
@@ -62,7 +62,7 @@
      "romanization": "nyo",
      "example": {
       "text": "ሰኞ",
-      "romanization": "säño"
+      "romanization": "sänyo"
      }
     }
    ]
@@ -77,7 +77,7 @@
      "romanization": "jä",
      "example": {
       "text": "ጀመረ",
-      "romanization": "jemere"
+      "romanization": "jämärä"
      }
     },
     {
@@ -95,7 +95,7 @@
      "romanization": "ji",
      "example": {
       "text": "ጂንስ",
-      "romanization": "jins"
+      "romanization": "jinəs"
      }
     },
     {
@@ -118,7 +118,7 @@
      "romanization": "jə",
      "example": {
       "text": "ወላጅ",
-      "romanization": "welaj"
+      "romanization": "wälaj"
      }
     },
     {
@@ -160,7 +160,7 @@
      "romanization": "shi",
      "example": {
       "text": "እሺ",
-      "romanization": "ishi"
+      "romanization": "əshi"
      }
     },
     {
@@ -169,7 +169,7 @@
      "romanization": "sha",
      "example": {
       "text": "ሻወር",
-      "romanization": "shawer"
+      "romanization": "shawär"
      }
     },
     {
@@ -183,7 +183,7 @@
      "romanization": "shə",
      "example": {
       "text": "ሽንኩርት",
-      "romanization": "shinkurt"
+      "romanization": "shənəkurət"
      }
     },
     {
@@ -192,7 +192,7 @@
      "romanization": "sho",
      "example": {
       "text": "ሾርባ",
-      "romanization": "shorba"
+      "romanization": "shorəba"
      }
     }
    ]
@@ -207,7 +207,7 @@
      "romanization": "ch'ä",
      "example": {
       "text": "ጨዋታ",
-      "romanization": "ch'ewata"
+      "romanization": "ch'äwata"
      }
     },
     {
@@ -240,7 +240,7 @@
      "romanization": "ch'ə",
      "example": {
       "text": "ጭፈራ",
-      "romanization": "ch'ifera"
+      "romanization": "ch'əfära"
      }
     },
     {
@@ -260,7 +260,7 @@
      "romanization": "chä",
      "example": {
       "text": "ቸኮሌት",
-      "romanization": "chäkolét"
+      "romanization": "chäkolet"
      }
     },
     {
@@ -274,7 +274,7 @@
      "romanization": "chi",
      "example": {
       "text": "አሰልቺ",
-      "romanization": "asälchi"
+      "romanization": "asäləchi"
      }
     },
     {
@@ -292,7 +292,7 @@
      "romanization": "che",
      "example": {
       "text": "መቼ",
-      "romanization": "mäché"
+      "romanization": "mäche"
      }
     },
     {
@@ -301,7 +301,7 @@
      "romanization": "chə",
      "example": {
       "text": "ችግር",
-      "romanization": "chigir"
+      "romanization": "chəgər"
      }
     },
     {
@@ -322,7 +322,7 @@
      "label": "ts'ä (tselot)",
      "example": {
       "text": "ማነጻጸር",
-      "romanization": "manetsatser"
+      "romanization": "manäts'ats'är"
      }
     },
     {
@@ -332,7 +332,7 @@
      "label": "ts'u (tselot)",
      "example": {
       "text": "ንጹህ",
-      "romanization": "nətsʼuh"
+      "romanization": "nəts'uh"
      }
     },
     {
@@ -348,7 +348,7 @@
      "label": "ts'a (tselot)",
      "example": {
       "text": "መጻፍ",
-      "romanization": "mäṣaf"
+      "romanization": "mäts'af"
      }
     },
     {
@@ -364,7 +364,7 @@
      "label": "ts'ə (tselot)",
      "example": {
       "text": "ጽሑፍ",
-      "romanization": "ṣəḥuf"
+      "romanization": "ts'əhuf"
      }
     },
     {

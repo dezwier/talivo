@@ -16,7 +16,7 @@
      "romanization": "lä",
      "example": {
       "text": "ለውጥ",
-      "romanization": "läwṭ"
+      "romanization": "läwət'"
      }
     },
     {
@@ -34,7 +34,7 @@
      "romanization": "li",
      "example": {
       "text": "ሰዓሊ",
-      "romanization": "se'ali"
+      "romanization": "säali"
      }
     },
     {
@@ -61,7 +61,7 @@
      "romanization": "lə",
      "example": {
       "text": "ልደት",
-      "romanization": "lidet"
+      "romanization": "lədät"
      }
     },
     {
@@ -70,7 +70,7 @@
      "romanization": "lo",
      "example": {
       "text": "ቀጥሎ",
-      "romanization": "qäṭṭəlo"
+      "romanization": "qät'əlo"
      }
     }
    ]
@@ -86,7 +86,7 @@
      "label": "a (alfa, 1st)",
      "example": {
       "text": "አመጣ",
-      "romanization": "ammeṭṭa"
+      "romanization": "amät'a"
      }
     },
     {
@@ -102,7 +102,7 @@
      "label": "i (alfa)",
      "example": {
       "text": "ትርኢት",
-      "romanization": "tr'it"
+      "romanization": "tərəit"
      }
     },
     {
@@ -118,7 +118,7 @@
      "label": "e (alfa)",
      "example": {
       "text": "ኤፕሪል",
-      "romanization": "ēpril"
+      "romanization": "epəril"
      }
     },
     {
@@ -128,7 +128,7 @@
      "label": "ə (alfa)",
      "example": {
       "text": "እርሻ",
-      "romanization": "irsha"
+      "romanization": "ərəsha"
      }
     },
     {
@@ -138,7 +138,7 @@
      "label": "o (alfa)",
      "example": {
       "text": "ጂኦግራፊ",
-      "romanization": "ji'ografi"
+      "romanization": "jiogərafi"
      }
     }
    ]
@@ -153,7 +153,7 @@
      "romanization": "dä",
      "example": {
       "text": "ደሴት",
-      "romanization": "deset"
+      "romanization": "däset"
      }
     },
     {
@@ -162,7 +162,7 @@
      "romanization": "du",
      "example": {
       "text": "ጽዱ",
-      "romanization": "ts'idu"
+      "romanization": "ts'ədu"
      }
     },
     {
@@ -171,7 +171,7 @@
      "romanization": "di",
      "example": {
       "text": "ዲሴምበር",
-      "romanization": "dīsēmber"
+      "romanization": "diseməbär"
      }
     },
     {
@@ -180,7 +180,7 @@
      "romanization": "da",
      "example": {
       "text": "ዳክዬ",
-      "romanization": "dakyē"
+      "romanization": "dakəye"
      }
     },
     {
@@ -189,7 +189,7 @@
      "romanization": "de",
      "example": {
       "text": "ዴስክ",
-      "romanization": "deski"
+      "romanization": "desək"
      }
     },
     {
@@ -198,7 +198,7 @@
      "romanization": "də",
      "example": {
       "text": "ድመት",
-      "romanization": "dimet"
+      "romanization": "dəmät"
      }
     },
     {
@@ -222,7 +222,7 @@
      "romanization": "yä",
      "example": {
       "text": "የራስ",
-      "romanization": "yärās"
+      "romanization": "yäras"
      }
     },
     {
@@ -254,7 +254,7 @@
      "romanization": "ye",
      "example": {
       "text": "ዳክዬ",
-      "romanization": "dakyē"
+      "romanization": "dakəye"
      }
     },
     {
@@ -263,7 +263,7 @@
      "romanization": "yə",
      "example": {
       "text": "ይቅርታ",
-      "romanization": "yiqirta"
+      "romanization": "yəqərəta"
      }
     },
     {
@@ -272,7 +272,7 @@
      "romanization": "yo",
      "example": {
       "text": "ቪዲዮ",
-      "romanization": "vīdīyo"
+      "romanization": "vidiyo"
      }
     }
    ]
@@ -287,7 +287,7 @@
      "romanization": "gä",
      "example": {
       "text": "ገበያ",
-      "romanization": "gebeya"
+      "romanization": "gäbäya"
      }
     },
     {
@@ -296,7 +296,7 @@
      "romanization": "gu",
      "example": {
       "text": "ጉርድ",
-      "romanization": "gurd"
+      "romanization": "gurəd"
      }
     },
     {
@@ -314,7 +314,7 @@
      "romanization": "ga",
      "example": {
       "text": "ጋዜጣ",
-      "romanization": "gazēṭā"
+      "romanization": "gazet'a"
      }
     },
     {
@@ -323,7 +323,7 @@
      "romanization": "ge",
      "example": {
       "text": "ጽጌረዳ",
-      "romanization": "ts'igereda"
+      "romanization": "ts'əgeräda"
      }
     },
     {
@@ -332,7 +332,7 @@
      "romanization": "gə",
      "example": {
       "text": "ግምት",
-      "romanization": "gimmit"
+      "romanization": "gəmət"
      }
     },
     {
@@ -341,7 +341,7 @@
      "romanization": "go",
      "example": {
       "text": "ጎብኚ",
-      "romanization": "gobñi"
+      "romanization": "gobənyi"
      }
     }
    ]
@@ -365,7 +365,7 @@
      "romanization": "qu",
      "example": {
       "text": "ቁልፍ",
-      "romanization": "qulf"
+      "romanization": "quləf"
      }
     },
     {
@@ -383,7 +383,7 @@
      "romanization": "qa",
      "example": {
       "text": "ቃሪያ",
-      "romanization": "k'ariya"
+      "romanization": "qariya"
      }
     },
     {
@@ -392,7 +392,7 @@
      "romanization": "qe",
      "example": {
       "text": "ጥያቄ",
-      "romanization": "t'iyyaqe"
+      "romanization": "t'əyaqe"
      }
     },
     {
@@ -401,7 +401,7 @@
      "romanization": "qə",
      "example": {
       "text": "ቅጠል",
-      "romanization": "qitel"
+      "romanization": "qət'äl"
      }
     },
     {
@@ -410,7 +410,7 @@
      "romanization": "qo",
      "example": {
       "text": "ቆንጆ",
-      "romanization": "qonjo"
+      "romanization": "qonəjo"
      }
     }
    ]
