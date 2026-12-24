@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_exercise_frame.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/marked_example.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_font.dart';
 
 /// The two sides of a symbol's card, as a word's card has them: its front and its back.
 enum SymbolCardSide {
@@ -151,7 +152,11 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
     final speaker = SymbolSoundButton(card: card, learningLanguage: widget.learningLanguage, size: 52);
     Widget glyph(double size, {Color? color}) => FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(card.symbol, maxLines: 1, style: TextStyle(fontSize: size, height: 1.15, color: color ?? scheme.onSurface)),
+          child: Text(
+            card.symbol,
+            maxLines: 1,
+            style: symbolFont(TextStyle(fontSize: size, height: 1.15, color: color ?? scheme.onSurface)),
+          ),
         );
     final sound = Text(
       card.sound,
@@ -181,7 +186,7 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
                 markedExample(example.text, example.mark, symbol: card.symbol, marked: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
                 key: const ValueKey<String>(SymbolFlipCard.exampleKey),
                 textAlign: TextAlign.center,
-                style: card.traceOnly ? theme.textTheme.headlineLarge : theme.textTheme.headlineSmall,
+                style: symbolFont((card.traceOnly ? theme.textTheme.headlineLarge : theme.textTheme.headlineSmall) ?? const TextStyle()),
               ),
               if (example.romanization.isNotEmpty) Text(example.romanization, textAlign: TextAlign.center, style: muted),
               if (example.meaning != null)

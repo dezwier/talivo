@@ -176,12 +176,13 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   static const _gap = 8.0;
 
   /// The symbols of one kind in rows that fill the width, as many across as the rows they are
-  /// taught in: five (a, i, u, e, o), four (Thai's short and long vowel pairs) or three (kya,
-  /// kyu, kyo).
+  /// taught in: seven (an Amharic letter's vowel orders), five (a, i, u, e, o), four (Thai's
+  /// short and long vowel pairs) or three (kya, kyu, kyo).
   Widget _grid(BuildContext context, List<SymbolGroup> groups) {
     final cards = [for (final group in groups) ...group.symbols];
     final widest = groups.fold<int>(0, (most, group) => group.symbols.length > most ? group.symbols.length : most);
-    final columns = widest.clamp(3, 5);
+    // A table of rows of seven (Amharic: a letter in its seven vowel orders) keeps its rows whole.
+    final columns = groups.every((group) => group.symbols.length == 7) ? 7 : widest.clamp(3, 5);
     return LayoutBuilder(
       builder: (context, constraints) {
         final cell = (constraints.maxWidth - _gap * (columns - 1)) / columns;

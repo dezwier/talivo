@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/common/exerc
 import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_exercise_frame.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_font.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Reading a symbol, both ways: the symbol is shown and its sound is picked, or the sound is
@@ -97,7 +98,10 @@ class _SymbolMatchExerciseWidgetState extends State<SymbolMatchExerciseWidget> {
                 child: task.toSound
                     ? FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(task.card.symbol, style: TextStyle(fontSize: 120, height: 1.15, color: scheme.onSurface)),
+                        child: Text(
+                          task.card.symbol,
+                          style: symbolFont(TextStyle(fontSize: 120, height: 1.15, color: scheme.onSurface)),
+                        ),
                       )
                     : Column(
                         mainAxisSize: MainAxisSize.min,
@@ -205,7 +209,7 @@ class _Option extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: large
-                  ? TextStyle(fontSize: 44, height: 1.15, color: ink)
+                  ? symbolFont(TextStyle(fontSize: 44, height: 1.15, color: ink))
                   : theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: ink),
             ),
           ),

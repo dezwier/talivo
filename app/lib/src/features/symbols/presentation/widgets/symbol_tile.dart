@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_font.dart';
 
 /// A symbol as a small tile: the symbol large, its sound under it. Used wherever symbols are
 /// listed (the cards screen, a lesson's summary and report, a bin's sheet). [dimmed] is a symbol
@@ -65,7 +66,7 @@ class SymbolTile extends StatelessWidget {
                         child: Text(
                           card.symbol,
                           maxLines: 1,
-                          style: TextStyle(fontSize: size * (showSound ? 0.42 : 0.5), height: 1.1, color: ink),
+                          style: symbolFont(TextStyle(fontSize: size * (showSound ? 0.42 : 0.5), height: 1.1, color: ink)),
                         ),
                       ),
                       if (showSound)

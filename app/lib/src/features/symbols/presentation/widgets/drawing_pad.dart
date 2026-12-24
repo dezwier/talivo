@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/symbols/domain/ink.dart';
 import 'package:archipelago/src/features/symbols/domain/trace_check.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/glyph_paint.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_font.dart';
 
 /// The strokes drawn on a [DrawingPad], oldest first.
 class DrawingPadController extends ChangeNotifier {
@@ -83,7 +84,7 @@ class DrawingPad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final style = DefaultTextStyle.of(context).style;
+    final style = symbolFont(DefaultTextStyle.of(context).style);
     return RawGestureDetector(
       // Wins every gesture that starts on the pad: no scroll, flip or edge swipe takes a stroke.
       gestures: {

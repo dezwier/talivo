@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/symbols/domain/trace_check.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/drawing_pad.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/glyph_paint.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_exercise_frame.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_font.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 enum _Phase { drawing, checking, selfCheck, done }
@@ -131,7 +132,7 @@ class _SymbolDrawExerciseWidgetState extends State<SymbolDrawExerciseWidget> {
     final card = _card;
     if (card == null || _phase != _Phase.drawing || _pad.isEmpty || _side <= 0) return;
     final l10n = AppLocalizations.of(context)!;
-    final style = DefaultTextStyle.of(context).style;
+    final style = symbolFont(DefaultTextStyle.of(context).style);
     setState(() => _phase = _Phase.checking);
     if (_trace) {
       final glyph = await renderGlyphMask(card.symbol, padSize: _side, style: style);

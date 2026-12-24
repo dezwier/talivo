@@ -161,13 +161,14 @@ geez:
   size: "34 letters in 7 vowel orders each (238 syllable signs)"
   languages: {am: am, ti: ti}
   decisions:
-    - "Seven decks, one a vowel order (ä, u, i, a, e, ə, o), each with the 34 letters in fidel order: the first order is the bare table, and each later deck teaches how one vowel changes the shapes."
+    - "One deck, a row a letter family: a letter in its seven vowel orders (ለ ሉ ሊ ላ ሌ ል ሎ), in fidel order, as the table is taught. The cards screen shows the table seven across."
     - "Every cell is a card (238). The labialised signs (ሏ, ሟ, ቋ ...) and the Ge'ez numerals are left out."
     - "Letters that sound alike in Amharic carry the name Amharic gives them (ha haleta, ha hamer, ha bizuhan; sä nigus, sä isat; a alfa, a ayn; ts' tselot, ts' tsehay)."
-    - "The first order of ሀ ሐ ኀ አ ዐ is romanized a, as it is said. Ejectives are written with an apostrophe (t', ch', p', ts')."
+    - "The first order of ሀ ሐ ኀ አ ዐ is romanized a, as it is said, so their first and fourth orders sound alike: their labels say which (1st, 4th). Ejectives are written with an apostrophe (t', ch', p', ts')."
     - "Examples are the language's word cards (picked by code: a word that starts with the sign where one exists)."
   revisit:
     - "238 cards is a lot: with a model that can judge it, teach each order's pattern with a few letters and test the rest, not every cell."
+    - "A lesson takes four symbols, so a family of seven is cut over two lessons. A lesson size a deck can set (seven here) would keep a family together."
     - "72 rare signs have no example word (ሠ ኀ ኸ ዐ ዠ ጰ rows mostly). Pick again as the word cards grow."
     - "Tigrinya (ti) has no decks yet: it needs its own letters (ቐ, ኸ as a common sound) and examples."
     - "Whether the voice reads a lone sign well, above all the sixth order (a bare consonant), is not checked."
