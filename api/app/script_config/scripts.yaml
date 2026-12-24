@@ -10,6 +10,7 @@ hiragana:
   size: "46 basic, 105 with voiced, combined and small ones"
   languages: {jp: ja}
   decisions:
+    - "Three decks, as the kana are taught: the 46 basic sounds (seion), the voiced ones (dakuon and handakuon, with the small っ), then the combined sounds (yōon). Katakana the same, its long mark with the voiced deck and the foreign sounds with the combined one."
     - "One card per kana; the rows of the table are the groups (a, ka, sa ...)."
     - "Voiced, combination (kya) and small kana are kinds of their own, after the basic ones."
     - "A drawing read as the small form of the same kana counts (accept)."
@@ -166,7 +167,7 @@ geez:
     - "Every cell is a card (238). The labialised signs (ሏ, ሟ, ቋ ...) and the Ge'ez numerals are left out."
     - "Letters that sound alike in Amharic carry the name Amharic gives them (ha haleta, ha hamer, ha bizuhan; sä nigus, sä isat; a alfa, a ayn; ts' tselot, ts' tsehay)."
     - "The first order of ሀ ሐ ኀ አ ዐ is romanized a, as it is said, so their first and fourth orders sound alike: their labels say which (1st, 4th). Ejectives are written with an apostrophe (t', ch', p', ts')."
-    - "Examples are the language's word cards (picked by code: a word that starts with the sign where one exists). Words and symbol cards are romanized by the same code (app/utils/geez_romanize.py, see romanization.yaml), so the coloured sign reads as its own card does (ውሃ = wəha); a sixth-order sign is a bare consonant where its vowel is not said."
+    - "Examples are the language's word cards (picked by code: a word that starts with the sign where one exists). Words and symbol cards are romanized by the same code (app/utils/romanize/geez.py, see romanization.yaml), so the coloured sign reads as its own card does (ውሃ = wəha); a sixth-order sign is a bare consonant where its vowel is not said."
   revisit:
     - "The frequency order is from 1,004 word cards; count again on a larger vocabulary or a real corpus."
     - "Doubled consonants and silent sixth-order vowels are not in the spelling: they are read from the model's romanization. Where that cannot be read (24 of 1,004 words in Dec 2026) the word has no doubling and every ə. A pronunciation dictionary would settle both."

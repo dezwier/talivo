@@ -1,15 +1,30 @@
 # The one way each language is written in Latin letters ("latin_translit"), so every card of a
-# language reads the same. The word prompt quotes the line of the language; a language under
-# `computed` is respelled by code from its own script after the model answers.
+# language reads the same. The word prompt quotes the line of the language. A language under
+# `computed` is not asked this of the model: its words are respelled by code from their own script
+# (app/utils/romanize, the method named here) when they are saved, so its prompt does not change.
 #
-# Revisit: cards made before Dec 2026 followed no standard (in Arabic, Thai, Japanese and others
-# about half the words carry diacritics and half do not). They show as Outdated under Prompt
-# version in the admin; regenerate them, or respell them by code where the script allows it
-# (kana, Hangul, Cyrillic, Greek, Devanagari can be computed; Arabic and Hebrew cannot: their
-# vowels are not written).
+# Revisit: cards made before Dec 2026 followed no standard. The computed languages were respelled
+# then (migrations 230 and 231). The others (Arabic, Hebrew, Thai, Chinese, the Indian scripts)
+# still mix spellings and show as Outdated under Prompt version in the admin until regenerated;
+# Devanagari could be computed too, Arabic and Hebrew cannot (their vowels are not written).
+# Japanese is computed from its kana: a card without hiragana (older sentences) keeps what it had.
 computed:
   am: geez
   ti: geez
+  jp: kana
+  ko: hangul
+  ru: cyrillic
+  uk: cyrillic
+  be: cyrillic
+  bg: cyrillic
+  mk: cyrillic
+  kk: cyrillic
+  ky: cyrillic
+  tg: cyrillic
+  mn: cyrillic
+  cu: cyrillic
+  el: greek
+  ag: greek
 standards:
   am: "as it is said, a consonant and a vowel for every sign: vowels ä u i a e ə o, ə only where it is spoken; doubled consonants written twice; ejectives t' ch' p' ts' and q"
   ti: "as it is said, a consonant and a vowel for every sign: vowels ä u i a e ə o, ə only where it is spoken; doubled consonants written twice; ejectives t' ch' p' ts' and q"
@@ -35,8 +50,8 @@ standards:
   ky: "BGN/PCGN-style: ö ü; ng; j for ж; kh ts ch sh; y for ы"
   tg: "BGN/PCGN-style: ī ū; gh q h j; zh kh ch sh; ʼ for ъ"
   mn: "ö ü; j for ж; kh ts ch sh; long vowels written twice"
-  cu: "scholarly: ě for ѣ, ь and ъ kept, ę ǫ for the nasals, š ž č c, x for х"
-  el: "as said in Modern Greek: v for β, g for γ, d for δ, th, ch for χ, x for ξ, ps; i for η ι υ; no stress marks"
+  cu: "scholarly: ě for ѣ, ĭ and ŭ for ь and ъ, ę ǫ for the nasals, š ž č c, x for х"
+  el: "as said in Modern Greek: v for β, g for γ, d for δ, th, ch for χ, x for ξ, ps; i for η ι υ; ou, av/af, ev/ef; the stressed vowel carries an acute"
   ag: "classical: ē and ō for η and ω; ph th kh; y for υ; h for the rough breathing; no accents"
   hy: "no diacritics: gh kh ts dz ch sh zh; ' after an aspirated consonant left out"
   ka: "the Georgian national system: no diacritics; an apostrophe for ejectives (t' k' p' ts' ch')"

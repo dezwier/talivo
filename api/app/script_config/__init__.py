@@ -35,13 +35,16 @@ def _romanization() -> tuple[dict[str, str], dict[str, str]]:
     return standards, computed
 
 
-# Language code -> how it is written in Latin letters; language code -> the script it is computed from.
+# Language code -> how it is written in Latin letters; language code -> the method that computes
+# it from the language's own script (``app/utils/romanize``).
 ROMANIZATION, COMPUTED_ROMANIZATION = _romanization()
 
 
 def romanization_standard(language: str) -> Optional[str]:
-    """How ``language`` is written in Latin letters, for the word prompt; None: no standard."""
-    return ROMANIZATION.get((language or "").strip().lower())
+    """How ``language`` is written in Latin letters, for the word prompt; None: no standard, or
+    one that code applies (the model is then not asked to)."""
+    code = (language or "").strip().lower()
+    return None if code in COMPUTED_ROMANIZATION else ROMANIZATION.get(code)
 
 
 def load_scripts(path: Optional[Path] = None) -> dict[str, ScriptConfig]:

@@ -21,11 +21,19 @@ def test_every_shipped_file_loads_and_is_valid():
 
 
 def test_japanese_has_hiragana_then_katakana():
+    """Each as three decks, as they are taught: the basic sounds, the voiced ones (dakuten and
+    handakuten, with the small っ), then the combined ones (yōon)."""
     assert content.has_symbols("jp") and content.has_symbols(" JP ")
-    assert [d.deck for d in content.decks_for("jp")] == ["hiragana", "katakana"]
+    assert [d.deck for d in content.decks_for("jp")] == [
+        "hiragana", "hiragana_voiced", "hiragana_combined", "katakana", "katakana_voiced", "katakana_combined",
+    ]
+    sizes = {d.deck: sum(len(g.symbols) for g in d.groups) for d in content.decks_for("jp")}
+    assert sizes["hiragana"] == sizes["katakana"] == 46 and sizes["hiragana_combined"] == 33
+    assert content.symbol("jp", "hiragana_voiced.ga").symbol == "が"
+    assert content.symbol("jp", "katakana_combined.kya").symbol == "キャ"
     ka = content.symbol("jp", "hiragana.ka")
     assert ka is not None and ka.symbol == "か" and ka.romanization == "ka" and not ka.silent
-    assert content.symbol("jp", "hiragana.sokuon").silent
+    assert content.symbol("jp", "hiragana_voiced.sokuon").silent
     assert content.symbol("jp", "hiragana.nope") is None
 
 

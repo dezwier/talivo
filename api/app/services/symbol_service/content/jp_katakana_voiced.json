@@ -1,0 +1,291 @@
+{
+  "language": "jp",
+  "deck": "katakana_voiced",
+  "order": 5,
+  "name": "Katakana: voiced",
+  "script_code": "katakana",
+  "example_script": "kanji",
+  "groups": [
+    {
+      "key": "ga",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "katakana_voiced.ga",
+          "symbol": "ガ",
+          "romanization": "ga",
+          "example": {
+            "text": "ジャガイモ",
+            "romanization": "jagaimo"
+          }
+        },
+        {
+          "key": "katakana_voiced.gi",
+          "symbol": "ギ",
+          "romanization": "gi",
+          "example": {
+            "text": "ギター",
+            "romanization": "gitā"
+          }
+        },
+        {
+          "key": "katakana_voiced.gu",
+          "symbol": "グ",
+          "romanization": "gu",
+          "example": {
+            "text": "グラス",
+            "romanization": "gurasu"
+          }
+        },
+        {
+          "key": "katakana_voiced.ge",
+          "symbol": "ゲ",
+          "romanization": "ge",
+          "example": {
+            "text": "ゲーム",
+            "romanization": "gēmu"
+          }
+        },
+        {
+          "key": "katakana_voiced.go",
+          "symbol": "ゴ",
+          "romanization": "go"
+        }
+      ]
+    },
+    {
+      "key": "za",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "katakana_voiced.za",
+          "symbol": "ザ",
+          "romanization": "za",
+          "example": {
+            "text": "デザイン",
+            "romanization": "dezain"
+          }
+        },
+        {
+          "key": "katakana_voiced.ji",
+          "symbol": "ジ",
+          "romanization": "ji",
+          "example": {
+            "text": "ジーンズ",
+            "romanization": "jīnzu"
+          }
+        },
+        {
+          "key": "katakana_voiced.zu",
+          "symbol": "ズ",
+          "romanization": "zu",
+          "example": {
+            "text": "フレーズ",
+            "romanization": "furēzu"
+          }
+        },
+        {
+          "key": "katakana_voiced.ze",
+          "symbol": "ゼ",
+          "romanization": "ze",
+          "example": {
+            "text": "プレゼント",
+            "romanization": "purezento"
+          }
+        },
+        {
+          "key": "katakana_voiced.zo",
+          "symbol": "ゾ",
+          "romanization": "zo"
+        }
+      ]
+    },
+    {
+      "key": "da",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "katakana_voiced.da",
+          "symbol": "ダ",
+          "romanization": "da",
+          "example": {
+            "text": "ダンス",
+            "romanization": "dansu"
+          }
+        },
+        {
+          "key": "katakana_voiced.dji",
+          "symbol": "ヂ",
+          "romanization": "ji",
+          "label": "ji (d-row)"
+        },
+        {
+          "key": "katakana_voiced.dzu",
+          "symbol": "ヅ",
+          "romanization": "zu",
+          "label": "zu (d-row)"
+        },
+        {
+          "key": "katakana_voiced.de",
+          "symbol": "デ",
+          "romanization": "de",
+          "example": {
+            "text": "デパート",
+            "romanization": "depāto"
+          }
+        },
+        {
+          "key": "katakana_voiced.do",
+          "symbol": "ド",
+          "romanization": "do",
+          "example": {
+            "text": "ドレス",
+            "romanization": "doresu"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ba",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "katakana_voiced.ba",
+          "symbol": "バ",
+          "romanization": "ba",
+          "example": {
+            "text": "バス",
+            "romanization": "basu"
+          }
+        },
+        {
+          "key": "katakana_voiced.bi",
+          "symbol": "ビ",
+          "romanization": "bi",
+          "example": {
+            "text": "ビール",
+            "romanization": "bīru"
+          }
+        },
+        {
+          "key": "katakana_voiced.bu",
+          "symbol": "ブ",
+          "romanization": "bu",
+          "example": {
+            "text": "クラブ",
+            "romanization": "kurabu"
+          }
+        },
+        {
+          "key": "katakana_voiced.be",
+          "symbol": "ベ",
+          "romanization": "be",
+          "accept": [
+            "べ"
+          ],
+          "example": {
+            "text": "ベッド",
+            "romanization": "beddo"
+          }
+        },
+        {
+          "key": "katakana_voiced.bo",
+          "symbol": "ボ",
+          "romanization": "bo",
+          "example": {
+            "text": "ボール",
+            "romanization": "bōru"
+          }
+        }
+      ]
+    },
+    {
+      "key": "pa",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "katakana_voiced.pa",
+          "symbol": "パ",
+          "romanization": "pa",
+          "example": {
+            "text": "パンツ",
+            "romanization": "pantsu"
+          }
+        },
+        {
+          "key": "katakana_voiced.pi",
+          "symbol": "ピ",
+          "romanization": "pi",
+          "example": {
+            "text": "ピアノ",
+            "romanization": "piano"
+          }
+        },
+        {
+          "key": "katakana_voiced.pu",
+          "symbol": "プ",
+          "romanization": "pu",
+          "example": {
+            "text": "プール",
+            "romanization": "pūru"
+          }
+        },
+        {
+          "key": "katakana_voiced.pe",
+          "symbol": "ペ",
+          "romanization": "pe",
+          "accept": [
+            "ぺ"
+          ],
+          "example": {
+            "text": "ペン",
+            "romanization": "pen"
+          }
+        },
+        {
+          "key": "katakana_voiced.po",
+          "symbol": "ポ",
+          "romanization": "po",
+          "example": {
+            "text": "スポーツ",
+            "romanization": "supōtsu"
+          }
+        }
+      ]
+    },
+    {
+      "key": "small",
+      "kind": "special",
+      "symbols": [
+        {
+          "key": "katakana_voiced.sokuon",
+          "symbol": "ッ",
+          "romanization": "(doubles the next consonant)",
+          "accept": [
+            "ツ"
+          ],
+          "silent": true,
+          "example": {
+            "text": "カップ",
+            "romanization": "kappu"
+          }
+        },
+        {
+          "key": "katakana_voiced.long",
+          "symbol": "ー",
+          "romanization": "(lengthens the vowel)",
+          "accept": [
+            "一",
+            "-",
+            "—"
+          ],
+          "silent": true,
+          "example": {
+            "text": "バー",
+            "romanization": "bā"
+          }
+        }
+      ]
+    }
+  ]
+}

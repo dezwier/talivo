@@ -1,0 +1,400 @@
+{
+  "language": "jp",
+  "deck": "hiragana_combined",
+  "order": 3,
+  "name": "Hiragana: combined",
+  "script_code": "hiragana",
+  "example_script": "hiragana",
+  "groups": [
+    {
+      "key": "kya",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.kya",
+          "symbol": "きゃ",
+          "romanization": "kya",
+          "accept": [
+            "きや"
+          ],
+          "example": {
+            "text": "きゃく",
+            "romanization": "kyaku"
+          }
+        },
+        {
+          "key": "hiragana_combined.kyu",
+          "symbol": "きゅ",
+          "romanization": "kyu",
+          "accept": [
+            "きゆ"
+          ],
+          "example": {
+            "text": "きゅう",
+            "romanization": "kyū"
+          }
+        },
+        {
+          "key": "hiragana_combined.kyo",
+          "symbol": "きょ",
+          "romanization": "kyo",
+          "accept": [
+            "きよ"
+          ],
+          "example": {
+            "text": "きょう",
+            "romanization": "kyō"
+          }
+        }
+      ]
+    },
+    {
+      "key": "sha",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.sha",
+          "symbol": "しゃ",
+          "romanization": "sha",
+          "accept": [
+            "しや"
+          ],
+          "example": {
+            "text": "しゃつ",
+            "romanization": "shatsu"
+          }
+        },
+        {
+          "key": "hiragana_combined.shu",
+          "symbol": "しゅ",
+          "romanization": "shu",
+          "accept": [
+            "しゆ"
+          ],
+          "example": {
+            "text": "しゅう",
+            "romanization": "shū"
+          }
+        },
+        {
+          "key": "hiragana_combined.sho",
+          "symbol": "しょ",
+          "romanization": "sho",
+          "accept": [
+            "しよ"
+          ],
+          "example": {
+            "text": "しょくじ",
+            "romanization": "shokuji"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cha",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.cha",
+          "symbol": "ちゃ",
+          "romanization": "cha",
+          "accept": [
+            "ちや"
+          ],
+          "example": {
+            "text": "おちゃ",
+            "romanization": "ocha"
+          }
+        },
+        {
+          "key": "hiragana_combined.chu",
+          "symbol": "ちゅ",
+          "romanization": "chu",
+          "accept": [
+            "ちゆ"
+          ]
+        },
+        {
+          "key": "hiragana_combined.cho",
+          "symbol": "ちょ",
+          "romanization": "cho",
+          "accept": [
+            "ちよ"
+          ],
+          "example": {
+            "text": "ちょさく",
+            "romanization": "chosaku"
+          }
+        }
+      ]
+    },
+    {
+      "key": "nya",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.nya",
+          "symbol": "にゃ",
+          "romanization": "nya",
+          "accept": [
+            "にや"
+          ]
+        },
+        {
+          "key": "hiragana_combined.nyu",
+          "symbol": "にゅ",
+          "romanization": "nyu",
+          "accept": [
+            "にゆ"
+          ],
+          "example": {
+            "text": "にゅーす",
+            "romanization": "nyūsu"
+          }
+        },
+        {
+          "key": "hiragana_combined.nyo",
+          "symbol": "にょ",
+          "romanization": "nyo",
+          "accept": [
+            "によ"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "hya",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.hya",
+          "symbol": "ひゃ",
+          "romanization": "hya",
+          "accept": [
+            "ひや"
+          ],
+          "example": {
+            "text": "ひゃく",
+            "romanization": "hyaku"
+          }
+        },
+        {
+          "key": "hiragana_combined.hyu",
+          "symbol": "ひゅ",
+          "romanization": "hyu",
+          "accept": [
+            "ひゆ"
+          ]
+        },
+        {
+          "key": "hiragana_combined.hyo",
+          "symbol": "ひょ",
+          "romanization": "hyo",
+          "accept": [
+            "ひよ"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "mya",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.mya",
+          "symbol": "みゃ",
+          "romanization": "mya",
+          "accept": [
+            "みや"
+          ]
+        },
+        {
+          "key": "hiragana_combined.myu",
+          "symbol": "みゅ",
+          "romanization": "myu",
+          "accept": [
+            "みゆ"
+          ]
+        },
+        {
+          "key": "hiragana_combined.myo",
+          "symbol": "みょ",
+          "romanization": "myo",
+          "accept": [
+            "みよ"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "rya",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.rya",
+          "symbol": "りゃ",
+          "romanization": "rya",
+          "accept": [
+            "りや"
+          ]
+        },
+        {
+          "key": "hiragana_combined.ryu",
+          "symbol": "りゅ",
+          "romanization": "ryu",
+          "accept": [
+            "りゆ"
+          ]
+        },
+        {
+          "key": "hiragana_combined.ryo",
+          "symbol": "りょ",
+          "romanization": "ryo",
+          "accept": [
+            "りよ"
+          ],
+          "example": {
+            "text": "りょけん",
+            "romanization": "ryoken"
+          }
+        }
+      ]
+    },
+    {
+      "key": "gya",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.gya",
+          "symbol": "ぎゃ",
+          "romanization": "gya",
+          "accept": [
+            "ぎや"
+          ]
+        },
+        {
+          "key": "hiragana_combined.gyu",
+          "symbol": "ぎゅ",
+          "romanization": "gyu",
+          "accept": [
+            "ぎゆ"
+          ]
+        },
+        {
+          "key": "hiragana_combined.gyo",
+          "symbol": "ぎょ",
+          "romanization": "gyo",
+          "accept": [
+            "ぎよ"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ja",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.ja",
+          "symbol": "じゃ",
+          "romanization": "ja",
+          "accept": [
+            "じや"
+          ],
+          "example": {
+            "text": "じゃあね",
+            "romanization": "jā ne"
+          }
+        },
+        {
+          "key": "hiragana_combined.ju",
+          "symbol": "じゅ",
+          "romanization": "ju",
+          "accept": [
+            "じゆ"
+          ],
+          "example": {
+            "text": "じゅう",
+            "romanization": "jū"
+          }
+        },
+        {
+          "key": "hiragana_combined.jo",
+          "symbol": "じょ",
+          "romanization": "jo",
+          "accept": [
+            "じよ"
+          ],
+          "example": {
+            "text": "じょせい",
+            "romanization": "josei"
+          }
+        }
+      ]
+    },
+    {
+      "key": "bya",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.bya",
+          "symbol": "びゃ",
+          "romanization": "bya",
+          "accept": [
+            "びや"
+          ]
+        },
+        {
+          "key": "hiragana_combined.byu",
+          "symbol": "びゅ",
+          "romanization": "byu",
+          "accept": [
+            "びゆ"
+          ]
+        },
+        {
+          "key": "hiragana_combined.byo",
+          "symbol": "びょ",
+          "romanization": "byo",
+          "accept": [
+            "びよ"
+          ],
+          "example": {
+            "text": "びょう",
+            "romanization": "byō"
+          }
+        }
+      ]
+    },
+    {
+      "key": "pya",
+      "kind": "combination",
+      "symbols": [
+        {
+          "key": "hiragana_combined.pya",
+          "symbol": "ぴゃ",
+          "romanization": "pya",
+          "accept": [
+            "ぴや"
+          ]
+        },
+        {
+          "key": "hiragana_combined.pyu",
+          "symbol": "ぴゅ",
+          "romanization": "pyu",
+          "accept": [
+            "ぴゆ"
+          ]
+        },
+        {
+          "key": "hiragana_combined.pyo",
+          "symbol": "ぴょ",
+          "romanization": "pyo",
+          "accept": [
+            "ぴよ"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -193,6 +193,10 @@ class LemmaAudioService {
   @visibleForTesting
   static Future<void> Function(String url)? debugPlayUrl;
 
+  /// The clips [playResolved] played last, by URL: a replay does not download again.
+  static final _clipBytes = <String, Uint8List>{};
+  static const _maxClips = 80;
+
   /// Plays a clip that belongs to no lemma (a theory card's example), on the same player: the tap
   /// claims the player at once (it stops whatever plays, vocab buttons wait), then [resolveUrl]
   /// gives the clip's absolute URL (it may be made first). A [stop] or a newer play meanwhile (the
@@ -212,7 +216,12 @@ class LemmaAudioService {
         if (epoch == _epoch) _resolve();
         return;
       }
-      await _playSource(UrlSource(url, mimeType: _audioMimeType), otherClipId, epoch);
+      // Downloaded, then played from memory: a clip the API serves itself (not the CDN) comes
+      // without byte ranges, and the iOS player does not play such a URL.
+      final bytes = _clipBytes[url] ??= Uint8List.fromList(await ApiClient().getBytesFromUrl(url, skipAuth: true));
+      if (_clipBytes.length > _maxClips) _clipBytes.remove(_clipBytes.keys.first);
+      if (epoch != _epoch) return;
+      await _playSource(BytesSource(bytes, mimeType: _audioMimeType), otherClipId, epoch);
     } catch (e) {
       if (epoch == _epoch) _resolve(error: e);
       rethrow;

@@ -55,6 +55,20 @@ void main() {
     expect(provider.hasCourse, isTrue);
   });
 
+  test('a pair with symbols opens on Symbols, the first of the switch, until another is picked', () async {
+    final provider = StudyModeProvider(auth, hasCourse: _Courses({'en-it'}).call, hasSymbols: (_) async => true);
+    addTearDown(provider.dispose);
+    await provider.settled;
+    expect(provider.modes, [StudyMode.symbols, StudyMode.vocabulary, StudyMode.theory]);
+    expect(provider.mode, StudyMode.symbols);
+    await provider.select(StudyMode.vocabulary);
+
+    final again = StudyModeProvider(auth, hasCourse: _Courses({'en-it'}).call, hasSymbols: (_) async => true);
+    addTearDown(again.dispose);
+    await again.settled;
+    expect(again.mode, StudyMode.vocabulary); // remembered for this user and pair
+  });
+
   test('a pair without a course is Vocabulary, without the switch, and ignores Theory', () async {
     final provider = await make(_Courses({}));
     expect(provider.hasCourse, isFalse);

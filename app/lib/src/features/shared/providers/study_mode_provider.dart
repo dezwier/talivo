@@ -15,7 +15,8 @@ typedef SymbolsAvailabilityCheck = Future<bool> Function(String learning);
 
 /// The app-wide [StudyMode] of the signed-in user's language pair.
 ///
-/// Remembered on the device per user and pair ([StudyModeStore]), Words (vocabulary) by default.
+/// Remembered on the device per user and pair ([StudyModeStore]); a pair that never picked one
+/// shows the first mode it has, in the switch's order (Symbols, then Words, then Rules).
 /// Rules (theory) needs a course and Symbols a script with symbol cards: [has] says whether the
 /// pair has them (the last answer on this device at once, then the server's). A mode the pair
 /// does not have is never shown, and with Words alone the switch is hidden. Another user or
@@ -39,7 +40,8 @@ class StudyModeProvider extends ChangeNotifier {
   final StudyModeStore _store;
 
   _Pair? _pair;
-  StudyMode _chosen = StudyMode.vocabulary;
+  /// The mode picked for the pair; null: none yet, the first mode it has shows.
+  StudyMode? _chosen;
 
   /// A mode asked for before it could be applied: before the user or the pair's remembered mode
   /// was known (a notification at cold start), or one the server has not answered for yet.
@@ -69,8 +71,11 @@ class StudyModeProvider extends ChangeNotifier {
           if (has(mode)) mode,
       ];
 
-  /// The mode the app shows: the picked one while the pair has it, else Words.
-  StudyMode get mode => has(_chosen) ? _chosen : StudyMode.vocabulary;
+  /// The mode the app shows: the picked one while the pair has it, else the first it has.
+  StudyMode get mode {
+    final chosen = _chosen;
+    return chosen != null && has(chosen) ? chosen : modes.first;
+  }
 
   /// The pair has a course.
   bool get hasCourse => has(StudyMode.theory);
@@ -140,7 +145,7 @@ class StudyModeProvider extends ChangeNotifier {
     if (_pair != null) _requested = null;
     _pair = pair;
     final ticket = ++_ticket;
-    _chosen = StudyMode.vocabulary;
+    _chosen = null;
     _has.clear();
     _checked.clear();
     _checking = false;
@@ -153,11 +158,11 @@ class StudyModeProvider extends ChangeNotifier {
     try {
       final stored = await _store.read(pair.userId, pair.native, pair.learning);
       if (ticket != _ticket || _disposed) return;
-      _chosen = stored.mode ?? StudyMode.vocabulary;
+      _chosen = stored.mode;
       if (stored.hasCourse ?? false) _has.add(StudyMode.theory);
       if (_checkSymbols != null && (stored.hasSymbols ?? false)) _has.add(StudyMode.symbols);
     } catch (_) {
-      // Nothing remembered: Words until the server answers.
+      // Nothing remembered: the first mode the pair has.
     }
     if (ticket != _ticket || _disposed) return;
     _ready = true;

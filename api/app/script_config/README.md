@@ -24,8 +24,9 @@ changes a symbol.
 
 [romanization.yaml](romanization.yaml) names the one way each language is written in Latin
 letters (`latin_translit`). The word prompt quotes the language's line. A language listed under
-`computed` (Amharic, Tigrinya) is respelled by code from its own script when a word is saved
-([geez_romanize.py](../utils/geez_romanize.py)), so its words and its symbol cards always agree.
+`computed` (Amharic, Japanese, Korean, the Cyrillic languages, Greek) is respelled by code from its own script when a word is saved
+([utils/romanize](../utils/romanize/)), so every card of the language reads the same; the model is
+not asked for a standard there, so the prompt of those languages does not change.
 Changing a line changes the prompt version of that language's cards: they show as Outdated in
 the admin until regenerated.
 

@@ -1,0 +1,288 @@
+{
+  "language": "jp",
+  "deck": "hiragana_voiced",
+  "order": 2,
+  "name": "Hiragana: voiced",
+  "script_code": "hiragana",
+  "example_script": "hiragana",
+  "groups": [
+    {
+      "key": "ga",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "hiragana_voiced.ga",
+          "symbol": "が",
+          "romanization": "ga",
+          "example": {
+            "text": "がらす",
+            "romanization": "garasu"
+          }
+        },
+        {
+          "key": "hiragana_voiced.gi",
+          "symbol": "ぎ",
+          "romanization": "gi",
+          "example": {
+            "text": "ぎたー",
+            "romanization": "gitā"
+          }
+        },
+        {
+          "key": "hiragana_voiced.gu",
+          "symbol": "ぐ",
+          "romanization": "gu",
+          "example": {
+            "text": "ぐらす",
+            "romanization": "gurasu"
+          }
+        },
+        {
+          "key": "hiragana_voiced.ge",
+          "symbol": "げ",
+          "romanization": "ge",
+          "example": {
+            "text": "げき",
+            "romanization": "geki"
+          }
+        },
+        {
+          "key": "hiragana_voiced.go",
+          "symbol": "ご",
+          "romanization": "go",
+          "example": {
+            "text": "ごご",
+            "romanization": "gogo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "za",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "hiragana_voiced.za",
+          "symbol": "ざ",
+          "romanization": "za",
+          "example": {
+            "text": "ざっし",
+            "romanization": "zasshi"
+          }
+        },
+        {
+          "key": "hiragana_voiced.ji",
+          "symbol": "じ",
+          "romanization": "ji",
+          "example": {
+            "text": "じむ",
+            "romanization": "jimu"
+          }
+        },
+        {
+          "key": "hiragana_voiced.zu",
+          "symbol": "ず",
+          "romanization": "zu",
+          "example": {
+            "text": "ずひょう",
+            "romanization": "zuhyō"
+          }
+        },
+        {
+          "key": "hiragana_voiced.ze",
+          "symbol": "ぜ",
+          "romanization": "ze",
+          "example": {
+            "text": "ぜんぶ",
+            "romanization": "zenbu"
+          }
+        },
+        {
+          "key": "hiragana_voiced.zo",
+          "symbol": "ぞ",
+          "romanization": "zo",
+          "example": {
+            "text": "ぞう",
+            "romanization": "zō"
+          }
+        }
+      ]
+    },
+    {
+      "key": "da",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "hiragana_voiced.da",
+          "symbol": "だ",
+          "romanization": "da",
+          "example": {
+            "text": "だす",
+            "romanization": "dasu"
+          }
+        },
+        {
+          "key": "hiragana_voiced.dji",
+          "symbol": "ぢ",
+          "romanization": "ji",
+          "label": "ji (d-row)"
+        },
+        {
+          "key": "hiragana_voiced.dzu",
+          "symbol": "づ",
+          "romanization": "zu",
+          "label": "zu (d-row)",
+          "example": {
+            "text": "つづく",
+            "romanization": "tsuzuku"
+          }
+        },
+        {
+          "key": "hiragana_voiced.de",
+          "symbol": "で",
+          "romanization": "de",
+          "example": {
+            "text": "でる",
+            "romanization": "deru"
+          }
+        },
+        {
+          "key": "hiragana_voiced.do",
+          "symbol": "ど",
+          "romanization": "do",
+          "example": {
+            "text": "どる",
+            "romanization": "doru"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ba",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "hiragana_voiced.ba",
+          "symbol": "ば",
+          "romanization": "ba",
+          "example": {
+            "text": "ばす",
+            "romanization": "basu"
+          }
+        },
+        {
+          "key": "hiragana_voiced.bi",
+          "symbol": "び",
+          "romanization": "bi",
+          "example": {
+            "text": "びん",
+            "romanization": "bin"
+          }
+        },
+        {
+          "key": "hiragana_voiced.bu",
+          "symbol": "ぶ",
+          "romanization": "bu",
+          "example": {
+            "text": "ぶた",
+            "romanization": "buta"
+          }
+        },
+        {
+          "key": "hiragana_voiced.be",
+          "symbol": "べ",
+          "romanization": "be",
+          "accept": [
+            "ベ"
+          ],
+          "example": {
+            "text": "べっど",
+            "romanization": "beddo"
+          }
+        },
+        {
+          "key": "hiragana_voiced.bo",
+          "symbol": "ぼ",
+          "romanization": "bo",
+          "example": {
+            "text": "ぼうし",
+            "romanization": "bōshi"
+          }
+        }
+      ]
+    },
+    {
+      "key": "pa",
+      "kind": "voiced",
+      "symbols": [
+        {
+          "key": "hiragana_voiced.pa",
+          "symbol": "ぱ",
+          "romanization": "pa",
+          "example": {
+            "text": "ぱんつ",
+            "romanization": "pantsu"
+          }
+        },
+        {
+          "key": "hiragana_voiced.pi",
+          "symbol": "ぴ",
+          "romanization": "pi",
+          "example": {
+            "text": "ぴあの",
+            "romanization": "piano"
+          }
+        },
+        {
+          "key": "hiragana_voiced.pu",
+          "symbol": "ぷ",
+          "romanization": "pu",
+          "example": {
+            "text": "ぷーる",
+            "romanization": "pūru"
+          }
+        },
+        {
+          "key": "hiragana_voiced.pe",
+          "symbol": "ぺ",
+          "romanization": "pe",
+          "accept": [
+            "ペ"
+          ],
+          "example": {
+            "text": "ぺん",
+            "romanization": "pen"
+          }
+        },
+        {
+          "key": "hiragana_voiced.po",
+          "symbol": "ぽ",
+          "romanization": "po",
+          "example": {
+            "text": "さんぽ",
+            "romanization": "sanpo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "small",
+      "kind": "special",
+      "symbols": [
+        {
+          "key": "hiragana_voiced.sokuon",
+          "symbol": "っ",
+          "romanization": "(doubles the next consonant)",
+          "accept": [
+            "つ"
+          ],
+          "silent": true,
+          "example": {
+            "text": "きっぷ",
+            "romanization": "kippu"
+          }
+        }
+      ]
+    }
+  ]
+}

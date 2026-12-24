@@ -1,5 +1,5 @@
 """Amharic and Tigrinya words are written in Latin letters one way: respelled from their Ge'ez
-spelling by ``app.utils.geez_romanize`` (the same code new words go through), with the
+spelling by ``app.utils.romanize.geez`` (the same code new words go through), with the
 romanization they had read only for doubled consonants and silent vowels. Words with a sign the
 code does not know keep what they had. Not undone by a downgrade: the old spellings followed no
 standard and are not kept."""
@@ -7,7 +7,7 @@ standard and are not kept."""
 import sqlalchemy as sa
 
 from alembic import op
-from app.utils.geez_romanize import romanize
+from app.utils.romanize.geez import romanize
 from app.utils.text_utils import ensure_capitalized
 
 revision = "230_respell_geez_romanization"

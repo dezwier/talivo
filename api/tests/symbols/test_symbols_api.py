@@ -77,7 +77,9 @@ def test_board_shape_and_user_state(client, test_user):
     board = _board(client, headers)
     assert board["learning_language"] == "jp"
     assert [(d["key"], d["name"], d["script_code"]) for d in board["decks"]] == [
-        ("hiragana", "Hiragana", "hiragana"), ("katakana", "Katakana", "katakana"),
+        ("hiragana", "Hiragana", "hiragana"), ("hiragana_voiced", "Hiragana: voiced", "hiragana"),
+        ("hiragana_combined", "Hiragana: combined", "hiragana"), ("katakana", "Katakana", "katakana"),
+        ("katakana_voiced", "Katakana: voiced", "katakana"), ("katakana_combined", "Katakana: combined", "katakana"),
     ]
     assert board["graduation_bin"] >= 1 and board["review_intervals_hours"]
     assert board["review_interval_bin_8_plus_hours"] > 0
@@ -99,7 +101,7 @@ def test_board_shape_and_user_state(client, test_user):
     assert (u["in_deck"], u["leitner_bin"], u["due"]) == (False, 0, False)
     e = symbols["hiragana.e"]  # another user's card
     assert (e["in_deck"], e["leitner_bin"], e["graduated"], e["due"]) == (False, 0, False, False)
-    sokuon = symbols["hiragana.sokuon"]
+    sokuon = symbols["hiragana_voiced.sokuon"]
     assert sokuon["silent"] is True and sokuon["accept"] == ["つ"]
     assert symbols["hiragana.wo"]["label"] == "wo (particle o)" and symbols["hiragana.wo"]["example"] is None
 
@@ -170,7 +172,7 @@ def test_audio_speaks_the_stored_symbol_only(client, test_user, monkeypatch):
     assert first.json()["url"].endswith(".mp3") or ".mp3?" in first.json()["url"]
     assert ask("hiragana.ka").json() == first.json()
     assert spoken == [("か", "jp")]  # made once
-    assert ask("hiragana.sokuon").status_code == 404  # silent
+    assert ask("hiragana_voiced.sokuon").status_code == 404  # silent
     assert ask("hiragana.nope").status_code == 404
     assert ask("hiragana.ka", language="it").status_code == 404
     assert ask("か").status_code == 404  # never text from the client
