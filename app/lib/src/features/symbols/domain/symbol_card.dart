@@ -158,6 +158,14 @@ class SymbolBoard {
   /// Every symbol, deck after deck, in teaching order.
   Iterable<SymbolCard> get symbols => decks.expand((deck) => deck.symbols);
 
+  /// This board with the decks of [keys] alone; the whole board when [keys] names none of them.
+  SymbolBoard only(Set<String>? keys) {
+    if (keys == null || keys.isEmpty) return this;
+    final kept = [for (final deck in decks) if (keys.contains(deck.key)) deck];
+    if (kept.isEmpty || kept.length == decks.length) return this;
+    return SymbolBoard(learningLanguage: learningLanguage, decks: kept, leitner: leitner);
+  }
+
   SymbolDeck? deck(String? key) {
     for (final deck in decks) {
       if (deck.key == key) return deck;

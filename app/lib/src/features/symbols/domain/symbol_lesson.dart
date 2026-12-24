@@ -63,11 +63,13 @@ class SymbolLessonCounts {
     required this.masteredFraction,
   });
 
-  /// From the [board]; New takes the next symbols of [deckKey] (null: of the first deck that has
-  /// any left), Review and Practice go over every deck.
-  factory SymbolLessonCounts.of(SymbolBoard board, {String? deckKey}) {
+  /// From the decks of [deckKeys] (null: every deck of [whole]), as the filter picks them: New
+  /// takes the next symbols of the first of them that has any left, Review and Practice go over
+  /// all of them.
+  factory SymbolLessonCounts.of(SymbolBoard whole, {Set<String>? deckKeys}) {
+    final board = whole.only(deckKeys);
     final all = board.symbols.toList();
-    final picked = board.deck(deckKey) ?? symbolDeckToLearn(board);
+    final picked = symbolDeckToLearn(board);
     final fresh = [
       for (final card in picked?.symbols ?? const <SymbolCard>[])
         if (!card.inDeck) card,
@@ -87,7 +89,7 @@ class SymbolLessonCounts {
   /// The symbols of the next New lesson, in teaching order.
   final List<SymbolCard> newCards;
 
-  /// Symbols of every deck not learned yet.
+  /// Symbols of the picked decks not learned yet.
   final int freshCount;
   final List<SymbolCard> dueCards;
   final List<SymbolCard> deckCards;

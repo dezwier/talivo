@@ -16,7 +16,7 @@ void main() {
     test('New takes the next four of the picked deck, in teaching order', () {
       final b = board(learned: {'hiragana.a', 'hiragana.i'});
       expect(SymbolLessonCounts.of(b).newCards.map((c) => c.symbol), ['う', 'え', 'お', 'か']);
-      expect(SymbolLessonCounts.of(b, deckKey: 'katakana').newCards.map((c) => c.symbol), ['ア', 'イ', 'ウ']);
+      expect(SymbolLessonCounts.of(b, deckKeys: {'katakana'}).newCards.map((c) => c.symbol), ['ア', 'イ', 'ウ']);
     });
 
     test('without a pick, New moves on to the next deck once the first is learned', () {

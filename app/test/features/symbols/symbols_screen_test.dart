@@ -18,7 +18,10 @@ import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/screens/symbol_cards_screen.dart';
 import 'package:archipelago/src/features/symbols/presentation/screens/symbols_screen.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/drawing_pad.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_widgets.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_overlay.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_flip_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_draw_exercise_widget.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_match_exercise_widget.dart';
@@ -95,11 +98,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the hub shows the decks to pick from and starts lessons', (tester) async {
+  /// Opens the filter, turns [deck] off, and closes it.
+  Future<void> filterOut(WidgetTester tester, String deck) async {
+    await tester.tap(byKey(SymbolsScreen.filterKey));
+    await tester.pumpAndSettle();
+    await tester.tap(byKey(SymbolFilterSheet.deckKey(deck)));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the decks are picked in the filter, not on the hub: all on until it says otherwise', (tester) async {
     await pump(tester, SymbolsScreen(service: _FakeSymbols(board())));
-    expect(byKey(SymbolsScreen.deckKey('hiragana')), findsOneWidget);
-    expect(byKey(SymbolsScreen.deckKey('katakana')), findsOneWidget);
-    expect(tester.widget<ChoiceChip>(byKey(SymbolsScreen.deckKey('hiragana'))).selected, isTrue);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.text('Hiragana'), findsOneWidget, reason: 'New names the deck it learns from');
+    await tester.tap(byKey(SymbolsScreen.filterKey));
+    await tester.pumpAndSettle();
+    FilterSheetChip chip(String deck) => tester.widget<FilterSheetChip>(byKey(SymbolFilterSheet.deckKey(deck)));
+    expect(chip('hiragana').isSelected, isTrue);
+    expect(chip('katakana').isSelected, isTrue);
+    await tester.tap(byKey(SymbolFilterSheet.deckKey('hiragana')));
+    await tester.pumpAndSettle();
+    expect(chip('hiragana').isSelected, isFalse);
+    // The last deck on stays on.
+    await tester.tap(byKey(SymbolFilterSheet.deckKey('katakana')));
+    await tester.pumpAndSettle();
+    expect(chip('katakana').isSelected, isTrue);
   });
 
   testWidgets('a New lesson of the picked deck, start to report: its answers go out once', (tester) async {
@@ -108,8 +132,7 @@ void main() {
     final reader = FakeReader(['ア', 'イ', 'ウ']);
     MlKitHandwritingReader.instance = reader;
     await pump(tester, SymbolsScreen(service: service));
-    await tester.tap(byKey(SymbolsScreen.deckKey('katakana')));
-    await tester.pumpAndSettle();
+    await filterOut(tester, 'hiragana');
     await tester.tap(byKey('learn-hub-learn-start'));
     await tester.pumpAndSettle();
     expect(byKey(SymbolsScreen.lessonKey), findsOneWidget);
@@ -176,18 +199,6 @@ void main() {
     expect(fifth.top, first.top);
   });
 
-  testWidgets('the toggle shows the grid with or without the sounds', (tester) async {
-    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board())));
-    Finder inTile(String text) =>
-        find.descendant(of: byKey(SymbolCardsScreen.tileKey('hiragana.ka')), matching: find.text(text));
-    expect(inTile('か'), findsOneWidget);
-    expect(inTile('ka'), findsOneWidget);
-    await tester.tap(find.descendant(of: byKey(SymbolCardsScreen.viewToggleKey), matching: find.text('あ')));
-    await tester.pumpAndSettle();
-    expect(inTile('か'), findsOneWidget);
-    expect(inTile('ka'), findsNothing);
-  });
-
   testWidgets('a tap opens the symbol as a card over the grid; it turns between its two sides', (tester) async {
     await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
     await tester.tap(byKey(SymbolCardsScreen.tileKey('hiragana.a')));
@@ -195,6 +206,7 @@ void main() {
     expect(byKey(SymbolCardOverlay.cardKey), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
     expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
+    expect(byKey(SymbolCardArt.artKey), findsOneWidget, reason: 'its band of art, as a rule card has');
 
     Future<void> turn() async {
       final card = tester.getRect(byKey(SymbolFlipCard.cardKey));

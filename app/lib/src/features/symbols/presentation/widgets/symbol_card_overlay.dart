@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_flip_card.dart';
 
 /// A symbol's card ([SymbolFlipCard]) open over the screen it was tapped on, as a rule's card
@@ -34,6 +35,14 @@ class SymbolCardOverlay extends StatelessWidget {
                 card: card,
                 learningLanguage: board.learningLanguage,
                 deckName: board.deck(card.deckKey)?.name,
+                art: SymbolCardArt.of(board, card) == null
+                    ? null
+                    : (fade) => SymbolCardArt.of(
+                          board,
+                          card,
+                          key: const ValueKey<String>(SymbolCardArt.artKey),
+                          fade: fade,
+                        )!,
               ),
             ),
     );

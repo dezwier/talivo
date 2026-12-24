@@ -19,15 +19,22 @@ enum SymbolCardSide {
 }
 
 /// A symbol as a card in the word card's shell (as wide, as round, the same shadow and turn: tap
-/// a half or drag sideways). Its front is the immersion side, its back the explanation side.
+/// a half or drag sideways). Its front is the immersion side, its back the explanation side. Each
+/// side has a band of art at its top ([SymbolCardArt], in its deck's colours), as a rule's card.
 class SymbolFlipCard extends StatefulWidget {
-  const SymbolFlipCard({super.key, required this.card, this.learningLanguage, this.deckName});
+  const SymbolFlipCard({super.key, required this.card, this.learningLanguage, this.deckName, this.art});
 
   final SymbolCard card;
   final String? learningLanguage;
 
-  /// The symbol's deck (Hiragana), named at the top of each side.
+  /// The symbol's deck (Hiragana), named on the art of each side.
   final String? deckName;
+
+  /// Builds the band's art, fading out over the share given; null: a plain card.
+  final Widget Function(double fade)? art;
+
+  static const frontArtHeight = 132.0;
+  static const backArtHeight = 100.0;
 
   static const cardKey = 'symbol-flip-card';
   static String sideKey(SymbolCardSide side) => 'symbol-flip-${side.name}';
@@ -139,11 +146,11 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
       SymbolCardSide.immersion => Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            glyph(168),
+            glyph(widget.art == null ? 168 : 136),
             const SizedBox(height: 12),
             speaker,
             if (example != null) ...[
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               Text(example.text, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
             ],
           ],
@@ -178,20 +185,57 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
   Widget _face(BuildContext context, SymbolCardSide side) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Padding(
+    final art = widget.art;
+    final deckName = widget.deckName ?? '';
+    final front = side == SymbolCardSide.immersion;
+    return ClipRRect(
       key: ValueKey<String>(SymbolFlipCard.sideKey(side)),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+      borderRadius: BorderRadius.circular(16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 20,
-            child: Text(
-              widget.deckName ?? '',
-              style: theme.textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant, letterSpacing: 0.6),
+          if (art != null)
+            SizedBox(
+              height: front ? SymbolFlipCard.frontArtHeight : SymbolFlipCard.backArtHeight,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  art(front ? 0.4 : 0.5),
+                  if (deckName.isNotEmpty)
+                    Positioned(
+                      left: 14,
+                      top: 14,
+                      // The deck on the card's surface colour, as a rule's topic on its art.
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(999)),
+                        child: Text(
+                          deckName,
+                          style: theme.textTheme.labelMedium
+                              ?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurface, letterSpacing: 0.2),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: SizedBox(
+                height: 20,
+                child: Text(
+                  deckName,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant, letterSpacing: 0.6),
+                ),
+              ),
             ),
-          ),
           Expanded(
-            child: Center(child: SingleChildScrollView(child: _content(context, side))),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              child: Center(child: SingleChildScrollView(child: _content(context, side))),
+            ),
           ),
         ],
       ),

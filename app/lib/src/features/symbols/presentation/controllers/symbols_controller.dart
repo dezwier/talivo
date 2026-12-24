@@ -20,7 +20,7 @@ class SymbolsController extends ChangeNotifier {
   String? _native;
   String? _learning;
   SymbolBoard? _board;
-  String? _deckKey;
+  Set<String>? _deckKeys;
   bool _loading = false;
   bool _failed = false;
   int _ticket = 0;
@@ -39,22 +39,33 @@ class SymbolsController extends ChangeNotifier {
   /// The board came back without a symbol.
   bool get isEmpty => _board != null && _board!.symbols.isEmpty;
 
-  /// The deck New learns from: the picked one, else the first with a symbol left to learn.
+  /// The decks the filter picks (every deck until it says otherwise).
+  Set<String> get deckKeys {
+    final all = {for (final deck in _board?.decks ?? const <SymbolDeck>[]) deck.key};
+    final picked = _deckKeys?.intersection(all) ?? const <String>{};
+    return picked.isEmpty ? all : picked;
+  }
+
+  /// The board of the picked decks: what the lessons and the bins are about.
+  SymbolBoard? get picked => _board?.only(_deckKeys);
+
+  /// The deck New learns from: the first picked one with a symbol left to learn.
   SymbolDeck? get deck {
-    final board = _board;
-    if (board == null) return null;
-    return board.deck(_deckKey) ?? symbolDeckToLearn(board);
+    final board = picked;
+    return board == null ? null : symbolDeckToLearn(board);
   }
 
   /// What the start card offers.
   SymbolLessonCounts get counts {
-    final board = _board;
-    return board == null ? SymbolLessonCounts.empty : SymbolLessonCounts.of(board, deckKey: deck?.key);
+    final board = picked;
+    return board == null ? SymbolLessonCounts.empty : SymbolLessonCounts.of(board);
   }
 
-  void selectDeck(String key) {
-    if (key == _deckKey || _board?.deck(key) == null) return;
-    _deckKey = key;
+  /// The filter's decks; none picked is every deck.
+  void selectDecks(Set<String> keys) {
+    final next = keys.isEmpty ? null : Set<String>.of(keys);
+    if (setEquals(next, _deckKeys)) return;
+    _deckKeys = next;
     _notify();
   }
 
@@ -93,7 +104,7 @@ class SymbolsController extends ChangeNotifier {
     _learning = learning;
     _ticket++;
     _board = null;
-    _deckKey = null;
+    _deckKeys = null;
     _failed = false;
     _loading = native != null && learning != null;
     _notify();

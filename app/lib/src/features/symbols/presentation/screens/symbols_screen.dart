@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/clear_of_bottom_bar.dart';
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
@@ -28,12 +29,14 @@ import 'package:archipelago/src/features/symbols/presentation/controllers/symbol
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_lesson_view.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_overlay.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The Learn tab in Symbols mode: the symbols of the learning language's script, on the Learn
-/// tab's hub ([LearnHubLayout]): today's lessons (New, Review, Practice), the deck New learns from
-/// when the language has several (Hiragana, Katakana), then the symbols' Leitner bins. A lesson
-/// runs here in the Learn tab's lesson widgets.
+/// tab's hub ([LearnHubLayout]): today's lessons (New, Review, Practice), then the symbols'
+/// Leitner bins. A language with several decks (Hiragana, Katakana) has a filter on the bins card
+/// that picks the decks the lessons and the bins are about. A lesson runs here in the Learn tab's
+/// lesson widgets.
 class SymbolsScreen extends StatefulWidget {
   const SymbolsScreen({
     super.key,
@@ -50,7 +53,7 @@ class SymbolsScreen extends StatefulWidget {
   static const lessonKey = 'symbols-lesson';
   static const startKey = 'symbols-lesson-start';
 
-  static String deckKey(String key) => 'symbols-deck-$key';
+  static const filterKey = 'symbols-filter';
   static String binCardKey(String key) => 'symbols-bin-card-$key';
 
   @override
@@ -225,7 +228,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
   }
 
   void _openBin(LeitnerBinData bin) {
-    final board = _controller.board;
+    final board = _controller.picked;
     if (board == null) return;
     unawaited(showLeitnerBinSheet<SymbolCard>(
       context,
@@ -326,53 +329,47 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     final counts = _controller.counts;
     final deck = _controller.deck;
     final deckSize = counts.deckCards.length;
-    // New is about the picked deck: what is left of it.
-    final deckFresh = deck?.symbols.where((card) => !card.inDeck).length ?? 0;
+    final picked = _controller.picked ?? board;
     void Function()? start(SymbolLessonKind kind) => idle ? () => unawaited(_start(kind)) : null;
     return LearnHubLayout(
       header: greeting,
-      sessionCards: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (board.decks.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  for (final each in board.decks)
-                    ChoiceChip(
-                      key: ValueKey<String>(SymbolsScreen.deckKey(each.key)),
-                      label: Text(each.name),
-                      selected: each.key == deck?.key,
-                      onSelected: idle ? (_) => _controller.selectDeck(each.key) : null,
-                    ),
-                ],
-              ),
-            ),
-          KeyedSubtree(
-            key: const ValueKey<String>(SymbolsScreen.startKey),
-            child: LearnHubSessionCards(
-              dueCount: counts.dueCards.length,
-              newAvailableCount: deckFresh,
-              practiceEligibleCount: deckSize,
-              masteredFraction: counts.masteredFraction,
-              started: deckSize > 0,
-              canStart: idle,
-              countsRefreshing: _afterLesson != null,
-              newLessonSize: counts.newCards.isEmpty ? symbolNewLessonSize : counts.newCards.length,
-              learnSubtitle: counts.newCards.isEmpty ? l10n.symbolsNewAllInDeck : deck?.name,
-              practiceSubtitle: deckSize > 0 ? l10n.symbolsPracticeDeck(deckSize) : l10n.symbolsPracticeEmpty,
-              onReview: start(SymbolLessonKind.review),
-              onLearn: start(SymbolLessonKind.learn),
-              onPractice: start(SymbolLessonKind.practice),
-            ),
-          ),
-        ],
+      sessionCards: KeyedSubtree(
+        key: const ValueKey<String>(SymbolsScreen.startKey),
+        child: LearnHubSessionCards(
+          dueCount: counts.dueCards.length,
+          newAvailableCount: counts.freshCount,
+          practiceEligibleCount: deckSize,
+          masteredFraction: counts.masteredFraction,
+          started: deckSize > 0,
+          canStart: idle,
+          countsRefreshing: _afterLesson != null,
+          newLessonSize: counts.newCards.isEmpty ? symbolNewLessonSize : counts.newCards.length,
+          learnSubtitle: counts.newCards.isEmpty ? l10n.symbolsNewAllInDeck : deck?.name,
+          practiceSubtitle: deckSize > 0 ? l10n.symbolsPracticeDeck(deckSize) : l10n.symbolsPracticeEmpty,
+          onReview: start(SymbolLessonKind.review),
+          onLearn: start(SymbolLessonKind.learn),
+          onPractice: start(SymbolLessonKind.practice),
+        ),
       ),
+      // The decks to learn are picked in the filter, as the Words' topics are.
+      chartAction: board.decks.length > 1
+          ? HeaderChipButton(
+              key: const ValueKey<String>(SymbolsScreen.filterKey),
+              icon: Icons.filter_list,
+              tooltip: l10n.filterFiltersTitle,
+              onPressed: idle
+                  ? () => unawaited(showSymbolFilterSheet(
+                        context,
+                        decks: board.decks,
+                        selected: _controller.deckKeys,
+                        onChanged: _controller.selectDecks,
+                      ))
+                  : null,
+              size: 30,
+            )
+          : null,
       chart: LeitnerDistributionCard(
-        distribution: symbolLeitnerDistribution(board),
+        distribution: symbolLeitnerDistribution(picked),
         userId: _user?.id ?? 0,
         onBinTap: idle ? _openBin : null,
         countsRefreshing: _afterLesson != null,

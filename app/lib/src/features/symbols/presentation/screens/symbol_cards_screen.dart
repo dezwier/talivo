@@ -14,9 +14,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The Cards tab in Symbols mode: every symbol of the learning language, deck after deck in the
 /// rows they are taught in. A symbol learned shows clearly (a dot when it is due, a check when
-/// mastered), one not learned yet faintly. A toggle at the top picks the side the grid shows:
-/// explanation (the symbol and its sound) or immersion (the symbol alone). A tap opens the
-/// symbol's card over the grid, as a rule's card opens ([SymbolFlipCard]).
+/// mastered), one not learned yet faintly. A tap opens the symbol's card over the grid, as a rule's
+/// card opens ([SymbolFlipCard]).
 class SymbolCardsScreen extends StatefulWidget {
   const SymbolCardsScreen({super.key, this.isCurrentTab = true, this.service = const SymbolsService()});
 
@@ -26,7 +25,6 @@ class SymbolCardsScreen extends StatefulWidget {
 
   static const listKey = 'symbol-cards-list';
   static const failedKey = 'symbol-cards-failed';
-  static const viewToggleKey = 'symbol-cards-view-toggle';
 
   static String tileKey(String key) => 'symbol-cards-tile-$key';
 
@@ -94,10 +92,6 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
   }
 
-  /// The grid shows the explanation side of each symbol (the symbol and its sound) or, with
-  /// this off, the immersion side (the symbol alone): the learner recalls the sound, then taps.
-  bool _showSounds = true;
-
   /// The symbol whose card is open over the grid.
   SymbolCard? _reading;
 
@@ -136,7 +130,6 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
                 children: [
-                  if (board.symbols.isNotEmpty) _viewToggle(context, board.symbols.first),
                   for (final deck in board.decks) ..._deck(context, l10n, deck),
                 ],
               ),
@@ -180,22 +173,6 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     ];
   }
 
-  /// Which side the grid shows, said with the first symbol itself: "あ" or "あ a".
-  Widget _viewToggle(BuildContext context, SymbolCard sample) => Align(
-        alignment: Alignment.centerRight,
-        child: SegmentedButton<bool>(
-          key: const ValueKey<String>(SymbolCardsScreen.viewToggleKey),
-          showSelectedIcon: false,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: [
-            ButtonSegment(value: false, label: Text(sample.symbol)),
-            ButtonSegment(value: true, label: Text('${sample.symbol}  ${sample.sound}')),
-          ],
-          selected: {_showSounds},
-          onSelectionChanged: (picked) => setState(() => _showSounds = picked.first),
-        ),
-      );
-
   static const _gap = 8.0;
 
   /// The symbols of one kind in rows that fill the width: five across, as the rows they are
@@ -232,7 +209,6 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
         card: card,
         size: height,
         expand: true,
-        showSound: _showSounds,
         dimmed: !card.inDeck,
         badge: _badge(context, card),
         onTap: () => setState(() => _reading = card),
