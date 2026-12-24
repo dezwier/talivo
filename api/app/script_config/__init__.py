@@ -26,6 +26,24 @@ class ScriptConfig(BaseModel):
     revisit: tuple[str, ...] = ()
 
 
+def _romanization() -> tuple[dict[str, str], dict[str, str]]:
+    raw = yaml.safe_load(Path(__file__).with_name("romanization.yaml").read_text(encoding="utf-8"))
+    standards = {str(k): str(v).strip() for k, v in raw["standards"].items()}
+    computed = {str(k): str(v) for k, v in raw.get("computed", {}).items()}
+    if any(not text for text in standards.values()) or set(computed) - set(standards):
+        raise ValueError("romanization.yaml: an empty standard, or a computed language without one")
+    return standards, computed
+
+
+# Language code -> how it is written in Latin letters; language code -> the script it is computed from.
+ROMANIZATION, COMPUTED_ROMANIZATION = _romanization()
+
+
+def romanization_standard(language: str) -> Optional[str]:
+    """How ``language`` is written in Latin letters, for the word prompt; None: no standard."""
+    return ROMANIZATION.get((language or "").strip().lower())
+
+
 def load_scripts(path: Optional[Path] = None) -> dict[str, ScriptConfig]:
     source = path or Path(__file__).with_name("scripts.yaml")
     raw = yaml.safe_load(source.read_text(encoding="utf-8"))

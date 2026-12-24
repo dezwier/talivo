@@ -3,6 +3,7 @@ Service for generating LLM prompts.
 """
 from app.llm_config import LANGUAGE_CODE_TO_NAME, load_config
 from app.models.enums import LemmaGender
+from app.script_config import romanization_standard
 from app.services.lemma_service.generation_context import LemmaGenerationContext
 from app.services.lemma_service.word_details import VariantNote, WordRule, prompt_rules
 
@@ -132,6 +133,10 @@ def build_lemma_static_user_prefix(
         task_rules = _LEMMAS["sentence_rules"]
 
     shared = _LEMMAS["shared"].format(script=default_script_code)
+    # A language written in another script has one way to be written in Latin letters.
+    standard = romanization_standard(code)
+    if standard:
+        shared = f"{shared}\n{_LEMMAS['romanization'].format(standard=standard).strip()}"
     return (
         f"{role}\nUse only JSON. Card shape for {language_spec}:\n{json_block}\n\n"
         f"Rules:\n{task_rules}\n{shared}"

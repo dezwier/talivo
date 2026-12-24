@@ -20,6 +20,15 @@ validated when they load ([content.py](../services/symbol_service/content.py)). 
 written by hand with a language model and are not generated at run time: no API call makes or
 changes a symbol.
 
+## Romanization
+
+[romanization.yaml](romanization.yaml) names the one way each language is written in Latin
+letters (`latin_translit`). The word prompt quotes the language's line. A language listed under
+`computed` (Amharic, Tigrinya) is respelled by code from its own script when a word is saved
+([geez_romanize.py](../utils/geez_romanize.py)), so its words and its symbol cards always agree.
+Changing a line changes the prompt version of that language's cards: they show as Outdated in
+the admin until regenerated.
+
 ## What a better model would change
 
 Each entry's `revisit` is specific. Across scripts the same four limits return:

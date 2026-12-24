@@ -1,0 +1,67 @@
+# The one way each language is written in Latin letters ("latin_translit"), so every card of a
+# language reads the same. The word prompt quotes the line of the language; a language under
+# `computed` is respelled by code from its own script after the model answers.
+#
+# Revisit: cards made before Dec 2026 followed no standard (in Arabic, Thai, Japanese and others
+# about half the words carry diacritics and half do not). They show as Outdated under Prompt
+# version in the admin; regenerate them, or respell them by code where the script allows it
+# (kana, Hangul, Cyrillic, Greek, Devanagari can be computed; Arabic and Hebrew cannot: their
+# vowels are not written).
+computed:
+  am: geez
+  ti: geez
+standards:
+  am: "as it is said, a consonant and a vowel for every sign: vowels ä u i a e ə o, ə only where it is spoken; doubled consonants written twice; ejectives t' ch' p' ts' and q"
+  ti: "as it is said, a consonant and a vowel for every sign: vowels ä u i a e ə o, ə only where it is spoken; doubled consonants written twice; ejectives t' ch' p' ts' and q"
+  ar: "long vowels ā ī ū; ḥ ṣ ḍ ṭ ẓ; ʿ for ع and ʾ for hamza; th dh kh gh sh; final ة as a; no case endings"
+  eg: "as said in Egyptian Arabic, in the letters of Standard Arabic romanization: ā ī ū ē ō; ḥ ṣ ḍ ṭ ẓ; ʿ ʾ; kh gh sh; g for ج"
+  pd: "as said in Palestinian Arabic, in the letters of Standard Arabic romanization: ā ī ū ē ō; ḥ ṣ ḍ ṭ ẓ; ʿ ʾ; kh gh sh"
+  sh: "as said in Levantine Arabic, in the letters of Standard Arabic romanization: ā ī ū ē ō; ḥ ṣ ḍ ṭ ẓ; ʿ ʾ; kh gh sh"
+  ma: "as said in Maghrebi Arabic, in the letters of Standard Arabic romanization: ā ī ū; ḥ ṣ ḍ ṭ ẓ; ʿ ʾ; kh gh sh; no vowel where none is said"
+  ae: "as said in Gulf Arabic, in the letters of Standard Arabic romanization: ā ī ū ē ō; ḥ ṣ ḍ ṭ ẓ; ʿ ʾ; kh gh sh; ch and g where said"
+  fa: "vowels ā a e o i u; kh gh sh zh ch; ʿ for ع; no other diacritics"
+  ur: "ā ī ū e o ai au; retroflex ṭ ḍ ṛ; kh gh sh; ṅ for a nasal vowel; aspirates with h (bh, ph, th)"
+  ps: "ā and ə; retroflex ṭ ḍ ṛ ṇ; ts dz; ṣh ẓh; kh gh sh zh"
+  sd: "ā ī ū e o; retroflex ṭ ḍ ṛ ṇ; implosives ɓ ɗ ʄ ɠ; kh gh sh; aspirates with h"
+  ku: "the Kurdish Latin (Hawar) alphabet: ç ş ê î û, x, q"
+  he: "plain modern Israeli: ch for ח and כ, ts, sh; an apostrophe only between two vowels; no diacritics"
+  bh: "SBL general-purpose: ḥ ṭ ṣ q, ʾ ʿ, sh; v and kh and f for the soft b k p"
+  ru: "BGN/PCGN: zh kh ts ch sh shch; y for й and ы; ʹ for ь; no other diacritics"
+  uk: "BGN/PCGN: h for г, g for ґ; zh kh ts ch sh shch; y for и, i for і, yi for ї; ʹ for ь"
+  be: "BGN/PCGN: h for г; zh kh ts ch sh; w for ў; y for ы; ʹ for ь"
+  bg: "the official Streamlined System: zh h ts ch sh sht; a for ъ; y for й"
+  mk: "the official digraph system: gj kj zh dz lj nj ch dzh sh; j for ј"
+  kk: "BGN/PCGN-style: ä ö ü ū; gh q ng; zh kh ts ch sh; y for ы"
+  ky: "BGN/PCGN-style: ö ü; ng; j for ж; kh ts ch sh; y for ы"
+  tg: "BGN/PCGN-style: ī ū; gh q h j; zh kh ch sh; ʼ for ъ"
+  mn: "ö ü; j for ж; kh ts ch sh; long vowels written twice"
+  cu: "scholarly: ě for ѣ, ь and ъ kept, ę ǫ for the nasals, š ž č c, x for х"
+  el: "as said in Modern Greek: v for β, g for γ, d for δ, th, ch for χ, x for ξ, ps; i for η ι υ; no stress marks"
+  ag: "classical: ē and ō for η and ω; ph th kh; y for υ; h for the rough breathing; no accents"
+  hy: "no diacritics: gh kh ts dz ch sh zh; ' after an aspirated consonant left out"
+  ka: "the Georgian national system: no diacritics; an apostrophe for ejectives (t' k' p' ts' ch')"
+  hi: "IAST letters (ā ī ū, ṭ ḍ ṇ, ś ṣ, ṃ), without the a that is not said (kamal, not kamala)"
+  mr: "IAST letters (ā ī ū, ṭ ḍ ṇ ḷ, ś ṣ, ṃ), without the a that is not said"
+  ne: "IAST letters (ā ī ū, ṭ ḍ ṇ, ś ṣ, ṃ), without the a that is not said"
+  sa: "IAST in full (ā ī ū ṛ ṝ ḷ, ṭ ḍ ṇ, ś ṣ, ṃ ḥ), every a written"
+  pi: "IAST in full (ā ī ū, ṭ ḍ ṇ ḷ, ṃ), every a written"
+  bn: "ISO 15919 letters (ā ī ū, ṭ ḍ ṇ, ś ṣ, ṃ), without the a that is not said"
+  gu: "ISO 15919 letters (ā ī ū, ṭ ḍ ṇ ḷ, ś ṣ, ṃ), without the a that is not said"
+  pa: "ISO 15919 letters (ā ī ū, ṭ ḍ ṇ ṛ, ś, ṃ), without the a that is not said"
+  or: "ISO 15919 letters (ā ī ū, ṭ ḍ ṇ ḷ, ś ṣ, ṃ)"
+  ta: "ISO 15919 letters (ā ī ū ē ō, ṭ ṇ ḷ ḻ ṟ ṉ ṅ ñ)"
+  te: "ISO 15919 letters (ā ī ū ē ō, ṭ ḍ ṇ ḷ, ś ṣ, ṃ)"
+  kn: "ISO 15919 letters (ā ī ū ē ō, ṭ ḍ ṇ ḷ, ś ṣ, ṃ)"
+  ml: "ISO 15919 letters (ā ī ū ē ō, ṭ ḍ ṇ ḷ ḻ ṟ, ś ṣ, ṃ)"
+  si: "ISO 15919 letters (ā ī ū ē ō æ ǣ, ṭ ḍ ṇ ḷ, ś ṣ, ṃ)"
+  th: "RTGS: no tone marks, no vowel length, no diacritics"
+  lo: "as RTGS does for Thai: no tone marks, no vowel length, no diacritics"
+  km: "UNGEGN-style without diacritics"
+  my: "plain, as BGN/PCGN without diacritics or tone marks"
+  bo: "Wylie"
+  ko: "Revised Romanization of Korean"
+  jp: "Hepburn with macrons (ō, ū); n before b, m and p"
+  zh: "Hanyu Pinyin with tone marks"
+  wy: "Hanyu Pinyin with tone marks"
+  hk: "Jyutping with tone numbers"
+  wu: "Wugniu romanization"

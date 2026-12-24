@@ -6,12 +6,16 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.models.models import LanguageScript, Lemma, LemmaScript, Script
+from app.script_config import COMPUTED_ROMANIZATION
+from app.utils import geez_romanize
 from app.utils.text_utils import ensure_capitalized
 
 # A script whose text is not written by anyone but copied from another script of the same
 # lemma: Tengwar holds the Latin text, and is drawn in Tengwar letters where it is shown
 # (app/utils/tengwar_transcribe.py). So it is never asked of the model or of an editor.
 DERIVED_SCRIPT_SOURCE = {"tengwar": "latin"}
+# The script (``script.code``) a language's text in Latin letters is stored in.
+ROMANIZED_SCRIPT = "latin_translit"
 
 
 def get_language_scripts(
@@ -103,6 +107,14 @@ def validate_and_collect_script_texts(
         for code, text in script_texts.items()
         if code in allowed_codes and text.strip()
     }
+
+    # A romanization the script itself gives (Amharic) is respelled by code: the model's own is
+    # read only for what the spelling does not say (doubled consonants, silent vowels).
+    source = COMPUTED_ROMANIZATION.get((language_code or "").strip().lower())
+    if source == "geez" and normalized.get(source) and ROMANIZED_SCRIPT in allowed_codes:
+        respelled = geez_romanize.romanize(normalized[source], hint=normalized.get(ROMANIZED_SCRIPT))
+        if respelled:
+            normalized[ROMANIZED_SCRIPT] = ensure_capitalized(respelled)
 
     default_script_text = normalized.get(default_script_code)
     if not default_script_text:

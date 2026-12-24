@@ -16,7 +16,7 @@
      "romanization": "mä",
      "example": {
       "text": "መኖር",
-      "romanization": "mänor"
+      "romanization": "männor"
      }
     },
     {
@@ -34,7 +34,7 @@
      "romanization": "mi",
      "example": {
       "text": "ሚስት",
-      "romanization": "misət"
+      "romanization": "mist"
      }
     },
     {
@@ -85,7 +85,7 @@
      "romanization": "tä",
      "example": {
       "text": "ተሰማ",
-      "romanization": "täsäma"
+      "romanization": "täsämma"
      }
     },
     {
@@ -94,7 +94,7 @@
      "romanization": "tu",
      "example": {
       "text": "ሁለቱም",
-      "romanization": "hulätum"
+      "romanization": "hulättum"
      }
     },
     {
@@ -103,7 +103,7 @@
      "romanization": "ti",
      "example": {
       "text": "ቲሸርት",
-      "romanization": "tishärət"
+      "romanization": "tishärt"
      }
     },
     {
@@ -139,7 +139,7 @@
      "romanization": "to",
      "example": {
       "text": "ጠፍቶ",
-      "romanization": "t'äfəto"
+      "romanization": "t'äfto"
      }
     }
    ]
@@ -172,7 +172,7 @@
      "romanization": "ri",
      "example": {
       "text": "ሪፖርት",
-      "romanization": "riporət"
+      "romanization": "riport"
      }
     },
     {
@@ -199,7 +199,7 @@
      "romanization": "rə",
      "example": {
       "text": "ርዕስ",
-      "romanization": "rəəs"
+      "romanization": "rə'əs"
      }
     },
     {
@@ -244,7 +244,7 @@
      "label": "si (isat)",
      "example": {
       "text": "ታክሲ",
-      "romanization": "takəsi"
+      "romanization": "taksi"
      }
     },
     {
@@ -284,7 +284,7 @@
      "label": "so (isat)",
      "example": {
       "text": "ሶስት",
-      "romanization": "sosət"
+      "romanization": "sost"
      }
     }
    ]
@@ -308,7 +308,7 @@
      "romanization": "nu",
      "example": {
       "text": "የአሁኑ",
-      "romanization": "yäahunu"
+      "romanization": "yä'ahunu"
      }
     },
     {
@@ -344,7 +344,7 @@
      "romanization": "nə",
      "example": {
       "text": "ንግድ",
-      "romanization": "nəgəd"
+      "romanization": "nəgd"
      }
     },
     {
@@ -353,7 +353,7 @@
      "romanization": "no",
      "example": {
       "text": "ኖቬምበር",
-      "romanization": "noveməbär"
+      "romanization": "novembär"
      }
     }
    ]
@@ -413,7 +413,7 @@
      "romanization": "bə",
      "example": {
       "text": "ብሎግ",
-      "romanization": "bəlog"
+      "romanization": "blog"
      }
     },
     {
@@ -422,7 +422,7 @@
      "romanization": "bo",
      "example": {
       "text": "ቦርሳ",
-      "romanization": "borəsa"
+      "romanization": "borsa"
      }
     }
    ]

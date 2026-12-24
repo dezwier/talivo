@@ -35,7 +35,7 @@
      "romanization": "pa",
      "example": {
       "text": "ፓስፖርት",
-      "romanization": "pasəporət"
+      "romanization": "pasport"
      }
     },
     {
@@ -49,7 +49,7 @@
      "romanization": "pə",
      "example": {
       "text": "ፕሮጀክት",
-      "romanization": "pərojäkət"
+      "romanization": "projäkt"
      }
     },
     {
@@ -97,7 +97,7 @@
      "romanization": "ve",
      "example": {
       "text": "ኖቬምበር",
-      "romanization": "noveməbär"
+      "romanization": "novembär"
      }
     },
     {
@@ -147,7 +147,7 @@
      "romanization": "zhə",
      "example": {
       "text": "ሰንጠረዥ",
-      "romanization": "sänət'äräzh"
+      "romanization": "sänt'äräzh"
      }
     },
     {
@@ -187,7 +187,7 @@
      "romanization": "p'e",
      "example": {
       "text": "ጠረጴዛ",
-      "romanization": "t'äräp'eza"
+      "romanization": "t'äräpp'eza"
      }
     },
     {
@@ -245,7 +245,7 @@
      "label": "he (hamer)",
      "example": {
       "text": "መጽሔት",
-      "romanization": "mäts'əhet"
+      "romanization": "mäts'het"
      }
     },
     {
@@ -447,7 +447,7 @@
      "label": "a (ayn, 4th)",
      "example": {
       "text": "ዓይን",
-      "romanization": "ayən"
+      "romanization": "ayn"
      }
     },
     {
@@ -463,7 +463,7 @@
      "label": "ə (ayn)",
      "example": {
       "text": "ዕድሜ",
-      "romanization": "ədəme"
+      "romanization": "ədme"
      }
     },
     {
@@ -507,7 +507,7 @@
      "label": "ts'a (tsehay)",
      "example": {
       "text": "ሕንፃ",
-      "romanization": "hənəts'a"
+      "romanization": "hənts'a"
      }
     },
     {
@@ -523,7 +523,7 @@
      "label": "ts'ə (tsehay)",
      "example": {
       "text": "ድምፅ",
-      "romanization": "dəməts'"
+      "romanization": "dəmts'"
      }
     },
     {
