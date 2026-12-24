@@ -13,12 +13,12 @@ from app.schemas.symbols import (
     SymbolGroupResponse,
     SymbolResponse,
 )
+from app.script_config import handwriting_model
 from app.services.platform_config.service import (
     get_leitner_graduation_bin,
     get_leitner_review_bin_8_plus_hours,
     get_leitner_review_intervals_hours,
 )
-from app.script_config import handwriting_model
 from app.services.symbol_service.content import Deck, _code, decks_for
 
 
