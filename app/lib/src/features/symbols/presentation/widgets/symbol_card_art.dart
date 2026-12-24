@@ -24,13 +24,8 @@ class SymbolCardArt extends StatelessWidget {
   /// The decks' palettes in turn ([kAvatarStylePalettes]): navy, terracotta, forest, plum, ...
   static const deckPalettes = [4, 1, 7, 5, 0, 3, 2, 6];
 
-  /// The art of [card] on [board]; null for a symbol the board does not have.
-  static SymbolCardArt? of(SymbolBoard board, SymbolCard card, {Key? key, double fade = 0}) {
-    final deckIndex = board.decks.indexWhere((deck) => deck.key == card.deckKey);
-    if (deckIndex < 0) return null;
-    final groupIndex = board.decks[deckIndex].groups.indexWhere((group) => group.key == card.groupKey);
-    return SymbolCardArt(key: key, deckIndex: deckIndex, groupIndex: groupIndex < 0 ? 0 : groupIndex, fade: fade);
-  }
+  SymbolCardArt.of(SymbolCardLook look, {Key? key, double fade = 0})
+      : this(key: key, deckIndex: look.deckIndex, groupIndex: look.groupIndex, fade: fade);
 
   AvatarStylePalette get palette {
     final p = kAvatarStylePalettes[deckPalettes[deckIndex % deckPalettes.length]];

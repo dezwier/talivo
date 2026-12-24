@@ -32,6 +32,8 @@ enum _Phase { drawing, checking, selfCheck, done }
 /// right symbol over the drawing. Without a reader (no model yet, an unsupported phone) the right
 /// symbol shows and the learner says whether they had it.
 ///
+/// Once it is answered the symbol's card shows, to turn, under what the check said.
+///
 /// Skip gives up (a fail). After a fail "Mark as correct" overrules the check, as for a typed
 /// answer: no reader is always right about handwriting.
 class SymbolDrawExerciseWidget extends StatefulWidget {
@@ -178,7 +180,46 @@ class _SymbolDrawExerciseWidgetState extends State<SymbolDrawExerciseWidget> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final drawing = _phase == _Phase.drawing;
-    final revealed = _phase == _Phase.done || _phase == _Phase.selfCheck;
+    final revealed = _phase == _Phase.selfCheck;
+    final task = widget.exercise.symbolTask!;
+    if (_phase == _Phase.done) {
+      return SymbolExerciseFrame(
+        prompt: null,
+        body: Column(
+          children: [
+            if ((_note ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Text(
+                  _note!,
+                  key: const ValueKey<String>(SymbolDrawExerciseWidget.noteKey),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: _outcome == ExerciseOutcome.failed ? scheme.error : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: SymbolLessonCard(task: task, learningLanguage: widget.learningLanguage, answered: true),
+            ),
+          ],
+        ),
+        actions: KeyedSubtree(
+          key: const ValueKey<String>(SymbolDrawExerciseWidget.nextKey),
+          child: ExerciseEvaluationBottomActions(
+            showMarkAsCorrect: _checked == ExerciseOutcome.failed,
+            markAsCorrectVisible: _checked == ExerciseOutcome.failed,
+            markAsCorrectInteractive: true,
+            nextVisible: true,
+            nextInteractive: true,
+            markAsCorrectSelected: _checked == ExerciseOutcome.failed && _outcome != ExerciseOutcome.failed,
+            onMarkAsCorrectPressed: _toggleMarkedCorrect,
+            onNextPressed: widget.onComplete,
+          ),
+        ),
+      );
+    }
     return SymbolExerciseFrame(
       prompt: _trace ? l10n.symbolTracePrompt : l10n.symbolDrawPrompt,
       body: Column(
@@ -263,19 +304,6 @@ class _SymbolDrawExerciseWidgetState extends State<SymbolDrawExerciseWidget> {
         ],
       ),
       actions: switch (_phase) {
-        _Phase.done => KeyedSubtree(
-            key: const ValueKey<String>(SymbolDrawExerciseWidget.nextKey),
-            child: ExerciseEvaluationBottomActions(
-              showMarkAsCorrect: _checked == ExerciseOutcome.failed,
-              markAsCorrectVisible: _checked == ExerciseOutcome.failed,
-              markAsCorrectInteractive: true,
-              nextVisible: true,
-              nextInteractive: true,
-              markAsCorrectSelected: _checked == ExerciseOutcome.failed && _outcome != ExerciseOutcome.failed,
-              onMarkAsCorrectPressed: _toggleMarkedCorrect,
-              onNextPressed: widget.onComplete,
-            ),
-          ),
         _Phase.selfCheck => Row(
             children: [
               Expanded(

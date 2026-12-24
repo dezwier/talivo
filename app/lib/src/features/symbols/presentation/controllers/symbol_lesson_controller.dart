@@ -76,6 +76,7 @@ class SymbolLessonController extends ChangeNotifier {
       symbolLessonCards(kind, counts, random: _random),
       kind: kind,
       pool: board.symbols.toList(),
+      board: board,
       random: _random,
     );
     if (exercises.isEmpty) return false;

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
 import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_flip_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The frame of a symbol exercise: a short [prompt], the [body] in the room that is left, and
@@ -64,4 +66,33 @@ class SymbolSoundButton extends StatelessWidget {
       icon: const Icon(Icons.volume_up_rounded),
     );
   }
+}
+
+/// The symbol's own card in a lesson, as a word's lesson shows the word's card: the card of the
+/// Cards tab ([SymbolFlipCard]), turned by a tap or a drag. A new symbol opens on its front; an
+/// answered one on its explanation ([answered]), the answer itself.
+class SymbolLessonCard extends StatelessWidget {
+  const SymbolLessonCard({super.key, required this.task, this.learningLanguage, this.answered = false, this.say = false});
+
+  final SymbolTask task;
+  final String? learningLanguage;
+  final bool answered;
+
+  /// Whether the symbol is said as the card shows.
+  final bool say;
+
+  static const cardKey = 'symbol-lesson-card';
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        key: const ValueKey<String>(cardKey),
+        padding: kLessonDictionaryCardOuterPadding,
+        child: SymbolFlipCard(
+          card: task.card,
+          learningLanguage: learningLanguage,
+          look: task.look ?? const SymbolCardLook(),
+          firstSide: answered ? SymbolCardSide.explanation : SymbolCardSide.immersion,
+          sayOnOpen: say,
+        ),
+      );
 }

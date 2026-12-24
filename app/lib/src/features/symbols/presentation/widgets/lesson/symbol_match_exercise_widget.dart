@@ -13,8 +13,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Reading a symbol, both ways: the symbol is shown and its sound is picked, or the sound is
 /// said and its symbol is picked, from four. As a word's match, the first pick is the answer
-/// (right or wrong); a wrong one is marked and the learner picks on until the right one, then
-/// Next comes.
+/// (right or wrong); a wrong one is marked and the learner picks on until the right one. Then
+/// the symbol's card shows, to turn, and Next comes.
 class SymbolMatchExerciseWidget extends StatefulWidget {
   const SymbolMatchExerciseWidget({
     super.key,
@@ -86,8 +86,10 @@ class _SymbolMatchExerciseWidgetState extends State<SymbolMatchExerciseWidget> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return SymbolExerciseFrame(
-      prompt: task.toSound ? l10n.symbolMatchPickSound : l10n.symbolMatchPickSymbol,
-      body: Padding(
+      prompt: _solved ? null : (task.toSound ? l10n.symbolMatchPickSound : l10n.symbolMatchPickSymbol),
+      body: _solved
+          ? SymbolLessonCard(task: task, learningLanguage: widget.learningLanguage, answered: true)
+          : Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
           children: [

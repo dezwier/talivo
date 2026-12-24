@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_exercise_frame.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
 
 /// The two sides of a symbol's card, as a word's card has them: its front and its back.
 enum SymbolCardSide {
@@ -22,16 +23,26 @@ enum SymbolCardSide {
 /// a half or drag sideways). Its front is the immersion side, its back the explanation side. Each
 /// side has a band of art at its top ([SymbolCardArt], in its deck's colours), as a rule's card.
 class SymbolFlipCard extends StatefulWidget {
-  const SymbolFlipCard({super.key, required this.card, this.learningLanguage, this.deckName, this.art});
+  const SymbolFlipCard({
+    super.key,
+    required this.card,
+    this.learningLanguage,
+    this.look,
+    this.firstSide = SymbolCardSide.immersion,
+    this.sayOnOpen = true,
+  });
 
   final SymbolCard card;
   final String? learningLanguage;
 
-  /// The symbol's deck (Hiragana), named on the art of each side.
-  final String? deckName;
+  /// The symbol's deck (named on each side) and its art; null: a plain card.
+  final SymbolCardLook? look;
 
-  /// Builds the band's art, fading out over the share given; null: a plain card.
-  final Widget Function(double fade)? art;
+  /// The side it opens on: in a lesson an answered symbol opens on its explanation.
+  final SymbolCardSide firstSide;
+
+  /// Whether the symbol is said as the card opens (a lesson that just said it passes false).
+  final bool sayOnOpen;
 
   static const frontArtHeight = 132.0;
   static const backArtHeight = 100.0;
@@ -50,15 +61,18 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
   static const double _swipeSensitivity = 2;
   static const SpringDescription _spring = SpringDescription(mass: 1.5, stiffness: 100, damping: 12);
 
-  late final AnimationController _turn = AnimationController.unbounded(vsync: this)..addListener(_onTurn);
+  late final AnimationController _turn =
+      AnimationController.unbounded(vsync: this, value: widget.firstSide.index * _halfTurn)..addListener(_onTurn);
   double _width = 1;
-  double _lastTarget = 0;
-  int _shown = 0;
+  late double _lastTarget = widget.firstSide.index * _halfTurn;
+  late int _shown = widget.firstSide.index;
 
   @override
   void initState() {
     super.initState();
-    SymbolAudioService.instance.play(widget.card, learningLanguage: widget.learningLanguage ?? '');
+    if (widget.sayOnOpen) {
+      SymbolAudioService.instance.play(widget.card, learningLanguage: widget.learningLanguage ?? '');
+    }
   }
 
   @override
@@ -146,7 +160,7 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
       SymbolCardSide.immersion => Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            glyph(widget.art == null ? 168 : 136),
+            glyph(widget.look == null ? 168 : 136),
             const SizedBox(height: 12),
             speaker,
             if (example != null) ...[
@@ -185,8 +199,8 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
   Widget _face(BuildContext context, SymbolCardSide side) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final art = widget.art;
-    final deckName = widget.deckName ?? '';
+    final look = widget.look;
+    final deckName = look?.deckName ?? '';
     final front = side == SymbolCardSide.immersion;
     return ClipRRect(
       key: ValueKey<String>(SymbolFlipCard.sideKey(side)),
@@ -194,13 +208,17 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (art != null)
+          if (look != null)
             SizedBox(
               height: front ? SymbolFlipCard.frontArtHeight : SymbolFlipCard.backArtHeight,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  art(front ? 0.4 : 0.5),
+                  SymbolCardArt.of(
+                    look,
+                    key: const ValueKey<String>(SymbolCardArt.artKey),
+                    fade: front ? 0.4 : 0.5,
+                  ),
                   if (deckName.isNotEmpty)
                     Positioned(
                       left: 14,

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -7,9 +5,10 @@ import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart'
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_exercise_frame.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
 
-/// A new symbol in a lesson, as a word's discovery: the symbol large, its sound (said once it
-/// shows, and again on the speaker) and a word that uses it. The lesson's shared Next button
-/// floats below (the carousel records the discovery when it is tapped).
+/// A new symbol in a lesson, as a word's discovery: its card of the Cards tab, to turn (the
+/// symbol, said once it shows, and a word written with it; on its back its sound and the word
+/// read and translated). The lesson's shared Next button floats below (the carousel records the
+/// discovery when it is tapped).
 class SymbolDiscoveryExerciseWidget extends StatefulWidget {
   const SymbolDiscoveryExerciseWidget({
     super.key,
@@ -35,69 +34,16 @@ class _SymbolDiscoveryExerciseWidgetState extends State<SymbolDiscoveryExerciseW
   void initState() {
     super.initState();
     widget.onExerciseStart?.call(widget.exercise);
-    final card = widget.exercise.symbolTask?.card;
-    if (widget.autoPlay && card != null) {
-      unawaited(SymbolAudioService.instance.play(card, learningLanguage: widget.learningLanguage ?? ''));
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final card = widget.exercise.symbolTask?.card;
-    if (card == null) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final example = card.example;
+    final task = widget.exercise.symbolTask;
+    if (task == null) return const SizedBox.shrink();
     return SymbolExerciseFrame(
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: scheme.outline.withValues(alpha: 0.2)),
-          ),
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    card.symbol,
-                    key: const ValueKey<String>(SymbolDiscoveryExerciseWidget.symbolKey),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 132, height: 1.15, color: scheme.onSurface),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    card.sound,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 12),
-                  SymbolSoundButton(card: card, learningLanguage: widget.learningLanguage, size: 52),
-                  if (example != null) ...[
-                    const SizedBox(height: 20),
-                    Divider(color: scheme.outline.withValues(alpha: 0.2)),
-                    const SizedBox(height: 12),
-                    Text(example.text, style: theme.textTheme.headlineMedium),
-                    if (example.romanization.isNotEmpty)
-                      Text(
-                        example.romanization,
-                        style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    if (example.meaning != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(example.meaning!, style: theme.textTheme.bodyLarge),
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
+      body: KeyedSubtree(
+        key: const ValueKey<String>(SymbolDiscoveryExerciseWidget.symbolKey),
+        child: SymbolLessonCard(task: task, learningLanguage: widget.learningLanguage, say: widget.autoPlay),
       ),
     );
   }

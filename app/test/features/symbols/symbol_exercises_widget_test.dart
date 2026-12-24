@@ -8,8 +8,12 @@ import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/drawing_pad.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_discovery_exercise_widget.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_draw_exercise_widget.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_exercise_frame.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_match_exercise_widget.dart';
+
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_flip_card.dart';
 
 import '../../support/pump_app.dart';
 import 'symbol_fixtures.dart';
@@ -53,6 +57,29 @@ void main() {
       await tester.tap(byKey(SymbolMatchExerciseWidget.optionKey(a.key)));
       await tester.pump();
       expect(outcomes, [ExerciseOutcome.succeeded]);
+
+      // Answered: the symbol's card, open on its explanation, turns to its front and back.
+      await tester.pumpAndSettle();
+      expect(byKey(SymbolLessonCard.cardKey), findsOneWidget);
+      expect(byKey(SymbolMatchExerciseWidget.optionKey(i.key)), findsNothing);
+      expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsOneWidget);
+      final card = tester.getRect(byKey(SymbolFlipCard.cardKey));
+      await tester.tapAt(Offset(card.right - 30, card.top + 40));
+      await tester.pumpAndSettle();
+      expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
+    });
+
+    testWidgets('a new symbol is its card, front first, to turn', (tester) async {
+      await tester.pumpWidget(localizedApp(SymbolDiscoveryExerciseWidget(
+        exercise: Exercise.symbol(ExerciseType.symbolDiscovery, SymbolTask(card: a)),
+        learningLanguage: 'jp',
+      )));
+      await tester.pumpAndSettle();
+      expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
+      final card = tester.getRect(byKey(SymbolFlipCard.cardKey));
+      await tester.tapAt(Offset(card.right - 30, card.top + 40));
+      await tester.pumpAndSettle();
+      expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsOneWidget);
     });
 
     testWidgets('sound to symbol: a wrong first pick is the answer, and picking goes on', (tester) async {

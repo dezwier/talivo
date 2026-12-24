@@ -179,3 +179,22 @@ class SymbolBoard {
         leitner: LeitnerSettings.fromJson(json),
       );
 }
+
+/// How a symbol's card is dressed: its deck's name, and where its deck and its row stand (the
+/// card's art takes its colours from the first and its motif from the second).
+class SymbolCardLook {
+  const SymbolCardLook({this.deckName = '', this.deckIndex = 0, this.groupIndex = 0});
+
+  final String deckName;
+  final int deckIndex;
+  final int groupIndex;
+
+  /// [card]'s look on [board]; null for a symbol the board does not have.
+  static SymbolCardLook? of(SymbolBoard board, SymbolCard card) {
+    final deckIndex = board.decks.indexWhere((deck) => deck.key == card.deckKey);
+    if (deckIndex < 0) return null;
+    final deck = board.decks[deckIndex];
+    final groupIndex = deck.groups.indexWhere((group) => group.key == card.groupKey);
+    return SymbolCardLook(deckName: deck.name, deckIndex: deckIndex, groupIndex: groupIndex < 0 ? 0 : groupIndex);
+  }
+}

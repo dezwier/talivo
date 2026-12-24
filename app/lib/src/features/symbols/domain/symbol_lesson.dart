@@ -41,7 +41,7 @@ const symbolGuidedUpToBin = 2;
 
 /// What a symbol exercise is about ([Exercise.symbolTask]).
 class SymbolTask {
-  const SymbolTask({required this.card, this.cards = const [], this.toSound = false});
+  const SymbolTask({required this.card, this.cards = const [], this.toSound = false, this.look});
 
   /// The symbol asked (a summary: its first).
   final SymbolCard card;
@@ -51,6 +51,9 @@ class SymbolTask {
 
   /// A match: true shows the symbol and asks its sound, false says the sound and asks the symbol.
   final bool toSound;
+
+  /// How [card]'s card is dressed when the exercise shows it; null: plainly.
+  final SymbolCardLook? look;
 }
 
 /// What the hub's start card offers, read from the board.
@@ -145,7 +148,7 @@ List<SymbolCard> symbolMatchChoices(
 }
 
 /// The exercises of a [kind] lesson on [cards], in order. [pool] is every symbol of the language
-/// (wrong answers of a match come from it).
+/// (wrong answers of a match come from it); [board] dresses the cards the exercises show.
 ///
 /// New: each symbol's discovery, a summary of them, then for each its sound to its symbol, its
 /// symbol to its sound, tracing it over the faint symbol, and drawing it from memory. Review and
@@ -155,9 +158,11 @@ List<Exercise> symbolLessonExercises(
   List<SymbolCard> cards, {
   required SymbolLessonKind kind,
   required List<SymbolCard> pool,
+  SymbolBoard? board,
   Random? random,
 }) {
   final rnd = random ?? Random();
+  SymbolCardLook? look(SymbolCard card) => board == null ? null : SymbolCardLook.of(board, card);
   final seen = <String>{};
   final unique = [for (final card in cards) if (seen.add(card.key)) card];
   if (unique.isEmpty) return const [];
@@ -168,17 +173,18 @@ List<Exercise> symbolLessonExercises(
           card: card,
           cards: symbolMatchChoices(card, lesson: unique, pool: pool, random: rnd),
           toSound: toSound,
+          look: look(card),
         ),
       );
   if (kind == SymbolLessonKind.learn) {
     return [
-      for (final card in unique) Exercise.symbol(ExerciseType.symbolDiscovery, SymbolTask(card: card)),
+      for (final card in unique) Exercise.symbol(ExerciseType.symbolDiscovery, SymbolTask(card: card, look: look(card))),
       if (unique.length > 1)
         Exercise.symbol(ExerciseType.symbolSummary, SymbolTask(card: unique.first, cards: unique)),
       for (final card in mixed()) match(card, toSound: false),
       for (final card in mixed()) match(card, toSound: true),
-      for (final card in unique) Exercise.symbol(ExerciseType.symbolTrace, SymbolTask(card: card)),
-      for (final card in mixed()) Exercise.symbol(ExerciseType.symbolDraw, SymbolTask(card: card)),
+      for (final card in unique) Exercise.symbol(ExerciseType.symbolTrace, SymbolTask(card: card, look: look(card))),
+      for (final card in mixed()) Exercise.symbol(ExerciseType.symbolDraw, SymbolTask(card: card, look: look(card))),
     ];
   }
   final order = mixed();
@@ -187,7 +193,7 @@ List<Exercise> symbolLessonExercises(
     for (final card in order.reversed)
       Exercise.symbol(
         card.leitnerBin <= symbolGuidedUpToBin ? ExerciseType.symbolTrace : ExerciseType.symbolDraw,
-        SymbolTask(card: card),
+        SymbolTask(card: card, look: look(card)),
       ),
   ];
 }
