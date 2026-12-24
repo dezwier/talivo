@@ -7,7 +7,8 @@ from sqlmodel import Session, select
 from app.models.models import Exercise, Lesson, UserSymbolCard
 from app.schemas.lesson import SymbolExerciseData
 from app.services.srs_service import update_srs_for_symbol_card
-from app.services.symbol_service.content import _code, symbol
+from app.services.symbol_service.content import _code, shared_key, symbol
+from app.services.symbol_service.progress import cards_by_key
 
 logger = logging.getLogger(__name__)
 
@@ -56,19 +57,14 @@ def record_symbol_exercises(
         return 0
     language = lesson.learning_language
     keys = list(dict.fromkeys(item.symbol_key for item in items))
-    cards = {
-        c.symbol_key: c
-        for c in session.exec(
-            select(UserSymbolCard).where(
-                UserSymbolCard.user_id == user_id,
-                UserSymbolCard.language_code == language,
-                UserSymbolCard.symbol_key.in_(keys),  # type: ignore[attr-defined]
-            )
-        ).all()
-    }
+    known = cards_by_key(session, user_id, language)
+    cards = {key: known[key] for key in keys if key in known}
     for key in keys:
         if update_srs and key not in cards:
-            cards[key] = UserSymbolCard(user_id=user_id, language_code=language, symbol_key=key, leitner_bin=0)
+            cards[key] = UserSymbolCard(
+                user_id=user_id, language_code=language, symbol_key=key,
+                shared_key=shared_key(language, key), leitner_bin=0,
+            )
             session.add(cards[key])
     session.flush()
     created = [
@@ -87,6 +83,6 @@ def record_symbol_exercises(
     for row in created:
         session.expire(row)  # reloaded as a commit would (stored times come back naive UTC)
     lesson_exercises = session.exec(select(Exercise).where(Exercise.lesson_id == lesson.id)).all()
-    for card in cards.values():
+    for card in {id(c): c for c in cards.values()}.values():
         update_srs_for_symbol_card(session, card, lesson.id, list(lesson_exercises))
     return len(cards)

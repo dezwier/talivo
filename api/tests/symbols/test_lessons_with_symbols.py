@@ -248,3 +248,60 @@ def test_data_reset_and_language_reset_clear_symbol_cards(client):
         assert session.exec(select(UserSymbolCard)).first() is None
         assert session.exec(select(Exercise)).first() is None
         assert session.get(User, other_id) is not None
+
+
+def test_a_symbol_learned_in_one_language_is_learned_in_another_that_has_it(client, test_user):
+    """Russian а is Bulgarian and Ukrainian а: one card. г is g in Russian and Bulgarian but h in
+    Ukrainian: there it is another card."""
+    import importlib.util
+    from pathlib import Path
+
+    from app.services.symbol_service.content import shared_key
+
+    user, headers = test_user
+    with Session(engine) as session:
+        for language in ("ru", "bg", "uk"):
+            ensure_lang(session, language)
+        learn_in(session, user.id, "ru", native="en")
+    lesson = [_symbol(key, kind, language="ru") for key in ("cyrillic.a", "cyrillic.g")
+              for kind in ("symbol_discovery", "symbol_draw")]
+    assert _complete(client, headers, user.id, lesson).json()["updated_symbol_cards_count"] == 2
+    assert _card("cyrillic.a").shared_key == shared_key("ru", "cyrillic.a") == shared_key("bg", "cyrillic.a")
+    assert shared_key("uk", "cyrillic.h") != shared_key("ru", "cyrillic.g") and shared_key("xx", "cyrillic.a") is None
+
+    def board(language):
+        data = client.get(f"/api/v1/symbols?learning_language={language}&native_language=en", headers=headers).json()
+        return {s["symbol"]: s for deck in data["decks"] for g in deck["groups"] for s in g["symbols"]}
+
+    assert board("bg")["а"]["leitner_bin"] == 1 and board("bg")["г"]["in_deck"]
+    assert board("uk")["а"]["in_deck"] and not board("uk")["г"]["in_deck"] and not board("uk")["б"]["in_deck"]
+
+    # Reviewed in Bulgarian, it is the same card: no second row, and Russian shows the new bin.
+    _make_due("cyrillic.a")
+    review = [_symbol("cyrillic.a", "symbol_match", language="bg")]
+    assert _complete(client, headers, user.id, review, kind="learned").json()["updated_symbol_cards_count"] == 1
+    with Session(engine) as session:
+        rows = session.exec(select(UserSymbolCard).where(UserSymbolCard.symbol_key == "cyrillic.a")).all()
+        assert len(rows) == 1 and rows[0].language_code == "ru" and rows[0].leitner_bin == 2
+    assert board("ru")["а"]["leitner_bin"] == 2
+
+    # Cards from before the shared key get it from the migration; a user's doubles become one.
+    path = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "232_symbol_card_shared_key.py"
+    spec = importlib.util.spec_from_file_location("migration_232", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    with Session(engine) as session:
+        for row in session.exec(select(UserSymbolCard)).all():
+            row.shared_key = None
+            session.add(row)
+        session.add(UserSymbolCard(user_id=user.id, language_code="bg", symbol_key="cyrillic.a", leitner_bin=1))
+        session.commit()
+        assert migration.backfill(session.connection()) == 1
+        session.commit()
+        rows = session.exec(select(UserSymbolCard).where(UserSymbolCard.symbol_key == "cyrillic.a")).all()
+        assert [(r.language_code, r.leitner_bin, bool(r.shared_key)) for r in rows] == [("ru", 2, True)]
+        assert session.exec(select(Exercise).where(Exercise.user_symbol_card_id == rows[0].id)).all()
+
+    # Starting Bulgarian over starts the shared letters over everywhere; Russian keeps nothing of them.
+    assert client.delete("/api/v1/symbols/progress?learning_language=bg", headers=headers).status_code == 204
+    assert not board("ru")["а"]["in_deck"] and not board("ru")["г"]["in_deck"]

@@ -20,6 +20,14 @@ validated when they load ([content.py](../services/symbol_service/content.py)). 
 written by hand with a language model and are not generated at run time: no API call makes or
 changes a symbol.
 
+## One card for the same symbol in two languages
+
+A learner's card is kept by what the symbol is: its script, deck, character and sound
+(`symbol_service.content.shared_key`). Russian а is Bulgarian а, so learning it once counts in
+both; г is another card in Ukrainian, where it is said h. Give a symbol the same deck name,
+character and romanization as its twin in another language to share it, and a different
+romanization to keep it apart. Changing a symbol's romanization starts it over for learners.
+
 ## Romanization
 
 [romanization.yaml](romanization.yaml) names the one way each language is written in Latin

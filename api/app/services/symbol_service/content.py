@@ -115,6 +115,28 @@ def _symbols() -> dict[tuple[str, str], Symbol]:
     return {(language, s.key): s for language, decks in _decks().items() for d in decks for s in d.symbols}
 
 
+@lru_cache(maxsize=1)
+def _shared_keys() -> dict[tuple[str, str], str]:
+    return {
+        (language, s.key): f"{d.script_code}/{d.deck}/{s.symbol}/{s.romanization}"
+        for language, decks in _decks().items() for d in decks for s in d.symbols
+    }
+
+
+def shared_key(language: str, key: str) -> Optional[str]:
+    """What the symbol is, whatever the language: its script, deck, character and sound. Two
+    languages that write the same sound the same way (Russian and Bulgarian а, Arabic and Persian
+    ب) give the same answer, so a learner's progress on it counts in both; a letter that sounds
+    different (г: g in Russian, h in Ukrainian) is another card. None for an unknown symbol."""
+    return _shared_keys().get((_code(language), key))
+
+
+def shared_keys(language: str) -> dict[str, str]:
+    """Symbol key -> shared key, for every symbol of the language."""
+    code = _code(language)
+    return {key: shared for (lang, key), shared in _shared_keys().items() if lang == code}
+
+
 def _code(language: str) -> str:
     return (language or "").strip().lower()
 

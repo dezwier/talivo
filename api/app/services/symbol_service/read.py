@@ -20,16 +20,7 @@ from app.services.platform_config.service import (
     get_leitner_review_intervals_hours,
 )
 from app.services.symbol_service.content import Deck, _code, decks_for
-
-
-def _cards(session: Session, user_id: int, language: str) -> dict[str, UserSymbolCard]:
-    rows = session.exec(
-        select(UserSymbolCard).where(
-            UserSymbolCard.user_id == user_id, UserSymbolCard.language_code == language
-        )
-    ).all()
-    return {row.symbol_key: row for row in rows}
-
+from app.services.symbol_service.progress import cards_by_key
 
 # Scripts whose letters stand side by side in a word, so one can be coloured on its own. Not the
 # scripts that stack signs on a letter (Thai, Devanagari): colouring the letter would cut them off.
@@ -112,14 +103,14 @@ def _due(card: Optional[UserSymbolCard], now: datetime) -> bool:
 def board(
     session: Session, user_id: int, learning: str, native: str, *, now: Optional[datetime] = None
 ) -> Optional[SymbolBoardResponse]:
-    """The language's decks, groups and symbols with the user's Leitner state; None when the
-    language has no symbols. Three queries, whatever the number of symbols."""
+    """The language's decks, groups and symbols with the user's Leitner state (a symbol learned in
+    another language that has the same one is learned here too); None when the language has no symbols. Three queries, whatever the number of symbols."""
     learning, native = _code(learning), _code(native)
     decks = decks_for(learning)
     if not decks:
         return None
     now = now or datetime.utcnow()
-    cards = _cards(session, user_id, learning)
+    cards = cards_by_key(session, user_id, learning)
     meanings = example_meanings(session, decks, learning=learning, native=native)
 
     def shown(deck: Deck, s) -> SymbolResponse:
