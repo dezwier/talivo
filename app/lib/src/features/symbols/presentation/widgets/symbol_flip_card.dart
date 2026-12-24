@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_exercise_frame.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/marked_example.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
 
 /// The two sides of a symbol's card, as a word's card has them: its front and its back.
@@ -48,7 +49,7 @@ class SymbolFlipCard extends StatefulWidget {
   static const backArtHeight = 100.0;
 
   static const cardKey = 'symbol-flip-card';
-  static const formsKey = 'symbol-flip-forms';
+  static const exampleKey = 'symbol-flip-example';
   static String sideKey(SymbolCardSide side) => 'symbol-flip-${side.name}';
 
   @override
@@ -172,25 +173,16 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
             glyph(72, color: scheme.onSurfaceVariant),
             const SizedBox(height: 8),
             sound,
-            // Its other shapes (an Arabic letter at the start, inside and at the end of a word).
-            if (card.forms.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Wrap(
-                  key: const ValueKey<String>(SymbolFlipCard.formsKey),
-                  alignment: WrapAlignment.center,
-                  spacing: 22,
-                  children: [
-                    for (final form in card.forms)
-                      Text(form, style: theme.textTheme.headlineMedium?.copyWith(color: scheme.onSurfaceVariant)),
-                  ],
-                ),
-              ),
             if (example != null) ...[
               const SizedBox(height: 20),
               Divider(color: scheme.outline.withValues(alpha: 0.2), indent: 32, endIndent: 32),
               const SizedBox(height: 16),
-              Text(example.text, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+              Text.rich(
+                markedExample(example.text, example.mark, marked: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
+                key: const ValueKey<String>(SymbolFlipCard.exampleKey),
+                textAlign: TextAlign.center,
+                style: example.mark == null ? theme.textTheme.headlineSmall : theme.textTheme.headlineLarge,
+              ),
               if (example.romanization.isNotEmpty) Text(example.romanization, textAlign: TextAlign.center, style: muted),
               if (example.meaning != null)
                 Padding(

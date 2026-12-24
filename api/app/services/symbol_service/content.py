@@ -24,6 +24,9 @@ class SymbolExample(_Strict):
     """A word that uses the symbol, in the deck's ``example_script``."""
     text: str = Field(min_length=1)
     romanization: str = Field(min_length=1)
+    # Where the symbol is in the word (the index of its character in ``text``), for a symbol
+    # that looks different inside a word (an Arabic letter's joined shapes): the app colours it.
+    mark: Optional[int] = Field(default=None, ge=0)
 
 
 class Symbol(_Strict):
@@ -31,13 +34,9 @@ class Symbol(_Strict):
     symbol: str = Field(min_length=1)
     romanization: str = Field(min_length=1)
     label: Optional[str] = None
-    # Its other case, shown beside it (the capital Д of д); never drawn or spoken.
     # What is spoken for it when its own character would not be read well (a letter's name, a
     # consonant inside a syllable); by default the symbol itself.
     say: Optional[str] = None
-    # Its other shapes, shown on the back of its card (an Arabic letter's initial, medial and
-    # final forms).
-    forms: tuple[str, ...] = ()
     # Other characters a drawing may be read as and still count (look-alikes, the large form).
     accept: tuple[str, ...] = ()
     # No sound of its own: it has no audio.
@@ -61,6 +60,10 @@ class Deck(_Strict):
     script_code: str = Field(min_length=1)
     # The script (``script.code``) the examples' text is stored in, for their meaning.
     example_script: str = Field(min_length=1)
+    # Its symbols are pieces of joined writing (an Arabic letter's shape at the start, in the
+    # middle or at the end of a word): no handwriting model reads one, so a lesson traces it
+    # where it would have it drawn from memory.
+    trace_only: bool = False
     groups: tuple[SymbolGroup, ...] = Field(min_length=1)
 
     @property
@@ -76,6 +79,9 @@ def load_deck(path: Path) -> Deck:
     script = SCRIPTS.get(deck.script_code)
     if script is None or script.status != "live":
         raise ValueError(f"{path.name}: {deck.script_code} is not a live script in script_config")
+    for s in deck.symbols:
+        if s.example and s.example.mark is not None and s.example.mark >= len(s.example.text):
+            raise ValueError(f"{path.name}: {s.key} marks a letter its example does not have")
     group_keys = [g.key for g in deck.groups]
     if len(set(group_keys)) != len(group_keys):
         raise ValueError(f"{path.name}: a group key is used twice")

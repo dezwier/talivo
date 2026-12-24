@@ -113,11 +113,11 @@ def board(
         if s.example is not None:
             example = SymbolExampleResponse(
                 text=s.example.text, romanization=s.example.romanization,
-                meaning=meanings.get((deck.example_script, s.example.text)),
+                meaning=meanings.get((deck.example_script, s.example.text)), mark=s.example.mark,
             )
         return SymbolResponse(
             key=s.key, symbol=s.symbol, romanization=s.romanization, label=s.label,
-            forms=list(s.forms),
+            trace_only=deck.trace_only,
             accept=list(s.accept), silent=s.silent, example=example,
             in_deck=_in_deck(card), leitner_bin=card.leitner_bin if card else 0,
             graduated=bool(card and card.graduated_at is not None), due=_due(card, now),

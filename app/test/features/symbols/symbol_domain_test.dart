@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -9,6 +10,7 @@ import 'package:archipelago/src/features/symbols/domain/ink.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
 import 'package:archipelago/src/features/symbols/domain/trace_check.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/marked_example.dart';
 
 import 'symbol_fixtures.dart';
 
@@ -157,11 +159,25 @@ void main() {
   });
 
   group('a symbol from the API', () {
-    test('its other shapes, and the short sound of a long label', () {
+    test('a joined shape is traced only and marks its letter; the short sound of a long label', () {
       final b = SymbolCard.fromJson({
-        'key': 'arabic.ba', 'symbol': 'ب', 'romanization': 'b', 'forms': ['بـ', 'ـبـ', 'ـب'],
+        'key': 'middle.ba', 'symbol': 'ـبـ', 'romanization': 'b', 'trace_only': true,
+        'example': {'text': 'كبير', 'romanization': 'kabīr', 'mark': 1},
       });
-      expect(b.forms, hasLength(3));
+      expect(b.traceOnly, isTrue);
+      expect(b.example!.mark, 1);
+      // A traced-only symbol is never drawn from memory: a new lesson ends on a second tracing.
+      final types = [
+        for (final e in symbolLessonExercises([b], kind: SymbolLessonKind.learn, pool: [b])) e.type,
+      ];
+      expect(types, isNot(contains(ExerciseType.symbolDraw)));
+      expect(types.where((t) => t == ExerciseType.symbolTrace), hasLength(2));
+      // The marked letter is a span of its own, held to its neighbours by zero-width joiners.
+      final span = markedExample('كبير', 1, marked: const TextStyle()) as TextSpan;
+      expect([for (final s in span.children!) (s as TextSpan).text], ['ك\u200D', '\u200Dب\u200D', '\u200Dير']);
+      final alone = markedExample('باب', 2, marked: const TextStyle()) as TextSpan; // after alif: no join
+      expect([for (final s in alone.children!) (s as TextSpan).text], ['با', 'ب']);
+      expect((markedExample('باب', null, marked: const TextStyle()) as TextSpan).text, 'باب');
       final kho = SymbolCard.fromJson(
           {'key': 'consonants.kho_khwai', 'symbol': 'ค', 'romanization': 'kh', 'label': 'kh (buffalo)'});
       expect(kho.sound, 'kh (buffalo)');

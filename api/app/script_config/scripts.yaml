@@ -102,13 +102,17 @@ arabic:
   size: "28 letters, 32 to 44 with the extra letters of Persian, Urdu and Pashto"
   languages: {ar: ar, ae: ar, eg: ar, ma: ar, pd: ar, sh: ar, fa: fa, ur: ur, ps: null}
   decisions:
-    - "One card a letter in its isolated form. Its initial, medial and final forms are on the back of the card (forms), not cards of their own."
-    - "The isolated form is the one drawn and traced."
+    - "Four decks a language: the letters alone, then their shape at the Start, in the Middle and at the End of a word. By place and not by letter, so a lesson sets the look-alikes side by side (ـبـ ـتـ ـثـ ـنـ, told apart by their dots)."
+    - "The letters that never join to the next one (ا د ذ ر ز و ...) have an End card only; a shape another letter already has in that deck (Urdu ے at the start) is not a second card."
+    - "A joined shape is traced, never drawn from memory (trace_only): no handwriting model reads a piece of a word. It is spoken as its letter."
+    - "A joined shape's example is a word with the letter in that place, at the very start or end where one exists, and says where (mark): the app colours the letter. Words come from the language's word cards first, so most show a meaning."
     - "The spoken varieties of Arabic (ae, eg, ma, pd, sh) share the Standard Arabic deck (also_for)."
     - "Persian, Urdu and Pashto have their own decks: extra letters, their own names for the letters, their own examples."
     - "Short vowel marks (harakat) are a small second deck in Arabic, each on a carrier letter."
   revisit:
-    - "The connected forms are only shown. Exercises that ask for a letter inside a word would teach reading far better."
+    - "Joined shapes are only traced. A model that reads handwritten words would let the learner write the whole example word instead."
+    - "Persian and Pashto had no word cards when the decks were made: their examples are my own words, and 12 Pashto shapes have none. Pick them again from the word cards once those exist."
+    - "Reading whole words (which letters are in كبير?) is the next exercise worth adding."
     - "The spoken varieties pronounce some letters differently (ج, ق, ث); their cards give the Standard sound."
     - "Urdu is printed in Nastaliq, which the app's font does not draw; letters show in Naskh."
     - "No handwriting model for Pashto. Sindhi, Kurdish (Sorani) and Punjabi (Shahmukhi) have no decks yet."

@@ -89,8 +89,8 @@ def test_board_shape_and_user_state(client, test_user):
     symbols = _symbols(board)
     assert symbols["hiragana.a"] == {
         "key": "hiragana.a", "symbol": "あ", "romanization": "a", "label": None, "accept": [],
-            "forms": [],
-        "silent": False, "example": {"text": "あめ", "romanization": "ame", "meaning": None},
+            "trace_only": False,
+        "silent": False, "example": {"text": "あめ", "romanization": "ame", "meaning": None, "mark": None},
         "in_deck": True, "leitner_bin": 2, "graduated": False, "due": True,
     }
     i = symbols["hiragana.i"]
@@ -117,9 +117,9 @@ def test_board_example_meanings(client, test_user):
         _word(session, {12: "かわ", 10: "サラダ"}, {"en": "wrong script"})
         _word(session, {12: "馬", 10: "うま"}, {"en": "a sentence"}, kind=LemmaEntryKind.SENTENCE)
     symbols = _symbols(_board(client, headers))
-    assert symbols["hiragana.a"]["example"] == {"text": "あめ", "romanization": "ame", "meaning": "rain"}
+    assert symbols["hiragana.a"]["example"] == {"text": "あめ", "romanization": "ame", "meaning": "rain", "mark": None}
     assert symbols["hiragana.i"]["example"]["meaning"] is None
-    assert symbols["katakana.a"]["example"] == {"text": "アパート", "romanization": "apāto", "meaning": "apartment"}
+    assert symbols["katakana.a"]["example"] == {"text": "アパート", "romanization": "apāto", "meaning": "apartment", "mark": None}
     assert symbols["hiragana.ka"]["example"]["meaning"] is None  # かわ only as kanji-script text
     assert symbols["katakana.sa"]["example"]["meaning"] is None  # サラダ only as hiragana-script text
     assert symbols["hiragana.u"]["example"]["meaning"] is None  # a sentence card is no word

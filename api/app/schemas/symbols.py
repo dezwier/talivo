@@ -15,6 +15,8 @@ class SymbolExampleResponse(BaseModel):
     text: str
     romanization: str
     meaning: Optional[str] = None
+    # The index in ``text`` of the symbol's character, where the app colours it; else null.
+    mark: Optional[int] = None
 
 
 class SymbolResponse(BaseModel):
@@ -23,9 +25,8 @@ class SymbolResponse(BaseModel):
     symbol: str
     romanization: str
     label: Optional[str] = None
-    # Its other case, shown beside it (Д of д); the symbol itself is what is drawn.
-    # Its other shapes, for the back of its card (an Arabic letter's connected forms).
-    forms: list[str] = Field(default_factory=list)
+    # A piece of joined writing no handwriting model reads: traced, never drawn from memory.
+    trace_only: bool = False
     # Other characters a drawing may be read as and still count.
     accept: list[str] = Field(default_factory=list)
     # No sound of its own: POST /symbols/audio answers 404.

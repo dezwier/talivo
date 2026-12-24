@@ -1,0 +1,398 @@
+{
+ "language": "ar",
+ "also_for": [
+  "ae",
+  "eg",
+  "ma",
+  "pd",
+  "sh"
+ ],
+ "deck": "end",
+ "order": 4,
+ "name": "End of a word",
+ "script_code": "arabic",
+ "example_script": "arabic",
+ "trace_only": true,
+ "groups": [
+  {
+   "key": "1",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "end.alif",
+     "symbol": "ـا",
+     "romanization": "ā",
+     "say": "ألف",
+     "example": {
+      "text": "حسناً",
+      "romanization": "ḥasanan",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.ba",
+     "symbol": "ـب",
+     "romanization": "b",
+     "say": "باء",
+     "example": {
+      "text": "ناسب",
+      "romanization": "nāsaba",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.ta",
+     "symbol": "ـت",
+     "romanization": "t",
+     "say": "تاء",
+     "example": {
+      "text": "بيت",
+      "romanization": "bayt",
+      "mark": 2
+     }
+    },
+    {
+     "key": "end.tha",
+     "symbol": "ـث",
+     "romanization": "th",
+     "say": "ثاء",
+     "example": {
+      "text": "حديث",
+      "romanization": "ḥadīth",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.jim",
+     "symbol": "ـج",
+     "romanization": "j",
+     "say": "جيم",
+     "example": {
+      "text": "أثلج",
+      "romanization": "athalja",
+      "mark": 3
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "end.hha",
+     "symbol": "ـح",
+     "romanization": "ḥ",
+     "say": "حاء",
+     "example": {
+      "text": "أصبح",
+      "romanization": "asbaḥa",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.kha",
+     "symbol": "ـخ",
+     "romanization": "kh",
+     "say": "خاء",
+     "example": {
+      "text": "مطبخ",
+      "romanization": "maṭbaḵ",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.dal",
+     "symbol": "ـد",
+     "romanization": "d",
+     "say": "دال",
+     "example": {
+      "text": "ساعد",
+      "romanization": "sā'ada",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.dhal",
+     "symbol": "ـذ",
+     "romanization": "dh",
+     "say": "ذال",
+     "example": {
+      "text": "نبيذ",
+      "romanization": "nabīdh",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.ra",
+     "symbol": "ـر",
+     "romanization": "r",
+     "say": "راء",
+     "example": {
+      "text": "دفتر",
+      "romanization": "daftar",
+      "mark": 3
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "end.zay",
+     "symbol": "ـز",
+     "romanization": "z",
+     "say": "زاي",
+     "example": {
+      "text": "مركز",
+      "romanization": "markaz",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.sin",
+     "symbol": "ـس",
+     "romanization": "s",
+     "say": "سين",
+     "example": {
+      "text": "خامس",
+      "romanization": "khāmis",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.shin",
+     "symbol": "ـش",
+     "romanization": "sh",
+     "say": "شين",
+     "example": {
+      "text": "ناقش",
+      "romanization": "nāqasha",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.sad",
+     "symbol": "ـص",
+     "romanization": "ṣ",
+     "say": "صاد",
+     "example": {
+      "text": "قميص",
+      "romanization": "qamīṣ",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.dad",
+     "symbol": "ـض",
+     "romanization": "ḍ",
+     "say": "ضاد",
+     "example": {
+      "text": "مريض",
+      "romanization": "marīḍ",
+      "mark": 3
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "end.tah",
+     "symbol": "ـط",
+     "romanization": "ṭ",
+     "say": "طاء",
+     "example": {
+      "text": "محيط",
+      "romanization": "muḥīṭ",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.zah",
+     "symbol": "ـظ",
+     "romanization": "ẓ",
+     "say": "ظاء",
+     "example": {
+      "text": "احتفظ",
+      "romanization": "iḥtafaẓa",
+      "mark": 4
+     }
+    },
+    {
+     "key": "end.ayn",
+     "symbol": "ـع",
+     "romanization": "ʿ",
+     "say": "عين",
+     "example": {
+      "text": "ربيع",
+      "romanization": "rabīʿ",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.ghayn",
+     "symbol": "ـغ",
+     "romanization": "gh",
+     "say": "غين",
+     "example": {
+      "text": "بالغ",
+      "romanization": "bāligh",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.fa",
+     "symbol": "ـف",
+     "romanization": "f",
+     "say": "فاء",
+     "example": {
+      "text": "معطف",
+      "romanization": "maʿṭaf",
+      "mark": 3
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "end.qaf",
+     "symbol": "ـق",
+     "romanization": "q",
+     "say": "قاف",
+     "example": {
+      "text": "طريق",
+      "romanization": "ṭarīq",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.kaf",
+     "symbol": "ـك",
+     "romanization": "k",
+     "say": "كاف",
+     "example": {
+      "text": "يملك",
+      "romanization": "yamliku",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.lam",
+     "symbol": "ـل",
+     "romanization": "l",
+     "say": "لام",
+     "example": {
+      "text": "قابل",
+      "romanization": "qābala",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.mim",
+     "symbol": "ـم",
+     "romanization": "m",
+     "say": "ميم",
+     "example": {
+      "text": "خاتم",
+      "romanization": "khātim",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.nun",
+     "symbol": "ـن",
+     "romanization": "n",
+     "say": "نون",
+     "example": {
+      "text": "سكين",
+      "romanization": "sikkīn",
+      "mark": 3
+     }
+    }
+   ]
+  },
+  {
+   "key": "6",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "end.ha",
+     "symbol": "ـه",
+     "romanization": "h",
+     "say": "هاء",
+     "example": {
+      "text": "وجه",
+      "romanization": "wajh",
+      "mark": 2
+     }
+    },
+    {
+     "key": "end.waw",
+     "symbol": "ـو",
+     "romanization": "w",
+     "say": "واو",
+     "example": {
+      "text": "مايو",
+      "romanization": "māyū",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.ya",
+     "symbol": "ـي",
+     "romanization": "y",
+     "say": "ياء",
+     "example": {
+      "text": "كرسي",
+      "romanization": "kursī",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.ta_marbuta",
+     "symbol": "ـة",
+     "romanization": "a",
+     "label": "a / at (ending)",
+     "say": "تاء مربوطة",
+     "example": {
+      "text": "لعبة",
+      "romanization": "luʿba",
+      "mark": 3
+     }
+    },
+    {
+     "key": "end.alif_maqsura",
+     "symbol": "ـى",
+     "romanization": "ā",
+     "label": "ā (final)",
+     "say": "ألف مقصورة",
+     "example": {
+      "text": "أعطى",
+      "romanization": "a‘ṭā",
+      "mark": 3
+     }
+    }
+   ]
+  },
+  {
+   "key": "7",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "end.lam_alif",
+     "symbol": "ـلا",
+     "romanization": "lā",
+     "say": "لام ألف"
+    }
+   ]
+  }
+ ]
+}

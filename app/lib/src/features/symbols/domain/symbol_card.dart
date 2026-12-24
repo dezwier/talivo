@@ -10,13 +10,17 @@ String _str(Object? value) => value is String ? value : '';
 
 /// A word that shows a symbol in use.
 class SymbolExample {
-  const SymbolExample({required this.text, this.romanization = '', this.meaning});
+  const SymbolExample({required this.text, this.romanization = '', this.meaning, this.mark});
 
   final String text;
   final String romanization;
 
   /// The word in the learner's own language; null when the server found none.
   final String? meaning;
+
+  /// Where the symbol is in [text] (the index of its character), for a symbol that looks
+  /// different inside a word (an Arabic letter's joined shape): the card colours it.
+  final int? mark;
 
   static SymbolExample? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -27,6 +31,7 @@ class SymbolExample {
       text: text,
       romanization: _str(json['romanization']),
       meaning: meaning.isEmpty ? null : meaning,
+      mark: switch (json['mark']) { final int mark when mark >= 0 && mark < text.length => mark, _ => null },
     );
   }
 }
@@ -42,7 +47,7 @@ class SymbolCard {
     this.groupKey = '',
     this.kind = '',
     this.label,
-    this.forms = const [],
+    this.traceOnly = false,
     this.accept = const [],
     this.silent = false,
     this.example,
@@ -65,9 +70,9 @@ class SymbolCard {
   /// What to show for the sound when [romanization] alone is not enough (two symbols share it).
   final String? label;
 
-  /// Its other shapes, shown on the back of its card (an Arabic letter's initial, medial and
-  /// final forms).
-  final List<String> forms;
+  /// A piece of joined writing (an Arabic letter's shape inside a word) that no handwriting
+  /// reader knows: a lesson has it traced where it would have it drawn from memory.
+  final bool traceOnly;
 
   /// Other characters a handwriting reader may give for this symbol (a look-alike of another
   /// script, its full-size form): read as the symbol itself.
@@ -96,11 +101,7 @@ class SymbolCard {
         groupKey: groupKey,
         kind: kind,
         label: _str(json['label']).isEmpty ? null : _str(json['label']),
-        forms: [
-          if (json['forms'] case final List<dynamic> forms)
-            for (final item in forms)
-              if (item is String && item.isNotEmpty) item,
-        ],
+        traceOnly: json['trace_only'] == true,
         accept: [
           if (json['accept'] case final List<dynamic> accept)
             for (final item in accept)

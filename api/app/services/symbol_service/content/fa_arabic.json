@@ -15,11 +15,6 @@
      "symbol": "ا",
      "romanization": "ā",
      "say": "الف",
-     "forms": [
-      "ا",
-      "ـا",
-      "ـا"
-     ],
      "example": {
       "text": "بابا",
       "romanization": "bābā"
@@ -30,11 +25,6 @@
      "symbol": "ب",
      "romanization": "b",
      "say": "بِ",
-     "forms": [
-      "بـ",
-      "ـبـ",
-      "ـب"
-     ],
      "example": {
       "text": "برادر",
       "romanization": "barādar"
@@ -45,11 +35,6 @@
      "symbol": "پ",
      "romanization": "p",
      "say": "پِ",
-     "forms": [
-      "پـ",
-      "ـپـ",
-      "ـپ"
-     ],
      "example": {
       "text": "پدر",
       "romanization": "pedar"
@@ -61,11 +46,6 @@
      "romanization": "t",
      "label": "t (te)",
      "say": "تِ",
-     "forms": [
-      "تـ",
-      "ـتـ",
-      "ـت"
-     ],
      "example": {
       "text": "توپ",
       "romanization": "tup"
@@ -77,11 +57,6 @@
      "romanization": "s",
      "label": "s (se)",
      "say": "ثِ",
-     "forms": [
-      "ثـ",
-      "ـثـ",
-      "ـث"
-     ],
      "example": {
       "text": "ثانیه",
       "romanization": "sāniye"
@@ -98,11 +73,6 @@
      "symbol": "ج",
      "romanization": "j",
      "say": "جیم",
-     "forms": [
-      "جـ",
-      "ـجـ",
-      "ـج"
-     ],
      "example": {
       "text": "جنگل",
       "romanization": "jangal"
@@ -113,11 +83,6 @@
      "symbol": "چ",
      "romanization": "ch",
      "say": "چِ",
-     "forms": [
-      "چـ",
-      "ـچـ",
-      "ـچ"
-     ],
      "example": {
       "text": "چای",
       "romanization": "chāy"
@@ -129,11 +94,6 @@
      "romanization": "h",
      "label": "h (he jimi)",
      "say": "حِ",
-     "forms": [
-      "حـ",
-      "ـحـ",
-      "ـح"
-     ],
      "example": {
       "text": "حمام",
       "romanization": "hammām"
@@ -144,11 +104,6 @@
      "symbol": "خ",
      "romanization": "kh",
      "say": "خِ",
-     "forms": [
-      "خـ",
-      "ـخـ",
-      "ـخ"
-     ],
      "example": {
       "text": "خانه",
       "romanization": "khāne"
@@ -159,11 +114,6 @@
      "symbol": "د",
      "romanization": "d",
      "say": "دال",
-     "forms": [
-      "د",
-      "ـد",
-      "ـد"
-     ],
      "example": {
       "text": "دست",
       "romanization": "dast"
@@ -181,11 +131,6 @@
      "romanization": "z",
      "label": "z (zāl)",
      "say": "ذال",
-     "forms": [
-      "ذ",
-      "ـذ",
-      "ـذ"
-     ],
      "example": {
       "text": "ذرت",
       "romanization": "zorrat"
@@ -196,11 +141,6 @@
      "symbol": "ر",
      "romanization": "r",
      "say": "رِ",
-     "forms": [
-      "ر",
-      "ـر",
-      "ـر"
-     ],
      "example": {
       "text": "روز",
       "romanization": "ruz"
@@ -212,11 +152,6 @@
      "romanization": "z",
      "label": "z (ze)",
      "say": "زِ",
-     "forms": [
-      "ز",
-      "ـز",
-      "ـز"
-     ],
      "example": {
       "text": "زن",
       "romanization": "zan"
@@ -227,11 +162,6 @@
      "symbol": "ژ",
      "romanization": "zh",
      "say": "ژِ",
-     "forms": [
-      "ژ",
-      "ـژ",
-      "ـژ"
-     ],
      "example": {
       "text": "ژاکت",
       "romanization": "zhāket"
@@ -243,11 +173,6 @@
      "romanization": "s",
      "label": "s (sin)",
      "say": "سین",
-     "forms": [
-      "سـ",
-      "ـسـ",
-      "ـس"
-     ],
      "example": {
       "text": "سیب",
       "romanization": "sib"
@@ -264,11 +189,6 @@
      "symbol": "ش",
      "romanization": "sh",
      "say": "شین",
-     "forms": [
-      "شـ",
-      "ـشـ",
-      "ـش"
-     ],
      "example": {
       "text": "شب",
       "romanization": "shab"
@@ -280,11 +200,6 @@
      "romanization": "s",
      "label": "s (sād)",
      "say": "صاد",
-     "forms": [
-      "صـ",
-      "ـصـ",
-      "ـص"
-     ],
      "example": {
       "text": "صبح",
       "romanization": "sobh"
@@ -296,11 +211,6 @@
      "romanization": "z",
      "label": "z (zād)",
      "say": "ضاد",
-     "forms": [
-      "ضـ",
-      "ـضـ",
-      "ـض"
-     ],
      "example": {
       "text": "ضعیف",
       "romanization": "zaʿif"
@@ -312,11 +222,6 @@
      "romanization": "t",
      "label": "t (tā)",
      "say": "طا",
-     "forms": [
-      "طـ",
-      "ـطـ",
-      "ـط"
-     ],
      "example": {
       "text": "طلا",
       "romanization": "talā"
@@ -328,11 +233,6 @@
      "romanization": "z",
      "label": "z (zā)",
      "say": "ظا",
-     "forms": [
-      "ظـ",
-      "ـظـ",
-      "ـظ"
-     ],
      "example": {
       "text": "ظهر",
       "romanization": "zohr"
@@ -350,11 +250,6 @@
      "romanization": "ʿ",
      "label": "ʿ (eyn)",
      "say": "عین",
-     "forms": [
-      "عـ",
-      "ـعـ",
-      "ـع"
-     ],
      "example": {
       "text": "عکس",
       "romanization": "aks"
@@ -365,11 +260,6 @@
      "symbol": "غ",
      "romanization": "gh",
      "say": "غین",
-     "forms": [
-      "غـ",
-      "ـغـ",
-      "ـغ"
-     ],
      "example": {
       "text": "غذا",
       "romanization": "ghazā"
@@ -380,11 +270,6 @@
      "symbol": "ف",
      "romanization": "f",
      "say": "فِ",
-     "forms": [
-      "فـ",
-      "ـفـ",
-      "ـف"
-     ],
      "example": {
       "text": "فردا",
       "romanization": "fardā"
@@ -395,11 +280,6 @@
      "symbol": "ق",
      "romanization": "q",
      "say": "قاف",
-     "forms": [
-      "قـ",
-      "ـقـ",
-      "ـق"
-     ],
      "example": {
       "text": "قاشق",
       "romanization": "qāshoq"
@@ -410,11 +290,6 @@
      "symbol": "ک",
      "romanization": "k",
      "say": "کاف",
-     "forms": [
-      "کـ",
-      "ـکـ",
-      "ـک"
-     ],
      "accept": [
       "ك"
      ],
@@ -434,11 +309,6 @@
      "symbol": "گ",
      "romanization": "g",
      "say": "گاف",
-     "forms": [
-      "گـ",
-      "ـگـ",
-      "ـگ"
-     ],
      "example": {
       "text": "گربه",
       "romanization": "gorbe"
@@ -449,11 +319,6 @@
      "symbol": "ل",
      "romanization": "l",
      "say": "لام",
-     "forms": [
-      "لـ",
-      "ـلـ",
-      "ـل"
-     ],
      "example": {
       "text": "لباس",
       "romanization": "lebās"
@@ -464,11 +329,6 @@
      "symbol": "م",
      "romanization": "m",
      "say": "میم",
-     "forms": [
-      "مـ",
-      "ـمـ",
-      "ـم"
-     ],
      "example": {
       "text": "مادر",
       "romanization": "mādar"
@@ -479,11 +339,6 @@
      "symbol": "ن",
      "romanization": "n",
      "say": "نون",
-     "forms": [
-      "نـ",
-      "ـنـ",
-      "ـن"
-     ],
      "example": {
       "text": "نان",
       "romanization": "nān"
@@ -495,11 +350,6 @@
      "romanization": "v",
      "label": "v / u",
      "say": "واو",
-     "forms": [
-      "و",
-      "ـو",
-      "ـو"
-     ],
      "example": {
       "text": "ورزش",
       "romanization": "varzesh"
@@ -517,11 +367,6 @@
      "romanization": "h",
      "label": "h (he do-cheshm)",
      "say": "هِ",
-     "forms": [
-      "هـ",
-      "ـهـ",
-      "ـه"
-     ],
      "accept": [
       "ہ"
      ],
@@ -536,11 +381,6 @@
      "romanization": "y",
      "label": "y / i",
      "say": "یِ",
-     "forms": [
-      "یـ",
-      "ـیـ",
-      "ـی"
-     ],
      "accept": [
       "ي",
       "ى"

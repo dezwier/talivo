@@ -153,7 +153,8 @@ List<SymbolCard> symbolMatchChoices(
 /// New: each symbol's discovery, a summary of them, then for each its sound to its symbol, its
 /// symbol to its sound, tracing it over the faint symbol, and drawing it from memory. Review and
 /// Practice: each symbol read (symbol to sound), then drawn: over the faint symbol up to bin
-/// [symbolGuidedUpToBin], from memory after that.
+/// [symbolGuidedUpToBin], from memory after that. A symbol that is [SymbolCard.traceOnly] is
+/// traced wherever another is drawn from memory.
 List<Exercise> symbolLessonExercises(
   List<SymbolCard> cards, {
   required SymbolLessonKind kind,
@@ -184,7 +185,8 @@ List<Exercise> symbolLessonExercises(
       for (final card in mixed()) match(card, toSound: false),
       for (final card in mixed()) match(card, toSound: true),
       for (final card in unique) Exercise.symbol(ExerciseType.symbolTrace, SymbolTask(card: card, look: look(card))),
-      for (final card in mixed()) Exercise.symbol(ExerciseType.symbolDraw, SymbolTask(card: card, look: look(card))),
+      for (final card in mixed())
+        Exercise.symbol(card.traceOnly ? ExerciseType.symbolTrace : ExerciseType.symbolDraw, SymbolTask(card: card, look: look(card))),
     ];
   }
   final order = mixed();
@@ -192,7 +194,7 @@ List<Exercise> symbolLessonExercises(
     for (final card in order) match(card, toSound: true),
     for (final card in order.reversed)
       Exercise.symbol(
-        card.leitnerBin <= symbolGuidedUpToBin ? ExerciseType.symbolTrace : ExerciseType.symbolDraw,
+        card.traceOnly || card.leitnerBin <= symbolGuidedUpToBin ? ExerciseType.symbolTrace : ExerciseType.symbolDraw,
         SymbolTask(card: card, look: look(card)),
       ),
   ];

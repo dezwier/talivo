@@ -1,0 +1,356 @@
+{
+ "language": "ur",
+ "deck": "middle",
+ "order": 3,
+ "name": "Middle of a word",
+ "script_code": "arabic",
+ "example_script": "arabic",
+ "trace_only": true,
+ "groups": [
+  {
+   "key": "1",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "middle.be",
+     "symbol": "ـبـ",
+     "romanization": "b",
+     "say": "بے",
+     "example": {
+      "text": "ثبوت",
+      "romanization": "sabūt",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.pe",
+     "symbol": "ـپـ",
+     "romanization": "p",
+     "say": "پے",
+     "example": {
+      "text": "کپڑا",
+      "romanization": "kapṛā",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.te",
+     "symbol": "ـتـ",
+     "romanization": "t",
+     "label": "t (te)",
+     "say": "تے",
+     "example": {
+      "text": "کتاب",
+      "romanization": "kitāb",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.tte",
+     "symbol": "ـٹـ",
+     "romanization": "ṭ",
+     "say": "ٹے",
+     "example": {
+      "text": "بیٹا",
+      "romanization": "beta",
+      "mark": 2
+     }
+    },
+    {
+     "key": "middle.se",
+     "symbol": "ـثـ",
+     "romanization": "s",
+     "label": "s (se)",
+     "say": "ثے",
+     "example": {
+      "text": "مثال",
+      "romanization": "misāl",
+      "mark": 1
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "middle.jim",
+     "symbol": "ـجـ",
+     "romanization": "j",
+     "say": "جیم",
+     "example": {
+      "text": "سمجھنا",
+      "romanization": "samajhna",
+      "mark": 2
+     }
+    },
+    {
+     "key": "middle.che",
+     "symbol": "ـچـ",
+     "romanization": "ch",
+     "say": "چے",
+     "example": {
+      "text": "بچہ",
+      "romanization": "bachcha",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.bari_he",
+     "symbol": "ـحـ",
+     "romanization": "h",
+     "label": "h (baṛī he)",
+     "say": "بڑی حے",
+     "example": {
+      "text": "محبت",
+      "romanization": "mohabbat",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.khe",
+     "symbol": "ـخـ",
+     "romanization": "kh",
+     "say": "خے",
+     "example": {
+      "text": "شخص",
+      "romanization": "shakhs",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.sin",
+     "symbol": "ـسـ",
+     "romanization": "s",
+     "label": "s (sīn)",
+     "say": "سین",
+     "example": {
+      "text": "کیسے",
+      "romanization": "kaise",
+      "mark": 2
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "middle.shin",
+     "symbol": "ـشـ",
+     "romanization": "sh",
+     "say": "شین",
+     "example": {
+      "text": "مشکل",
+      "romanization": "mushkil",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.svad",
+     "symbol": "ـصـ",
+     "romanization": "s",
+     "label": "s (svād)",
+     "say": "صواد",
+     "example": {
+      "text": "مصروف",
+      "romanization": "masrūf",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.zvad",
+     "symbol": "ـضـ",
+     "romanization": "z",
+     "label": "z (zvād)",
+     "say": "ضواد",
+     "example": {
+      "text": "مضبوط",
+      "romanization": "mazbūt",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.toe",
+     "symbol": "ـطـ",
+     "romanization": "t",
+     "label": "t (toe)",
+     "say": "طوئے",
+     "example": {
+      "text": "مطلب",
+      "romanization": "matlab",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.zoe",
+     "symbol": "ـظـ",
+     "romanization": "z",
+     "label": "z (zoe)",
+     "say": "ظوئے",
+     "example": {
+      "text": "نظر",
+      "romanization": "nazar",
+      "mark": 1
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "middle.ain",
+     "symbol": "ـعـ",
+     "romanization": "ʿ",
+     "label": "ʿ (ain)",
+     "say": "عین",
+     "example": {
+      "text": "معلوم",
+      "romanization": "maʿlūm",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.ghain",
+     "symbol": "ـغـ",
+     "romanization": "gh",
+     "say": "غین",
+     "example": {
+      "text": "مغرب",
+      "romanization": "maghrib",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.fe",
+     "symbol": "ـفـ",
+     "romanization": "f",
+     "say": "فے",
+     "example": {
+      "text": "سفر",
+      "romanization": "safar",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.qaf",
+     "symbol": "ـقـ",
+     "romanization": "q",
+     "say": "قاف",
+     "example": {
+      "text": "نقشہ",
+      "romanization": "naqsha",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.kaf",
+     "symbol": "ـکـ",
+     "romanization": "k",
+     "say": "کاف",
+     "example": {
+      "text": "آنکھ",
+      "romanization": "aankh",
+      "mark": 2
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "middle.gaf",
+     "symbol": "ـگـ",
+     "romanization": "g",
+     "say": "گاف",
+     "example": {
+      "text": "جگہ",
+      "romanization": "jagah",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.lam",
+     "symbol": "ـلـ",
+     "romanization": "l",
+     "say": "لام",
+     "example": {
+      "text": "سلام",
+      "romanization": "salaam",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.mim",
+     "symbol": "ـمـ",
+     "romanization": "m",
+     "say": "میم",
+     "example": {
+      "text": "کمرہ",
+      "romanization": "kamra",
+      "mark": 1
+     }
+    },
+    {
+     "key": "middle.nun",
+     "symbol": "ـنـ",
+     "romanization": "n",
+     "say": "نون",
+     "example": {
+      "text": "پینا",
+      "romanization": "peena",
+      "mark": 2
+     }
+    },
+    {
+     "key": "middle.choti_he",
+     "symbol": "ـہـ",
+     "romanization": "h",
+     "label": "h (choṭī he)",
+     "say": "چھوٹی ہے",
+     "example": {
+      "text": "کہاں",
+      "romanization": "kahaan",
+      "mark": 1
+     }
+    }
+   ]
+  },
+  {
+   "key": "6",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "middle.do_chashmi_he",
+     "symbol": "ـھـ",
+     "romanization": "h",
+     "label": "h (aspiration)",
+     "say": "دو چشمی ہے",
+     "example": {
+      "text": "اچھا",
+      "romanization": "achchha",
+      "mark": 2
+     }
+    },
+    {
+     "key": "middle.choti_ye",
+     "symbol": "ـیـ",
+     "romanization": "y",
+     "label": "y / ī",
+     "say": "چھوٹی یے",
+     "example": {
+      "text": "نہیں",
+      "romanization": "nahīṅ",
+      "mark": 2
+     }
+    }
+   ]
+  }
+ ]
+}
