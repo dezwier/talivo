@@ -12,7 +12,7 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_car
 
 /// The two sides of a symbol's card, as a word's card has them: its front and its back.
 enum SymbolCardSide {
-  /// The script alone: the symbol, said aloud, and a word written with it.
+  /// The script alone: the symbol, large, and the button that says it.
   immersion,
 
   /// What it is: its sound in Latin letters, and the word read and translated.
@@ -160,13 +160,9 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
       SymbolCardSide.immersion => Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            glyph(widget.look == null ? 168 : 136),
-            const SizedBox(height: 12),
+            glyph(200),
+            const SizedBox(height: 16),
             speaker,
-            if (example != null) ...[
-              const SizedBox(height: 24),
-              Text(example.text, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
-            ],
           ],
         ),
       SymbolCardSide.explanation => Column(

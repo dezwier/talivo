@@ -58,15 +58,10 @@ void main() {
       await tester.pump();
       expect(outcomes, [ExerciseOutcome.succeeded]);
 
-      // Answered: the symbol's card, open on its explanation, turns to its front and back.
+      // Answered: the options stay, no card takes their place.
       await tester.pumpAndSettle();
-      expect(byKey(SymbolLessonCard.cardKey), findsOneWidget);
-      expect(byKey(SymbolMatchExerciseWidget.optionKey(i.key)), findsNothing);
-      expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsOneWidget);
-      final card = tester.getRect(byKey(SymbolFlipCard.cardKey));
-      await tester.tapAt(Offset(card.right - 30, card.top + 40));
-      await tester.pumpAndSettle();
-      expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
+      expect(byKey(SymbolMatchExerciseWidget.optionKey(a.key)), findsOneWidget);
+      expect(byKey(SymbolLessonCard.cardKey), findsNothing);
     });
 
     testWidgets('a new symbol is its card, front first, to turn', (tester) async {
@@ -76,6 +71,7 @@ void main() {
       )));
       await tester.pumpAndSettle();
       expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
+      expect(find.text('あ'), findsOneWidget, reason: 'the front is the symbol alone');
       final card = tester.getRect(byKey(SymbolFlipCard.cardKey));
       await tester.tapAt(Offset(card.right - 30, card.top + 40));
       await tester.pumpAndSettle();

@@ -6,8 +6,8 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/sym
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
 
 /// A new symbol in a lesson, as a word's discovery: its card of the Cards tab, to turn (the
-/// symbol, said once it shows, and a word written with it; on its back its sound and the word
-/// read and translated). The lesson's shared Next button floats below (the carousel records the
+/// symbol, said once it shows; on its back its sound and a word written with it, read and
+/// translated). The lesson's shared Next button floats below (the carousel records the
 /// discovery when it is tapped).
 class SymbolDiscoveryExerciseWidget extends StatefulWidget {
   const SymbolDiscoveryExerciseWidget({
