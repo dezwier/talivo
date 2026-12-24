@@ -1,0 +1,419 @@
+{
+ "language": "am",
+ "deck": "fidel2",
+ "order": 2,
+ "name": "Common letters",
+ "script_code": "geez",
+ "example_script": "geez",
+ "groups": [
+  {
+   "key": "l",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel2.l1",
+     "symbol": "ለ",
+     "romanization": "lä",
+     "example": {
+      "text": "ለውጥ",
+      "romanization": "läwṭ"
+     }
+    },
+    {
+     "key": "fidel2.l2",
+     "symbol": "ሉ",
+     "romanization": "lu",
+     "example": {
+      "text": "ሁሉም",
+      "romanization": "hulum"
+     }
+    },
+    {
+     "key": "fidel2.l3",
+     "symbol": "ሊ",
+     "romanization": "li",
+     "example": {
+      "text": "ሰዓሊ",
+      "romanization": "se'ali"
+     }
+    },
+    {
+     "key": "fidel2.l4",
+     "symbol": "ላ",
+     "romanization": "la",
+     "example": {
+      "text": "ላም",
+      "romanization": "lam"
+     }
+    },
+    {
+     "key": "fidel2.l5",
+     "symbol": "ሌ",
+     "romanization": "le",
+     "example": {
+      "text": "ሌሊት",
+      "romanization": "lelit"
+     }
+    },
+    {
+     "key": "fidel2.l6",
+     "symbol": "ል",
+     "romanization": "lə",
+     "example": {
+      "text": "ልደት",
+      "romanization": "lidet"
+     }
+    },
+    {
+     "key": "fidel2.l7",
+     "symbol": "ሎ",
+     "romanization": "lo",
+     "example": {
+      "text": "ቀጥሎ",
+      "romanization": "qäṭṭəlo"
+     }
+    }
+   ]
+  },
+  {
+   "key": "a",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel2.a1",
+     "symbol": "አ",
+     "romanization": "a",
+     "label": "a (alfa, 1st)",
+     "example": {
+      "text": "አመጣ",
+      "romanization": "ammeṭṭa"
+     }
+    },
+    {
+     "key": "fidel2.a2",
+     "symbol": "ኡ",
+     "romanization": "u",
+     "label": "u (alfa)"
+    },
+    {
+     "key": "fidel2.a3",
+     "symbol": "ኢ",
+     "romanization": "i",
+     "label": "i (alfa)",
+     "example": {
+      "text": "ትርኢት",
+      "romanization": "tr'it"
+     }
+    },
+    {
+     "key": "fidel2.a4",
+     "symbol": "ኣ",
+     "romanization": "a",
+     "label": "a (alfa, 4th)"
+    },
+    {
+     "key": "fidel2.a5",
+     "symbol": "ኤ",
+     "romanization": "e",
+     "label": "e (alfa)",
+     "example": {
+      "text": "ኤፕሪል",
+      "romanization": "ēpril"
+     }
+    },
+    {
+     "key": "fidel2.a6",
+     "symbol": "እ",
+     "romanization": "ə",
+     "label": "ə (alfa)",
+     "example": {
+      "text": "እርሻ",
+      "romanization": "irsha"
+     }
+    },
+    {
+     "key": "fidel2.a7",
+     "symbol": "ኦ",
+     "romanization": "o",
+     "label": "o (alfa)",
+     "example": {
+      "text": "ጂኦግራፊ",
+      "romanization": "ji'ografi"
+     }
+    }
+   ]
+  },
+  {
+   "key": "d",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel2.d1",
+     "symbol": "ደ",
+     "romanization": "dä",
+     "example": {
+      "text": "ደሴት",
+      "romanization": "deset"
+     }
+    },
+    {
+     "key": "fidel2.d2",
+     "symbol": "ዱ",
+     "romanization": "du",
+     "example": {
+      "text": "ጽዱ",
+      "romanization": "ts'idu"
+     }
+    },
+    {
+     "key": "fidel2.d3",
+     "symbol": "ዲ",
+     "romanization": "di",
+     "example": {
+      "text": "ዲሴምበር",
+      "romanization": "dīsēmber"
+     }
+    },
+    {
+     "key": "fidel2.d4",
+     "symbol": "ዳ",
+     "romanization": "da",
+     "example": {
+      "text": "ዳክዬ",
+      "romanization": "dakyē"
+     }
+    },
+    {
+     "key": "fidel2.d5",
+     "symbol": "ዴ",
+     "romanization": "de",
+     "example": {
+      "text": "ዴስክ",
+      "romanization": "deski"
+     }
+    },
+    {
+     "key": "fidel2.d6",
+     "symbol": "ድ",
+     "romanization": "də",
+     "example": {
+      "text": "ድመት",
+      "romanization": "dimet"
+     }
+    },
+    {
+     "key": "fidel2.d7",
+     "symbol": "ዶ",
+     "romanization": "do",
+     "example": {
+      "text": "ዶላር",
+      "romanization": "dolar"
+     }
+    }
+   ]
+  },
+  {
+   "key": "y",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel2.y1",
+     "symbol": "የ",
+     "romanization": "yä",
+     "example": {
+      "text": "የራስ",
+      "romanization": "yärās"
+     }
+    },
+    {
+     "key": "fidel2.y2",
+     "symbol": "ዩ",
+     "romanization": "yu",
+     "example": {
+      "text": "ዩሮ",
+      "romanization": "yuro"
+     }
+    },
+    {
+     "key": "fidel2.y3",
+     "symbol": "ዪ",
+     "romanization": "yi"
+    },
+    {
+     "key": "fidel2.y4",
+     "symbol": "ያ",
+     "romanization": "ya",
+     "example": {
+      "text": "ያለፈ",
+      "romanization": "yaläfä"
+     }
+    },
+    {
+     "key": "fidel2.y5",
+     "symbol": "ዬ",
+     "romanization": "ye",
+     "example": {
+      "text": "ዳክዬ",
+      "romanization": "dakyē"
+     }
+    },
+    {
+     "key": "fidel2.y6",
+     "symbol": "ይ",
+     "romanization": "yə",
+     "example": {
+      "text": "ይቅርታ",
+      "romanization": "yiqirta"
+     }
+    },
+    {
+     "key": "fidel2.y7",
+     "symbol": "ዮ",
+     "romanization": "yo",
+     "example": {
+      "text": "ቪዲዮ",
+      "romanization": "vīdīyo"
+     }
+    }
+   ]
+  },
+  {
+   "key": "g",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel2.g1",
+     "symbol": "ገ",
+     "romanization": "gä",
+     "example": {
+      "text": "ገበያ",
+      "romanization": "gebeya"
+     }
+    },
+    {
+     "key": "fidel2.g2",
+     "symbol": "ጉ",
+     "romanization": "gu",
+     "example": {
+      "text": "ጉርድ",
+      "romanization": "gurd"
+     }
+    },
+    {
+     "key": "fidel2.g3",
+     "symbol": "ጊ",
+     "romanization": "gi",
+     "example": {
+      "text": "ጊታር",
+      "romanization": "gitar"
+     }
+    },
+    {
+     "key": "fidel2.g4",
+     "symbol": "ጋ",
+     "romanization": "ga",
+     "example": {
+      "text": "ጋዜጣ",
+      "romanization": "gazēṭā"
+     }
+    },
+    {
+     "key": "fidel2.g5",
+     "symbol": "ጌ",
+     "romanization": "ge",
+     "example": {
+      "text": "ጽጌረዳ",
+      "romanization": "ts'igereda"
+     }
+    },
+    {
+     "key": "fidel2.g6",
+     "symbol": "ግ",
+     "romanization": "gə",
+     "example": {
+      "text": "ግምት",
+      "romanization": "gimmit"
+     }
+    },
+    {
+     "key": "fidel2.g7",
+     "symbol": "ጎ",
+     "romanization": "go",
+     "example": {
+      "text": "ጎብኚ",
+      "romanization": "gobñi"
+     }
+    }
+   ]
+  },
+  {
+   "key": "q",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel2.q1",
+     "symbol": "ቀ",
+     "romanization": "qä",
+     "example": {
+      "text": "ቀሚስ",
+      "romanization": "qämis"
+     }
+    },
+    {
+     "key": "fidel2.q2",
+     "symbol": "ቁ",
+     "romanization": "qu",
+     "example": {
+      "text": "ቁልፍ",
+      "romanization": "qulf"
+     }
+    },
+    {
+     "key": "fidel2.q3",
+     "symbol": "ቂ",
+     "romanization": "qi",
+     "example": {
+      "text": "አዋቂ",
+      "romanization": "awaqi"
+     }
+    },
+    {
+     "key": "fidel2.q4",
+     "symbol": "ቃ",
+     "romanization": "qa",
+     "example": {
+      "text": "ቃሪያ",
+      "romanization": "k'ariya"
+     }
+    },
+    {
+     "key": "fidel2.q5",
+     "symbol": "ቄ",
+     "romanization": "qe",
+     "example": {
+      "text": "ጥያቄ",
+      "romanization": "t'iyyaqe"
+     }
+    },
+    {
+     "key": "fidel2.q6",
+     "symbol": "ቅ",
+     "romanization": "qə",
+     "example": {
+      "text": "ቅጠል",
+      "romanization": "qitel"
+     }
+    },
+    {
+     "key": "fidel2.q7",
+     "symbol": "ቆ",
+     "romanization": "qo",
+     "example": {
+      "text": "ቆንጆ",
+      "romanization": "qonjo"
+     }
+    }
+   ]
+  }
+ ]
+}

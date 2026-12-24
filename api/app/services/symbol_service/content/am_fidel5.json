@@ -1,0 +1,538 @@
+{
+ "language": "am",
+ "deck": "fidel5",
+ "order": 5,
+ "name": "Rare and twin letters",
+ "script_code": "geez",
+ "example_script": "geez",
+ "groups": [
+  {
+   "key": "p",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.p1",
+     "symbol": "ፐ",
+     "romanization": "pä"
+    },
+    {
+     "key": "fidel5.p2",
+     "symbol": "ፑ",
+     "romanization": "pu"
+    },
+    {
+     "key": "fidel5.p3",
+     "symbol": "ፒ",
+     "romanization": "pi",
+     "example": {
+      "text": "ፒያኖ",
+      "romanization": "piyano"
+     }
+    },
+    {
+     "key": "fidel5.p4",
+     "symbol": "ፓ",
+     "romanization": "pa",
+     "example": {
+      "text": "ፓስፖርት",
+      "romanization": "pasport"
+     }
+    },
+    {
+     "key": "fidel5.p5",
+     "symbol": "ፔ",
+     "romanization": "pe"
+    },
+    {
+     "key": "fidel5.p6",
+     "symbol": "ፕ",
+     "romanization": "pə",
+     "example": {
+      "text": "ፕሮጀክት",
+      "romanization": "pro-jekt"
+     }
+    },
+    {
+     "key": "fidel5.p7",
+     "symbol": "ፖ",
+     "romanization": "po",
+     "example": {
+      "text": "ፖሊስ",
+      "romanization": "polis"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.v1",
+     "symbol": "ቨ",
+     "romanization": "vä"
+    },
+    {
+     "key": "fidel5.v2",
+     "symbol": "ቩ",
+     "romanization": "vu"
+    },
+    {
+     "key": "fidel5.v3",
+     "symbol": "ቪ",
+     "romanization": "vi",
+     "example": {
+      "text": "ቪዲዮ",
+      "romanization": "vīdīyo"
+     }
+    },
+    {
+     "key": "fidel5.v4",
+     "symbol": "ቫ",
+     "romanization": "va"
+    },
+    {
+     "key": "fidel5.v5",
+     "symbol": "ቬ",
+     "romanization": "ve",
+     "example": {
+      "text": "ኖቬምበር",
+      "romanization": "novembär"
+     }
+    },
+    {
+     "key": "fidel5.v6",
+     "symbol": "ቭ",
+     "romanization": "və"
+    },
+    {
+     "key": "fidel5.v7",
+     "symbol": "ቮ",
+     "romanization": "vo"
+    }
+   ]
+  },
+  {
+   "key": "zh",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.zh1",
+     "symbol": "ዠ",
+     "romanization": "zhä"
+    },
+    {
+     "key": "fidel5.zh2",
+     "symbol": "ዡ",
+     "romanization": "zhu"
+    },
+    {
+     "key": "fidel5.zh3",
+     "symbol": "ዢ",
+     "romanization": "zhi"
+    },
+    {
+     "key": "fidel5.zh4",
+     "symbol": "ዣ",
+     "romanization": "zha"
+    },
+    {
+     "key": "fidel5.zh5",
+     "symbol": "ዤ",
+     "romanization": "zhe"
+    },
+    {
+     "key": "fidel5.zh6",
+     "symbol": "ዥ",
+     "romanization": "zhə",
+     "example": {
+      "text": "ሰንጠረዥ",
+      "romanization": "sänṭäräž"
+     }
+    },
+    {
+     "key": "fidel5.zh7",
+     "symbol": "ዦ",
+     "romanization": "zho"
+    }
+   ]
+  },
+  {
+   "key": "pp",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.pp1",
+     "symbol": "ጰ",
+     "romanization": "p'ä"
+    },
+    {
+     "key": "fidel5.pp2",
+     "symbol": "ጱ",
+     "romanization": "p'u"
+    },
+    {
+     "key": "fidel5.pp3",
+     "symbol": "ጲ",
+     "romanization": "p'i"
+    },
+    {
+     "key": "fidel5.pp4",
+     "symbol": "ጳ",
+     "romanization": "p'a"
+    },
+    {
+     "key": "fidel5.pp5",
+     "symbol": "ጴ",
+     "romanization": "p'e",
+     "example": {
+      "text": "ጠረጴዛ",
+      "romanization": "ṭäräp̣p̣eza"
+     }
+    },
+    {
+     "key": "fidel5.pp6",
+     "symbol": "ጵ",
+     "romanization": "p'ə"
+    },
+    {
+     "key": "fidel5.pp7",
+     "symbol": "ጶ",
+     "romanization": "p'o"
+    }
+   ]
+  },
+  {
+   "key": "hh",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.hh1",
+     "symbol": "ሐ",
+     "romanization": "ha",
+     "label": "ha (hamer, 1st)",
+     "example": {
+      "text": "ሐኪም",
+      "romanization": "hakim"
+     }
+    },
+    {
+     "key": "fidel5.hh2",
+     "symbol": "ሑ",
+     "romanization": "hu",
+     "label": "hu (hamer)",
+     "example": {
+      "text": "ጽሑፍ",
+      "romanization": "ṣəḥuf"
+     }
+    },
+    {
+     "key": "fidel5.hh3",
+     "symbol": "ሒ",
+     "romanization": "hi",
+     "label": "hi (hamer)"
+    },
+    {
+     "key": "fidel5.hh4",
+     "symbol": "ሓ",
+     "romanization": "ha",
+     "label": "ha (hamer, 4th)"
+    },
+    {
+     "key": "fidel5.hh5",
+     "symbol": "ሔ",
+     "romanization": "he",
+     "label": "he (hamer)",
+     "example": {
+      "text": "መጽሔት",
+      "romanization": "mäṣḥet"
+     }
+    },
+    {
+     "key": "fidel5.hh6",
+     "symbol": "ሕ",
+     "romanization": "hə",
+     "label": "hə (hamer)",
+     "example": {
+      "text": "ሕፃን",
+      "romanization": "həṣan"
+     }
+    },
+    {
+     "key": "fidel5.hh7",
+     "symbol": "ሖ",
+     "romanization": "ho",
+     "label": "ho (hamer)"
+    }
+   ]
+  },
+  {
+   "key": "ss",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.ss1",
+     "symbol": "ሠ",
+     "romanization": "sä",
+     "label": "sä (nigus)"
+    },
+    {
+     "key": "fidel5.ss2",
+     "symbol": "ሡ",
+     "romanization": "su",
+     "label": "su (nigus)"
+    },
+    {
+     "key": "fidel5.ss3",
+     "symbol": "ሢ",
+     "romanization": "si",
+     "label": "si (nigus)"
+    },
+    {
+     "key": "fidel5.ss4",
+     "symbol": "ሣ",
+     "romanization": "sa",
+     "label": "sa (nigus)",
+     "example": {
+      "text": "ዓሣ",
+      "romanization": "asa"
+     }
+    },
+    {
+     "key": "fidel5.ss5",
+     "symbol": "ሤ",
+     "romanization": "se",
+     "label": "se (nigus)"
+    },
+    {
+     "key": "fidel5.ss6",
+     "symbol": "ሥ",
+     "romanization": "sə",
+     "label": "sə (nigus)",
+     "example": {
+      "text": "ሥጋ",
+      "romanization": "siga"
+     }
+    },
+    {
+     "key": "fidel5.ss7",
+     "symbol": "ሦ",
+     "romanization": "so",
+     "label": "so (nigus)"
+    }
+   ]
+  },
+  {
+   "key": "kh",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.kh1",
+     "symbol": "ኀ",
+     "romanization": "ha",
+     "label": "ha (bizuhan, 1st)"
+    },
+    {
+     "key": "fidel5.kh2",
+     "symbol": "ኁ",
+     "romanization": "hu",
+     "label": "hu (bizuhan)"
+    },
+    {
+     "key": "fidel5.kh3",
+     "symbol": "ኂ",
+     "romanization": "hi",
+     "label": "hi (bizuhan)"
+    },
+    {
+     "key": "fidel5.kh4",
+     "symbol": "ኃ",
+     "romanization": "ha",
+     "label": "ha (bizuhan, 4th)"
+    },
+    {
+     "key": "fidel5.kh5",
+     "symbol": "ኄ",
+     "romanization": "he",
+     "label": "he (bizuhan)"
+    },
+    {
+     "key": "fidel5.kh6",
+     "symbol": "ኅ",
+     "romanization": "hə",
+     "label": "hə (bizuhan)"
+    },
+    {
+     "key": "fidel5.kh7",
+     "symbol": "ኆ",
+     "romanization": "ho",
+     "label": "ho (bizuhan)"
+    }
+   ]
+  },
+  {
+   "key": "hx",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.hx1",
+     "symbol": "ኸ",
+     "romanization": "hä",
+     "label": "hä (kh)"
+    },
+    {
+     "key": "fidel5.hx2",
+     "symbol": "ኹ",
+     "romanization": "hu",
+     "label": "hu (kh)"
+    },
+    {
+     "key": "fidel5.hx3",
+     "symbol": "ኺ",
+     "romanization": "hi",
+     "label": "hi (kh)"
+    },
+    {
+     "key": "fidel5.hx4",
+     "symbol": "ኻ",
+     "romanization": "ha",
+     "label": "ha (kh)"
+    },
+    {
+     "key": "fidel5.hx5",
+     "symbol": "ኼ",
+     "romanization": "he",
+     "label": "he (kh)"
+    },
+    {
+     "key": "fidel5.hx6",
+     "symbol": "ኽ",
+     "romanization": "hə",
+     "label": "hə (kh)"
+    },
+    {
+     "key": "fidel5.hx7",
+     "symbol": "ኾ",
+     "romanization": "ho",
+     "label": "ho (kh)"
+    }
+   ]
+  },
+  {
+   "key": "ay",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.ay1",
+     "symbol": "ዐ",
+     "romanization": "a",
+     "label": "a (ayn, 1st)"
+    },
+    {
+     "key": "fidel5.ay2",
+     "symbol": "ዑ",
+     "romanization": "u",
+     "label": "u (ayn)"
+    },
+    {
+     "key": "fidel5.ay3",
+     "symbol": "ዒ",
+     "romanization": "i",
+     "label": "i (ayn)"
+    },
+    {
+     "key": "fidel5.ay4",
+     "symbol": "ዓ",
+     "romanization": "a",
+     "label": "a (ayn, 4th)",
+     "example": {
+      "text": "ዓይን",
+      "romanization": "ayn"
+     }
+    },
+    {
+     "key": "fidel5.ay5",
+     "symbol": "ዔ",
+     "romanization": "e",
+     "label": "e (ayn)"
+    },
+    {
+     "key": "fidel5.ay6",
+     "symbol": "ዕ",
+     "romanization": "ə",
+     "label": "ə (ayn)",
+     "example": {
+      "text": "ዕድሜ",
+      "romanization": "idme"
+     }
+    },
+    {
+     "key": "fidel5.ay7",
+     "symbol": "ዖ",
+     "romanization": "o",
+     "label": "o (ayn)"
+    }
+   ]
+  },
+  {
+   "key": "tz",
+   "kind": "family",
+   "symbols": [
+    {
+     "key": "fidel5.tz1",
+     "symbol": "ፀ",
+     "romanization": "ts'ä",
+     "label": "ts'ä (tsehay)",
+     "example": {
+      "text": "ፀሐይ",
+      "romanization": "ts'ähay"
+     }
+    },
+    {
+     "key": "fidel5.tz2",
+     "symbol": "ፁ",
+     "romanization": "ts'u",
+     "label": "ts'u (tsehay)"
+    },
+    {
+     "key": "fidel5.tz3",
+     "symbol": "ፂ",
+     "romanization": "ts'i",
+     "label": "ts'i (tsehay)"
+    },
+    {
+     "key": "fidel5.tz4",
+     "symbol": "ፃ",
+     "romanization": "ts'a",
+     "label": "ts'a (tsehay)",
+     "example": {
+      "text": "ሕንፃ",
+      "romanization": "hənṣa"
+     }
+    },
+    {
+     "key": "fidel5.tz5",
+     "symbol": "ፄ",
+     "romanization": "ts'e",
+     "label": "ts'e (tsehay)"
+    },
+    {
+     "key": "fidel5.tz6",
+     "symbol": "ፅ",
+     "romanization": "ts'ə",
+     "label": "ts'ə (tsehay)",
+     "example": {
+      "text": "ድምፅ",
+      "romanization": "dəmṣ"
+     }
+    },
+    {
+     "key": "fidel5.tz7",
+     "symbol": "ፆ",
+     "romanization": "ts'o",
+     "label": "ts'o (tsehay)"
+    }
+   ]
+  }
+ ]
+}
