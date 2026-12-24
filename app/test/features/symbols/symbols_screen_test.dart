@@ -28,6 +28,8 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/sym
 
 import '../../support/pump_app.dart';
 import '../course/course_fakes.dart' show mockAudioPlayerChannels;
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
+
 import 'symbol_fixtures.dart';
 
 class _FakeSymbols implements SymbolsService {
@@ -197,6 +199,25 @@ void main() {
     expect(first.left, 16);
     expect(fifth.right, 420 - 16);
     expect(fifth.top, first.top);
+  });
+
+  testWidgets('every box is as wide, and a learned one takes its card\'s colour, more with every bin', (tester) async {
+    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}, bin: 3))));
+    Finder tile(String key) => byKey(SymbolCardsScreen.tileKey(key));
+    // Hiragana rows of five fill the width; the three katakana are as wide and end before the edge.
+    expect(tester.getSize(tile('hiragana.a')).width, tester.getSize(tile('katakana.a')).width);
+    expect(tester.getTopRight(tile('katakana.u')).dx, lessThan(tester.getTopRight(tile('hiragana.o')).dx));
+    expect(tester.widget<SymbolTile>(tile('hiragana.a')).tint, isNotNull);
+    expect(tester.widget<SymbolTile>(tile('hiragana.i')).tint, isNull); // not learned yet
+
+    SymbolCard card({bool inDeck = true, int bin = 1, bool graduated = false}) =>
+        SymbolCard(key: 'k', symbol: 'あ', romanization: 'a', inDeck: inDeck, leitnerBin: bin, graduated: graduated);
+    double strength(SymbolCard c) => SymbolCardsScreenState.tintStrength(c, 5);
+    expect(strength(card(inDeck: false, bin: 0)), 0);
+    expect(strength(card()), lessThan(strength(card(bin: 3))));
+    expect(strength(card(bin: 3)), lessThan(strength(card(bin: 4))));
+    expect(strength(card(bin: 4)), lessThan(1));
+    expect(strength(card(bin: 5, graduated: true)), 1);
   });
 
   testWidgets('a tap opens the symbol as a card over the grid; it turns between its two sides', (tester) async {

@@ -15,6 +15,7 @@ class SymbolTile extends StatelessWidget {
     this.dimmed = false,
     this.showSound = true,
     this.badge,
+    this.tint,
     this.size = 76,
     this.expand = false,
   });
@@ -26,6 +27,9 @@ class SymbolTile extends StatelessWidget {
 
   /// A small mark in the corner (due, mastered).
   final Widget? badge;
+  /// A colour laid over the box (its card's, as strong as the symbol is learned); the symbol and
+  /// its sound are drawn light where that makes the box dark.
+  final Color? tint;
   final double size;
 
   /// As wide as its place allows ([size] is then its height only): a cell of a grid.
@@ -35,7 +39,11 @@ class SymbolTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final ink = scheme.onSurface.withValues(alpha: dimmed ? 0.38 : 1);
+    final fill = tint == null ? scheme.surface : Color.alphaBlend(tint!, scheme.surface);
+    final onFill = tint == null
+        ? scheme.onSurface
+        : (fill.computeLuminance() > 0.42 ? const Color(0xFF1B1B1F) : Colors.white);
+    final ink = onFill.withValues(alpha: dimmed ? 0.38 : 1);
     final sound = card.shortSound;
     final long = sound.length > 8;
     return Semantics(
@@ -43,7 +51,7 @@ class SymbolTile extends StatelessWidget {
       label: '${card.symbol}, ${card.sound}',
       excludeSemantics: true,
       child: Material(
-        color: dimmed ? scheme.surface.withValues(alpha: 0.6) : scheme.surface,
+        color: dimmed ? scheme.surface.withValues(alpha: 0.6) : fill,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
@@ -83,7 +91,8 @@ class SymbolTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (badge != null) Positioned(top: 5, right: 5, child: badge!),
+                if (badge != null)
+                  Positioned(top: 5, right: 5, child: IconTheme.merge(data: IconThemeData(color: tint == null ? scheme.primary : ink), child: badge!)),
               ],
             ),
           ),
