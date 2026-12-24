@@ -84,13 +84,12 @@ def test_a_deck_serves_the_languages_it_names(tmp_path):
 
 
 def test_every_deck_is_sound():
-    """What the app relies on: sounds a match can tell apart, one case shown beside the other,
+    """What the app relies on: sounds a match can tell apart, one symbol a card,
     and nothing a card cannot draw."""
     for language, decks in content.load_all().items():
         for deck in decks:
             for s in deck.symbols:
                 assert s.symbol.strip() == s.symbol and s.symbol, (language, s.key)
-                assert s.also is None or s.also != s.symbol, (language, s.key)
                 assert s.symbol not in s.accept, (language, s.key)
                 assert len(s.forms) in (0, 3), (language, s.key)
             # Two symbols of a deck that sound the same need a label that tells them apart.
@@ -113,7 +112,9 @@ def test_cases_spoken_names_and_shared_decks():
     from app.services.symbol_service import audio
 
     b = content.symbol("ru", "cyrillic.b")
-    assert (b.symbol, b.also) == ("б", "Б") and "Б" in b.accept
+    assert b.symbol == "б" and content.symbol("ru", "capitals.b").symbol == "Б"  # a case a deck
+    assert [d.name for d in content.decks_for("ru")] == ["Lowercase", "Capitals"]
+    assert "К" in content.symbol("ru", "cyrillic.k").accept and "Б" not in b.accept  # same shape only
     assert audio.spoken_text("ru", "cyrillic.b") == "бэ"  # its name, not the bare letter
     assert audio.spoken_text("jp", "hiragana.ka") == "か"
     assert len(content.symbol("ar", "arabic.ba").forms) == 3

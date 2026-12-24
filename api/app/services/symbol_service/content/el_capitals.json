@@ -1,0 +1,329 @@
+{
+ "language": "el",
+ "deck": "capitals",
+ "order": 2,
+ "name": "Capitals",
+ "script_code": "greek",
+ "example_script": "greek",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "capitals.alpha",
+     "symbol": "Α",
+     "romanization": "a",
+     "say": "άλφα",
+     "accept": [],
+     "example": {
+      "text": "Αγάπη",
+      "romanization": "Agapi"
+     }
+    },
+    {
+     "key": "capitals.beta",
+     "symbol": "Β",
+     "romanization": "v",
+     "say": "βήτα",
+     "accept": [],
+     "example": {
+      "text": "Βιβλίο",
+      "romanization": "Vivlio"
+     }
+    },
+    {
+     "key": "capitals.gamma",
+     "symbol": "Γ",
+     "romanization": "g",
+     "say": "γάμα",
+     "accept": [],
+     "example": {
+      "text": "Γάτα",
+      "romanization": "Gata"
+     }
+    },
+    {
+     "key": "capitals.delta",
+     "symbol": "Δ",
+     "romanization": "d",
+     "say": "δέλτα",
+     "accept": [],
+     "example": {
+      "text": "Δρόμος",
+      "romanization": "Dromos"
+     }
+    },
+    {
+     "key": "capitals.epsilon",
+     "symbol": "Ε",
+     "romanization": "e",
+     "say": "έψιλον",
+     "accept": [],
+     "example": {
+      "text": "Εγώ",
+      "romanization": "Ego"
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "capitals.zeta",
+     "symbol": "Ζ",
+     "romanization": "z",
+     "say": "ζήτα",
+     "accept": [],
+     "example": {
+      "text": "Ζώο",
+      "romanization": "Zoo"
+     }
+    },
+    {
+     "key": "capitals.eta",
+     "symbol": "Η",
+     "romanization": "i",
+     "label": "i (ita)",
+     "say": "ήτα",
+     "accept": [],
+     "example": {
+      "text": "Ημέρα",
+      "romanization": "Imera"
+     }
+    },
+    {
+     "key": "capitals.theta",
+     "symbol": "Θ",
+     "romanization": "th",
+     "say": "θήτα",
+     "accept": [
+      "θ"
+     ],
+     "example": {
+      "text": "Θάλασσα",
+      "romanization": "Thalassa"
+     }
+    },
+    {
+     "key": "capitals.iota",
+     "symbol": "Ι",
+     "romanization": "i",
+     "label": "i (iota)",
+     "say": "ιώτα",
+     "accept": [
+      "ι"
+     ],
+     "example": {
+      "text": "Ιδέα",
+      "romanization": "Idea"
+     }
+    },
+    {
+     "key": "capitals.kappa",
+     "symbol": "Κ",
+     "romanization": "k",
+     "say": "κάπα",
+     "accept": [
+      "κ"
+     ],
+     "example": {
+      "text": "Καφές",
+      "romanization": "Kafes"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "capitals.lambda",
+     "symbol": "Λ",
+     "romanization": "l",
+     "say": "λάμδα",
+     "accept": [],
+     "example": {
+      "text": "Λεμόνι",
+      "romanization": "Lemoni"
+     }
+    },
+    {
+     "key": "capitals.mu",
+     "symbol": "Μ",
+     "romanization": "m",
+     "say": "μι",
+     "accept": [],
+     "example": {
+      "text": "Μητέρα",
+      "romanization": "Mitera"
+     }
+    },
+    {
+     "key": "capitals.nu",
+     "symbol": "Ν",
+     "romanization": "n",
+     "say": "νι",
+     "accept": [],
+     "example": {
+      "text": "Νερό",
+      "romanization": "Nero"
+     }
+    },
+    {
+     "key": "capitals.xi",
+     "symbol": "Ξ",
+     "romanization": "x",
+     "say": "ξι",
+     "accept": [],
+     "example": {
+      "text": "Ξύλο",
+      "romanization": "Xilo"
+     }
+    },
+    {
+     "key": "capitals.omicron",
+     "symbol": "Ο",
+     "romanization": "o",
+     "label": "o (omikron)",
+     "say": "όμικρον",
+     "accept": [
+      "ο"
+     ],
+     "example": {
+      "text": "Ομάδα",
+      "romanization": "Omada"
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "capitals.pi",
+     "symbol": "Π",
+     "romanization": "p",
+     "say": "πι",
+     "accept": [
+      "π"
+     ],
+     "example": {
+      "text": "Πόρτα",
+      "romanization": "Porta"
+     }
+    },
+    {
+     "key": "capitals.rho",
+     "symbol": "Ρ",
+     "romanization": "r",
+     "say": "ρο",
+     "accept": [
+      "ρ"
+     ],
+     "example": {
+      "text": "Ρολόι",
+      "romanization": "Roloi"
+     }
+    },
+    {
+     "key": "capitals.sigma",
+     "symbol": "Σ",
+     "romanization": "s",
+     "say": "σίγμα",
+     "accept": [],
+     "example": {
+      "text": "Σπίτι",
+      "romanization": "Spiti"
+     }
+    },
+    {
+     "key": "capitals.tau",
+     "symbol": "Τ",
+     "romanization": "t",
+     "say": "ταυ",
+     "accept": [
+      "τ"
+     ],
+     "example": {
+      "text": "Τραπέζι",
+      "romanization": "Trapezi"
+     }
+    },
+    {
+     "key": "capitals.upsilon",
+     "symbol": "Υ",
+     "romanization": "i",
+     "label": "i (ypsilon)",
+     "say": "ύψιλον",
+     "accept": [],
+     "example": {
+      "text": "Υπολογιστής",
+      "romanization": "Ipologistis"
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "capitals.phi",
+     "symbol": "Φ",
+     "romanization": "f",
+     "say": "φι",
+     "accept": [
+      "φ"
+     ],
+     "example": {
+      "text": "Φίλος",
+      "romanization": "Filos"
+     }
+    },
+    {
+     "key": "capitals.chi",
+     "symbol": "Χ",
+     "romanization": "ch",
+     "say": "χι",
+     "accept": [
+      "χ"
+     ],
+     "example": {
+      "text": "Χέρι",
+      "romanization": "Cheri"
+     }
+    },
+    {
+     "key": "capitals.psi",
+     "symbol": "Ψ",
+     "romanization": "ps",
+     "say": "ψι",
+     "accept": [
+      "ψ"
+     ],
+     "example": {
+      "text": "Ψωμί",
+      "romanization": "Psomi"
+     }
+    },
+    {
+     "key": "capitals.omega",
+     "symbol": "Ω",
+     "romanization": "o",
+     "label": "o (omega)",
+     "say": "ωμέγα",
+     "accept": [],
+     "example": {
+      "text": "Ωραίος",
+      "romanization": "Oreos"
+     }
+    }
+   ]
+  }
+ ]
+}

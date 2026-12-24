@@ -2,7 +2,7 @@
  "language": "mk",
  "deck": "cyrillic",
  "order": 1,
- "name": "Cyrillic",
+ "name": "Lowercase",
  "script_code": "cyrillic",
  "example_script": "cyrillic",
  "groups": [
@@ -13,11 +13,9 @@
     {
      "key": "cyrillic.a",
      "symbol": "а",
-     "also": "А",
      "romanization": "a",
      "say": "а",
      "accept": [
-      "А",
       "a",
       "A"
      ],
@@ -29,11 +27,8 @@
     {
      "key": "cyrillic.b",
      "symbol": "б",
-     "also": "Б",
      "romanization": "b",
-     "accept": [
-      "Б"
-     ],
+     "accept": [],
      "example": {
       "text": "брат",
       "romanization": "brat"
@@ -42,7 +37,6 @@
     {
      "key": "cyrillic.v",
      "symbol": "в",
-     "also": "В",
      "romanization": "v",
      "accept": [
       "В",
@@ -56,7 +50,6 @@
     {
      "key": "cyrillic.g",
      "symbol": "г",
-     "also": "Г",
      "romanization": "g",
      "accept": [
       "Г"
@@ -69,7 +62,6 @@
     {
      "key": "cyrillic.d",
      "symbol": "д",
-     "also": "Д",
      "romanization": "d",
      "accept": [
       "Д"
@@ -88,7 +80,6 @@
     {
      "key": "cyrillic.gj",
      "symbol": "ѓ",
-     "also": "Ѓ",
      "romanization": "gj",
      "accept": [
       "Ѓ"
@@ -101,11 +92,9 @@
     {
      "key": "cyrillic.e",
      "symbol": "е",
-     "also": "Е",
      "romanization": "e",
      "say": "е",
      "accept": [
-      "Е",
       "e",
       "E"
      ],
@@ -117,7 +106,6 @@
     {
      "key": "cyrillic.zh",
      "symbol": "ж",
-     "also": "Ж",
      "romanization": "zh",
      "accept": [
       "Ж"
@@ -130,7 +118,6 @@
     {
      "key": "cyrillic.z",
      "symbol": "з",
-     "also": "З",
      "romanization": "z",
      "accept": [
       "З"
@@ -143,7 +130,6 @@
     {
      "key": "cyrillic.dz",
      "symbol": "ѕ",
-     "also": "Ѕ",
      "romanization": "dz",
      "accept": [
       "Ѕ",
@@ -164,7 +150,6 @@
     {
      "key": "cyrillic.i",
      "symbol": "и",
-     "also": "И",
      "romanization": "i",
      "say": "и",
      "accept": [
@@ -178,10 +163,8 @@
     {
      "key": "cyrillic.j",
      "symbol": "ј",
-     "also": "Ј",
      "romanization": "j",
      "accept": [
-      "Ј",
       "j",
       "J"
      ],
@@ -193,7 +176,6 @@
     {
      "key": "cyrillic.k",
      "symbol": "к",
-     "also": "К",
      "romanization": "k",
      "accept": [
       "К",
@@ -208,7 +190,6 @@
     {
      "key": "cyrillic.l",
      "symbol": "л",
-     "also": "Л",
      "romanization": "l",
      "accept": [
       "Л"
@@ -221,7 +202,6 @@
     {
      "key": "cyrillic.lj",
      "symbol": "љ",
-     "also": "Љ",
      "romanization": "lj",
      "accept": [
       "Љ"
@@ -240,7 +220,6 @@
     {
      "key": "cyrillic.m",
      "symbol": "м",
-     "also": "М",
      "romanization": "m",
      "accept": [
       "М",
@@ -254,7 +233,6 @@
     {
      "key": "cyrillic.n",
      "symbol": "н",
-     "also": "Н",
      "romanization": "n",
      "accept": [
       "Н",
@@ -268,7 +246,6 @@
     {
      "key": "cyrillic.nj",
      "symbol": "њ",
-     "also": "Њ",
      "romanization": "nj",
      "accept": [
       "Њ"
@@ -281,7 +258,6 @@
     {
      "key": "cyrillic.o",
      "symbol": "о",
-     "also": "О",
      "romanization": "o",
      "say": "о",
      "accept": [
@@ -297,7 +273,6 @@
     {
      "key": "cyrillic.p",
      "symbol": "п",
-     "also": "П",
      "romanization": "p",
      "accept": [
       "П"
@@ -316,7 +291,6 @@
     {
      "key": "cyrillic.r",
      "symbol": "р",
-     "also": "Р",
      "romanization": "r",
      "accept": [
       "Р",
@@ -331,7 +305,6 @@
     {
      "key": "cyrillic.s",
      "symbol": "с",
-     "also": "С",
      "romanization": "s",
      "accept": [
       "С",
@@ -346,7 +319,6 @@
     {
      "key": "cyrillic.t",
      "symbol": "т",
-     "also": "Т",
      "romanization": "t",
      "accept": [
       "Т",
@@ -360,7 +332,6 @@
     {
      "key": "cyrillic.kj",
      "symbol": "ќ",
-     "also": "Ќ",
      "romanization": "kj",
      "accept": [
       "Ќ"
@@ -373,7 +344,6 @@
     {
      "key": "cyrillic.u",
      "symbol": "у",
-     "also": "У",
      "romanization": "u",
      "say": "у",
      "accept": [
@@ -395,7 +365,6 @@
     {
      "key": "cyrillic.f",
      "symbol": "ф",
-     "also": "Ф",
      "romanization": "f",
      "accept": [
       "Ф"
@@ -408,7 +377,6 @@
     {
      "key": "cyrillic.h",
      "symbol": "х",
-     "also": "Х",
      "romanization": "h",
      "accept": [
       "Х",
@@ -423,7 +391,6 @@
     {
      "key": "cyrillic.ts",
      "symbol": "ц",
-     "also": "Ц",
      "romanization": "ts",
      "accept": [
       "Ц"
@@ -436,7 +403,6 @@
     {
      "key": "cyrillic.ch",
      "symbol": "ч",
-     "also": "Ч",
      "romanization": "ch",
      "accept": [
       "Ч"
@@ -449,7 +415,6 @@
     {
      "key": "cyrillic.dzh",
      "symbol": "џ",
-     "also": "Џ",
      "romanization": "dzh",
      "accept": [
       "Џ"
@@ -468,7 +433,6 @@
     {
      "key": "cyrillic.sh",
      "symbol": "ш",
-     "also": "Ш",
      "romanization": "sh",
      "accept": [
       "Ш"

@@ -52,7 +52,7 @@ cyrillic:
   size: "30 to 42 letters a language"
   languages: {ru: ru, uk: uk, be: be, bg: bg, sr: sr-Cyrl, mk: mk, kk: kk, ky: ky-Cyrl, tg: tg-Cyrl, mn: mn-Cyrl}
   decisions:
-    - "One card a letter, both cases shown (Д д). The small letter is the one drawn, traced and spoken; the capital counts too (accept)."
+    - "Two decks, Lowercase then Capitals: one symbol a card, never both cases together. Where a capital is the small letter larger (К к), a drawing of either counts (accept); where the shapes differ (Б б), only the right one does."
     - "Each language has its own deck, in its own alphabet's order, with its own example words."
     - "A letter is spoken by its name in the language (say), not by its bare sound."
     - "Signs without a sound (ь, ъ) are cards with their name as the label; they are spoken by name."
@@ -67,7 +67,7 @@ greek:
   size: "24 letters, plus final sigma"
   languages: {el: el, ag: null}
   decisions:
-    - "One card a letter, both cases shown (Δ δ); the small letter is drawn. Final sigma (ς) is a card of its own."
+    - "Two decks, Lowercase then Capitals, as Cyrillic: one symbol a card. Final sigma (ς) is a card of its own in Lowercase."
     - "Modern Greek and Ancient Greek have separate decks: the letters sound different and the examples are different words."
     - "Ancient Greek letters are romanized by the reconstructed classical sounds; accents and breathings are a last group."
   revisit:
@@ -150,7 +150,7 @@ sinhala: {status: planned, size: "about 54 letters and vowel signs", languages: 
 khmer: {status: planned, size: "33 consonants, about 24 vowels", languages: {km: km}, decisions: ["As Thai; subscript consonants as a last deck."]}
 myanmar: {status: planned, size: "33 consonants, about 20 vowel and tone signs", languages: {my: my}, decisions: ["As Thai."]}
 tibetan: {status: planned, size: "30 consonants, 4 vowel signs, stacked letters", languages: {bo: bo-Tibt}, decisions: ["As Devanagari; stacks as a last deck."]}
-armenian: {status: planned, size: "38 letters", languages: {hy: hy}, decisions: ["As Cyrillic: both cases shown."]}
+armenian: {status: planned, size: "38 letters", languages: {hy: hy}, decisions: ["As Cyrillic: a Lowercase and a Capitals deck."]}
 georgian: {status: planned, size: "33 letters", languages: {ka: ka}, decisions: ["One case only."]}
 geez:
   status: planned

@@ -42,7 +42,6 @@ class SymbolCard {
     this.groupKey = '',
     this.kind = '',
     this.label,
-    this.also,
     this.forms = const [],
     this.accept = const [],
     this.silent = false,
@@ -66,9 +65,6 @@ class SymbolCard {
   /// What to show for the sound when [romanization] alone is not enough (two symbols share it).
   final String? label;
 
-  /// Its other case, shown beside it (the capital Д of д). [symbol] is the one drawn and said.
-  final String? also;
-
   /// Its other shapes, shown on the back of its card (an Arabic letter's initial, medial and
   /// final forms).
   final List<String> forms;
@@ -88,9 +84,6 @@ class SymbolCard {
   /// The sound as the learner reads it.
   String get sound => label ?? romanization;
 
-  /// The symbol as a card shows it: with its other case before it (Д д) when it has one.
-  String get shown => also == null ? symbol : '$also $symbol';
-
   /// The sound where there is little room (a tile): the bare sound when the label is long.
   String get shortSound => sound.length > 6 && romanization.length <= 6 ? romanization : sound;
 
@@ -103,7 +96,6 @@ class SymbolCard {
         groupKey: groupKey,
         kind: kind,
         label: _str(json['label']).isEmpty ? null : _str(json['label']),
-        also: _str(json['also']).isEmpty ? null : _str(json['also']),
         forms: [
           if (json['forms'] case final List<dynamic> forms)
             for (final item in forms)

@@ -237,7 +237,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
       bin: bin,
       settings: board.leitner,
       items: symbolBinCards(board, bin.bin),
-      titleOf: (card) => '${card.shown}   ${card.sound}',
+      titleOf: (card) => '${card.symbol}   ${card.sound}',
       keyOf: (card) => ValueKey<String>(SymbolsScreen.binCardKey(card.key)),
       onOpen: (card) => setState(() => _reading = card),
     ));

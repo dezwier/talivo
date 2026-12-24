@@ -89,7 +89,7 @@ def test_board_shape_and_user_state(client, test_user):
     symbols = _symbols(board)
     assert symbols["hiragana.a"] == {
         "key": "hiragana.a", "symbol": "あ", "romanization": "a", "label": None, "accept": [],
-            "also": None, "forms": [],
+            "forms": [],
         "silent": False, "example": {"text": "あめ", "romanization": "ame", "meaning": None},
         "in_deck": True, "leitner_bin": 2, "graduated": False, "due": True,
     }

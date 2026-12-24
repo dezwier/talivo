@@ -150,7 +150,7 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
     final speaker = SymbolSoundButton(card: card, learningLanguage: widget.learningLanguage, size: 52);
     Widget glyph(double size, {Color? color}) => FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(card.shown, maxLines: 1, style: TextStyle(fontSize: size, height: 1.15, color: color ?? scheme.onSurface)),
+          child: Text(card.symbol, maxLines: 1, style: TextStyle(fontSize: size, height: 1.15, color: color ?? scheme.onSurface)),
         );
     final sound = Text(
       card.sound,

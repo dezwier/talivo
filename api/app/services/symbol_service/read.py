@@ -117,7 +117,7 @@ def board(
             )
         return SymbolResponse(
             key=s.key, symbol=s.symbol, romanization=s.romanization, label=s.label,
-            also=s.also, forms=list(s.forms),
+            forms=list(s.forms),
             accept=list(s.accept), silent=s.silent, example=example,
             in_deck=_in_deck(card), leitner_bin=card.leitner_bin if card else 0,
             graduated=bool(card and card.graduated_at is not None), due=_due(card, now),

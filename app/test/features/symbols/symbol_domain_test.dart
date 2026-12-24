@@ -157,13 +157,6 @@ void main() {
   });
 
   group('a symbol from the API', () {
-    test('a letter with two cases shows both; the small one is the symbol', () {
-      final d = SymbolCard.fromJson({'key': 'cyrillic.d', 'symbol': 'д', 'also': 'Д', 'romanization': 'd'});
-      expect(d.symbol, 'д');
-      expect(d.shown, 'Д д');
-      expect(SymbolCard.fromJson({'key': 'hiragana.a', 'symbol': 'あ', 'romanization': 'a'}).shown, 'あ');
-    });
-
     test('its other shapes, and the short sound of a long label', () {
       final b = SymbolCard.fromJson({
         'key': 'arabic.ba', 'symbol': 'ب', 'romanization': 'b', 'forms': ['بـ', 'ـبـ', 'ـب'],

@@ -24,7 +24,6 @@ class SymbolResponse(BaseModel):
     romanization: str
     label: Optional[str] = None
     # Its other case, shown beside it (Д of д); the symbol itself is what is drawn.
-    also: Optional[str] = None
     # Its other shapes, for the back of its card (an Arabic letter's connected forms).
     forms: list[str] = Field(default_factory=list)
     # Other characters a drawing may be read as and still count.

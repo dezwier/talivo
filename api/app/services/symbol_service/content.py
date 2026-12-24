@@ -32,7 +32,6 @@ class Symbol(_Strict):
     romanization: str = Field(min_length=1)
     label: Optional[str] = None
     # Its other case, shown beside it (the capital Д of д); never drawn or spoken.
-    also: Optional[str] = None
     # What is spoken for it when its own character would not be read well (a letter's name, a
     # consonant inside a syllable); by default the symbol itself.
     say: Optional[str] = None

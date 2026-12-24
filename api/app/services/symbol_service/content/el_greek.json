@@ -2,7 +2,7 @@
  "language": "el",
  "deck": "greek",
  "order": 1,
- "name": "Greek",
+ "name": "Lowercase",
  "script_code": "greek",
  "example_script": "greek",
  "groups": [
@@ -13,11 +13,9 @@
     {
      "key": "greek.alpha",
      "symbol": "α",
-     "also": "Α",
      "romanization": "a",
      "say": "άλφα",
      "accept": [
-      "Α",
       "a",
       "A"
      ],
@@ -29,11 +27,9 @@
     {
      "key": "greek.beta",
      "symbol": "β",
-     "also": "Β",
      "romanization": "v",
      "say": "βήτα",
      "accept": [
-      "Β",
       "B"
      ],
      "example": {
@@ -44,11 +40,9 @@
     {
      "key": "greek.gamma",
      "symbol": "γ",
-     "also": "Γ",
      "romanization": "g",
      "say": "γάμα",
      "accept": [
-      "Γ",
       "y"
      ],
      "example": {
@@ -59,12 +53,9 @@
     {
      "key": "greek.delta",
      "symbol": "δ",
-     "also": "Δ",
      "romanization": "d",
      "say": "δέλτα",
-     "accept": [
-      "Δ"
-     ],
+     "accept": [],
      "example": {
       "text": "δρόμος",
       "romanization": "dromos"
@@ -73,11 +64,9 @@
     {
      "key": "greek.epsilon",
      "symbol": "ε",
-     "also": "Ε",
      "romanization": "e",
      "say": "έψιλον",
      "accept": [
-      "Ε",
       "E"
      ],
      "example": {
@@ -94,11 +83,9 @@
     {
      "key": "greek.zeta",
      "symbol": "ζ",
-     "also": "Ζ",
      "romanization": "z",
      "say": "ζήτα",
      "accept": [
-      "Ζ",
       "Z"
      ],
      "example": {
@@ -109,12 +96,10 @@
     {
      "key": "greek.eta",
      "symbol": "η",
-     "also": "Η",
      "romanization": "i",
      "label": "i (ita)",
      "say": "ήτα",
      "accept": [
-      "Η",
       "H",
       "n"
      ],
@@ -126,7 +111,6 @@
     {
      "key": "greek.theta",
      "symbol": "θ",
-     "also": "Θ",
      "romanization": "th",
      "say": "θήτα",
      "accept": [
@@ -140,7 +124,6 @@
     {
      "key": "greek.iota",
      "symbol": "ι",
-     "also": "Ι",
      "romanization": "i",
      "label": "i (iota)",
      "say": "ιώτα",
@@ -157,7 +140,6 @@
     {
      "key": "greek.kappa",
      "symbol": "κ",
-     "also": "Κ",
      "romanization": "k",
      "say": "κάπα",
      "accept": [
@@ -179,12 +161,9 @@
     {
      "key": "greek.lambda",
      "symbol": "λ",
-     "also": "Λ",
      "romanization": "l",
      "say": "λάμδα",
-     "accept": [
-      "Λ"
-     ],
+     "accept": [],
      "example": {
       "text": "λεμόνι",
       "romanization": "lemoni"
@@ -193,11 +172,9 @@
     {
      "key": "greek.mu",
      "symbol": "μ",
-     "also": "Μ",
      "romanization": "m",
      "say": "μι",
      "accept": [
-      "Μ",
       "M",
       "µ"
      ],
@@ -209,11 +186,9 @@
     {
      "key": "greek.nu",
      "symbol": "ν",
-     "also": "Ν",
      "romanization": "n",
      "say": "νι",
      "accept": [
-      "Ν",
       "N",
       "v"
      ],
@@ -225,12 +200,9 @@
     {
      "key": "greek.xi",
      "symbol": "ξ",
-     "also": "Ξ",
      "romanization": "x",
      "say": "ξι",
-     "accept": [
-      "Ξ"
-     ],
+     "accept": [],
      "example": {
       "text": "ξύλο",
       "romanization": "xilo"
@@ -239,7 +211,6 @@
     {
      "key": "greek.omicron",
      "symbol": "ο",
-     "also": "Ο",
      "romanization": "o",
      "label": "o (omikron)",
      "say": "όμικρον",
@@ -262,7 +233,6 @@
     {
      "key": "greek.pi",
      "symbol": "π",
-     "also": "Π",
      "romanization": "p",
      "say": "πι",
      "accept": [
@@ -276,7 +246,6 @@
     {
      "key": "greek.rho",
      "symbol": "ρ",
-     "also": "Ρ",
      "romanization": "r",
      "say": "ρο",
      "accept": [
@@ -292,12 +261,9 @@
     {
      "key": "greek.sigma",
      "symbol": "σ",
-     "also": "Σ",
      "romanization": "s",
      "say": "σίγμα",
-     "accept": [
-      "Σ"
-     ],
+     "accept": [],
      "example": {
       "text": "σπίτι",
       "romanization": "spiti"
@@ -306,7 +272,6 @@
     {
      "key": "greek.tau",
      "symbol": "τ",
-     "also": "Τ",
      "romanization": "t",
      "say": "ταυ",
      "accept": [
@@ -321,12 +286,10 @@
     {
      "key": "greek.upsilon",
      "symbol": "υ",
-     "also": "Υ",
      "romanization": "i",
      "label": "i (ypsilon)",
      "say": "ύψιλον",
      "accept": [
-      "Υ",
       "Y",
       "u"
      ],
@@ -344,7 +307,6 @@
     {
      "key": "greek.phi",
      "symbol": "φ",
-     "also": "Φ",
      "romanization": "f",
      "say": "φι",
      "accept": [
@@ -359,7 +321,6 @@
     {
      "key": "greek.chi",
      "symbol": "χ",
-     "also": "Χ",
      "romanization": "ch",
      "say": "χι",
      "accept": [
@@ -375,7 +336,6 @@
     {
      "key": "greek.psi",
      "symbol": "ψ",
-     "also": "Ψ",
      "romanization": "ps",
      "say": "ψι",
      "accept": [
@@ -389,12 +349,10 @@
     {
      "key": "greek.omega",
      "symbol": "ω",
-     "also": "Ω",
      "romanization": "o",
      "label": "o (omega)",
      "say": "ωμέγα",
      "accept": [
-      "Ω",
       "w"
      ],
      "example": {
