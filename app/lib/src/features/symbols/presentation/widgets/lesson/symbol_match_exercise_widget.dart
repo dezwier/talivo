@@ -97,7 +97,7 @@ class _SymbolMatchExerciseWidgetState extends State<SymbolMatchExerciseWidget> {
                 child: task.toSound
                     ? FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(task.card.symbol, style: TextStyle(fontSize: 120, height: 1.15, color: scheme.onSurface)),
+                        child: Text(task.card.shown, style: TextStyle(fontSize: 120, height: 1.15, color: scheme.onSurface)),
                       )
                     : Column(
                         mainAxisSize: MainAxisSize.min,
@@ -129,7 +129,7 @@ class _SymbolMatchExerciseWidgetState extends State<SymbolMatchExerciseWidget> {
                       for (final option in task.cards)
                         _Option(
                           key: ValueKey<String>(SymbolMatchExerciseWidget.optionKey(option.key)),
-                          label: task.toSound ? option.sound : option.symbol,
+                          label: task.toSound ? option.sound : option.shown,
                           large: !task.toSound,
                           state: _solved && option.key == task.card.key
                               ? _OptionState.right

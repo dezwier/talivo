@@ -1,0 +1,160 @@
+{
+ "language": "hi",
+ "deck": "vowels",
+ "order": 1,
+ "name": "Vowels",
+ "script_code": "devanagari",
+ "example_script": "devanagari",
+ "groups": [
+  {
+   "key": "v1",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.a",
+     "symbol": "अ",
+     "romanization": "a",
+     "example": {
+      "text": "अच्छा",
+      "romanization": "acchā"
+     }
+    },
+    {
+     "key": "vowels.aa",
+     "symbol": "आ",
+     "romanization": "ā",
+     "example": {
+      "text": "आम",
+      "romanization": "ām"
+     }
+    },
+    {
+     "key": "vowels.i",
+     "symbol": "इ",
+     "romanization": "i",
+     "example": {
+      "text": "इमली",
+      "romanization": "imlī"
+     }
+    },
+    {
+     "key": "vowels.ii",
+     "symbol": "ई",
+     "romanization": "ī",
+     "example": {
+      "text": "ईख",
+      "romanization": "īkh"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v2",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.u",
+     "symbol": "उ",
+     "romanization": "u",
+     "example": {
+      "text": "उल्लू",
+      "romanization": "ullū"
+     }
+    },
+    {
+     "key": "vowels.uu",
+     "symbol": "ऊ",
+     "romanization": "ū",
+     "example": {
+      "text": "ऊपर",
+      "romanization": "ūpar"
+     }
+    },
+    {
+     "key": "vowels.ri",
+     "symbol": "ऋ",
+     "romanization": "ṛ",
+     "example": {
+      "text": "ऋषि",
+      "romanization": "ṛṣi"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v3",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.e",
+     "symbol": "ए",
+     "romanization": "e",
+     "example": {
+      "text": "एक",
+      "romanization": "ek"
+     }
+    },
+    {
+     "key": "vowels.ai",
+     "symbol": "ऐ",
+     "romanization": "ai",
+     "example": {
+      "text": "ऐनक",
+      "romanization": "ainak"
+     }
+    },
+    {
+     "key": "vowels.o",
+     "symbol": "ओ",
+     "romanization": "o",
+     "example": {
+      "text": "ओस",
+      "romanization": "os"
+     }
+    },
+    {
+     "key": "vowels.au",
+     "symbol": "औ",
+     "romanization": "au",
+     "example": {
+      "text": "औरत",
+      "romanization": "aurat"
+     }
+    },
+    {
+     "key": "vowels.candra_o",
+     "symbol": "ऑ",
+     "romanization": "ô",
+     "example": {
+      "text": "ऑफ़िस",
+      "romanization": "ôfis"
+     }
+    }
+   ]
+  },
+  {
+   "key": "signs",
+   "kind": "sign",
+   "symbols": [
+    {
+     "key": "vowels.am",
+     "symbol": "अं",
+     "romanization": "aṃ",
+     "example": {
+      "text": "अंगूर",
+      "romanization": "aṅgūr"
+     }
+    },
+    {
+     "key": "vowels.ah",
+     "symbol": "अः",
+     "romanization": "aḥ",
+     "example": {
+      "text": "दुःख",
+      "romanization": "duḥkh"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "language": "mr",
+ "deck": "conjuncts",
+ "order": 4,
+ "name": "Conjuncts",
+ "script_code": "devanagari",
+ "example_script": "devanagari",
+ "groups": [
+  {
+   "key": "c1",
+   "kind": "conjunct",
+   "symbols": [
+    {
+     "key": "conjuncts.ksha",
+     "symbol": "क्ष",
+     "romanization": "kṣa",
+     "example": {
+      "text": "क्षण",
+      "romanization": "kṣaṇ"
+     }
+    },
+    {
+     "key": "conjuncts.tra",
+     "symbol": "त्र",
+     "romanization": "tra",
+     "example": {
+      "text": "मित्र",
+      "romanization": "mitra"
+     }
+    },
+    {
+     "key": "conjuncts.jnya",
+     "symbol": "ज्ञ",
+     "romanization": "dnya",
+     "example": {
+      "text": "ज्ञान",
+      "romanization": "dnyān"
+     }
+    },
+    {
+     "key": "conjuncts.shra",
+     "symbol": "श्र",
+     "romanization": "śra",
+     "example": {
+      "text": "श्रम",
+      "romanization": "śram"
+     }
+    },
+    {
+     "key": "conjuncts.kta",
+     "symbol": "क्त",
+     "romanization": "kta",
+     "example": {
+      "text": "रक्त",
+      "romanization": "rakta"
+     }
+    }
+   ]
+  },
+  {
+   "key": "c2",
+   "kind": "conjunct",
+   "symbols": [
+    {
+     "key": "conjuncts.tta",
+     "symbol": "त्त",
+     "romanization": "tta",
+     "example": {
+      "text": "पत्ता",
+      "romanization": "pattā"
+     }
+    },
+    {
+     "key": "conjuncts.ddha",
+     "symbol": "द्ध",
+     "romanization": "ddha",
+     "example": {
+      "text": "बुद्धी",
+      "romanization": "buddhī"
+     }
+    },
+    {
+     "key": "conjuncts.dya",
+     "symbol": "द्य",
+     "romanization": "dya",
+     "example": {
+      "text": "विद्या",
+      "romanization": "vidyā"
+     }
+    },
+    {
+     "key": "conjuncts.sta",
+     "symbol": "स्त",
+     "romanization": "sta",
+     "example": {
+      "text": "पुस्तक",
+      "romanization": "pustak"
+     }
+    },
+    {
+     "key": "conjuncts.pra",
+     "symbol": "प्र",
+     "romanization": "pra",
+     "example": {
+      "text": "प्रेम",
+      "romanization": "prem"
+     }
+    }
+   ]
+  }
+ ]
+}

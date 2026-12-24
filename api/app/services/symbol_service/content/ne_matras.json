@@ -1,0 +1,156 @@
+{
+ "language": "ne",
+ "deck": "matras",
+ "order": 3,
+ "name": "Vowel signs",
+ "script_code": "devanagari",
+ "example_script": "devanagari",
+ "groups": [
+  {
+   "key": "m1",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "matras.aa",
+     "symbol": "का",
+     "romanization": "kā",
+     "example": {
+      "text": "काम",
+      "romanization": "kām"
+     }
+    },
+    {
+     "key": "matras.i",
+     "symbol": "कि",
+     "romanization": "ki",
+     "example": {
+      "text": "किताब",
+      "romanization": "kitāb"
+     }
+    },
+    {
+     "key": "matras.ii",
+     "symbol": "की",
+     "romanization": "kī",
+     "example": {
+      "text": "कीरा",
+      "romanization": "kīrā"
+     }
+    },
+    {
+     "key": "matras.u",
+     "symbol": "कु",
+     "romanization": "ku",
+     "example": {
+      "text": "कुकुर",
+      "romanization": "kukur"
+     }
+    },
+    {
+     "key": "matras.uu",
+     "symbol": "कू",
+     "romanization": "kū",
+     "example": {
+      "text": "दूध",
+      "romanization": "dūdh"
+     }
+    }
+   ]
+  },
+  {
+   "key": "m2",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "matras.ri",
+     "symbol": "कृ",
+     "romanization": "kṛ",
+     "example": {
+      "text": "कृषि",
+      "romanization": "kṛṣi"
+     }
+    },
+    {
+     "key": "matras.e",
+     "symbol": "के",
+     "romanization": "ke",
+     "example": {
+      "text": "केरा",
+      "romanization": "kerā"
+     }
+    },
+    {
+     "key": "matras.ai",
+     "symbol": "कै",
+     "romanization": "kai",
+     "example": {
+      "text": "कैदी",
+      "romanization": "kaidī"
+     }
+    },
+    {
+     "key": "matras.o",
+     "symbol": "को",
+     "romanization": "ko",
+     "example": {
+      "text": "कोठा",
+      "romanization": "koṭhā"
+     }
+    },
+    {
+     "key": "matras.au",
+     "symbol": "कौ",
+     "romanization": "kau",
+     "example": {
+      "text": "कौसी",
+      "romanization": "kausī"
+     }
+    }
+   ]
+  },
+  {
+   "key": "m3",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "matras.anusvara",
+     "symbol": "कं",
+     "romanization": "kaṃ",
+     "example": {
+      "text": "संसार",
+      "romanization": "saṃsār"
+     }
+    },
+    {
+     "key": "matras.visarga",
+     "symbol": "कः",
+     "romanization": "kaḥ",
+     "example": {
+      "text": "प्रायः",
+      "romanization": "prāyaḥ"
+     }
+    },
+    {
+     "key": "matras.chandrabindu",
+     "symbol": "कँ",
+     "romanization": "kã",
+     "example": {
+      "text": "आँखा",
+      "romanization": "ā̃khā"
+     }
+    },
+    {
+     "key": "matras.halant",
+     "symbol": "क्",
+     "romanization": "k",
+     "label": "k (no vowel)",
+     "say": "हलन्त",
+     "example": {
+      "text": "भगवान्",
+      "romanization": "bhagvān"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,425 @@
+{
+ "language": "el",
+ "deck": "greek",
+ "order": 1,
+ "name": "Greek",
+ "script_code": "greek",
+ "example_script": "greek",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.alpha",
+     "symbol": "α",
+     "also": "Α",
+     "romanization": "a",
+     "say": "άλφα",
+     "accept": [
+      "Α",
+      "a",
+      "A"
+     ],
+     "example": {
+      "text": "αγάπη",
+      "romanization": "agapi"
+     }
+    },
+    {
+     "key": "greek.beta",
+     "symbol": "β",
+     "also": "Β",
+     "romanization": "v",
+     "say": "βήτα",
+     "accept": [
+      "Β",
+      "B"
+     ],
+     "example": {
+      "text": "βιβλίο",
+      "romanization": "vivlio"
+     }
+    },
+    {
+     "key": "greek.gamma",
+     "symbol": "γ",
+     "also": "Γ",
+     "romanization": "g",
+     "say": "γάμα",
+     "accept": [
+      "Γ",
+      "y"
+     ],
+     "example": {
+      "text": "γάτα",
+      "romanization": "gata"
+     }
+    },
+    {
+     "key": "greek.delta",
+     "symbol": "δ",
+     "also": "Δ",
+     "romanization": "d",
+     "say": "δέλτα",
+     "accept": [
+      "Δ"
+     ],
+     "example": {
+      "text": "δρόμος",
+      "romanization": "dromos"
+     }
+    },
+    {
+     "key": "greek.epsilon",
+     "symbol": "ε",
+     "also": "Ε",
+     "romanization": "e",
+     "say": "έψιλον",
+     "accept": [
+      "Ε",
+      "E"
+     ],
+     "example": {
+      "text": "εγώ",
+      "romanization": "ego"
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.zeta",
+     "symbol": "ζ",
+     "also": "Ζ",
+     "romanization": "z",
+     "say": "ζήτα",
+     "accept": [
+      "Ζ",
+      "Z"
+     ],
+     "example": {
+      "text": "ζώο",
+      "romanization": "zoo"
+     }
+    },
+    {
+     "key": "greek.eta",
+     "symbol": "η",
+     "also": "Η",
+     "romanization": "i",
+     "label": "i (ita)",
+     "say": "ήτα",
+     "accept": [
+      "Η",
+      "H",
+      "n"
+     ],
+     "example": {
+      "text": "ημέρα",
+      "romanization": "imera"
+     }
+    },
+    {
+     "key": "greek.theta",
+     "symbol": "θ",
+     "also": "Θ",
+     "romanization": "th",
+     "say": "θήτα",
+     "accept": [
+      "Θ"
+     ],
+     "example": {
+      "text": "θάλασσα",
+      "romanization": "thalassa"
+     }
+    },
+    {
+     "key": "greek.iota",
+     "symbol": "ι",
+     "also": "Ι",
+     "romanization": "i",
+     "label": "i (iota)",
+     "say": "ιώτα",
+     "accept": [
+      "Ι",
+      "I",
+      "i"
+     ],
+     "example": {
+      "text": "ιδέα",
+      "romanization": "idea"
+     }
+    },
+    {
+     "key": "greek.kappa",
+     "symbol": "κ",
+     "also": "Κ",
+     "romanization": "k",
+     "say": "κάπα",
+     "accept": [
+      "Κ",
+      "K",
+      "k"
+     ],
+     "example": {
+      "text": "καφές",
+      "romanization": "kafes"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.lambda",
+     "symbol": "λ",
+     "also": "Λ",
+     "romanization": "l",
+     "say": "λάμδα",
+     "accept": [
+      "Λ"
+     ],
+     "example": {
+      "text": "λεμόνι",
+      "romanization": "lemoni"
+     }
+    },
+    {
+     "key": "greek.mu",
+     "symbol": "μ",
+     "also": "Μ",
+     "romanization": "m",
+     "say": "μι",
+     "accept": [
+      "Μ",
+      "M",
+      "µ"
+     ],
+     "example": {
+      "text": "μητέρα",
+      "romanization": "mitera"
+     }
+    },
+    {
+     "key": "greek.nu",
+     "symbol": "ν",
+     "also": "Ν",
+     "romanization": "n",
+     "say": "νι",
+     "accept": [
+      "Ν",
+      "N",
+      "v"
+     ],
+     "example": {
+      "text": "νερό",
+      "romanization": "nero"
+     }
+    },
+    {
+     "key": "greek.xi",
+     "symbol": "ξ",
+     "also": "Ξ",
+     "romanization": "x",
+     "say": "ξι",
+     "accept": [
+      "Ξ"
+     ],
+     "example": {
+      "text": "ξύλο",
+      "romanization": "xilo"
+     }
+    },
+    {
+     "key": "greek.omicron",
+     "symbol": "ο",
+     "also": "Ο",
+     "romanization": "o",
+     "label": "o (omikron)",
+     "say": "όμικρον",
+     "accept": [
+      "Ο",
+      "o",
+      "O"
+     ],
+     "example": {
+      "text": "ομάδα",
+      "romanization": "omada"
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.pi",
+     "symbol": "π",
+     "also": "Π",
+     "romanization": "p",
+     "say": "πι",
+     "accept": [
+      "Π"
+     ],
+     "example": {
+      "text": "πόρτα",
+      "romanization": "porta"
+     }
+    },
+    {
+     "key": "greek.rho",
+     "symbol": "ρ",
+     "also": "Ρ",
+     "romanization": "r",
+     "say": "ρο",
+     "accept": [
+      "Ρ",
+      "P",
+      "p"
+     ],
+     "example": {
+      "text": "ρολόι",
+      "romanization": "roloi"
+     }
+    },
+    {
+     "key": "greek.sigma",
+     "symbol": "σ",
+     "also": "Σ",
+     "romanization": "s",
+     "say": "σίγμα",
+     "accept": [
+      "Σ"
+     ],
+     "example": {
+      "text": "σπίτι",
+      "romanization": "spiti"
+     }
+    },
+    {
+     "key": "greek.tau",
+     "symbol": "τ",
+     "also": "Τ",
+     "romanization": "t",
+     "say": "ταυ",
+     "accept": [
+      "Τ",
+      "T"
+     ],
+     "example": {
+      "text": "τραπέζι",
+      "romanization": "trapezi"
+     }
+    },
+    {
+     "key": "greek.upsilon",
+     "symbol": "υ",
+     "also": "Υ",
+     "romanization": "i",
+     "label": "i (ypsilon)",
+     "say": "ύψιλον",
+     "accept": [
+      "Υ",
+      "Y",
+      "u"
+     ],
+     "example": {
+      "text": "υπολογιστής",
+      "romanization": "ipologistis"
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.phi",
+     "symbol": "φ",
+     "also": "Φ",
+     "romanization": "f",
+     "say": "φι",
+     "accept": [
+      "Φ",
+      "ϕ"
+     ],
+     "example": {
+      "text": "φίλος",
+      "romanization": "filos"
+     }
+    },
+    {
+     "key": "greek.chi",
+     "symbol": "χ",
+     "also": "Χ",
+     "romanization": "ch",
+     "say": "χι",
+     "accept": [
+      "Χ",
+      "X",
+      "x"
+     ],
+     "example": {
+      "text": "χέρι",
+      "romanization": "cheri"
+     }
+    },
+    {
+     "key": "greek.psi",
+     "symbol": "ψ",
+     "also": "Ψ",
+     "romanization": "ps",
+     "say": "ψι",
+     "accept": [
+      "Ψ"
+     ],
+     "example": {
+      "text": "ψωμί",
+      "romanization": "psomi"
+     }
+    },
+    {
+     "key": "greek.omega",
+     "symbol": "ω",
+     "also": "Ω",
+     "romanization": "o",
+     "label": "o (omega)",
+     "say": "ωμέγα",
+     "accept": [
+      "Ω",
+      "w"
+     ],
+     "example": {
+      "text": "ωραίος",
+      "romanization": "oreos"
+     }
+    }
+   ]
+  },
+  {
+   "key": "final",
+   "kind": "final",
+   "symbols": [
+    {
+     "key": "greek.sigma_final",
+     "symbol": "ς",
+     "romanization": "s",
+     "label": "s (final)",
+     "say": "τελικό σίγμα",
+     "example": {
+      "text": "σκύλος",
+      "romanization": "skilos"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,622 @@
+{
+ "language": "ko",
+ "deck": "hangul",
+ "order": 1,
+ "name": "Hangul",
+ "script_code": "hangul",
+ "example_script": "hangul",
+ "groups": [
+  {
+   "key": "c1",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "hangul.g",
+     "symbol": "ㄱ",
+     "romanization": "g",
+     "say": "가",
+     "accept": [
+      "ᄀ",
+      "ᆨ"
+     ],
+     "example": {
+      "text": "가방",
+      "romanization": "gabang"
+     }
+    },
+    {
+     "key": "hangul.n",
+     "symbol": "ㄴ",
+     "romanization": "n",
+     "say": "나",
+     "accept": [
+      "ᄂ",
+      "ᆫ",
+      "L"
+     ],
+     "example": {
+      "text": "나무",
+      "romanization": "namu"
+     }
+    },
+    {
+     "key": "hangul.d",
+     "symbol": "ㄷ",
+     "romanization": "d",
+     "say": "다",
+     "accept": [
+      "ᄃ",
+      "ᆮ"
+     ],
+     "example": {
+      "text": "다리",
+      "romanization": "dari"
+     }
+    },
+    {
+     "key": "hangul.r",
+     "symbol": "ㄹ",
+     "romanization": "r / l",
+     "say": "라",
+     "accept": [
+      "ᄅ",
+      "ᆯ"
+     ],
+     "example": {
+      "text": "라면",
+      "romanization": "ramyeon"
+     }
+    },
+    {
+     "key": "hangul.m",
+     "symbol": "ㅁ",
+     "romanization": "m",
+     "say": "마",
+     "accept": [
+      "ᄆ",
+      "ᆷ",
+      "口",
+      "ロ",
+      "□"
+     ],
+     "example": {
+      "text": "모자",
+      "romanization": "moja"
+     }
+    }
+   ]
+  },
+  {
+   "key": "c2",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "hangul.b",
+     "symbol": "ㅂ",
+     "romanization": "b",
+     "say": "바",
+     "accept": [
+      "ᄇ",
+      "ᆸ"
+     ],
+     "example": {
+      "text": "바다",
+      "romanization": "bada"
+     }
+    },
+    {
+     "key": "hangul.s",
+     "symbol": "ㅅ",
+     "romanization": "s",
+     "say": "사",
+     "accept": [
+      "ᄉ",
+      "ᆺ",
+      "人"
+     ],
+     "example": {
+      "text": "사람",
+      "romanization": "saram"
+     }
+    },
+    {
+     "key": "hangul.ng",
+     "symbol": "ㅇ",
+     "romanization": "ng",
+     "label": "silent / ng",
+     "say": "앙",
+     "accept": [
+      "ᄋ",
+      "ᆼ",
+      "o",
+      "O",
+      "0",
+      "○"
+     ],
+     "example": {
+      "text": "강아지",
+      "romanization": "gangaji"
+     }
+    },
+    {
+     "key": "hangul.j",
+     "symbol": "ㅈ",
+     "romanization": "j",
+     "say": "자",
+     "accept": [
+      "ᄌ",
+      "ᆽ"
+     ],
+     "example": {
+      "text": "지도",
+      "romanization": "jido"
+     }
+    },
+    {
+     "key": "hangul.ch",
+     "symbol": "ㅊ",
+     "romanization": "ch",
+     "say": "차",
+     "accept": [
+      "ᄎ",
+      "ᆾ"
+     ],
+     "example": {
+      "text": "친구",
+      "romanization": "chingu"
+     }
+    }
+   ]
+  },
+  {
+   "key": "c3",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "hangul.k",
+     "symbol": "ㅋ",
+     "romanization": "k",
+     "say": "카",
+     "accept": [
+      "ᄏ",
+      "ᆿ"
+     ],
+     "example": {
+      "text": "커피",
+      "romanization": "keopi"
+     }
+    },
+    {
+     "key": "hangul.t",
+     "symbol": "ㅌ",
+     "romanization": "t",
+     "say": "타",
+     "accept": [
+      "ᄐ",
+      "ᇀ",
+      "E"
+     ],
+     "example": {
+      "text": "토끼",
+      "romanization": "tokki"
+     }
+    },
+    {
+     "key": "hangul.p",
+     "symbol": "ㅍ",
+     "romanization": "p",
+     "say": "파",
+     "accept": [
+      "ᄑ",
+      "ᇁ"
+     ],
+     "example": {
+      "text": "포도",
+      "romanization": "podo"
+     }
+    },
+    {
+     "key": "hangul.h",
+     "symbol": "ㅎ",
+     "romanization": "h",
+     "say": "하",
+     "accept": [
+      "ᄒ",
+      "ᇂ"
+     ],
+     "example": {
+      "text": "하늘",
+      "romanization": "haneul"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v1",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "hangul.a",
+     "symbol": "ㅏ",
+     "romanization": "a",
+     "say": "아",
+     "accept": [
+      "ᅡ",
+      "卜",
+      "ト"
+     ],
+     "example": {
+      "text": "아버지",
+      "romanization": "abeoji"
+     }
+    },
+    {
+     "key": "hangul.ya",
+     "symbol": "ㅑ",
+     "romanization": "ya",
+     "say": "야",
+     "accept": [
+      "ᅣ"
+     ],
+     "example": {
+      "text": "야구",
+      "romanization": "yagu"
+     }
+    },
+    {
+     "key": "hangul.eo",
+     "symbol": "ㅓ",
+     "romanization": "eo",
+     "say": "어",
+     "accept": [
+      "ᅥ"
+     ],
+     "example": {
+      "text": "어머니",
+      "romanization": "eomeoni"
+     }
+    },
+    {
+     "key": "hangul.yeo",
+     "symbol": "ㅕ",
+     "romanization": "yeo",
+     "say": "여",
+     "accept": [
+      "ᅧ"
+     ],
+     "example": {
+      "text": "여자",
+      "romanization": "yeoja"
+     }
+    },
+    {
+     "key": "hangul.o",
+     "symbol": "ㅗ",
+     "romanization": "o",
+     "say": "오",
+     "accept": [
+      "ᅩ"
+     ],
+     "example": {
+      "text": "오이",
+      "romanization": "oi"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v2",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "hangul.yo",
+     "symbol": "ㅛ",
+     "romanization": "yo",
+     "say": "요",
+     "accept": [
+      "ᅭ"
+     ],
+     "example": {
+      "text": "요리",
+      "romanization": "yori"
+     }
+    },
+    {
+     "key": "hangul.u",
+     "symbol": "ㅜ",
+     "romanization": "u",
+     "say": "우",
+     "accept": [
+      "ᅮ",
+      "T",
+      "丁"
+     ],
+     "example": {
+      "text": "우유",
+      "romanization": "uyu"
+     }
+    },
+    {
+     "key": "hangul.yu",
+     "symbol": "ㅠ",
+     "romanization": "yu",
+     "say": "유",
+     "accept": [
+      "ᅲ"
+     ],
+     "example": {
+      "text": "유리",
+      "romanization": "yuri"
+     }
+    },
+    {
+     "key": "hangul.eu",
+     "symbol": "ㅡ",
+     "romanization": "eu",
+     "say": "으",
+     "accept": [
+      "ᅳ",
+      "-",
+      "—",
+      "一"
+     ],
+     "example": {
+      "text": "음악",
+      "romanization": "eumak"
+     }
+    },
+    {
+     "key": "hangul.i",
+     "symbol": "ㅣ",
+     "romanization": "i",
+     "say": "이",
+     "accept": [
+      "ᅵ",
+      "l",
+      "I",
+      "|",
+      "1"
+     ],
+     "example": {
+      "text": "이름",
+      "romanization": "ireum"
+     }
+    }
+   ]
+  },
+  {
+   "key": "d1",
+   "kind": "double",
+   "symbols": [
+    {
+     "key": "hangul.kk",
+     "symbol": "ㄲ",
+     "romanization": "kk",
+     "say": "까",
+     "accept": [
+      "ᄁ",
+      "ᆩ"
+     ],
+     "example": {
+      "text": "꿈",
+      "romanization": "kkum"
+     }
+    },
+    {
+     "key": "hangul.tt",
+     "symbol": "ㄸ",
+     "romanization": "tt",
+     "say": "따",
+     "accept": [
+      "ᄄ"
+     ],
+     "example": {
+      "text": "딸",
+      "romanization": "ttal"
+     }
+    },
+    {
+     "key": "hangul.pp",
+     "symbol": "ㅃ",
+     "romanization": "pp",
+     "say": "빠",
+     "accept": [
+      "ᄈ"
+     ],
+     "example": {
+      "text": "아빠",
+      "romanization": "appa"
+     }
+    },
+    {
+     "key": "hangul.ss",
+     "symbol": "ㅆ",
+     "romanization": "ss",
+     "say": "싸",
+     "accept": [
+      "ᄊ",
+      "ᆻ"
+     ],
+     "example": {
+      "text": "쌀",
+      "romanization": "ssal"
+     }
+    },
+    {
+     "key": "hangul.jj",
+     "symbol": "ㅉ",
+     "romanization": "jj",
+     "say": "짜",
+     "accept": [
+      "ᄍ"
+     ],
+     "example": {
+      "text": "찌개",
+      "romanization": "jjigae"
+     }
+    }
+   ]
+  },
+  {
+   "key": "w1",
+   "kind": "compound",
+   "symbols": [
+    {
+     "key": "hangul.ae",
+     "symbol": "ㅐ",
+     "romanization": "ae",
+     "say": "애",
+     "accept": [
+      "ᅢ"
+     ],
+     "example": {
+      "text": "개",
+      "romanization": "gae"
+     }
+    },
+    {
+     "key": "hangul.yae",
+     "symbol": "ㅒ",
+     "romanization": "yae",
+     "say": "얘",
+     "accept": [
+      "ᅤ"
+     ],
+     "example": {
+      "text": "얘기",
+      "romanization": "yaegi"
+     }
+    },
+    {
+     "key": "hangul.e",
+     "symbol": "ㅔ",
+     "romanization": "e",
+     "say": "에",
+     "accept": [
+      "ᅦ"
+     ],
+     "example": {
+      "text": "가게",
+      "romanization": "gage"
+     }
+    },
+    {
+     "key": "hangul.ye",
+     "symbol": "ㅖ",
+     "romanization": "ye",
+     "say": "예",
+     "accept": [
+      "ᅨ"
+     ],
+     "example": {
+      "text": "시계",
+      "romanization": "sigye"
+     }
+    }
+   ]
+  },
+  {
+   "key": "w2",
+   "kind": "compound",
+   "symbols": [
+    {
+     "key": "hangul.wa",
+     "symbol": "ㅘ",
+     "romanization": "wa",
+     "say": "와",
+     "accept": [
+      "ᅪ"
+     ],
+     "example": {
+      "text": "사과",
+      "romanization": "sagwa"
+     }
+    },
+    {
+     "key": "hangul.wae",
+     "symbol": "ㅙ",
+     "romanization": "wae",
+     "say": "왜",
+     "accept": [
+      "ᅫ"
+     ],
+     "example": {
+      "text": "돼지",
+      "romanization": "dwaeji"
+     }
+    },
+    {
+     "key": "hangul.oe",
+     "symbol": "ㅚ",
+     "romanization": "oe",
+     "say": "외",
+     "accept": [
+      "ᅬ"
+     ],
+     "example": {
+      "text": "회사",
+      "romanization": "hoesa"
+     }
+    }
+   ]
+  },
+  {
+   "key": "w3",
+   "kind": "compound",
+   "symbols": [
+    {
+     "key": "hangul.wo",
+     "symbol": "ㅝ",
+     "romanization": "wo",
+     "say": "워",
+     "accept": [
+      "ᅯ"
+     ],
+     "example": {
+      "text": "병원",
+      "romanization": "byeongwon"
+     }
+    },
+    {
+     "key": "hangul.we",
+     "symbol": "ㅞ",
+     "romanization": "we",
+     "say": "웨",
+     "accept": [
+      "ᅰ"
+     ],
+     "example": {
+      "text": "웨이터",
+      "romanization": "weiteo"
+     }
+    },
+    {
+     "key": "hangul.wi",
+     "symbol": "ㅟ",
+     "romanization": "wi",
+     "say": "위",
+     "accept": [
+      "ᅱ"
+     ],
+     "example": {
+      "text": "귀",
+      "romanization": "gwi"
+     }
+    },
+    {
+     "key": "hangul.ui",
+     "symbol": "ㅢ",
+     "romanization": "ui",
+     "say": "의",
+     "accept": [
+      "ᅴ"
+     ],
+     "example": {
+      "text": "의사",
+      "romanization": "uisa"
+     }
+    }
+   ]
+  }
+ ]
+}

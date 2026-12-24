@@ -1,0 +1,170 @@
+# How each script is taught as symbol cards. One entry per script (script.code in the database).
+# README.md says what each field is for. Quote codes YAML would read as something else ("no").
+#
+# languages: language code -> handwriting model (Google ML Kit Digital Ink tag, checked against
+# https://developers.google.com/ml-kit/vision/digital-ink-recognition/base-models on 2026-12-24);
+# null: no model for it, the learner judges their own drawing.
+
+hiragana:
+  status: live
+  size: "46 basic, 105 with voiced, combined and small ones"
+  languages: {jp: ja}
+  decisions:
+    - "One card per kana; the rows of the table are the groups (a, ka, sa ...)."
+    - "Voiced, combination (kya) and small kana are kinds of their own, after the basic ones."
+    - "A drawing read as the small form of the same kana counts (accept)."
+  revisit:
+    - "Stroke order is not taught or checked. A model that scores stroke order and direction would allow it."
+    - "Example words are in kana only; some are loanword readings. Regenerate with words a beginner meets."
+
+katakana:
+  status: live
+  size: "46 basic, 119 with voiced, combined and foreign-sound ones"
+  languages: {jp: ja}
+  decisions:
+    - "As hiragana. The foreign-sound combinations (ファ, ティ) are a last kind."
+    - "Look-alikes of the other deck count as the symbol (へ/ヘ, り/リ): the reader cannot tell them apart."
+  revisit:
+    - "シ/ツ and ソ/ン differ by stroke direction, which the reader sees but the trace check does not."
+
+kanji:
+  status: "no"
+  size: "2,136 in daily use"
+  decisions:
+    - "Kanji are words: they are learned on word cards, with their readings, not as symbols."
+
+han_simplified:
+  status: "no"
+  size: "about 3,500 in common use"
+  decisions:
+    - "Characters are words (Mandarin, Wu): learned on word cards."
+  revisit:
+    - "A deck of the ~200 radicals could help beginners read characters; not written."
+
+han_traditional:
+  status: "no"
+  size: "about 4,800 in common use"
+  decisions:
+    - "Characters are words (Cantonese, Literary Chinese): learned on word cards."
+
+cyrillic:
+  status: live
+  size: "30 to 42 letters a language"
+  languages: {ru: ru, uk: uk, be: be, bg: bg, sr: sr-Cyrl, mk: mk, kk: kk, ky: ky-Cyrl, tg: tg-Cyrl, mn: mn-Cyrl}
+  decisions:
+    - "One card a letter, both cases shown (Д д). The small letter is the one drawn, traced and spoken; the capital counts too (accept)."
+    - "Each language has its own deck, in its own alphabet's order, with its own example words."
+    - "A letter is spoken by its name in the language (say), not by its bare sound."
+    - "Signs without a sound (ь, ъ) are cards with their name as the label; they are spoken by name."
+  revisit:
+    - "Handwritten Cyrillic (cursive т, д, г) differs from print. Only print is taught and traced."
+    - "Macedonian names its consonants with a schwa it cannot spell; its consonants are spoken as the bare letter. Listen to what the voice makes of them."
+    - "Old Church Slavonic (cu) has no deck: archaic letters, no handwriting model, no speech."
+    - "The reader may give a Latin look-alike (a, e, o, p, c, x) for a Cyrillic letter; those are in accept. Check that it does not let real mistakes through."
+
+greek:
+  status: live
+  size: "24 letters, plus final sigma"
+  languages: {el: el, ag: null}
+  decisions:
+    - "One card a letter, both cases shown (Δ δ); the small letter is drawn. Final sigma (ς) is a card of its own."
+    - "Modern Greek and Ancient Greek have separate decks: the letters sound different and the examples are different words."
+    - "Ancient Greek letters are romanized by the reconstructed classical sounds; accents and breathings are a last group."
+  revisit:
+    - "No handwriting model for Ancient Greek: the learner judges their drawing. The modern model could read the bare letters; try it."
+    - "Ancient Greek has no speech voice; its cards are silent in practice."
+
+hangul:
+  status: live
+  size: "24 basic letters, 16 doubled and compound ones, then syllable blocks"
+  languages: {ko: ko}
+  decisions:
+    - "Letters (jamo) first: consonants, vowels, doubled consonants, compound vowels."
+    - "A letter is spoken inside a syllable (ㄱ as 가, ㅏ as 아): a bare letter has no natural sound."
+    - "A second deck teaches reading blocks: a few syllables that show how letters stack."
+  revisit:
+    - "Final consonants (batchim) change sound; only named on a few block cards. A fuller deck could teach them."
+
+hebrew:
+  status: live
+  size: "22 letters and 5 final forms"
+  languages: {he: he, bh: null}
+  decisions:
+    - "One card a letter, print (square) form; the five final forms are cards of their own."
+    - "Modern and Biblical Hebrew have separate decks. Biblical adds the vowel points (niqqud) as a second deck, each on a carrier letter."
+    - "A letter is spoken by its name (alef, bet)."
+  revisit:
+    - "Handwritten (cursive) Hebrew is what Israelis write; only print is taught."
+    - "No handwriting model or voice for Biblical Hebrew: the modern ones may serve."
+
+arabic:
+  status: live
+  size: "28 letters, 32 to 44 with the extra letters of Persian, Urdu and Pashto"
+  languages: {ar: ar, ae: ar, eg: ar, ma: ar, pd: ar, sh: ar, fa: fa, ur: ur, ps: null}
+  decisions:
+    - "One card a letter in its isolated form. Its initial, medial and final forms are on the back of the card (forms), not cards of their own."
+    - "The isolated form is the one drawn and traced."
+    - "The spoken varieties of Arabic (ae, eg, ma, pd, sh) share the Standard Arabic deck (also_for)."
+    - "Persian, Urdu and Pashto have their own decks: extra letters, their own names for the letters, their own examples."
+    - "Short vowel marks (harakat) are a small second deck in Arabic, each on a carrier letter."
+  revisit:
+    - "The connected forms are only shown. Exercises that ask for a letter inside a word would teach reading far better."
+    - "The spoken varieties pronounce some letters differently (ج, ق, ث); their cards give the Standard sound."
+    - "Urdu is printed in Nastaliq, which the app's font does not draw; letters show in Naskh."
+    - "No handwriting model for Pashto. Sindhi, Kurdish (Sorani) and Punjabi (Shahmukhi) have no decks yet."
+
+thai:
+  status: live
+  size: "44 consonants, about 32 vowels, 4 tone marks"
+  languages: {th: th}
+  decisions:
+    - "Consonants are a deck in three groups by class (middle, high, low): the class decides the tone."
+    - "A consonant is spoken with its key word (ก ไก่), as Thai children learn it; the key word is the example."
+    - "Vowels and tone marks are a second deck, each written on a carrier consonant (อ or ก), which is what is drawn."
+  revisit:
+    - "Tone rules (class, vowel length, tone mark, final) are not taught here; they belong to Rules."
+    - "The two obsolete consonants (ฃ, ฅ) are left out."
+
+devanagari:
+  status: live
+  size: "about 13 vowels, 33 consonants, 12 vowel signs, a few conjuncts"
+  languages: {hi: hi, mr: mr, ne: ne, sa: sa-Deva-IN, pi: null}
+  decisions:
+    - "Decks: vowels, consonants (in the rows of the traditional table), vowel signs (matras) on the carrier क, common conjuncts."
+    - "A consonant card is the consonant with its inherent a (क = ka)."
+    - "Each language has its own decks: Marathi adds ळ, Hindi the dotted letters (क़, ज़, ड़), Sanskrit the vocalic ones."
+  revisit:
+    - "Conjuncts are endless; only the commonest few are cards. A model that segments a conjunct could check any."
+    - "Pali has no deck (no model, no voice). Sindhi in Devanagari is not planned."
+
+lao: {status: planned, size: "27 consonants, about 28 vowels, 4 tone marks", languages: {lo: lo}, decisions: ["As Thai."]}
+bengali: {status: planned, size: "about 50 letters and vowel signs", languages: {bn: bn}, decisions: ["As Devanagari."]}
+gujarati: {status: planned, size: "about 47 letters and vowel signs", languages: {gu: gu}, decisions: ["As Devanagari."]}
+gurmukhi: {status: planned, size: "35 letters, 10 vowel signs", languages: {pa: pa}, decisions: ["As Devanagari."]}
+oriya: {status: planned, size: "about 50 letters and vowel signs", languages: {or: or}, decisions: ["As Devanagari."]}
+tamil: {status: planned, size: "12 vowels, 18 consonants, 5 borrowed letters", languages: {ta: ta}, decisions: ["As Devanagari; no conjuncts."]}
+telugu: {status: planned, size: "about 52 letters and vowel signs", languages: {te: te}, decisions: ["As Devanagari."]}
+kannada: {status: planned, size: "about 49 letters and vowel signs", languages: {kn: kn}, decisions: ["As Devanagari."]}
+malayalam: {status: planned, size: "about 51 letters and vowel signs", languages: {ml: ml}, decisions: ["As Devanagari."]}
+sinhala: {status: planned, size: "about 54 letters and vowel signs", languages: {si: si}, decisions: ["As Devanagari."]}
+khmer: {status: planned, size: "33 consonants, about 24 vowels", languages: {km: km}, decisions: ["As Thai; subscript consonants as a last deck."]}
+myanmar: {status: planned, size: "33 consonants, about 20 vowel and tone signs", languages: {my: my}, decisions: ["As Thai."]}
+tibetan: {status: planned, size: "30 consonants, 4 vowel signs, stacked letters", languages: {bo: bo-Tibt}, decisions: ["As Devanagari; stacks as a last deck."]}
+armenian: {status: planned, size: "38 letters", languages: {hy: hy}, decisions: ["As Cyrillic: both cases shown."]}
+georgian: {status: planned, size: "33 letters", languages: {ka: ka}, decisions: ["One case only."]}
+geez:
+  status: planned
+  size: "33 base letters in 7 vowel forms each (about 230)"
+  languages: {am: am, ti: ti}
+  decisions: ["A deck a vowel order: the 33 base forms first, then the six other orders."]
+  revisit: ["230 cards is a lot: teach the pattern of each order with a few letters, not every cell."]
+mongolian_traditional:
+  status: planned
+  size: "about 26 letters, each in three positional forms, written top to bottom"
+  languages: {mn: null}
+  revisit: ["No handwriting model and vertical text the app does not lay out. Needs both."]
+tengwar:
+  status: planned
+  size: "24 primary letters, 12 more, vowel marks"
+  languages: {ev: null}
+  revisit: ["Needs a Tengwar font in the app; no handwriting model."]

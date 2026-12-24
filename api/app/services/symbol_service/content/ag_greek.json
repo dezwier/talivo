@@ -1,0 +1,497 @@
+{
+ "language": "ag",
+ "deck": "greek",
+ "order": 1,
+ "name": "Greek",
+ "script_code": "greek",
+ "example_script": "greek",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.alpha",
+     "symbol": "α",
+     "also": "Α",
+     "romanization": "a",
+     "say": "ἄλφα",
+     "accept": [
+      "Α",
+      "a",
+      "A"
+     ],
+     "example": {
+      "text": "ἀγαθός",
+      "romanization": "agathos"
+     }
+    },
+    {
+     "key": "greek.beta",
+     "symbol": "β",
+     "also": "Β",
+     "romanization": "b",
+     "say": "βῆτα",
+     "accept": [
+      "Β",
+      "B"
+     ],
+     "example": {
+      "text": "βιβλίον",
+      "romanization": "biblion"
+     }
+    },
+    {
+     "key": "greek.gamma",
+     "symbol": "γ",
+     "also": "Γ",
+     "romanization": "g",
+     "say": "γάμμα",
+     "accept": [
+      "Γ",
+      "y"
+     ],
+     "example": {
+      "text": "γυνή",
+      "romanization": "gynē"
+     }
+    },
+    {
+     "key": "greek.delta",
+     "symbol": "δ",
+     "also": "Δ",
+     "romanization": "d",
+     "say": "δέλτα",
+     "accept": [
+      "Δ"
+     ],
+     "example": {
+      "text": "δῶρον",
+      "romanization": "dōron"
+     }
+    },
+    {
+     "key": "greek.epsilon",
+     "symbol": "ε",
+     "also": "Ε",
+     "romanization": "e",
+     "say": "ἒ ψιλόν",
+     "accept": [
+      "Ε",
+      "E"
+     ],
+     "example": {
+      "text": "θεός",
+      "romanization": "theos"
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.zeta",
+     "symbol": "ζ",
+     "also": "Ζ",
+     "romanization": "z",
+     "say": "ζῆτα",
+     "accept": [
+      "Ζ",
+      "Z"
+     ],
+     "example": {
+      "text": "ζωή",
+      "romanization": "zōē"
+     }
+    },
+    {
+     "key": "greek.eta",
+     "symbol": "η",
+     "also": "Η",
+     "romanization": "ē",
+     "say": "ἦτα",
+     "accept": [
+      "Η",
+      "H",
+      "n"
+     ],
+     "example": {
+      "text": "μήτηρ",
+      "romanization": "mētēr"
+     }
+    },
+    {
+     "key": "greek.theta",
+     "symbol": "θ",
+     "also": "Θ",
+     "romanization": "th",
+     "say": "θῆτα",
+     "accept": [
+      "Θ"
+     ],
+     "example": {
+      "text": "θάνατος",
+      "romanization": "thanatos"
+     }
+    },
+    {
+     "key": "greek.iota",
+     "symbol": "ι",
+     "also": "Ι",
+     "romanization": "i",
+     "say": "ἰῶτα",
+     "accept": [
+      "Ι",
+      "I",
+      "i"
+     ],
+     "example": {
+      "text": "φιλία",
+      "romanization": "philia"
+     }
+    },
+    {
+     "key": "greek.kappa",
+     "symbol": "κ",
+     "also": "Κ",
+     "romanization": "k",
+     "say": "κάππα",
+     "accept": [
+      "Κ",
+      "K",
+      "k"
+     ],
+     "example": {
+      "text": "καλός",
+      "romanization": "kalos"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.lambda",
+     "symbol": "λ",
+     "also": "Λ",
+     "romanization": "l",
+     "say": "λάμβδα",
+     "accept": [
+      "Λ"
+     ],
+     "example": {
+      "text": "λόγος",
+      "romanization": "logos"
+     }
+    },
+    {
+     "key": "greek.mu",
+     "symbol": "μ",
+     "also": "Μ",
+     "romanization": "m",
+     "say": "μῦ",
+     "accept": [
+      "Μ",
+      "M",
+      "µ"
+     ],
+     "example": {
+      "text": "μέγας",
+      "romanization": "megas"
+     }
+    },
+    {
+     "key": "greek.nu",
+     "symbol": "ν",
+     "also": "Ν",
+     "romanization": "n",
+     "say": "νῦ",
+     "accept": [
+      "Ν",
+      "N",
+      "v"
+     ],
+     "example": {
+      "text": "νόμος",
+      "romanization": "nomos"
+     }
+    },
+    {
+     "key": "greek.xi",
+     "symbol": "ξ",
+     "also": "Ξ",
+     "romanization": "x",
+     "say": "ξῖ",
+     "accept": [
+      "Ξ"
+     ],
+     "example": {
+      "text": "ξένος",
+      "romanization": "xenos"
+     }
+    },
+    {
+     "key": "greek.omicron",
+     "symbol": "ο",
+     "also": "Ο",
+     "romanization": "o",
+     "say": "ὂ μικρόν",
+     "accept": [
+      "Ο",
+      "o",
+      "O"
+     ],
+     "example": {
+      "text": "οἶκος",
+      "romanization": "oikos"
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.pi",
+     "symbol": "π",
+     "also": "Π",
+     "romanization": "p",
+     "say": "πῖ",
+     "accept": [
+      "Π"
+     ],
+     "example": {
+      "text": "πατήρ",
+      "romanization": "patēr"
+     }
+    },
+    {
+     "key": "greek.rho",
+     "symbol": "ρ",
+     "also": "Ρ",
+     "romanization": "r",
+     "say": "ῥῶ",
+     "accept": [
+      "Ρ",
+      "P",
+      "p"
+     ],
+     "example": {
+      "text": "ἀρετή",
+      "romanization": "aretē"
+     }
+    },
+    {
+     "key": "greek.sigma",
+     "symbol": "σ",
+     "also": "Σ",
+     "romanization": "s",
+     "say": "σίγμα",
+     "accept": [
+      "Σ"
+     ],
+     "example": {
+      "text": "σοφία",
+      "romanization": "sophia"
+     }
+    },
+    {
+     "key": "greek.tau",
+     "symbol": "τ",
+     "also": "Τ",
+     "romanization": "t",
+     "say": "ταῦ",
+     "accept": [
+      "Τ",
+      "T"
+     ],
+     "example": {
+      "text": "τέκνον",
+      "romanization": "teknon"
+     }
+    },
+    {
+     "key": "greek.upsilon",
+     "symbol": "υ",
+     "also": "Υ",
+     "romanization": "y",
+     "say": "ὖ ψιλόν",
+     "accept": [
+      "Υ",
+      "Y",
+      "u"
+     ],
+     "example": {
+      "text": "ψυχή",
+      "romanization": "psykhē"
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "greek.phi",
+     "symbol": "φ",
+     "also": "Φ",
+     "romanization": "ph",
+     "say": "φῖ",
+     "accept": [
+      "Φ",
+      "ϕ"
+     ],
+     "example": {
+      "text": "φίλος",
+      "romanization": "philos"
+     }
+    },
+    {
+     "key": "greek.chi",
+     "symbol": "χ",
+     "also": "Χ",
+     "romanization": "kh",
+     "say": "χῖ",
+     "accept": [
+      "Χ",
+      "X",
+      "x"
+     ],
+     "example": {
+      "text": "χρόνος",
+      "romanization": "khronos"
+     }
+    },
+    {
+     "key": "greek.psi",
+     "symbol": "ψ",
+     "also": "Ψ",
+     "romanization": "ps",
+     "say": "ψῖ",
+     "accept": [
+      "Ψ"
+     ],
+     "example": {
+      "text": "ψεῦδος",
+      "romanization": "pseudos"
+     }
+    },
+    {
+     "key": "greek.omega",
+     "symbol": "ω",
+     "also": "Ω",
+     "romanization": "ō",
+     "say": "ὦ μέγα",
+     "accept": [
+      "Ω",
+      "w"
+     ],
+     "example": {
+      "text": "σωτήρ",
+      "romanization": "sōtēr"
+     }
+    }
+   ]
+  },
+  {
+   "key": "final",
+   "kind": "final",
+   "symbols": [
+    {
+     "key": "greek.sigma_final",
+     "symbol": "ς",
+     "romanization": "s",
+     "label": "s (final)",
+     "say": "σίγμα τελικόν",
+     "example": {
+      "text": "ἄνθρωπος",
+      "romanization": "anthrōpos"
+     }
+    }
+   ]
+  },
+  {
+   "key": "breathings",
+   "kind": "sign",
+   "symbols": [
+    {
+     "key": "greek.rough_breathing",
+     "symbol": "ἁ",
+     "romanization": "ha",
+     "label": "ha (rough breathing)",
+     "say": "δασεῖα",
+     "example": {
+      "text": "ἁμαρτία",
+      "romanization": "hamartia"
+     }
+    },
+    {
+     "key": "greek.smooth_breathing",
+     "symbol": "ἀ",
+     "romanization": "a",
+     "label": "a (smooth breathing)",
+     "say": "ψιλή",
+     "example": {
+      "text": "ἀρχή",
+      "romanization": "arkhē"
+     }
+    }
+   ]
+  },
+  {
+   "key": "accents",
+   "kind": "sign",
+   "symbols": [
+    {
+     "key": "greek.acute",
+     "symbol": "ά",
+     "romanization": "á",
+     "label": "á (acute accent)",
+     "say": "ὀξεῖα",
+     "accept": [
+      "ά"
+     ],
+     "example": {
+      "text": "θάλαττα",
+      "romanization": "thalatta"
+     }
+    },
+    {
+     "key": "greek.grave",
+     "symbol": "ὰ",
+     "romanization": "à",
+     "label": "à (grave accent)",
+     "say": "βαρεῖα"
+    },
+    {
+     "key": "greek.circumflex",
+     "symbol": "ᾶ",
+     "romanization": "â",
+     "label": "â (circumflex)",
+     "say": "περισπωμένη",
+     "example": {
+      "text": "πᾶς",
+      "romanization": "pās"
+     }
+    },
+    {
+     "key": "greek.iota_subscript",
+     "symbol": "ᾳ",
+     "romanization": "āi",
+     "label": "āi (iota subscript)",
+     "say": "ὑπογεγραμμένη",
+     "example": {
+      "text": "λάθρᾳ",
+      "romanization": "lathrāi"
+     }
+    }
+   ]
+  }
+ ]
+}

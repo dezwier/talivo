@@ -1,0 +1,526 @@
+{
+ "language": "th",
+ "deck": "consonants",
+ "order": 1,
+ "name": "Consonants",
+ "script_code": "thai",
+ "example_script": "thai",
+ "groups": [
+  {
+   "key": "middle1",
+   "kind": "middle",
+   "symbols": [
+    {
+     "key": "consonants.ko_kai",
+     "symbol": "ก",
+     "romanization": "k",
+     "label": "k (chicken)",
+     "say": "กอ ไก่",
+     "example": {
+      "text": "ไก่",
+      "romanization": "kai"
+     }
+    },
+    {
+     "key": "consonants.cho_chan",
+     "symbol": "จ",
+     "romanization": "ch",
+     "label": "ch (plate)",
+     "say": "จอ จาน",
+     "example": {
+      "text": "จาน",
+      "romanization": "chan"
+     }
+    },
+    {
+     "key": "consonants.do_chada",
+     "symbol": "ฎ",
+     "romanization": "d",
+     "label": "d (headdress)",
+     "say": "ฎอ ชฎา",
+     "example": {
+      "text": "ชฎา",
+      "romanization": "chada"
+     }
+    },
+    {
+     "key": "consonants.to_patak",
+     "symbol": "ฏ",
+     "romanization": "t",
+     "label": "t (goad)",
+     "say": "ฏอ ปฏัก",
+     "example": {
+      "text": "ปฏัก",
+      "romanization": "patak"
+     }
+    },
+    {
+     "key": "consonants.do_dek",
+     "symbol": "ด",
+     "romanization": "d",
+     "label": "d (child)",
+     "say": "ดอ เด็ก",
+     "example": {
+      "text": "เด็ก",
+      "romanization": "dek"
+     }
+    }
+   ]
+  },
+  {
+   "key": "middle2",
+   "kind": "middle",
+   "symbols": [
+    {
+     "key": "consonants.to_tao",
+     "symbol": "ต",
+     "romanization": "t",
+     "label": "t (turtle)",
+     "say": "ตอ เต่า",
+     "example": {
+      "text": "เต่า",
+      "romanization": "tao"
+     }
+    },
+    {
+     "key": "consonants.bo_baimai",
+     "symbol": "บ",
+     "romanization": "b",
+     "label": "b (leaf)",
+     "say": "บอ ใบไม้",
+     "example": {
+      "text": "ใบไม้",
+      "romanization": "baimai"
+     }
+    },
+    {
+     "key": "consonants.po_pla",
+     "symbol": "ป",
+     "romanization": "p",
+     "label": "p (fish)",
+     "say": "ปอ ปลา",
+     "example": {
+      "text": "ปลา",
+      "romanization": "pla"
+     }
+    },
+    {
+     "key": "consonants.o_ang",
+     "symbol": "อ",
+     "romanization": "-",
+     "label": "silent (basin)",
+     "say": "ออ อ่าง",
+     "example": {
+      "text": "อ่าง",
+      "romanization": "ang"
+     }
+    }
+   ]
+  },
+  {
+   "key": "high1",
+   "kind": "high",
+   "symbols": [
+    {
+     "key": "consonants.kho_khai",
+     "symbol": "ข",
+     "romanization": "kh",
+     "label": "kh (egg)",
+     "say": "ขอ ไข่",
+     "example": {
+      "text": "ไข่",
+      "romanization": "khai"
+     }
+    },
+    {
+     "key": "consonants.cho_ching",
+     "symbol": "ฉ",
+     "romanization": "ch",
+     "label": "ch (cymbals)",
+     "say": "ฉอ ฉิ่ง",
+     "example": {
+      "text": "ฉิ่ง",
+      "romanization": "ching"
+     }
+    },
+    {
+     "key": "consonants.tho_than",
+     "symbol": "ฐ",
+     "romanization": "th",
+     "label": "th (pedestal)",
+     "say": "ฐอ ฐาน",
+     "example": {
+      "text": "ฐาน",
+      "romanization": "than"
+     }
+    },
+    {
+     "key": "consonants.tho_thung",
+     "symbol": "ถ",
+     "romanization": "th",
+     "label": "th (bag)",
+     "say": "ถอ ถุง",
+     "example": {
+      "text": "ถุง",
+      "romanization": "thung"
+     }
+    },
+    {
+     "key": "consonants.pho_phueng",
+     "symbol": "ผ",
+     "romanization": "ph",
+     "label": "ph (bee)",
+     "say": "ผอ ผึ้ง",
+     "example": {
+      "text": "ผึ้ง",
+      "romanization": "phueng"
+     }
+    }
+   ]
+  },
+  {
+   "key": "high2",
+   "kind": "high",
+   "symbols": [
+    {
+     "key": "consonants.fo_fa",
+     "symbol": "ฝ",
+     "romanization": "f",
+     "label": "f (lid)",
+     "say": "ฝอ ฝา",
+     "example": {
+      "text": "ฝา",
+      "romanization": "fa"
+     }
+    },
+    {
+     "key": "consonants.so_sala",
+     "symbol": "ศ",
+     "romanization": "s",
+     "label": "s (pavilion)",
+     "say": "ศอ ศาลา",
+     "example": {
+      "text": "ศาลา",
+      "romanization": "sala"
+     }
+    },
+    {
+     "key": "consonants.so_ruesi",
+     "symbol": "ษ",
+     "romanization": "s",
+     "label": "s (hermit)",
+     "say": "ษอ ฤๅษี",
+     "example": {
+      "text": "ฤๅษี",
+      "romanization": "ruesi"
+     }
+    },
+    {
+     "key": "consonants.so_suea",
+     "symbol": "ส",
+     "romanization": "s",
+     "label": "s (tiger)",
+     "say": "สอ เสือ",
+     "example": {
+      "text": "เสือ",
+      "romanization": "suea"
+     }
+    },
+    {
+     "key": "consonants.ho_hip",
+     "symbol": "ห",
+     "romanization": "h",
+     "label": "h (chest)",
+     "say": "หอ หีบ",
+     "example": {
+      "text": "หีบ",
+      "romanization": "hip"
+     }
+    }
+   ]
+  },
+  {
+   "key": "low1",
+   "kind": "low",
+   "symbols": [
+    {
+     "key": "consonants.kho_khwai",
+     "symbol": "ค",
+     "romanization": "kh",
+     "label": "kh (buffalo)",
+     "say": "คอ ควาย",
+     "example": {
+      "text": "ควาย",
+      "romanization": "khwai"
+     }
+    },
+    {
+     "key": "consonants.kho_rakhang",
+     "symbol": "ฆ",
+     "romanization": "kh",
+     "label": "kh (bell)",
+     "say": "ฆอ ระฆัง",
+     "example": {
+      "text": "ระฆัง",
+      "romanization": "rakhang"
+     }
+    },
+    {
+     "key": "consonants.ngo_ngu",
+     "symbol": "ง",
+     "romanization": "ng",
+     "label": "ng (snake)",
+     "say": "งอ งู",
+     "example": {
+      "text": "งู",
+      "romanization": "ngu"
+     }
+    },
+    {
+     "key": "consonants.cho_chang",
+     "symbol": "ช",
+     "romanization": "ch",
+     "label": "ch (elephant)",
+     "say": "ชอ ช้าง",
+     "example": {
+      "text": "ช้าง",
+      "romanization": "chang"
+     }
+    },
+    {
+     "key": "consonants.so_so",
+     "symbol": "ซ",
+     "romanization": "s",
+     "label": "s (chain)",
+     "say": "ซอ โซ่",
+     "example": {
+      "text": "โซ่",
+      "romanization": "so"
+     }
+    }
+   ]
+  },
+  {
+   "key": "low2",
+   "kind": "low",
+   "symbols": [
+    {
+     "key": "consonants.cho_choe",
+     "symbol": "ฌ",
+     "romanization": "ch",
+     "label": "ch (tree)",
+     "say": "ฌอ เฌอ",
+     "example": {
+      "text": "เฌอ",
+      "romanization": "choe"
+     }
+    },
+    {
+     "key": "consonants.yo_ying",
+     "symbol": "ญ",
+     "romanization": "y",
+     "label": "y (woman)",
+     "say": "ญอ หญิง",
+     "example": {
+      "text": "หญิง",
+      "romanization": "ying"
+     }
+    },
+    {
+     "key": "consonants.tho_montho",
+     "symbol": "ฑ",
+     "romanization": "th",
+     "label": "th (Montho)",
+     "say": "ฑอ มณโฑ",
+     "example": {
+      "text": "มณโฑ",
+      "romanization": "montho"
+     }
+    },
+    {
+     "key": "consonants.tho_phuthao",
+     "symbol": "ฒ",
+     "romanization": "th",
+     "label": "th (elder)",
+     "say": "ฒอ ผู้เฒ่า",
+     "example": {
+      "text": "ผู้เฒ่า",
+      "romanization": "phuthao"
+     }
+    },
+    {
+     "key": "consonants.no_nen",
+     "symbol": "ณ",
+     "romanization": "n",
+     "label": "n (novice monk)",
+     "say": "ณอ เณร",
+     "example": {
+      "text": "เณร",
+      "romanization": "nen"
+     }
+    }
+   ]
+  },
+  {
+   "key": "low3",
+   "kind": "low",
+   "symbols": [
+    {
+     "key": "consonants.tho_thahan",
+     "symbol": "ท",
+     "romanization": "th",
+     "label": "th (soldier)",
+     "say": "ทอ ทหาร",
+     "example": {
+      "text": "ทหาร",
+      "romanization": "thahan"
+     }
+    },
+    {
+     "key": "consonants.tho_thong",
+     "symbol": "ธ",
+     "romanization": "th",
+     "label": "th (flag)",
+     "say": "ธอ ธง",
+     "example": {
+      "text": "ธง",
+      "romanization": "thong"
+     }
+    },
+    {
+     "key": "consonants.no_nu",
+     "symbol": "น",
+     "romanization": "n",
+     "label": "n (mouse)",
+     "say": "นอ หนู",
+     "example": {
+      "text": "หนู",
+      "romanization": "nu"
+     }
+    },
+    {
+     "key": "consonants.pho_phan",
+     "symbol": "พ",
+     "romanization": "ph",
+     "label": "ph (tray)",
+     "say": "พอ พาน",
+     "example": {
+      "text": "พาน",
+      "romanization": "phan"
+     }
+    },
+    {
+     "key": "consonants.fo_fan",
+     "symbol": "ฟ",
+     "romanization": "f",
+     "label": "f (teeth)",
+     "say": "ฟอ ฟัน",
+     "example": {
+      "text": "ฟัน",
+      "romanization": "fan"
+     }
+    }
+   ]
+  },
+  {
+   "key": "low4",
+   "kind": "low",
+   "symbols": [
+    {
+     "key": "consonants.pho_samphao",
+     "symbol": "ภ",
+     "romanization": "ph",
+     "label": "ph (sailing ship)",
+     "say": "ภอ สำเภา",
+     "example": {
+      "text": "สำเภา",
+      "romanization": "samphao"
+     }
+    },
+    {
+     "key": "consonants.mo_ma",
+     "symbol": "ม",
+     "romanization": "m",
+     "label": "m (horse)",
+     "say": "มอ ม้า",
+     "example": {
+      "text": "ม้า",
+      "romanization": "ma"
+     }
+    },
+    {
+     "key": "consonants.yo_yak",
+     "symbol": "ย",
+     "romanization": "y",
+     "label": "y (giant)",
+     "say": "ยอ ยักษ์",
+     "example": {
+      "text": "ยักษ์",
+      "romanization": "yak"
+     }
+    },
+    {
+     "key": "consonants.ro_ruea",
+     "symbol": "ร",
+     "romanization": "r",
+     "label": "r (boat)",
+     "say": "รอ เรือ",
+     "example": {
+      "text": "เรือ",
+      "romanization": "ruea"
+     }
+    },
+    {
+     "key": "consonants.lo_ling",
+     "symbol": "ล",
+     "romanization": "l",
+     "label": "l (monkey)",
+     "say": "ลอ ลิง",
+     "example": {
+      "text": "ลิง",
+      "romanization": "ling"
+     }
+    }
+   ]
+  },
+  {
+   "key": "low5",
+   "kind": "low",
+   "symbols": [
+    {
+     "key": "consonants.wo_waen",
+     "symbol": "ว",
+     "romanization": "w",
+     "label": "w (ring)",
+     "say": "วอ แหวน",
+     "example": {
+      "text": "แหวน",
+      "romanization": "waen"
+     }
+    },
+    {
+     "key": "consonants.lo_chula",
+     "symbol": "ฬ",
+     "romanization": "l",
+     "label": "l (kite)",
+     "say": "ฬอ จุฬา",
+     "example": {
+      "text": "จุฬา",
+      "romanization": "chula"
+     }
+    },
+    {
+     "key": "consonants.ho_nokhuk",
+     "symbol": "ฮ",
+     "romanization": "h",
+     "label": "h (owl)",
+     "say": "ฮอ นกฮูก",
+     "example": {
+      "text": "นกฮูก",
+      "romanization": "nokhuk"
+     }
+    }
+   ]
+  }
+ ]
+}

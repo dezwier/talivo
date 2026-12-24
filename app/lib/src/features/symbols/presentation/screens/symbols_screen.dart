@@ -88,9 +88,11 @@ class SymbolsScreenState extends State<SymbolsScreen> {
 
   /// The handwriting model is fetched once the hub shows, well before the first drawing.
   void _warmReader() {
-    final language = _controller.board?.learningLanguage;
-    if (language == null || language == _warmed) return;
+    final board = _controller.board;
+    final language = board?.learningLanguage;
+    if (board == null || language == null || language == _warmed) return;
     _warmed = language;
+    MlKitHandwritingReader.useModel(language, board.handwritingModel);
     unawaited(MlKitHandwritingReader.instance.prepare(language));
   }
 
@@ -235,7 +237,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
       bin: bin,
       settings: board.leitner,
       items: symbolBinCards(board, bin.bin),
-      titleOf: (card) => '${card.symbol}   ${card.sound}',
+      titleOf: (card) => '${card.shown}   ${card.sound}',
       keyOf: (card) => ValueKey<String>(SymbolsScreen.binCardKey(card.key)),
       onOpen: (card) => setState(() => _reading = card),
     ));

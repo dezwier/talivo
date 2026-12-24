@@ -1,13 +1,17 @@
 """The symbol decks, read from ``content/<language>_<deck>.json`` once per process.
 
-A language has symbols when at least one file exists for it. A symbol's ``key`` is its stable id
-(a user's deck and the app refer to it) and is unique within a language."""
+A language has symbols when at least one file exists for it (or names it in ``also_for``). A
+symbol's ``key`` is its stable id (a user's deck and the app refer to it) and is unique within a
+language. How each script's decks are made, and which scripts have any, is in
+``app/script_config`` (a deck's ``script_code`` must be a live script there)."""
 import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.script_config import SCRIPTS
 
 CONTENT_DIR = Path(__file__).parent / "content"
 
@@ -27,6 +31,14 @@ class Symbol(_Strict):
     symbol: str = Field(min_length=1)
     romanization: str = Field(min_length=1)
     label: Optional[str] = None
+    # Its other case, shown beside it (the capital Д of д); never drawn or spoken.
+    also: Optional[str] = None
+    # What is spoken for it when its own character would not be read well (a letter's name, a
+    # consonant inside a syllable); by default the symbol itself.
+    say: Optional[str] = None
+    # Its other shapes, shown on the back of its card (an Arabic letter's initial, medial and
+    # final forms).
+    forms: tuple[str, ...] = ()
     # Other characters a drawing may be read as and still count (look-alikes, the large form).
     accept: tuple[str, ...] = ()
     # No sound of its own: it has no audio.
@@ -42,6 +54,8 @@ class SymbolGroup(_Strict):
 
 class Deck(_Strict):
     language: str = Field(min_length=2, max_length=2)
+    # Other languages the same deck serves as it is (the spoken varieties of Arabic).
+    also_for: tuple[str, ...] = ()
     deck: str = Field(min_length=1)
     order: int
     name: str = Field(min_length=1)
@@ -60,6 +74,9 @@ def load_deck(path: Path) -> Deck:
     deck = Deck.model_validate(json.loads(path.read_text(encoding="utf-8")))
     if path.stem != f"{deck.language}_{deck.deck}":
         raise ValueError(f"{path.name}: holds {deck.language}_{deck.deck}")
+    script = SCRIPTS.get(deck.script_code)
+    if script is None or script.status != "live":
+        raise ValueError(f"{path.name}: {deck.script_code} is not a live script in script_config")
     group_keys = [g.key for g in deck.groups]
     if len(set(group_keys)) != len(group_keys):
         raise ValueError(f"{path.name}: a group key is used twice")
@@ -72,7 +89,8 @@ def load_all(directory: Path = CONTENT_DIR) -> dict[str, tuple[Deck, ...]]:
     by_language: dict[str, list[Deck]] = {}
     for path in sorted(directory.glob("*.json")):
         deck = load_deck(path)
-        by_language.setdefault(deck.language, []).append(deck)
+        for language in (deck.language, *deck.also_for):
+            by_language.setdefault(language, []).append(deck)
     for language, decks in by_language.items():
         keys = [s.key for deck in decks for s in deck.symbols]
         twice = sorted({k for k in keys if keys.count(k) > 1})

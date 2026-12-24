@@ -18,6 +18,7 @@ from app.services.platform_config.service import (
     get_leitner_review_bin_8_plus_hours,
     get_leitner_review_intervals_hours,
 )
+from app.script_config import handwriting_model
 from app.services.symbol_service.content import Deck, _code, decks_for
 
 
@@ -116,6 +117,7 @@ def board(
             )
         return SymbolResponse(
             key=s.key, symbol=s.symbol, romanization=s.romanization, label=s.label,
+            also=s.also, forms=list(s.forms),
             accept=list(s.accept), silent=s.silent, example=example,
             in_deck=_in_deck(card), leitner_bin=card.leitner_bin if card else 0,
             graduated=bool(card and card.graduated_at is not None), due=_due(card, now),
@@ -123,6 +125,9 @@ def board(
 
     return SymbolBoardResponse(
         learning_language=learning,
+        handwriting_model=next(
+            (m for m in (handwriting_model(deck.script_code, learning) for deck in decks) if m), None
+        ),
         decks=[
             SymbolDeckResponse(
                 key=deck.deck, name=deck.name, script_code=deck.script_code,

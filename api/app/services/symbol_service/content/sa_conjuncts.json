@@ -1,0 +1,112 @@
+{
+ "language": "sa",
+ "deck": "conjuncts",
+ "order": 4,
+ "name": "Conjuncts",
+ "script_code": "devanagari",
+ "example_script": "devanagari",
+ "groups": [
+  {
+   "key": "c1",
+   "kind": "conjunct",
+   "symbols": [
+    {
+     "key": "conjuncts.ksha",
+     "symbol": "क्ष",
+     "romanization": "kṣa",
+     "example": {
+      "text": "क्षमा",
+      "romanization": "kṣamā"
+     }
+    },
+    {
+     "key": "conjuncts.tra",
+     "symbol": "त्र",
+     "romanization": "tra",
+     "example": {
+      "text": "मित्र",
+      "romanization": "mitra"
+     }
+    },
+    {
+     "key": "conjuncts.jnya",
+     "symbol": "ज्ञ",
+     "romanization": "jña",
+     "example": {
+      "text": "ज्ञान",
+      "romanization": "jñāna"
+     }
+    },
+    {
+     "key": "conjuncts.shra",
+     "symbol": "श्र",
+     "romanization": "śra",
+     "example": {
+      "text": "आश्रम",
+      "romanization": "āśrama"
+     }
+    },
+    {
+     "key": "conjuncts.kta",
+     "symbol": "क्त",
+     "romanization": "kta",
+     "example": {
+      "text": "रक्त",
+      "romanization": "rakta"
+     }
+    }
+   ]
+  },
+  {
+   "key": "c2",
+   "kind": "conjunct",
+   "symbols": [
+    {
+     "key": "conjuncts.tta",
+     "symbol": "त्त",
+     "romanization": "tta",
+     "example": {
+      "text": "चित्त",
+      "romanization": "citta"
+     }
+    },
+    {
+     "key": "conjuncts.ddha",
+     "symbol": "द्ध",
+     "romanization": "ddha",
+     "example": {
+      "text": "बुद्ध",
+      "romanization": "buddha"
+     }
+    },
+    {
+     "key": "conjuncts.dya",
+     "symbol": "द्य",
+     "romanization": "dya",
+     "example": {
+      "text": "विद्या",
+      "romanization": "vidyā"
+     }
+    },
+    {
+     "key": "conjuncts.sta",
+     "symbol": "स्त",
+     "romanization": "sta",
+     "example": {
+      "text": "पुस्तक",
+      "romanization": "pustaka"
+     }
+    },
+    {
+     "key": "conjuncts.pra",
+     "symbol": "प्र",
+     "romanization": "pra",
+     "example": {
+      "text": "प्रजा",
+      "romanization": "prajā"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,591 @@
+{
+ "language": "ky",
+ "deck": "cyrillic",
+ "order": 1,
+ "name": "Cyrillic",
+ "script_code": "cyrillic",
+ "example_script": "cyrillic",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "cyrillic.a",
+     "symbol": "а",
+     "also": "А",
+     "romanization": "a",
+     "say": "а",
+     "accept": [
+      "А",
+      "a",
+      "A"
+     ],
+     "example": {
+      "text": "ата",
+      "romanization": "ata"
+     }
+    },
+    {
+     "key": "cyrillic.b",
+     "symbol": "б",
+     "also": "Б",
+     "romanization": "b",
+     "say": "бэ",
+     "accept": [
+      "Б"
+     ],
+     "example": {
+      "text": "бала",
+      "romanization": "bala"
+     }
+    },
+    {
+     "key": "cyrillic.v",
+     "symbol": "в",
+     "also": "В",
+     "romanization": "v",
+     "say": "вэ",
+     "accept": [
+      "В",
+      "B"
+     ],
+     "example": {
+      "text": "вагон",
+      "romanization": "vagon"
+     }
+    },
+    {
+     "key": "cyrillic.g",
+     "symbol": "г",
+     "also": "Г",
+     "romanization": "g",
+     "say": "гэ",
+     "accept": [
+      "Г"
+     ],
+     "example": {
+      "text": "гүл",
+      "romanization": "gül"
+     }
+    },
+    {
+     "key": "cyrillic.d",
+     "symbol": "д",
+     "also": "Д",
+     "romanization": "d",
+     "say": "дэ",
+     "accept": [
+      "Д"
+     ],
+     "example": {
+      "text": "дос",
+      "romanization": "dos"
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "cyrillic.e",
+     "symbol": "е",
+     "also": "Е",
+     "romanization": "e",
+     "say": "е",
+     "accept": [
+      "Е",
+      "e",
+      "E"
+     ],
+     "example": {
+      "text": "беш",
+      "romanization": "besh"
+     }
+    },
+    {
+     "key": "cyrillic.yo",
+     "symbol": "ё",
+     "also": "Ё",
+     "romanization": "yo",
+     "say": "ё",
+     "accept": [
+      "Ё",
+      "ë",
+      "Ë"
+     ],
+     "example": {
+      "text": "коён",
+      "romanization": "koyon"
+     }
+    },
+    {
+     "key": "cyrillic.zh",
+     "symbol": "ж",
+     "also": "Ж",
+     "romanization": "j",
+     "say": "жэ",
+     "accept": [
+      "Ж"
+     ],
+     "example": {
+      "text": "жер",
+      "romanization": "jer"
+     }
+    },
+    {
+     "key": "cyrillic.z",
+     "symbol": "з",
+     "also": "З",
+     "romanization": "z",
+     "say": "зэ",
+     "accept": [
+      "З"
+     ],
+     "example": {
+      "text": "заман",
+      "romanization": "zaman"
+     }
+    },
+    {
+     "key": "cyrillic.i",
+     "symbol": "и",
+     "also": "И",
+     "romanization": "i",
+     "say": "и",
+     "accept": [
+      "И"
+     ],
+     "example": {
+      "text": "ит",
+      "romanization": "it"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "cyrillic.short_i",
+     "symbol": "й",
+     "also": "Й",
+     "romanization": "y",
+     "label": "y (consonant)",
+     "say": "ий",
+     "accept": [
+      "Й"
+     ],
+     "example": {
+      "text": "ай",
+      "romanization": "ay"
+     }
+    },
+    {
+     "key": "cyrillic.k",
+     "symbol": "к",
+     "also": "К",
+     "romanization": "k",
+     "say": "ка",
+     "accept": [
+      "К",
+      "k",
+      "K"
+     ],
+     "example": {
+      "text": "китеп",
+      "romanization": "kitep"
+     }
+    },
+    {
+     "key": "cyrillic.l",
+     "symbol": "л",
+     "also": "Л",
+     "romanization": "l",
+     "say": "эл",
+     "accept": [
+      "Л"
+     ],
+     "example": {
+      "text": "алма",
+      "romanization": "alma"
+     }
+    },
+    {
+     "key": "cyrillic.m",
+     "symbol": "м",
+     "also": "М",
+     "romanization": "m",
+     "say": "эм",
+     "accept": [
+      "М",
+      "M"
+     ],
+     "example": {
+      "text": "мектеп",
+      "romanization": "mektep"
+     }
+    },
+    {
+     "key": "cyrillic.n",
+     "symbol": "н",
+     "also": "Н",
+     "romanization": "n",
+     "say": "эн",
+     "accept": [
+      "Н",
+      "H"
+     ],
+     "example": {
+      "text": "нан",
+      "romanization": "nan"
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "cyrillic.ng",
+     "symbol": "ң",
+     "also": "Ң",
+     "romanization": "ng",
+     "say": "ың",
+     "accept": [
+      "Ң"
+     ],
+     "example": {
+      "text": "таң",
+      "romanization": "tang"
+     }
+    },
+    {
+     "key": "cyrillic.o",
+     "symbol": "о",
+     "also": "О",
+     "romanization": "o",
+     "say": "о",
+     "accept": [
+      "О",
+      "o",
+      "O"
+     ],
+     "example": {
+      "text": "от",
+      "romanization": "ot"
+     }
+    },
+    {
+     "key": "cyrillic.oe",
+     "symbol": "ө",
+     "also": "Ө",
+     "romanization": "ö",
+     "say": "ө",
+     "accept": [
+      "Ө",
+      "ɵ",
+      "Ɵ"
+     ],
+     "example": {
+      "text": "өмүр",
+      "romanization": "ömür"
+     }
+    },
+    {
+     "key": "cyrillic.p",
+     "symbol": "п",
+     "also": "П",
+     "romanization": "p",
+     "say": "пэ",
+     "accept": [
+      "П"
+     ],
+     "example": {
+      "text": "апа",
+      "romanization": "apa"
+     }
+    },
+    {
+     "key": "cyrillic.r",
+     "symbol": "р",
+     "also": "Р",
+     "romanization": "r",
+     "say": "эр",
+     "accept": [
+      "Р",
+      "p",
+      "P"
+     ],
+     "example": {
+      "text": "кара",
+      "romanization": "kara"
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "cyrillic.s",
+     "symbol": "с",
+     "also": "С",
+     "romanization": "s",
+     "say": "эс",
+     "accept": [
+      "С",
+      "c",
+      "C"
+     ],
+     "example": {
+      "text": "суу",
+      "romanization": "suu"
+     }
+    },
+    {
+     "key": "cyrillic.t",
+     "symbol": "т",
+     "also": "Т",
+     "romanization": "t",
+     "say": "тэ",
+     "accept": [
+      "Т",
+      "T"
+     ],
+     "example": {
+      "text": "тоо",
+      "romanization": "too"
+     }
+    },
+    {
+     "key": "cyrillic.u",
+     "symbol": "у",
+     "also": "У",
+     "romanization": "u",
+     "say": "у",
+     "accept": [
+      "У",
+      "y"
+     ],
+     "example": {
+      "text": "уул",
+      "romanization": "uul"
+     }
+    },
+    {
+     "key": "cyrillic.ue",
+     "symbol": "ү",
+     "also": "Ү",
+     "romanization": "ü",
+     "say": "ү",
+     "accept": [
+      "Ү",
+      "Y"
+     ],
+     "example": {
+      "text": "үй",
+      "romanization": "üy"
+     }
+    },
+    {
+     "key": "cyrillic.f",
+     "symbol": "ф",
+     "also": "Ф",
+     "romanization": "f",
+     "say": "эф",
+     "accept": [
+      "Ф"
+     ],
+     "example": {
+      "text": "футбол",
+      "romanization": "futbol"
+     }
+    }
+   ]
+  },
+  {
+   "key": "6",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "cyrillic.kh",
+     "symbol": "х",
+     "also": "Х",
+     "romanization": "kh",
+     "say": "ха",
+     "accept": [
+      "Х",
+      "x",
+      "X"
+     ],
+     "example": {
+      "text": "хан",
+      "romanization": "khan"
+     }
+    },
+    {
+     "key": "cyrillic.ts",
+     "symbol": "ц",
+     "also": "Ц",
+     "romanization": "ts",
+     "say": "цэ",
+     "accept": [
+      "Ц"
+     ],
+     "example": {
+      "text": "цирк",
+      "romanization": "tsirk"
+     }
+    },
+    {
+     "key": "cyrillic.ch",
+     "symbol": "ч",
+     "also": "Ч",
+     "romanization": "ch",
+     "say": "чэ",
+     "accept": [
+      "Ч"
+     ],
+     "example": {
+      "text": "чай",
+      "romanization": "chay"
+     }
+    },
+    {
+     "key": "cyrillic.sh",
+     "symbol": "ш",
+     "also": "Ш",
+     "romanization": "sh",
+     "say": "ша",
+     "accept": [
+      "Ш"
+     ],
+     "example": {
+      "text": "шаар",
+      "romanization": "shaar"
+     }
+    },
+    {
+     "key": "cyrillic.shch",
+     "symbol": "щ",
+     "also": "Щ",
+     "romanization": "shch",
+     "say": "ща",
+     "accept": [
+      "Щ"
+     ],
+     "example": {
+      "text": "борщ",
+      "romanization": "borshch"
+     }
+    }
+   ]
+  },
+  {
+   "key": "7",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "cyrillic.hard_sign",
+     "symbol": "ъ",
+     "also": "Ъ",
+     "romanization": "ʺ",
+     "label": "hard sign",
+     "say": "ажыратуу белгиси",
+     "accept": [
+      "Ъ"
+     ],
+     "example": {
+      "text": "объект",
+      "romanization": "obʺekt"
+     }
+    },
+    {
+     "key": "cyrillic.y",
+     "symbol": "ы",
+     "also": "Ы",
+     "romanization": "y",
+     "label": "y (vowel)",
+     "say": "ы",
+     "accept": [
+      "Ы"
+     ],
+     "example": {
+      "text": "ысык",
+      "romanization": "ysyk"
+     }
+    },
+    {
+     "key": "cyrillic.soft_sign",
+     "symbol": "ь",
+     "also": "Ь",
+     "romanization": "ʹ",
+     "label": "soft sign",
+     "say": "ичкертүү белгиси",
+     "accept": [
+      "Ь"
+     ],
+     "example": {
+      "text": "апрель",
+      "romanization": "aprelʹ"
+     }
+    },
+    {
+     "key": "cyrillic.e_initial",
+     "symbol": "э",
+     "also": "Э",
+     "romanization": "e",
+     "label": "e (initial)",
+     "say": "э",
+     "accept": [
+      "Э"
+     ],
+     "example": {
+      "text": "эне",
+      "romanization": "ene"
+     }
+    },
+    {
+     "key": "cyrillic.yu",
+     "symbol": "ю",
+     "also": "Ю",
+     "romanization": "yu",
+     "say": "ю",
+     "accept": [
+      "Ю"
+     ],
+     "example": {
+      "text": "аюу",
+      "romanization": "ayuu"
+     }
+    }
+   ]
+  },
+  {
+   "key": "8",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "cyrillic.ya",
+     "symbol": "я",
+     "also": "Я",
+     "romanization": "ya",
+     "say": "я",
+     "accept": [
+      "Я"
+     ],
+     "example": {
+      "text": "аял",
+      "romanization": "ayal"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,161 @@
+{
+ "language": "sa",
+ "deck": "vowels",
+ "order": 1,
+ "name": "Vowels",
+ "script_code": "devanagari",
+ "example_script": "devanagari",
+ "groups": [
+  {
+   "key": "v1",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.a",
+     "symbol": "अ",
+     "romanization": "a",
+     "example": {
+      "text": "अग्नि",
+      "romanization": "agni"
+     }
+    },
+    {
+     "key": "vowels.aa",
+     "symbol": "आ",
+     "romanization": "ā",
+     "example": {
+      "text": "आकाश",
+      "romanization": "ākāśa"
+     }
+    },
+    {
+     "key": "vowels.i",
+     "symbol": "इ",
+     "romanization": "i",
+     "example": {
+      "text": "इच्छा",
+      "romanization": "icchā"
+     }
+    },
+    {
+     "key": "vowels.ii",
+     "symbol": "ई",
+     "romanization": "ī",
+     "example": {
+      "text": "ईश्वर",
+      "romanization": "īśvara"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v2",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.u",
+     "symbol": "उ",
+     "romanization": "u",
+     "example": {
+      "text": "उत्तर",
+      "romanization": "uttara"
+     }
+    },
+    {
+     "key": "vowels.uu",
+     "symbol": "ऊ",
+     "romanization": "ū",
+     "example": {
+      "text": "ऊर्मि",
+      "romanization": "ūrmi"
+     }
+    },
+    {
+     "key": "vowels.ri",
+     "symbol": "ऋ",
+     "romanization": "ṛ",
+     "example": {
+      "text": "ऋषि",
+      "romanization": "ṛṣi"
+     }
+    },
+    {
+     "key": "vowels.rii",
+     "symbol": "ॠ",
+     "romanization": "ṝ"
+    },
+    {
+     "key": "vowels.li",
+     "symbol": "ऌ",
+     "romanization": "ḷ"
+    }
+   ]
+  },
+  {
+   "key": "v3",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.e",
+     "symbol": "ए",
+     "romanization": "e",
+     "example": {
+      "text": "एक",
+      "romanization": "eka"
+     }
+    },
+    {
+     "key": "vowels.ai",
+     "symbol": "ऐ",
+     "romanization": "ai",
+     "example": {
+      "text": "ऐश्वर्य",
+      "romanization": "aiśvarya"
+     }
+    },
+    {
+     "key": "vowels.o",
+     "symbol": "ओ",
+     "romanization": "o",
+     "example": {
+      "text": "ओष्ठ",
+      "romanization": "oṣṭha"
+     }
+    },
+    {
+     "key": "vowels.au",
+     "symbol": "औ",
+     "romanization": "au",
+     "example": {
+      "text": "औषध",
+      "romanization": "auṣadha"
+     }
+    }
+   ]
+  },
+  {
+   "key": "signs",
+   "kind": "sign",
+   "symbols": [
+    {
+     "key": "vowels.am",
+     "symbol": "अं",
+     "romanization": "aṃ",
+     "example": {
+      "text": "अंश",
+      "romanization": "aṃśa"
+     }
+    },
+    {
+     "key": "vowels.ah",
+     "symbol": "अः",
+     "romanization": "aḥ",
+     "example": {
+      "text": "दुःख",
+      "romanization": "duḥkha"
+     }
+    }
+   ]
+  }
+ ]
+}

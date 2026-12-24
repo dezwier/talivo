@@ -27,8 +27,9 @@ class MlKitHandwritingReader implements HandwritingReader {
   /// The app's reader; replaced in tests.
   static HandwritingReader instance = MlKitHandwritingReader();
 
-  /// Talivo's language codes to ML Kit's model tags (BCP 47).
-  static const modelTags = <String, String>{
+  /// Talivo's language codes to ML Kit's model tags (BCP 47): what the app knows by itself. The
+  /// API's script_config is the source ([useModel] takes a board's); this serves an older API.
+  static final modelTags = <String, String>{
     'jp': 'ja',
     'th': 'th',
     'hi': 'hi',
@@ -45,6 +46,12 @@ class MlKitHandwritingReader implements HandwritingReader {
     'bn': 'bn',
     'ta': 'ta',
   };
+
+  /// [language] is read with the model [tag] (a board's `handwriting_model`).
+  static void useModel(String language, String? tag) {
+    final code = language.trim().toLowerCase();
+    if (code.isNotEmpty && tag != null && tag.isNotEmpty) modelTags[code] = tag;
+  }
 
   /// How long a check waits for the model before the learner judges the drawing themselves.
   static const modelWait = Duration(seconds: 25);

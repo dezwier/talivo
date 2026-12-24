@@ -1,0 +1,52 @@
+# Talivo script quality
+
+How each script is taught as symbol cards (the app's Symbols mode), next to
+[llm_config](../llm_config/README.md), which does the same for generated words and rules.
+Review [scripts.yaml](scripts.yaml) whenever a handwriting model, a speech voice or a language
+model changes, when a script or language is added, and when learners report a symbol that is
+judged or spoken wrongly. The API reads the YAML when it starts.
+
+| Field | What it decides |
+| --- | --- |
+| `status` | `live`: decks ship. `planned`: it fits, not written. `no`: its symbols are words (kanji, Han), taught on word cards. A deck file is refused unless its script is `live`. |
+| `size` | About how many symbols a learner meets: how long the deck takes. |
+| `languages` | Which languages use the script, and the handwriting model that reads each (a Google ML Kit Digital Ink tag). `null`: no model, the learner judges their own drawing. `GET /symbols` gives it to the app as `handwriting_model`. |
+| `decisions` | How its cards are made: what one card is, what is drawn, what is spoken, how languages share decks. New decks of the script follow them. |
+| `revisit` | What is knowingly weak or left out, to take up when the tools allow. |
+
+The decks themselves are JSON files in
+[symbol_service/content](../services/symbol_service/content), one per language and deck,
+validated when they load ([content.py](../services/symbol_service/content.py)). They were
+written by hand with a language model and are not generated at run time: no API call makes or
+changes a symbol.
+
+## What a better model would change
+
+Each entry's `revisit` is specific. Across scripts the same four limits return:
+
+1. **Drawing is judged by a recognizer of characters, not of strokes.** ML Kit says which
+   character a drawing looks like. It does not see stroke order or direction, so neither is
+   taught, and look-alikes are accepted (`accept` on a symbol). A model that scores strokes
+   would allow stroke order, and would tell シ from ツ.
+2. **Languages without a model fall back on the learner's own judgement** (`languages: null`:
+   Ancient Greek, Biblical Hebrew, Pashto). Check the
+   [model list](https://developers.google.com/ml-kit/vision/digital-ink-recognition/base-models)
+   when ML Kit updates, and try the nearest model (modern Greek for ancient) before giving up.
+3. **A symbol is spoken by text-to-speech from `say`** (a letter's name, a consonant in a
+   syllable) or from the symbol itself. Voices read single characters unevenly. Listen to a deck
+   after changing voices; fix a bad one with `say`. Clips are stored: a changed `say` makes a
+   new clip, the old one stays until removed.
+4. **Example words and their romanization were written once.** A meaning shows only when the
+   word is also a word card of the language (looked up by its text). Regenerate examples from
+   the language's own A1 words when the word lists are complete, so every example has a meaning.
+
+## Adding a script or a language
+
+1. Set the script's entry to `live`, list its languages with their model tags, and write its
+   `decisions` first: they are the brief for the decks.
+2. Write `content/<language>_<deck>.json`. One file per language, in that language's own order
+   and with its own example words; `also_for` only where the deck is truly the same (the spoken
+   varieties of Arabic).
+3. `pytest tests/symbols` from `api/`: every file loads, keys are unique in a language, and the
+   shown sounds of a deck differ (a match exercise needs to tell them apart).
+4. Nothing else: the app shows Symbols for a language as soon as it has a deck.

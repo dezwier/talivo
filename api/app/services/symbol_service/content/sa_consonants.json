@@ -1,0 +1,349 @@
+{
+ "language": "sa",
+ "deck": "consonants",
+ "order": 2,
+ "name": "Consonants",
+ "script_code": "devanagari",
+ "example_script": "devanagari",
+ "groups": [
+  {
+   "key": "ka",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "consonants.ka",
+     "symbol": "क",
+     "romanization": "ka",
+     "example": {
+      "text": "कमल",
+      "romanization": "kamala"
+     }
+    },
+    {
+     "key": "consonants.kha",
+     "symbol": "ख",
+     "romanization": "kha",
+     "example": {
+      "text": "खग",
+      "romanization": "khaga"
+     }
+    },
+    {
+     "key": "consonants.ga",
+     "symbol": "ग",
+     "romanization": "ga",
+     "example": {
+      "text": "गज",
+      "romanization": "gaja"
+     }
+    },
+    {
+     "key": "consonants.gha",
+     "symbol": "घ",
+     "romanization": "gha",
+     "example": {
+      "text": "घट",
+      "romanization": "ghaṭa"
+     }
+    },
+    {
+     "key": "consonants.nga",
+     "symbol": "ङ",
+     "romanization": "ṅa",
+     "example": {
+      "text": "अङ्ग",
+      "romanization": "aṅga"
+     }
+    }
+   ]
+  },
+  {
+   "key": "cha",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "consonants.cha",
+     "symbol": "च",
+     "romanization": "ca",
+     "example": {
+      "text": "चन्द्र",
+      "romanization": "candra"
+     }
+    },
+    {
+     "key": "consonants.chha",
+     "symbol": "छ",
+     "romanization": "cha",
+     "example": {
+      "text": "छत्र",
+      "romanization": "chatra"
+     }
+    },
+    {
+     "key": "consonants.ja",
+     "symbol": "ज",
+     "romanization": "ja",
+     "example": {
+      "text": "जल",
+      "romanization": "jala"
+     }
+    },
+    {
+     "key": "consonants.jha",
+     "symbol": "झ",
+     "romanization": "jha",
+     "example": {
+      "text": "झष",
+      "romanization": "jhaṣa"
+     }
+    },
+    {
+     "key": "consonants.nya",
+     "symbol": "ञ",
+     "romanization": "ña",
+     "example": {
+      "text": "पञ्च",
+      "romanization": "pañca"
+     }
+    }
+   ]
+  },
+  {
+   "key": "tta",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "consonants.tta",
+     "symbol": "ट",
+     "romanization": "ṭa",
+     "example": {
+      "text": "टीका",
+      "romanization": "ṭīkā"
+     }
+    },
+    {
+     "key": "consonants.ttha",
+     "symbol": "ठ",
+     "romanization": "ṭha",
+     "example": {
+      "text": "पाठ",
+      "romanization": "pāṭha"
+     }
+    },
+    {
+     "key": "consonants.dda",
+     "symbol": "ड",
+     "romanization": "ḍa",
+     "example": {
+      "text": "डमरु",
+      "romanization": "ḍamaru"
+     }
+    },
+    {
+     "key": "consonants.ddha",
+     "symbol": "ढ",
+     "romanization": "ḍha",
+     "example": {
+      "text": "ढक्का",
+      "romanization": "ḍhakkā"
+     }
+    },
+    {
+     "key": "consonants.nna",
+     "symbol": "ण",
+     "romanization": "ṇa",
+     "example": {
+      "text": "गण",
+      "romanization": "gaṇa"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ta",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "consonants.ta",
+     "symbol": "त",
+     "romanization": "ta",
+     "example": {
+      "text": "तरु",
+      "romanization": "taru"
+     }
+    },
+    {
+     "key": "consonants.tha",
+     "symbol": "थ",
+     "romanization": "tha",
+     "example": {
+      "text": "रथ",
+      "romanization": "ratha"
+     }
+    },
+    {
+     "key": "consonants.da",
+     "symbol": "द",
+     "romanization": "da",
+     "example": {
+      "text": "देव",
+      "romanization": "deva"
+     }
+    },
+    {
+     "key": "consonants.dha",
+     "symbol": "ध",
+     "romanization": "dha",
+     "example": {
+      "text": "धन",
+      "romanization": "dhana"
+     }
+    },
+    {
+     "key": "consonants.na",
+     "symbol": "न",
+     "romanization": "na",
+     "example": {
+      "text": "नदी",
+      "romanization": "nadī"
+     }
+    }
+   ]
+  },
+  {
+   "key": "pa",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "consonants.pa",
+     "symbol": "प",
+     "romanization": "pa",
+     "example": {
+      "text": "पुष्प",
+      "romanization": "puṣpa"
+     }
+    },
+    {
+     "key": "consonants.pha",
+     "symbol": "फ",
+     "romanization": "pha",
+     "example": {
+      "text": "फल",
+      "romanization": "phala"
+     }
+    },
+    {
+     "key": "consonants.ba",
+     "symbol": "ब",
+     "romanization": "ba",
+     "example": {
+      "text": "बाल",
+      "romanization": "bāla"
+     }
+    },
+    {
+     "key": "consonants.bha",
+     "symbol": "भ",
+     "romanization": "bha",
+     "example": {
+      "text": "भूमि",
+      "romanization": "bhūmi"
+     }
+    },
+    {
+     "key": "consonants.ma",
+     "symbol": "म",
+     "romanization": "ma",
+     "example": {
+      "text": "मुख",
+      "romanization": "mukha"
+     }
+    }
+   ]
+  },
+  {
+   "key": "ya",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "consonants.ya",
+     "symbol": "य",
+     "romanization": "ya",
+     "example": {
+      "text": "योग",
+      "romanization": "yoga"
+     }
+    },
+    {
+     "key": "consonants.ra",
+     "symbol": "र",
+     "romanization": "ra",
+     "example": {
+      "text": "रवि",
+      "romanization": "ravi"
+     }
+    },
+    {
+     "key": "consonants.la",
+     "symbol": "ल",
+     "romanization": "la",
+     "example": {
+      "text": "लता",
+      "romanization": "latā"
+     }
+    },
+    {
+     "key": "consonants.va",
+     "symbol": "व",
+     "romanization": "va",
+     "example": {
+      "text": "वन",
+      "romanization": "vana"
+     }
+    }
+   ]
+  },
+  {
+   "key": "sha",
+   "kind": "consonant",
+   "symbols": [
+    {
+     "key": "consonants.sha",
+     "symbol": "श",
+     "romanization": "śa",
+     "example": {
+      "text": "शब्द",
+      "romanization": "śabda"
+     }
+    },
+    {
+     "key": "consonants.ssa",
+     "symbol": "ष",
+     "romanization": "ṣa",
+     "example": {
+      "text": "भाषा",
+      "romanization": "bhāṣā"
+     }
+    },
+    {
+     "key": "consonants.sa",
+     "symbol": "स",
+     "romanization": "sa",
+     "example": {
+      "text": "सूर्य",
+      "romanization": "sūrya"
+     }
+    },
+    {
+     "key": "consonants.ha",
+     "symbol": "ह",
+     "romanization": "ha",
+     "example": {
+      "text": "हस्त",
+      "romanization": "hasta"
+     }
+    }
+   ]
+  }
+ ]
+}

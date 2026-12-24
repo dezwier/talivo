@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/symbols/domain/drawing_verdict.dart';
 import 'package:archipelago/src/features/symbols/domain/ink.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
 import 'package:archipelago/src/features/symbols/domain/trace_check.dart';
 
@@ -152,6 +153,39 @@ void main() {
 
     test('no ink fails', () {
       expect(checkTrace(plus(), ink(const [])).passed, isFalse);
+    });
+  });
+
+  group('a symbol from the API', () {
+    test('a letter with two cases shows both; the small one is the symbol', () {
+      final d = SymbolCard.fromJson({'key': 'cyrillic.d', 'symbol': 'д', 'also': 'Д', 'romanization': 'd'});
+      expect(d.symbol, 'д');
+      expect(d.shown, 'Д д');
+      expect(SymbolCard.fromJson({'key': 'hiragana.a', 'symbol': 'あ', 'romanization': 'a'}).shown, 'あ');
+    });
+
+    test('its other shapes, and the short sound of a long label', () {
+      final b = SymbolCard.fromJson({
+        'key': 'arabic.ba', 'symbol': 'ب', 'romanization': 'b', 'forms': ['بـ', 'ـبـ', 'ـب'],
+      });
+      expect(b.forms, hasLength(3));
+      final kho = SymbolCard.fromJson(
+          {'key': 'consonants.kho_khwai', 'symbol': 'ค', 'romanization': 'kh', 'label': 'kh (buffalo)'});
+      expect(kho.sound, 'kh (buffalo)');
+      expect(kho.shortSound, 'kh');
+    });
+
+    test('the board carries the handwriting model, also when filtered', () {
+      final b = SymbolBoard.fromJson({
+        'learning_language': 'sr',
+        'handwriting_model': 'sr-Cyrl',
+        'decks': [
+          {'key': 'a', 'name': 'A', 'groups': <dynamic>[]},
+          {'key': 'b', 'name': 'B', 'groups': <dynamic>[]},
+        ],
+      });
+      expect(b.handwritingModel, 'sr-Cyrl');
+      expect(b.only({'a'}).handwritingModel, 'sr-Cyrl');
     });
   });
 }

@@ -90,6 +90,7 @@ Then run: `cd app && flutter gen-l10n`
 | Flag PNG (128px max) | `app/assets/languages/<code>.png`, `api/assets/images/languages/<code>.png` |
 | DB row | New migration in `api/alembic/versions/` → `alembic upgrade head` |
 | Prompt name | `api/app/llm_config/languages.yaml` |
+| Symbols (a non-Latin script) | `api/app/script_config/scripts.yaml` → list the language under its script; decks in `api/app/services/symbol_service/content/` ([guide](../api/app/script_config/README.md)) |
 | TTS (optional) | `api/app/services/audio_service.py` → `language_map`, `voice_map` |
 | Flag in UI | `app/.../language_flag_widget.dart` → `_codesWithAssets` |
 | Display name | `app/.../language_display_name.dart` → new `case` + `l10n.langXy` |

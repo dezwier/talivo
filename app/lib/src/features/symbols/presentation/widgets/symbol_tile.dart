@@ -35,10 +35,11 @@ class SymbolTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final ink = scheme.onSurface.withValues(alpha: dimmed ? 0.38 : 1);
-    final long = card.sound.length > 6;
+    final sound = card.shortSound;
+    final long = sound.length > 8;
     return Semantics(
       button: onTap != null,
-      label: '${card.symbol}, ${card.sound}',
+      label: '${card.shown}, ${card.sound}',
       excludeSemantics: true,
       child: Material(
         color: dimmed ? scheme.surface.withValues(alpha: 0.6) : scheme.surface,
@@ -62,7 +63,7 @@ class SymbolTile extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          card.symbol,
+                          card.shown,
                           maxLines: 1,
                           style: TextStyle(fontSize: size * (showSound ? 0.42 : 0.5), height: 1.1, color: ink),
                         ),
@@ -71,7 +72,7 @@ class SymbolTile extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Text(
-                            long ? '…' : card.sound,
+                            long ? '…' : sound,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelMedium

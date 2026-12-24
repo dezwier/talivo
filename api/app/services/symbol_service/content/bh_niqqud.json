@@ -1,0 +1,171 @@
+{
+ "language": "bh",
+ "deck": "niqqud",
+ "order": 2,
+ "name": "Vowel points",
+ "script_code": "hebrew",
+ "example_script": "hebrew",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "niqqud.qamats",
+     "symbol": "בָ",
+     "romanization": "a",
+     "label": "a (qamats)",
+     "say": "קָמָץ",
+     "example": {
+      "text": "דָּבָר",
+      "romanization": "davar"
+     }
+    },
+    {
+     "key": "niqqud.patah",
+     "symbol": "בַ",
+     "romanization": "a",
+     "label": "a (patah)",
+     "say": "פַּתָּח",
+     "example": {
+      "text": "בַּיִת",
+      "romanization": "bayit"
+     }
+    },
+    {
+     "key": "niqqud.tsere",
+     "symbol": "בֵ",
+     "romanization": "e",
+     "label": "e (tsere)",
+     "say": "צֵירֵי",
+     "example": {
+      "text": "לֵב",
+      "romanization": "lev"
+     }
+    },
+    {
+     "key": "niqqud.segol",
+     "symbol": "בֶ",
+     "romanization": "e",
+     "label": "e (segol)",
+     "say": "סֶגּוֹל",
+     "example": {
+      "text": "מֶלֶךְ",
+      "romanization": "melekh"
+     }
+    },
+    {
+     "key": "niqqud.hiriq",
+     "symbol": "בִ",
+     "romanization": "i",
+     "label": "i (hiriq)",
+     "say": "חִירִיק",
+     "example": {
+      "text": "אִישׁ",
+      "romanization": "ʾish"
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "niqqud.holam",
+     "symbol": "בֹ",
+     "romanization": "o",
+     "label": "o (holam)",
+     "say": "חוֹלָם",
+     "example": {
+      "text": "קֹדֶשׁ",
+      "romanization": "qodesh"
+     }
+    },
+    {
+     "key": "niqqud.qibbuts",
+     "symbol": "בֻ",
+     "romanization": "u",
+     "label": "u (qibbuts)",
+     "say": "קֻבּוּץ",
+     "example": {
+      "text": "שֻׁלְחָן",
+      "romanization": "shulḥan"
+     }
+    },
+    {
+     "key": "niqqud.shuruq",
+     "symbol": "בוּ",
+     "romanization": "u",
+     "label": "u (shuruq)",
+     "say": "שׁוּרוּק",
+     "example": {
+      "text": "רוּחַ",
+      "romanization": "ruaḥ"
+     }
+    },
+    {
+     "key": "niqqud.sheva",
+     "symbol": "בְ",
+     "romanization": "e",
+     "label": "short e / silent (sheva)",
+     "say": "שְׁוָא",
+     "example": {
+      "text": "בְּרִית",
+      "romanization": "berit"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "niqqud.hataf_patah",
+     "symbol": "אֲ",
+     "romanization": "a",
+     "label": "short a (hataf patah)",
+     "say": "חֲטַף פַּתָּח",
+     "example": {
+      "text": "אֲנִי",
+      "romanization": "ʾani"
+     }
+    },
+    {
+     "key": "niqqud.hataf_segol",
+     "symbol": "אֱ",
+     "romanization": "e",
+     "label": "short e (hataf segol)",
+     "say": "חֲטַף סֶגּוֹל",
+     "example": {
+      "text": "אֱלֹהִים",
+      "romanization": "ʾelohim"
+     }
+    },
+    {
+     "key": "niqqud.hataf_qamats",
+     "symbol": "אֳ",
+     "romanization": "o",
+     "label": "short o (hataf qamats)",
+     "say": "חֲטַף קָמָץ",
+     "example": {
+      "text": "אֳנִיָּה",
+      "romanization": "ʾoniyyah"
+     }
+    },
+    {
+     "key": "niqqud.dagesh",
+     "symbol": "בּ",
+     "romanization": "b",
+     "label": "b (dagesh)",
+     "say": "דָּגֵשׁ",
+     "example": {
+      "text": "בֵּן",
+      "romanization": "ben"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,214 @@
+{
+ "language": "ko",
+ "deck": "blocks",
+ "order": 2,
+ "name": "Syllable blocks",
+ "script_code": "hangul",
+ "example_script": "hangul",
+ "groups": [
+  {
+   "key": "vertical",
+   "kind": "block",
+   "symbols": [
+    {
+     "key": "blocks.ga",
+     "symbol": "가",
+     "romanization": "ga",
+     "example": {
+      "text": "가족",
+      "romanization": "gajok"
+     }
+    },
+    {
+     "key": "blocks.na",
+     "symbol": "나",
+     "romanization": "na",
+     "example": {
+      "text": "나라",
+      "romanization": "nara"
+     }
+    },
+    {
+     "key": "blocks.da",
+     "symbol": "다",
+     "romanization": "da",
+     "example": {
+      "text": "다리",
+      "romanization": "dari"
+     }
+    },
+    {
+     "key": "blocks.ma",
+     "symbol": "마",
+     "romanization": "ma",
+     "example": {
+      "text": "마음",
+      "romanization": "maeum"
+     }
+    },
+    {
+     "key": "blocks.ba",
+     "symbol": "바",
+     "romanization": "ba",
+     "example": {
+      "text": "바지",
+      "romanization": "baji"
+     }
+    }
+   ]
+  },
+  {
+   "key": "horizontal",
+   "kind": "block",
+   "symbols": [
+    {
+     "key": "blocks.go",
+     "symbol": "고",
+     "romanization": "go",
+     "example": {
+      "text": "고기",
+      "romanization": "gogi"
+     }
+    },
+    {
+     "key": "blocks.nu",
+     "symbol": "누",
+     "romanization": "nu",
+     "example": {
+      "text": "누나",
+      "romanization": "nuna"
+     }
+    },
+    {
+     "key": "blocks.do",
+     "symbol": "도",
+     "romanization": "do",
+     "example": {
+      "text": "도시",
+      "romanization": "dosi"
+     }
+    },
+    {
+     "key": "blocks.mu",
+     "symbol": "무",
+     "romanization": "mu",
+     "example": {
+      "text": "나무",
+      "romanization": "namu"
+     }
+    },
+    {
+     "key": "blocks.su",
+     "symbol": "수",
+     "romanization": "su",
+     "example": {
+      "text": "수박",
+      "romanization": "subak"
+     }
+    }
+   ]
+  },
+  {
+   "key": "final",
+   "kind": "block",
+   "symbols": [
+    {
+     "key": "blocks.han",
+     "symbol": "한",
+     "romanization": "han",
+     "example": {
+      "text": "한국",
+      "romanization": "hanguk"
+     }
+    },
+    {
+     "key": "blocks.geul",
+     "symbol": "글",
+     "romanization": "geul",
+     "example": {
+      "text": "한글",
+      "romanization": "hangeul"
+     }
+    },
+    {
+     "key": "blocks.bap",
+     "symbol": "밥",
+     "romanization": "bap",
+     "example": {
+      "text": "밥",
+      "romanization": "bap"
+     }
+    },
+    {
+     "key": "blocks.mul",
+     "symbol": "물",
+     "romanization": "mul",
+     "example": {
+      "text": "물",
+      "romanization": "mul"
+     }
+    },
+    {
+     "key": "blocks.jip",
+     "symbol": "집",
+     "romanization": "jip",
+     "example": {
+      "text": "집",
+      "romanization": "jip"
+     }
+    }
+   ]
+  },
+  {
+   "key": "complex",
+   "kind": "block",
+   "symbols": [
+    {
+     "key": "blocks.gwa",
+     "symbol": "과",
+     "romanization": "gwa",
+     "example": {
+      "text": "과일",
+      "romanization": "gwail"
+     }
+    },
+    {
+     "key": "blocks.mwo",
+     "symbol": "뭐",
+     "romanization": "mwo",
+     "example": {
+      "text": "뭐",
+      "romanization": "mwo"
+     }
+    },
+    {
+     "key": "blocks.kkot",
+     "symbol": "꽃",
+     "romanization": "kkot",
+     "example": {
+      "text": "꽃",
+      "romanization": "kkot"
+     }
+    },
+    {
+     "key": "blocks.ppang",
+     "symbol": "빵",
+     "romanization": "ppang",
+     "example": {
+      "text": "빵",
+      "romanization": "ppang"
+     }
+    },
+    {
+     "key": "blocks.chaek",
+     "symbol": "책",
+     "romanization": "chaek",
+     "example": {
+      "text": "책",
+      "romanization": "chaek"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,138 @@
+{
+ "language": "ar",
+ "also_for": [
+  "ae",
+  "eg",
+  "ma",
+  "pd",
+  "sh"
+ ],
+ "deck": "harakat",
+ "order": 2,
+ "name": "Vowel marks",
+ "script_code": "arabic",
+ "example_script": "arabic",
+ "groups": [
+  {
+   "key": "short",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "harakat.fatha",
+     "symbol": "بَ",
+     "romanization": "ba",
+     "example": {
+      "text": "بَيْت",
+      "romanization": "bayt"
+     }
+    },
+    {
+     "key": "harakat.kasra",
+     "symbol": "بِ",
+     "romanization": "bi",
+     "example": {
+      "text": "بِنْت",
+      "romanization": "bint"
+     }
+    },
+    {
+     "key": "harakat.damma",
+     "symbol": "بُ",
+     "romanization": "bu",
+     "example": {
+      "text": "بُرْتُقَال",
+      "romanization": "burtuqāl"
+     }
+    },
+    {
+     "key": "harakat.sukun",
+     "symbol": "بْ",
+     "romanization": "b",
+     "label": "b (no vowel)",
+     "say": "سُكُون",
+     "example": {
+      "text": "خُبْز",
+      "romanization": "khubz"
+     }
+    },
+    {
+     "key": "harakat.shadda",
+     "symbol": "بّ",
+     "romanization": "bb",
+     "label": "bb (doubled)",
+     "say": "شَدَّة",
+     "example": {
+      "text": "حُبّ",
+      "romanization": "ḥubb"
+     }
+    }
+   ]
+  },
+  {
+   "key": "tanwin",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "harakat.fathatan",
+     "symbol": "بً",
+     "romanization": "ban",
+     "example": {
+      "text": "شُكْرًا",
+      "romanization": "shukran"
+     }
+    },
+    {
+     "key": "harakat.kasratan",
+     "symbol": "بٍ",
+     "romanization": "bin",
+     "example": {
+      "text": "كِتَابٍ",
+      "romanization": "kitābin"
+     }
+    },
+    {
+     "key": "harakat.dammatan",
+     "symbol": "بٌ",
+     "romanization": "bun",
+     "example": {
+      "text": "كِتَابٌ",
+      "romanization": "kitābun"
+     }
+    }
+   ]
+  },
+  {
+   "key": "long",
+   "kind": "vowel_sign",
+   "symbols": [
+    {
+     "key": "harakat.long_a",
+     "symbol": "بَا",
+     "romanization": "bā",
+     "example": {
+      "text": "بَاب",
+      "romanization": "bāb"
+     }
+    },
+    {
+     "key": "harakat.long_i",
+     "symbol": "بِي",
+     "romanization": "bī",
+     "example": {
+      "text": "كَبِير",
+      "romanization": "kabīr"
+     }
+    },
+    {
+     "key": "harakat.long_u",
+     "symbol": "بُو",
+     "romanization": "bū",
+     "example": {
+      "text": "بُومَة",
+      "romanization": "būma"
+     }
+    }
+   ]
+  }
+ ]
+}

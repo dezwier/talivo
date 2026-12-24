@@ -1,0 +1,333 @@
+{
+ "language": "he",
+ "deck": "hebrew",
+ "order": 1,
+ "name": "Hebrew",
+ "script_code": "hebrew",
+ "example_script": "hebrew",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "hebrew.alef",
+     "symbol": "א",
+     "romanization": "'",
+     "label": "silent (alef)",
+     "say": "אָלֶף",
+     "example": {
+      "text": "אבא",
+      "romanization": "aba"
+     }
+    },
+    {
+     "key": "hebrew.bet",
+     "symbol": "ב",
+     "romanization": "b",
+     "label": "b / v (bet)",
+     "say": "בֵּית",
+     "example": {
+      "text": "בית",
+      "romanization": "bayit"
+     }
+    },
+    {
+     "key": "hebrew.gimel",
+     "symbol": "ג",
+     "romanization": "g",
+     "say": "גִּימֶל",
+     "example": {
+      "text": "גדול",
+      "romanization": "gadol"
+     }
+    },
+    {
+     "key": "hebrew.dalet",
+     "symbol": "ד",
+     "romanization": "d",
+     "say": "דָּלֶת",
+     "example": {
+      "text": "דלת",
+      "romanization": "delet"
+     }
+    },
+    {
+     "key": "hebrew.he",
+     "symbol": "ה",
+     "romanization": "h",
+     "say": "הֵא",
+     "example": {
+      "text": "הר",
+      "romanization": "har"
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "hebrew.vav",
+     "symbol": "ו",
+     "romanization": "v",
+     "label": "v (vav)",
+     "say": "וָו",
+     "example": {
+      "text": "ורד",
+      "romanization": "vered"
+     }
+    },
+    {
+     "key": "hebrew.zayin",
+     "symbol": "ז",
+     "romanization": "z",
+     "say": "זַיִן",
+     "example": {
+      "text": "זמן",
+      "romanization": "zman"
+     }
+    },
+    {
+     "key": "hebrew.chet",
+     "symbol": "ח",
+     "romanization": "ch",
+     "label": "ch (chet)",
+     "say": "חֵית",
+     "example": {
+      "text": "חתול",
+      "romanization": "chatul"
+     }
+    },
+    {
+     "key": "hebrew.tet",
+     "symbol": "ט",
+     "romanization": "t",
+     "label": "t (tet)",
+     "say": "טֵית",
+     "example": {
+      "text": "טוב",
+      "romanization": "tov"
+     }
+    },
+    {
+     "key": "hebrew.yod",
+     "symbol": "י",
+     "romanization": "y",
+     "say": "יוֹד",
+     "example": {
+      "text": "יד",
+      "romanization": "yad"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "hebrew.kaf",
+     "symbol": "כ",
+     "romanization": "k",
+     "label": "k / ch (kaf)",
+     "say": "כַּף",
+     "example": {
+      "text": "כלב",
+      "romanization": "kelev"
+     }
+    },
+    {
+     "key": "hebrew.lamed",
+     "symbol": "ל",
+     "romanization": "l",
+     "say": "לָמֶד",
+     "example": {
+      "text": "לחם",
+      "romanization": "lechem"
+     }
+    },
+    {
+     "key": "hebrew.mem",
+     "symbol": "מ",
+     "romanization": "m",
+     "say": "מֵם",
+     "example": {
+      "text": "מים",
+      "romanization": "mayim"
+     }
+    },
+    {
+     "key": "hebrew.nun",
+     "symbol": "נ",
+     "romanization": "n",
+     "say": "נוּן",
+     "example": {
+      "text": "נהר",
+      "romanization": "nahar"
+     }
+    },
+    {
+     "key": "hebrew.samech",
+     "symbol": "ס",
+     "romanization": "s",
+     "label": "s (samech)",
+     "say": "סָמֶךְ",
+     "example": {
+      "text": "ספר",
+      "romanization": "sefer"
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "hebrew.ayin",
+     "symbol": "ע",
+     "romanization": "'",
+     "label": "silent (ayin)",
+     "say": "עַיִן",
+     "example": {
+      "text": "עיר",
+      "romanization": "ir"
+     }
+    },
+    {
+     "key": "hebrew.pe",
+     "symbol": "פ",
+     "romanization": "p",
+     "label": "p / f (pe)",
+     "say": "פֵּא",
+     "example": {
+      "text": "פרח",
+      "romanization": "perach"
+     }
+    },
+    {
+     "key": "hebrew.tsadi",
+     "symbol": "צ",
+     "romanization": "ts",
+     "say": "צָדִי",
+     "example": {
+      "text": "ציפור",
+      "romanization": "tsipor"
+     }
+    },
+    {
+     "key": "hebrew.qof",
+     "symbol": "ק",
+     "romanization": "k",
+     "label": "k (qof)",
+     "say": "קוֹף",
+     "example": {
+      "text": "קפה",
+      "romanization": "kafe"
+     }
+    },
+    {
+     "key": "hebrew.resh",
+     "symbol": "ר",
+     "romanization": "r",
+     "say": "רֵישׁ",
+     "example": {
+      "text": "ראש",
+      "romanization": "rosh"
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "hebrew.shin",
+     "symbol": "ש",
+     "romanization": "sh",
+     "label": "sh / s (shin)",
+     "say": "שִׁין",
+     "example": {
+      "text": "שמש",
+      "romanization": "shemesh"
+     }
+    },
+    {
+     "key": "hebrew.tav",
+     "symbol": "ת",
+     "romanization": "t",
+     "label": "t (tav)",
+     "say": "תָּו",
+     "example": {
+      "text": "תפוח",
+      "romanization": "tapuach"
+     }
+    }
+   ]
+  },
+  {
+   "key": "final",
+   "kind": "final",
+   "symbols": [
+    {
+     "key": "hebrew.kaf_final",
+     "symbol": "ך",
+     "romanization": "ch",
+     "label": "ch (final kaf)",
+     "say": "כַּף סוֹפִית",
+     "example": {
+      "text": "דרך",
+      "romanization": "derech"
+     }
+    },
+    {
+     "key": "hebrew.mem_final",
+     "symbol": "ם",
+     "romanization": "m",
+     "label": "m (final)",
+     "say": "מֵם סוֹפִית",
+     "example": {
+      "text": "שלום",
+      "romanization": "shalom"
+     }
+    },
+    {
+     "key": "hebrew.nun_final",
+     "symbol": "ן",
+     "romanization": "n",
+     "label": "n (final)",
+     "say": "נוּן סוֹפִית",
+     "example": {
+      "text": "חלון",
+      "romanization": "chalon"
+     }
+    },
+    {
+     "key": "hebrew.pe_final",
+     "symbol": "ף",
+     "romanization": "f",
+     "label": "f (final pe)",
+     "say": "פֵּא סוֹפִית",
+     "example": {
+      "text": "כסף",
+      "romanization": "kesef"
+     }
+    },
+    {
+     "key": "hebrew.tsadi_final",
+     "symbol": "ץ",
+     "romanization": "ts",
+     "label": "ts (final)",
+     "say": "צָדִי סוֹפִית",
+     "example": {
+      "text": "עץ",
+      "romanization": "ets"
+     }
+    }
+   ]
+  }
+ ]
+}

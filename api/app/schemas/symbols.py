@@ -23,6 +23,10 @@ class SymbolResponse(BaseModel):
     symbol: str
     romanization: str
     label: Optional[str] = None
+    # Its other case, shown beside it (Д of д); the symbol itself is what is drawn.
+    also: Optional[str] = None
+    # Its other shapes, for the back of its card (an Arabic letter's connected forms).
+    forms: list[str] = Field(default_factory=list)
     # Other characters a drawing may be read as and still count.
     accept: list[str] = Field(default_factory=list)
     # No sound of its own: POST /symbols/audio answers 404.
@@ -50,6 +54,9 @@ class SymbolDeckResponse(BaseModel):
 class SymbolBoardResponse(BaseModel):
     learning_language: str
     decks: list[SymbolDeckResponse]
+    # The handwriting model that reads a drawing in this language (ML Kit Digital Ink tag);
+    # null: none, the learner judges their own drawing.
+    handwriting_model: Optional[str] = None
     # The Leitner settings the cards move by (as on GET /course).
     graduation_bin: int
     review_intervals_hours: list[int]

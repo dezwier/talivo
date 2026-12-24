@@ -9,12 +9,12 @@ from app.services.symbol_service.content import _code, symbol
 
 
 def spoken_text(language: str, key: str) -> Optional[str]:
-    """What is spoken for the symbol: its own stored character(s). None for an unknown key and
-    for a symbol without a sound of its own (``silent``)."""
+    """What is spoken for the symbol: its ``say`` text, else its own stored character(s). None
+    for an unknown key and for a symbol without a sound of its own (``silent``)."""
     found = symbol(language, key)
     if found is None or found.silent:
         return None
-    return found.symbol
+    return found.say or found.symbol
 
 
 def clip_url(session: Session, language: str, text: str) -> str:

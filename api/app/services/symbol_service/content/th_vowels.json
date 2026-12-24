@@ -1,0 +1,396 @@
+{
+ "language": "th",
+ "deck": "vowels",
+ "order": 2,
+ "name": "Vowels and tones",
+ "script_code": "thai",
+ "example_script": "thai",
+ "groups": [
+  {
+   "key": "v1",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.a",
+     "symbol": "อะ",
+     "romanization": "a",
+     "label": "a (short)",
+     "example": {
+      "text": "มะม่วง",
+      "romanization": "mamuang"
+     }
+    },
+    {
+     "key": "vowels.aa",
+     "symbol": "อา",
+     "romanization": "ā",
+     "label": "ā (long)",
+     "example": {
+      "text": "ตา",
+      "romanization": "ta"
+     }
+    },
+    {
+     "key": "vowels.i",
+     "symbol": "อิ",
+     "romanization": "i",
+     "label": "i (short)",
+     "example": {
+      "text": "กิน",
+      "romanization": "kin"
+     }
+    },
+    {
+     "key": "vowels.ii",
+     "symbol": "อี",
+     "romanization": "ī",
+     "label": "ī (long)",
+     "example": {
+      "text": "ดี",
+      "romanization": "di"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v2",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.ue",
+     "symbol": "อึ",
+     "romanization": "ue",
+     "label": "ue (short)",
+     "example": {
+      "text": "หนึ่ง",
+      "romanization": "nueng"
+     }
+    },
+    {
+     "key": "vowels.uue",
+     "symbol": "อือ",
+     "romanization": "ūe",
+     "label": "ūe (long)",
+     "example": {
+      "text": "มือ",
+      "romanization": "mue"
+     }
+    },
+    {
+     "key": "vowels.u",
+     "symbol": "อุ",
+     "romanization": "u",
+     "label": "u (short)",
+     "example": {
+      "text": "คุณ",
+      "romanization": "khun"
+     }
+    },
+    {
+     "key": "vowels.uu",
+     "symbol": "อู",
+     "romanization": "ū",
+     "label": "ū (long)",
+     "example": {
+      "text": "หู",
+      "romanization": "hu"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v3",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.e",
+     "symbol": "เอะ",
+     "romanization": "e",
+     "label": "e (short)",
+     "example": {
+      "text": "เตะ",
+      "romanization": "te"
+     }
+    },
+    {
+     "key": "vowels.ee",
+     "symbol": "เอ",
+     "romanization": "ē",
+     "label": "ē (long)",
+     "example": {
+      "text": "เวลา",
+      "romanization": "wela"
+     }
+    },
+    {
+     "key": "vowels.ae",
+     "symbol": "แอะ",
+     "romanization": "ae",
+     "label": "ae (short)",
+     "example": {
+      "text": "แกะ",
+      "romanization": "kae"
+     }
+    },
+    {
+     "key": "vowels.aae",
+     "symbol": "แอ",
+     "romanization": "āe",
+     "label": "āe (long)",
+     "example": {
+      "text": "แม่",
+      "romanization": "mae"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v4",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.o",
+     "symbol": "โอะ",
+     "romanization": "o",
+     "label": "o (short)",
+     "example": {
+      "text": "โต๊ะ",
+      "romanization": "to"
+     }
+    },
+    {
+     "key": "vowels.oo",
+     "symbol": "โอ",
+     "romanization": "ō",
+     "label": "ō (long)",
+     "example": {
+      "text": "โลก",
+      "romanization": "lok"
+     }
+    },
+    {
+     "key": "vowels.o_open_short",
+     "symbol": "เอาะ",
+     "romanization": "o",
+     "label": "o (open, short)",
+     "example": {
+      "text": "เกาะ",
+      "romanization": "ko"
+     }
+    },
+    {
+     "key": "vowels.o_open",
+     "symbol": "ออ",
+     "romanization": "ō",
+     "label": "ō (open, long)",
+     "example": {
+      "text": "พ่อ",
+      "romanization": "pho"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v5",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.oe",
+     "symbol": "เออะ",
+     "romanization": "oe",
+     "label": "oe (short)",
+     "example": {
+      "text": "เยอะ",
+      "romanization": "yoe"
+     }
+    },
+    {
+     "key": "vowels.ooe",
+     "symbol": "เออ",
+     "romanization": "ōe",
+     "label": "ōe (long)",
+     "example": {
+      "text": "เธอ",
+      "romanization": "thoe"
+     }
+    },
+    {
+     "key": "vowels.ia_short",
+     "symbol": "เอียะ",
+     "romanization": "ia",
+     "label": "ia (short)"
+    },
+    {
+     "key": "vowels.ia",
+     "symbol": "เอีย",
+     "romanization": "ia",
+     "label": "ia (long)",
+     "example": {
+      "text": "เรียน",
+      "romanization": "rian"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v6",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.uea_short",
+     "symbol": "เอือะ",
+     "romanization": "uea",
+     "label": "uea (short)"
+    },
+    {
+     "key": "vowels.uea",
+     "symbol": "เอือ",
+     "romanization": "uea",
+     "label": "uea (long)",
+     "example": {
+      "text": "เรือ",
+      "romanization": "ruea"
+     }
+    },
+    {
+     "key": "vowels.ua_short",
+     "symbol": "อัวะ",
+     "romanization": "ua",
+     "label": "ua (short)"
+    },
+    {
+     "key": "vowels.ua",
+     "symbol": "อัว",
+     "romanization": "ua",
+     "label": "ua (long)",
+     "example": {
+      "text": "หัว",
+      "romanization": "hua"
+     }
+    }
+   ]
+  },
+  {
+   "key": "v7",
+   "kind": "vowel",
+   "symbols": [
+    {
+     "key": "vowels.am",
+     "symbol": "อำ",
+     "romanization": "am",
+     "example": {
+      "text": "ทำ",
+      "romanization": "tham"
+     }
+    },
+    {
+     "key": "vowels.ai_maimuan",
+     "symbol": "ใอ",
+     "romanization": "ai",
+     "label": "ai (mai muan)",
+     "example": {
+      "text": "ใจ",
+      "romanization": "chai"
+     }
+    },
+    {
+     "key": "vowels.ai_maimalai",
+     "symbol": "ไอ",
+     "romanization": "ai",
+     "label": "ai (mai malai)",
+     "example": {
+      "text": "ไป",
+      "romanization": "pai"
+     }
+    },
+    {
+     "key": "vowels.ao",
+     "symbol": "เอา",
+     "romanization": "ao",
+     "example": {
+      "text": "เรา",
+      "romanization": "rao"
+     }
+    }
+   ]
+  },
+  {
+   "key": "tone",
+   "kind": "tone",
+   "symbols": [
+    {
+     "key": "vowels.mai_ek",
+     "symbol": "ก่",
+     "romanization": "mai ek",
+     "label": "mai ek (1st tone mark)",
+     "say": "ไม้เอก",
+     "example": {
+      "text": "ก่อน",
+      "romanization": "kon"
+     }
+    },
+    {
+     "key": "vowels.mai_tho",
+     "symbol": "ก้",
+     "romanization": "mai tho",
+     "label": "mai tho (2nd tone mark)",
+     "say": "ไม้โท",
+     "example": {
+      "text": "เก้า",
+      "romanization": "kao"
+     }
+    },
+    {
+     "key": "vowels.mai_tri",
+     "symbol": "ก๊",
+     "romanization": "mai tri",
+     "label": "mai tri (3rd tone mark)",
+     "say": "ไม้ตรี",
+     "example": {
+      "text": "ก๊าซ",
+      "romanization": "kat"
+     }
+    },
+    {
+     "key": "vowels.mai_chattawa",
+     "symbol": "ก๋",
+     "romanization": "mai chattawa",
+     "label": "mai chattawa (4th tone mark)",
+     "say": "ไม้จัตวา",
+     "example": {
+      "text": "ก๋วยเตี๋ยว",
+      "romanization": "kuaitiao"
+     }
+    }
+   ]
+  },
+  {
+   "key": "mark",
+   "kind": "tone",
+   "symbols": [
+    {
+     "key": "vowels.mai_taikhu",
+     "symbol": "ก็",
+     "romanization": "mai taikhu",
+     "label": "mai taikhu (shortens the vowel)",
+     "say": "ไม้ไต่คู้",
+     "example": {
+      "text": "ก็",
+      "romanization": "ko"
+     }
+    },
+    {
+     "key": "vowels.thanthakhat",
+     "symbol": "ก์",
+     "romanization": "thanthakhat",
+     "label": "thanthakhat (silent mark)",
+     "say": "ทัณฑฆาต",
+     "example": {
+      "text": "แบงก์",
+      "romanization": "baeng"
+     }
+    }
+   ]
+  }
+ ]
+}

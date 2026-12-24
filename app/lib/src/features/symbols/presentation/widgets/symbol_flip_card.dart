@@ -48,6 +48,7 @@ class SymbolFlipCard extends StatefulWidget {
   static const backArtHeight = 100.0;
 
   static const cardKey = 'symbol-flip-card';
+  static const formsKey = 'symbol-flip-forms';
   static String sideKey(SymbolCardSide side) => 'symbol-flip-${side.name}';
 
   @override
@@ -149,7 +150,7 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
     final speaker = SymbolSoundButton(card: card, learningLanguage: widget.learningLanguage, size: 52);
     Widget glyph(double size, {Color? color}) => FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(card.symbol, maxLines: 1, style: TextStyle(fontSize: size, height: 1.15, color: color ?? scheme.onSurface)),
+          child: Text(card.shown, maxLines: 1, style: TextStyle(fontSize: size, height: 1.15, color: color ?? scheme.onSurface)),
         );
     final sound = Text(
       card.sound,
@@ -171,6 +172,20 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
             glyph(72, color: scheme.onSurfaceVariant),
             const SizedBox(height: 8),
             sound,
+            // Its other shapes (an Arabic letter at the start, inside and at the end of a word).
+            if (card.forms.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Wrap(
+                  key: const ValueKey<String>(SymbolFlipCard.formsKey),
+                  alignment: WrapAlignment.center,
+                  spacing: 22,
+                  children: [
+                    for (final form in card.forms)
+                      Text(form, style: theme.textTheme.headlineMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
             if (example != null) ...[
               const SizedBox(height: 20),
               Divider(color: scheme.outline.withValues(alpha: 0.2), indent: 32, endIndent: 32),

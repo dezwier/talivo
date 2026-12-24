@@ -1,0 +1,666 @@
+{
+ "language": "ur",
+ "deck": "arabic",
+ "order": 1,
+ "name": "Urdu alphabet",
+ "script_code": "arabic",
+ "example_script": "arabic",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "arabic.alif",
+     "symbol": "ا",
+     "romanization": "a",
+     "label": "a / ā",
+     "say": "الف",
+     "forms": [
+      "ا",
+      "ـا",
+      "ـا"
+     ],
+     "example": {
+      "text": "انار",
+      "romanization": "anār"
+     }
+    },
+    {
+     "key": "arabic.be",
+     "symbol": "ب",
+     "romanization": "b",
+     "say": "بے",
+     "forms": [
+      "بـ",
+      "ـبـ",
+      "ـب"
+     ],
+     "example": {
+      "text": "بلی",
+      "romanization": "billī"
+     }
+    },
+    {
+     "key": "arabic.pe",
+     "symbol": "پ",
+     "romanization": "p",
+     "say": "پے",
+     "forms": [
+      "پـ",
+      "ـپـ",
+      "ـپ"
+     ],
+     "example": {
+      "text": "پانی",
+      "romanization": "pānī"
+     }
+    },
+    {
+     "key": "arabic.te",
+     "symbol": "ت",
+     "romanization": "t",
+     "label": "t (te)",
+     "say": "تے",
+     "forms": [
+      "تـ",
+      "ـتـ",
+      "ـت"
+     ],
+     "example": {
+      "text": "تین",
+      "romanization": "tīn"
+     }
+    },
+    {
+     "key": "arabic.tte",
+     "symbol": "ٹ",
+     "romanization": "ṭ",
+     "say": "ٹے",
+     "forms": [
+      "ٹـ",
+      "ـٹـ",
+      "ـٹ"
+     ],
+     "example": {
+      "text": "ٹماٹر",
+      "romanization": "ṭamāṭar"
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "arabic.se",
+     "symbol": "ث",
+     "romanization": "s",
+     "label": "s (se)",
+     "say": "ثے",
+     "forms": [
+      "ثـ",
+      "ـثـ",
+      "ـث"
+     ],
+     "example": {
+      "text": "ثبوت",
+      "romanization": "sabūt"
+     }
+    },
+    {
+     "key": "arabic.jim",
+     "symbol": "ج",
+     "romanization": "j",
+     "say": "جیم",
+     "forms": [
+      "جـ",
+      "ـجـ",
+      "ـج"
+     ],
+     "example": {
+      "text": "جوتا",
+      "romanization": "jūtā"
+     }
+    },
+    {
+     "key": "arabic.che",
+     "symbol": "چ",
+     "romanization": "ch",
+     "say": "چے",
+     "forms": [
+      "چـ",
+      "ـچـ",
+      "ـچ"
+     ],
+     "example": {
+      "text": "چاند",
+      "romanization": "chānd"
+     }
+    },
+    {
+     "key": "arabic.bari_he",
+     "symbol": "ح",
+     "romanization": "h",
+     "label": "h (baṛī he)",
+     "say": "بڑی حے",
+     "forms": [
+      "حـ",
+      "ـحـ",
+      "ـح"
+     ],
+     "example": {
+      "text": "حال",
+      "romanization": "hāl"
+     }
+    },
+    {
+     "key": "arabic.khe",
+     "symbol": "خ",
+     "romanization": "kh",
+     "say": "خے",
+     "forms": [
+      "خـ",
+      "ـخـ",
+      "ـخ"
+     ],
+     "example": {
+      "text": "خوش",
+      "romanization": "khush"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "arabic.dal",
+     "symbol": "د",
+     "romanization": "d",
+     "say": "دال",
+     "forms": [
+      "د",
+      "ـد",
+      "ـد"
+     ],
+     "example": {
+      "text": "دودھ",
+      "romanization": "dūdh"
+     }
+    },
+    {
+     "key": "arabic.ddal",
+     "symbol": "ڈ",
+     "romanization": "ḍ",
+     "say": "ڈال",
+     "forms": [
+      "ڈ",
+      "ـڈ",
+      "ـڈ"
+     ],
+     "example": {
+      "text": "ڈاکٹر",
+      "romanization": "ḍākṭar"
+     }
+    },
+    {
+     "key": "arabic.zal",
+     "symbol": "ذ",
+     "romanization": "z",
+     "label": "z (zāl)",
+     "say": "ذال",
+     "forms": [
+      "ذ",
+      "ـذ",
+      "ـذ"
+     ],
+     "example": {
+      "text": "ذرا",
+      "romanization": "zarā"
+     }
+    },
+    {
+     "key": "arabic.re",
+     "symbol": "ر",
+     "romanization": "r",
+     "say": "رے",
+     "forms": [
+      "ر",
+      "ـر",
+      "ـر"
+     ],
+     "example": {
+      "text": "رات",
+      "romanization": "rāt"
+     }
+    },
+    {
+     "key": "arabic.rre",
+     "symbol": "ڑ",
+     "romanization": "ṛ",
+     "say": "ڑے",
+     "forms": [
+      "ڑ",
+      "ـڑ",
+      "ـڑ"
+     ],
+     "example": {
+      "text": "لڑکا",
+      "romanization": "laṛkā"
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "arabic.ze",
+     "symbol": "ز",
+     "romanization": "z",
+     "label": "z (ze)",
+     "say": "زے",
+     "forms": [
+      "ز",
+      "ـز",
+      "ـز"
+     ],
+     "example": {
+      "text": "زمین",
+      "romanization": "zamīn"
+     }
+    },
+    {
+     "key": "arabic.zhe",
+     "symbol": "ژ",
+     "romanization": "zh",
+     "say": "ژے",
+     "forms": [
+      "ژ",
+      "ـژ",
+      "ـژ"
+     ],
+     "example": {
+      "text": "ژالہ",
+      "romanization": "zhāla"
+     }
+    },
+    {
+     "key": "arabic.sin",
+     "symbol": "س",
+     "romanization": "s",
+     "label": "s (sīn)",
+     "say": "سین",
+     "forms": [
+      "سـ",
+      "ـسـ",
+      "ـس"
+     ],
+     "example": {
+      "text": "سیب",
+      "romanization": "seb"
+     }
+    },
+    {
+     "key": "arabic.shin",
+     "symbol": "ش",
+     "romanization": "sh",
+     "say": "شین",
+     "forms": [
+      "شـ",
+      "ـشـ",
+      "ـش"
+     ],
+     "example": {
+      "text": "شہر",
+      "romanization": "shahr"
+     }
+    },
+    {
+     "key": "arabic.svad",
+     "symbol": "ص",
+     "romanization": "s",
+     "label": "s (svād)",
+     "say": "صواد",
+     "forms": [
+      "صـ",
+      "ـصـ",
+      "ـص"
+     ],
+     "example": {
+      "text": "صبح",
+      "romanization": "subah"
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "arabic.zvad",
+     "symbol": "ض",
+     "romanization": "z",
+     "label": "z (zvād)",
+     "say": "ضواد",
+     "forms": [
+      "ضـ",
+      "ـضـ",
+      "ـض"
+     ],
+     "example": {
+      "text": "ضرور",
+      "romanization": "zarūr"
+     }
+    },
+    {
+     "key": "arabic.toe",
+     "symbol": "ط",
+     "romanization": "t",
+     "label": "t (toe)",
+     "say": "طوئے",
+     "forms": [
+      "طـ",
+      "ـطـ",
+      "ـط"
+     ],
+     "example": {
+      "text": "طوطا",
+      "romanization": "totā"
+     }
+    },
+    {
+     "key": "arabic.zoe",
+     "symbol": "ظ",
+     "romanization": "z",
+     "label": "z (zoe)",
+     "say": "ظوئے",
+     "forms": [
+      "ظـ",
+      "ـظـ",
+      "ـظ"
+     ],
+     "example": {
+      "text": "ظلم",
+      "romanization": "zulm"
+     }
+    },
+    {
+     "key": "arabic.ain",
+     "symbol": "ع",
+     "romanization": "ʿ",
+     "label": "ʿ (ain)",
+     "say": "عین",
+     "forms": [
+      "عـ",
+      "ـعـ",
+      "ـع"
+     ],
+     "example": {
+      "text": "عورت",
+      "romanization": "aurat"
+     }
+    },
+    {
+     "key": "arabic.ghain",
+     "symbol": "غ",
+     "romanization": "gh",
+     "say": "غین",
+     "forms": [
+      "غـ",
+      "ـغـ",
+      "ـغ"
+     ],
+     "example": {
+      "text": "غلط",
+      "romanization": "ghalat"
+     }
+    }
+   ]
+  },
+  {
+   "key": "6",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "arabic.fe",
+     "symbol": "ف",
+     "romanization": "f",
+     "say": "فے",
+     "forms": [
+      "فـ",
+      "ـفـ",
+      "ـف"
+     ],
+     "example": {
+      "text": "فرش",
+      "romanization": "farsh"
+     }
+    },
+    {
+     "key": "arabic.qaf",
+     "symbol": "ق",
+     "romanization": "q",
+     "say": "قاف",
+     "forms": [
+      "قـ",
+      "ـقـ",
+      "ـق"
+     ],
+     "example": {
+      "text": "قلم",
+      "romanization": "qalam"
+     }
+    },
+    {
+     "key": "arabic.kaf",
+     "symbol": "ک",
+     "romanization": "k",
+     "say": "کاف",
+     "forms": [
+      "کـ",
+      "ـکـ",
+      "ـک"
+     ],
+     "accept": [
+      "ك"
+     ],
+     "example": {
+      "text": "کتاب",
+      "romanization": "kitāb"
+     }
+    },
+    {
+     "key": "arabic.gaf",
+     "symbol": "گ",
+     "romanization": "g",
+     "say": "گاف",
+     "forms": [
+      "گـ",
+      "ـگـ",
+      "ـگ"
+     ],
+     "example": {
+      "text": "گھر",
+      "romanization": "ghar"
+     }
+    },
+    {
+     "key": "arabic.lam",
+     "symbol": "ل",
+     "romanization": "l",
+     "say": "لام",
+     "forms": [
+      "لـ",
+      "ـلـ",
+      "ـل"
+     ],
+     "example": {
+      "text": "لڑکی",
+      "romanization": "laṛkī"
+     }
+    }
+   ]
+  },
+  {
+   "key": "7",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "arabic.mim",
+     "symbol": "م",
+     "romanization": "m",
+     "say": "میم",
+     "forms": [
+      "مـ",
+      "ـمـ",
+      "ـم"
+     ],
+     "example": {
+      "text": "ماں",
+      "romanization": "māṅ"
+     }
+    },
+    {
+     "key": "arabic.nun",
+     "symbol": "ن",
+     "romanization": "n",
+     "say": "نون",
+     "forms": [
+      "نـ",
+      "ـنـ",
+      "ـن"
+     ],
+     "example": {
+      "text": "نام",
+      "romanization": "nām"
+     }
+    },
+    {
+     "key": "arabic.nun_ghunna",
+     "symbol": "ں",
+     "romanization": "ṅ",
+     "label": "ṅ (nasal)",
+     "say": "نون غنہ",
+     "forms": [
+      "نـ",
+      "ـنـ",
+      "ـں"
+     ],
+     "example": {
+      "text": "نہیں",
+      "romanization": "nahīṅ"
+     }
+    },
+    {
+     "key": "arabic.vao",
+     "symbol": "و",
+     "romanization": "v",
+     "label": "v / ū / o",
+     "say": "واؤ",
+     "forms": [
+      "و",
+      "ـو",
+      "ـو"
+     ],
+     "example": {
+      "text": "وقت",
+      "romanization": "vaqt"
+     }
+    },
+    {
+     "key": "arabic.choti_he",
+     "symbol": "ہ",
+     "romanization": "h",
+     "label": "h (choṭī he)",
+     "say": "چھوٹی ہے",
+     "forms": [
+      "ہـ",
+      "ـہـ",
+      "ـہ"
+     ],
+     "accept": [
+      "ه"
+     ],
+     "example": {
+      "text": "ہاتھ",
+      "romanization": "hāth"
+     }
+    }
+   ]
+  },
+  {
+   "key": "8",
+   "kind": "letter",
+   "symbols": [
+    {
+     "key": "arabic.do_chashmi_he",
+     "symbol": "ھ",
+     "romanization": "h",
+     "label": "h (aspiration)",
+     "say": "دو چشمی ہے",
+     "forms": [
+      "ھـ",
+      "ـھـ",
+      "ـھ"
+     ],
+     "example": {
+      "text": "پھل",
+      "romanization": "phal"
+     }
+    },
+    {
+     "key": "arabic.hamza",
+     "symbol": "ء",
+     "romanization": "ʾ",
+     "label": "ʾ (hamza)",
+     "say": "ہمزہ",
+     "example": {
+      "text": "گائے",
+      "romanization": "gāe"
+     }
+    },
+    {
+     "key": "arabic.choti_ye",
+     "symbol": "ی",
+     "romanization": "y",
+     "label": "y / ī",
+     "say": "چھوٹی یے",
+     "forms": [
+      "یـ",
+      "ـیـ",
+      "ـی"
+     ],
+     "accept": [
+      "ي",
+      "ى"
+     ],
+     "example": {
+      "text": "یاد",
+      "romanization": "yād"
+     }
+    },
+    {
+     "key": "arabic.bari_ye",
+     "symbol": "ے",
+     "romanization": "e",
+     "say": "بڑی یے",
+     "forms": [
+      "یـ",
+      "ـیـ",
+      "ـے"
+     ],
+     "example": {
+      "text": "سے",
+      "romanization": "se"
+     }
+    }
+   ]
+  }
+ ]
+}

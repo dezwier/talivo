@@ -13,7 +13,8 @@ def test_every_shipped_file_loads_and_is_valid():
         deck = content.load_deck(path)
         assert deck.symbols and all(s.key.startswith(f"{deck.deck}.") for s in deck.symbols)
     by_language = content.load_all()
-    assert len([d for decks in by_language.values() for d in decks]) == len(files)
+    shared = sum(len(content.load_deck(path).also_for) for path in files)
+    assert len([d for decks in by_language.values() for d in decks]) == len(files) + shared
     for decks in by_language.values():
         keys = [s.key for deck in decks for s in deck.symbols]
         assert len(keys) == len(set(keys))
@@ -36,7 +37,7 @@ def test_language_without_files_has_no_symbols():
 def _deck(**changes):
     symbols = [{"key": "abc.a", "symbol": "a", "romanization": "a"}]
     return {
-        "language": "xx", "deck": "abc", "order": 1, "name": "Abc", "script_code": "latin",
+        "language": "xx", "deck": "abc", "order": 1, "name": "Abc", "script_code": "hiragana",
         "example_script": "latin", "groups": [{"key": "a", "kind": "basic", "symbols": symbols}],
         **changes,
     }
@@ -60,6 +61,8 @@ def test_valid_files_are_ordered_by_order(tmp_path):
     ("xx_abc", _deck(groups=[{"key": "a", "kind": "basic", "symbols": [{"key": "abc.a", "symbol": "a"}]}])),
     ("xx_abc", _deck(typo=1)),
     ("xx_other", _deck()),  # the file name is not <language>_<deck>
+    ("xx_abc", _deck(script_code="kanji")),  # not a live script in script_config
+    ("xx_abc", _deck(script_code="runes")),
 ])
 def test_invalid_file_is_refused(tmp_path, name, deck):
     _write(tmp_path, name, deck)
@@ -72,3 +75,50 @@ def test_key_used_twice_in_a_language_is_refused(tmp_path):
     _write(tmp_path, "xx_def", _deck(deck="def", order=2))  # the same symbol key in another deck
     with pytest.raises(ValueError, match="abc.a"):
         content.load_all(tmp_path)
+
+
+def test_a_deck_serves_the_languages_it_names(tmp_path):
+    _write(tmp_path, "xx_abc", _deck(also_for=["yy"]))
+    loaded = content.load_all(tmp_path)
+    assert [d.deck for d in loaded["yy"]] == ["abc"] and loaded["yy"] == loaded["xx"]
+
+
+def test_every_deck_is_sound():
+    """What the app relies on: sounds a match can tell apart, one case shown beside the other,
+    and nothing a card cannot draw."""
+    for language, decks in content.load_all().items():
+        for deck in decks:
+            for s in deck.symbols:
+                assert s.symbol.strip() == s.symbol and s.symbol, (language, s.key)
+                assert s.also is None or s.also != s.symbol, (language, s.key)
+                assert s.symbol not in s.accept, (language, s.key)
+                assert len(s.forms) in (0, 3), (language, s.key)
+            # Two symbols of a deck that sound the same need a label that tells them apart.
+            sounds = [s.label or s.romanization for s in deck.symbols]
+            twice = sorted({x for x in sounds if sounds.count(x) > 1})
+            assert not twice, (language, deck.deck, twice)
+
+
+def test_every_deck_language_is_in_script_config():
+    """A deck's language is listed under its script, so its handwriting model was decided."""
+    from app.script_config import SCRIPTS
+
+    for language, decks in content.load_all().items():
+        for deck in decks:
+            assert language in SCRIPTS[deck.script_code].languages, (language, deck.script_code)
+
+
+def test_cases_spoken_names_and_shared_decks():
+    from app.script_config import handwriting_model
+    from app.services.symbol_service import audio
+
+    b = content.symbol("ru", "cyrillic.b")
+    assert (b.symbol, b.also) == ("б", "Б") and "Б" in b.accept
+    assert audio.spoken_text("ru", "cyrillic.b") == "бэ"  # its name, not the bare letter
+    assert audio.spoken_text("jp", "hiragana.ka") == "か"
+    assert len(content.symbol("ar", "arabic.ba").forms) == 3
+    # The spoken varieties of Arabic learn the Standard deck.
+    assert [d.deck for d in content.decks_for("eg")] == ["arabic", "harakat"]
+    assert content.symbol("eg", "arabic.ba") is content.symbol("ar", "arabic.ba")
+    assert handwriting_model("cyrillic", "sr") == "sr-Cyrl" and handwriting_model("greek", "ag") is None
+    assert [d.deck for d in content.decks_for("hi")] == ["vowels", "consonants", "matras", "conjuncts"]

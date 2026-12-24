@@ -42,6 +42,8 @@ class SymbolCard {
     this.groupKey = '',
     this.kind = '',
     this.label,
+    this.also,
+    this.forms = const [],
     this.accept = const [],
     this.silent = false,
     this.example,
@@ -64,6 +66,13 @@ class SymbolCard {
   /// What to show for the sound when [romanization] alone is not enough (two symbols share it).
   final String? label;
 
+  /// Its other case, shown beside it (the capital Д of д). [symbol] is the one drawn and said.
+  final String? also;
+
+  /// Its other shapes, shown on the back of its card (an Arabic letter's initial, medial and
+  /// final forms).
+  final List<String> forms;
+
   /// Other characters a handwriting reader may give for this symbol (a look-alike of another
   /// script, its full-size form): read as the symbol itself.
   final List<String> accept;
@@ -79,6 +88,12 @@ class SymbolCard {
   /// The sound as the learner reads it.
   String get sound => label ?? romanization;
 
+  /// The symbol as a card shows it: with its other case before it (Д д) when it has one.
+  String get shown => also == null ? symbol : '$also $symbol';
+
+  /// The sound where there is little room (a tile): the bare sound when the label is long.
+  String get shortSound => sound.length > 6 && romanization.length <= 6 ? romanization : sound;
+
   factory SymbolCard.fromJson(Map<String, dynamic> json, {String deckKey = '', String groupKey = '', String kind = ''}) =>
       SymbolCard(
         key: _str(json['key']),
@@ -88,6 +103,12 @@ class SymbolCard {
         groupKey: groupKey,
         kind: kind,
         label: _str(json['label']).isEmpty ? null : _str(json['label']),
+        also: _str(json['also']).isEmpty ? null : _str(json['also']),
+        forms: [
+          if (json['forms'] case final List<dynamic> forms)
+            for (final item in forms)
+              if (item is String && item.isNotEmpty) item,
+        ],
         accept: [
           if (json['accept'] case final List<dynamic> accept)
             for (final item in accept)
@@ -147,13 +168,22 @@ class SymbolDeck {
 
 /// `GET /symbols`: a language's symbol decks with the learner's state.
 class SymbolBoard {
-  const SymbolBoard({required this.learningLanguage, this.decks = const [], this.leitner = const LeitnerSettings()});
+  const SymbolBoard({
+    required this.learningLanguage,
+    this.decks = const [],
+    this.leitner = const LeitnerSettings(),
+    this.handwritingModel,
+  });
 
   final String learningLanguage;
   final List<SymbolDeck> decks;
 
   /// How the cards move through the Leitner bins (the defaults from an API that does not say).
   final LeitnerSettings leitner;
+
+  /// The handwriting model that reads a drawing in this language (an ML Kit tag), as the API's
+  /// script_config says; null: the app's own table decides.
+  final String? handwritingModel;
 
   /// Every symbol, deck after deck, in teaching order.
   Iterable<SymbolCard> get symbols => decks.expand((deck) => deck.symbols);
@@ -163,7 +193,12 @@ class SymbolBoard {
     if (keys == null || keys.isEmpty) return this;
     final kept = [for (final deck in decks) if (keys.contains(deck.key)) deck];
     if (kept.isEmpty || kept.length == decks.length) return this;
-    return SymbolBoard(learningLanguage: learningLanguage, decks: kept, leitner: leitner);
+    return SymbolBoard(
+      learningLanguage: learningLanguage,
+      decks: kept,
+      leitner: leitner,
+      handwritingModel: handwritingModel,
+    );
   }
 
   SymbolDeck? deck(String? key) {
@@ -177,6 +212,7 @@ class SymbolBoard {
         learningLanguage: _str(json['learning_language']),
         decks: [for (final deck in _maps(json['decks'])) SymbolDeck.fromJson(deck)],
         leitner: LeitnerSettings.fromJson(json),
+        handwritingModel: _str(json['handwriting_model']).isEmpty ? null : _str(json['handwriting_model']),
       );
 }
 

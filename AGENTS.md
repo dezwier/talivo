@@ -106,6 +106,14 @@ rules when changing models, adding languages, triaging repeated errors or planni
 a refresh. Fix recurring causes upstream, add regression cases and compare
 rendered prompts offline before paying for a benchmark or regenerating content.
 
+## Script quality
+
+[script_config](api/app/script_config/README.md) is to symbol cards what llm_config is to
+generated cards: which scripts have decks, how each script's cards are made, which handwriting
+model reads each language, and what to revisit when handwriting, speech or language models
+improve. Read a script's `decisions` before writing or changing its decks
+(`api/app/services/symbol_service/content/`).
+
 ## Course
 
 The Course is theory cards (`app/services/course_service/`). The old Course (grammar catalogs and articles) and its tables are gone (`211_drop_old_course`).
