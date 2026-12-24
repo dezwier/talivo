@@ -157,11 +157,20 @@ tibetan: {status: planned, size: "30 consonants, 4 vowel signs, stacked letters"
 armenian: {status: planned, size: "38 letters", languages: {hy: hy}, decisions: ["As Cyrillic: a Lowercase and a Capitals deck."]}
 georgian: {status: planned, size: "33 letters", languages: {ka: ka}, decisions: ["One case only."]}
 geez:
-  status: planned
-  size: "33 base letters in 7 vowel forms each (about 230)"
+  status: live
+  size: "34 letters in 7 vowel orders each (238 syllable signs)"
   languages: {am: am, ti: ti}
-  decisions: ["A deck a vowel order: the 33 base forms first, then the six other orders."]
-  revisit: ["230 cards is a lot: teach the pattern of each order with a few letters, not every cell."]
+  decisions:
+    - "Seven decks, one a vowel order (ä, u, i, a, e, ə, o), each with the 34 letters in fidel order: the first order is the bare table, and each later deck teaches how one vowel changes the shapes."
+    - "Every cell is a card (238). The labialised signs (ሏ, ሟ, ቋ ...) and the Ge'ez numerals are left out."
+    - "Letters that sound alike in Amharic carry the name Amharic gives them (ha haleta, ha hamer, ha bizuhan; sä nigus, sä isat; a alfa, a ayn; ts' tselot, ts' tsehay)."
+    - "The first order of ሀ ሐ ኀ አ ዐ is romanized a, as it is said. Ejectives are written with an apostrophe (t', ch', p', ts')."
+    - "Examples are the language's word cards (picked by code: a word that starts with the sign where one exists)."
+  revisit:
+    - "238 cards is a lot: with a model that can judge it, teach each order's pattern with a few letters and test the rest, not every cell."
+    - "72 rare signs have no example word (ሠ ኀ ኸ ዐ ዠ ጰ rows mostly). Pick again as the word cards grow."
+    - "Tigrinya (ti) has no decks yet: it needs its own letters (ቐ, ኸ as a common sound) and examples."
+    - "Whether the voice reads a lone sign well, above all the sixth order (a bare consonant), is not checked."
 mongolian_traditional:
   status: planned
   size: "about 26 letters, each in three positional forms, written top to bottom"

@@ -156,3 +156,11 @@ def test_joined_shapes_are_decks_of_their_own():
     assert content.symbol("ar", "middle.ba").symbol == "ـبـ"
     assert content.symbol("ar", "start.alif") is None  # alif never joins to the next letter
     assert content.symbol("eg", "end.alif") is not None
+
+
+def test_amharic_is_seven_decks_of_the_fidel():
+    decks = content.decks_for("am")
+    assert [d.deck for d in decks] == [f"o{n}" for n in range(1, 8)]
+    assert all(len(d.symbols) == 34 for d in decks)
+    assert [d.symbols[1].symbol for d in decks] == list("ለሉሊላሌልሎ")
+    assert content.symbol("am", "o4.l").romanization == "la"

@@ -31,6 +31,21 @@ def _cards(session: Session, user_id: int, language: str) -> dict[str, UserSymbo
     return {row.symbol_key: row for row in rows}
 
 
+# Scripts whose letters stand side by side in a word, so one can be coloured on its own. Not the
+# scripts that stack signs on a letter (Thai, Devanagari): colouring the letter would cut them off.
+_MARKED_SCRIPTS = frozenset({"hiragana", "katakana", "cyrillic", "greek", "hebrew", "hangul", "arabic", "geez"})
+
+
+def _mark(deck: Deck, s) -> Optional[int]:
+    """Where the symbol is in its example: as the deck says, else where the word first has it."""
+    if s.example.mark is not None:
+        return s.example.mark
+    if deck.script_code not in _MARKED_SCRIPTS:
+        return None
+    at = s.example.text.find(s.symbol.replace("ـ", ""))
+    return at if at >= 0 else None
+
+
 def example_meanings(
     session: Session, decks: list[Deck], *, learning: str, native: str
 ) -> dict[tuple[str, str], str]:
@@ -113,7 +128,7 @@ def board(
         if s.example is not None:
             example = SymbolExampleResponse(
                 text=s.example.text, romanization=s.example.romanization,
-                meaning=meanings.get((deck.example_script, s.example.text)), mark=s.example.mark,
+                meaning=meanings.get((deck.example_script, s.example.text)), mark=_mark(deck, s),
             )
         return SymbolResponse(
             key=s.key, symbol=s.symbol, romanization=s.romanization, label=s.label,

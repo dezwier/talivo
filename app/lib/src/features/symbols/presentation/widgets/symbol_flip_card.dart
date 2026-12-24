@@ -178,10 +178,10 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
               Divider(color: scheme.outline.withValues(alpha: 0.2), indent: 32, endIndent: 32),
               const SizedBox(height: 16),
               Text.rich(
-                markedExample(example.text, example.mark, marked: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
+                markedExample(example.text, example.mark, symbol: card.symbol, marked: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
                 key: const ValueKey<String>(SymbolFlipCard.exampleKey),
                 textAlign: TextAlign.center,
-                style: example.mark == null ? theme.textTheme.headlineSmall : theme.textTheme.headlineLarge,
+                style: card.traceOnly ? theme.textTheme.headlineLarge : theme.textTheme.headlineSmall,
               ),
               if (example.romanization.isNotEmpty) Text(example.romanization, textAlign: TextAlign.center, style: muted),
               if (example.meaning != null)

@@ -1,0 +1,316 @@
+{
+ "language": "am",
+ "deck": "o5",
+ "order": 5,
+ "name": "5th order (e)",
+ "script_code": "geez",
+ "example_script": "geez",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o5.h",
+     "symbol": "ሄ",
+     "romanization": "he",
+     "label": "he (haleta)",
+     "example": {
+      "text": "መሄድ",
+      "romanization": "mehed"
+     }
+    },
+    {
+     "key": "o5.l",
+     "symbol": "ሌ",
+     "romanization": "le",
+     "example": {
+      "text": "ሌሊት",
+      "romanization": "lelit"
+     }
+    },
+    {
+     "key": "o5.hh",
+     "symbol": "ሔ",
+     "romanization": "he",
+     "label": "he (hamer)",
+     "example": {
+      "text": "መጽሔት",
+      "romanization": "mäṣḥet"
+     }
+    },
+    {
+     "key": "o5.m",
+     "symbol": "ሜ",
+     "romanization": "me",
+     "example": {
+      "text": "ሜይ",
+      "romanization": "mey"
+     }
+    },
+    {
+     "key": "o5.ss",
+     "symbol": "ሤ",
+     "romanization": "se",
+     "label": "se (nigus)"
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o5.r",
+     "symbol": "ሬ",
+     "romanization": "re",
+     "example": {
+      "text": "ሬዲዮ",
+      "romanization": "rēdīyo"
+     }
+    },
+    {
+     "key": "o5.s",
+     "symbol": "ሴ",
+     "romanization": "se",
+     "label": "se (isat)",
+     "example": {
+      "text": "ሴት",
+      "romanization": "set"
+     }
+    },
+    {
+     "key": "o5.sh",
+     "symbol": "ሼ",
+     "romanization": "she"
+    },
+    {
+     "key": "o5.q",
+     "symbol": "ቄ",
+     "romanization": "qe",
+     "example": {
+      "text": "ጥያቄ",
+      "romanization": "t'iyyaqe"
+     }
+    },
+    {
+     "key": "o5.b",
+     "symbol": "ቤ",
+     "romanization": "be",
+     "example": {
+      "text": "ቤት",
+      "romanization": "bet"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o5.v",
+     "symbol": "ቬ",
+     "romanization": "ve",
+     "example": {
+      "text": "ኖቬምበር",
+      "romanization": "novembär"
+     }
+    },
+    {
+     "key": "o5.t",
+     "symbol": "ቴ",
+     "romanization": "te",
+     "example": {
+      "text": "ቴኒስ",
+      "romanization": "tēnis"
+     }
+    },
+    {
+     "key": "o5.ch",
+     "symbol": "ቼ",
+     "romanization": "che",
+     "example": {
+      "text": "መቼ",
+      "romanization": "mäché"
+     }
+    },
+    {
+     "key": "o5.kh",
+     "symbol": "ኄ",
+     "romanization": "he",
+     "label": "he (bizuhan)"
+    },
+    {
+     "key": "o5.n",
+     "symbol": "ኔ",
+     "romanization": "ne",
+     "example": {
+      "text": "ሁኔታ",
+      "romanization": "hunēta"
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o5.ny",
+     "symbol": "ኜ",
+     "romanization": "nye"
+    },
+    {
+     "key": "o5.a",
+     "symbol": "ኤ",
+     "romanization": "e",
+     "label": "e (alfa)",
+     "example": {
+      "text": "ኤፕሪል",
+      "romanization": "ēpril"
+     }
+    },
+    {
+     "key": "o5.k",
+     "symbol": "ኬ",
+     "romanization": "ke",
+     "example": {
+      "text": "ኬክ",
+      "romanization": "kēk"
+     }
+    },
+    {
+     "key": "o5.hx",
+     "symbol": "ኼ",
+     "romanization": "he",
+     "label": "he (kh)"
+    },
+    {
+     "key": "o5.w",
+     "symbol": "ዌ",
+     "romanization": "we"
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o5.ay",
+     "symbol": "ዔ",
+     "romanization": "e",
+     "label": "e (ayn)"
+    },
+    {
+     "key": "o5.z",
+     "symbol": "ዜ",
+     "romanization": "ze",
+     "example": {
+      "text": "ዜና",
+      "romanization": "zēna"
+     }
+    },
+    {
+     "key": "o5.zh",
+     "symbol": "ዤ",
+     "romanization": "zhe"
+    },
+    {
+     "key": "o5.y",
+     "symbol": "ዬ",
+     "romanization": "ye",
+     "example": {
+      "text": "ዳክዬ",
+      "romanization": "dakyē"
+     }
+    },
+    {
+     "key": "o5.d",
+     "symbol": "ዴ",
+     "romanization": "de",
+     "example": {
+      "text": "ዴስክ",
+      "romanization": "deski"
+     }
+    }
+   ]
+  },
+  {
+   "key": "6",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o5.j",
+     "symbol": "ጄ",
+     "romanization": "je"
+    },
+    {
+     "key": "o5.g",
+     "symbol": "ጌ",
+     "romanization": "ge",
+     "example": {
+      "text": "ጽጌረዳ",
+      "romanization": "ts'igereda"
+     }
+    },
+    {
+     "key": "o5.tt",
+     "symbol": "ጤ",
+     "romanization": "t'e",
+     "example": {
+      "text": "ጤናማ",
+      "romanization": "t’ēnama"
+     }
+    },
+    {
+     "key": "o5.cc",
+     "symbol": "ጬ",
+     "romanization": "ch'e"
+    },
+    {
+     "key": "o5.pp",
+     "symbol": "ጴ",
+     "romanization": "p'e",
+     "example": {
+      "text": "ጠረጴዛ",
+      "romanization": "ṭäräp̣p̣eza"
+     }
+    }
+   ]
+  },
+  {
+   "key": "7",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o5.ts",
+     "symbol": "ጼ",
+     "romanization": "ts'e",
+     "label": "ts'e (tselot)"
+    },
+    {
+     "key": "o5.tz",
+     "symbol": "ፄ",
+     "romanization": "ts'e",
+     "label": "ts'e (tsehay)"
+    },
+    {
+     "key": "o5.f",
+     "symbol": "ፌ",
+     "romanization": "fe",
+     "example": {
+      "text": "ሾፌር",
+      "romanization": "shofēr"
+     }
+    },
+    {
+     "key": "o5.p",
+     "symbol": "ፔ",
+     "romanization": "pe"
+    }
+   ]
+  }
+ ]
+}

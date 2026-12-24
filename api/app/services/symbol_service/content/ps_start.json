@@ -348,12 +348,6 @@
      }
     },
     {
-     "key": "start.nnun",
-     "symbol": "ڼـ",
-     "romanization": "ṇ",
-     "say": "ڼون"
-    },
-    {
      "key": "start.he",
      "symbol": "هـ",
      "romanization": "h",
@@ -376,13 +370,7 @@
       "romanization": "yaw",
       "mark": 0
      }
-    }
-   ]
-  },
-  {
-   "key": "7",
-   "kind": "letter",
-   "symbols": [
+    },
     {
      "key": "start.ye_e",
      "symbol": "ېـ",
@@ -393,13 +381,6 @@
       "romanization": "ḍer",
       "mark": 1
      }
-    },
-    {
-     "key": "start.ye_verbal",
-     "symbol": "ئـ",
-     "romanization": "əy",
-     "label": "əy (verbs)",
-     "say": "ئ"
     }
    ]
   }

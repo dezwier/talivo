@@ -1,0 +1,352 @@
+{
+ "language": "am",
+ "deck": "o6",
+ "order": 6,
+ "name": "6th order (ə)",
+ "script_code": "geez",
+ "example_script": "geez",
+ "groups": [
+  {
+   "key": "1",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o6.h",
+     "symbol": "ህ",
+     "romanization": "hə",
+     "label": "hə (haleta)",
+     "example": {
+      "text": "እህት",
+      "romanization": "əhət"
+     }
+    },
+    {
+     "key": "o6.l",
+     "symbol": "ል",
+     "romanization": "lə",
+     "example": {
+      "text": "ልደት",
+      "romanization": "lidet"
+     }
+    },
+    {
+     "key": "o6.hh",
+     "symbol": "ሕ",
+     "romanization": "hə",
+     "label": "hə (hamer)",
+     "example": {
+      "text": "ሕፃን",
+      "romanization": "həṣan"
+     }
+    },
+    {
+     "key": "o6.m",
+     "symbol": "ም",
+     "romanization": "mə",
+     "example": {
+      "text": "ምክር",
+      "romanization": "məkər"
+     }
+    },
+    {
+     "key": "o6.ss",
+     "symbol": "ሥ",
+     "romanization": "sə",
+     "label": "sə (nigus)",
+     "example": {
+      "text": "ሥጋ",
+      "romanization": "siga"
+     }
+    }
+   ]
+  },
+  {
+   "key": "2",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o6.r",
+     "symbol": "ር",
+     "romanization": "rə",
+     "example": {
+      "text": "ርዕስ",
+      "romanization": "re'is"
+     }
+    },
+    {
+     "key": "o6.s",
+     "symbol": "ስ",
+     "romanization": "sə",
+     "label": "sə (isat)",
+     "example": {
+      "text": "ስጦታ",
+      "romanization": "səṭota"
+     }
+    },
+    {
+     "key": "o6.sh",
+     "symbol": "ሽ",
+     "romanization": "shə",
+     "example": {
+      "text": "ሽንኩርት",
+      "romanization": "shinkurt"
+     }
+    },
+    {
+     "key": "o6.q",
+     "symbol": "ቅ",
+     "romanization": "qə",
+     "example": {
+      "text": "ቅጠል",
+      "romanization": "qitel"
+     }
+    },
+    {
+     "key": "o6.b",
+     "symbol": "ብ",
+     "romanization": "bə",
+     "example": {
+      "text": "ብሎግ",
+      "romanization": "blog"
+     }
+    }
+   ]
+  },
+  {
+   "key": "3",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o6.v",
+     "symbol": "ቭ",
+     "romanization": "və"
+    },
+    {
+     "key": "o6.t",
+     "symbol": "ት",
+     "romanization": "tə",
+     "example": {
+      "text": "ትኬት",
+      "romanization": "tikēt"
+     }
+    },
+    {
+     "key": "o6.ch",
+     "symbol": "ች",
+     "romanization": "chə",
+     "example": {
+      "text": "ችግር",
+      "romanization": "chigir"
+     }
+    },
+    {
+     "key": "o6.kh",
+     "symbol": "ኅ",
+     "romanization": "hə",
+     "label": "hə (bizuhan)"
+    },
+    {
+     "key": "o6.n",
+     "symbol": "ን",
+     "romanization": "nə",
+     "example": {
+      "text": "ንግድ",
+      "romanization": "nəgd"
+     }
+    }
+   ]
+  },
+  {
+   "key": "4",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o6.ny",
+     "symbol": "ኝ",
+     "romanization": "nyə",
+     "example": {
+      "text": "ዘፋኝ",
+      "romanization": "zäfañ"
+     }
+    },
+    {
+     "key": "o6.a",
+     "symbol": "እ",
+     "romanization": "ə",
+     "label": "ə (alfa)",
+     "example": {
+      "text": "እርሻ",
+      "romanization": "irsha"
+     }
+    },
+    {
+     "key": "o6.k",
+     "symbol": "ክ",
+     "romanization": "kə",
+     "example": {
+      "text": "ክፍል",
+      "romanization": "kifil"
+     }
+    },
+    {
+     "key": "o6.hx",
+     "symbol": "ኽ",
+     "romanization": "hə",
+     "label": "hə (kh)"
+    },
+    {
+     "key": "o6.w",
+     "symbol": "ው",
+     "romanization": "wə",
+     "example": {
+      "text": "ውጤት",
+      "romanization": "wut'et"
+     }
+    }
+   ]
+  },
+  {
+   "key": "5",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o6.ay",
+     "symbol": "ዕ",
+     "romanization": "ə",
+     "label": "ə (ayn)",
+     "example": {
+      "text": "ዕድሜ",
+      "romanization": "idme"
+     }
+    },
+    {
+     "key": "o6.z",
+     "symbol": "ዝ",
+     "romanization": "zə",
+     "example": {
+      "text": "ዝናብ",
+      "romanization": "zinab"
+     }
+    },
+    {
+     "key": "o6.zh",
+     "symbol": "ዥ",
+     "romanization": "zhə",
+     "example": {
+      "text": "ሰንጠረዥ",
+      "romanization": "sänṭäräž"
+     }
+    },
+    {
+     "key": "o6.y",
+     "symbol": "ይ",
+     "romanization": "yə",
+     "example": {
+      "text": "ይቅርታ",
+      "romanization": "yiqirta"
+     }
+    },
+    {
+     "key": "o6.d",
+     "symbol": "ድ",
+     "romanization": "də",
+     "example": {
+      "text": "ድመት",
+      "romanization": "dimet"
+     }
+    }
+   ]
+  },
+  {
+   "key": "6",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o6.j",
+     "symbol": "ጅ",
+     "romanization": "jə",
+     "example": {
+      "text": "ወላጅ",
+      "romanization": "welaj"
+     }
+    },
+    {
+     "key": "o6.g",
+     "symbol": "ግ",
+     "romanization": "gə",
+     "example": {
+      "text": "ግምት",
+      "romanization": "gimmit"
+     }
+    },
+    {
+     "key": "o6.tt",
+     "symbol": "ጥ",
+     "romanization": "t'ə",
+     "example": {
+      "text": "ጥርስ",
+      "romanization": "t'irs"
+     }
+    },
+    {
+     "key": "o6.cc",
+     "symbol": "ጭ",
+     "romanization": "ch'ə",
+     "example": {
+      "text": "ጭፈራ",
+      "romanization": "ch'ifera"
+     }
+    },
+    {
+     "key": "o6.pp",
+     "symbol": "ጵ",
+     "romanization": "p'ə"
+    }
+   ]
+  },
+  {
+   "key": "7",
+   "kind": "syllable",
+   "symbols": [
+    {
+     "key": "o6.ts",
+     "symbol": "ጽ",
+     "romanization": "ts'ə",
+     "label": "ts'ə (tselot)",
+     "example": {
+      "text": "ጽሑፍ",
+      "romanization": "ṣəḥuf"
+     }
+    },
+    {
+     "key": "o6.tz",
+     "symbol": "ፅ",
+     "romanization": "ts'ə",
+     "label": "ts'ə (tsehay)",
+     "example": {
+      "text": "ድምፅ",
+      "romanization": "dəmṣ"
+     }
+    },
+    {
+     "key": "o6.f",
+     "symbol": "ፍ",
+     "romanization": "fə",
+     "example": {
+      "text": "ፍቅር",
+      "romanization": "fəḳər"
+     }
+    },
+    {
+     "key": "o6.p",
+     "symbol": "ፕ",
+     "romanization": "pə",
+     "example": {
+      "text": "ፕሮጀክት",
+      "romanization": "pro-jekt"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -178,6 +178,11 @@ void main() {
       final alone = markedExample('باب', 2, marked: const TextStyle()) as TextSpan; // after alif: no join
       expect([for (final s in alone.children!) (s as TextSpan).text], ['با', 'ب']);
       expect((markedExample('باب', null, marked: const TextStyle()) as TextSpan).text, 'باب');
+      // Other scripts: the whole symbol is marked, and nothing is added between letters.
+      final kya = markedExample('おきゃく', 1, symbol: 'きゃ', marked: const TextStyle()) as TextSpan;
+      expect([for (final s in kya.children!) (s as TextSpan).text], ['お', 'きゃ', 'く']);
+      final de = markedExample('вода', 2, symbol: 'д', marked: const TextStyle()) as TextSpan;
+      expect([for (final s in de.children!) (s as TextSpan).text], ['во', 'д', 'а']);
       final kho = SymbolCard.fromJson(
           {'key': 'consonants.kho_khwai', 'symbol': 'ค', 'romanization': 'kh', 'label': 'kh (buffalo)'});
       expect(kho.sound, 'kh (buffalo)');
