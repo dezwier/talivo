@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart';
 
 import 'package:archipelago/src/features/symbols/domain/ink.dart';
@@ -46,8 +49,14 @@ class MlKitHandwritingReader implements HandwritingReader {
   /// How long a check waits for the model before the learner judges the drawing themselves.
   static const modelWait = Duration(seconds: 25);
 
+  /// How long a model's download is waited for (about 20 MB).
+  static const downloadWait = Duration(minutes: 5);
+
   final _models = DigitalInkRecognizerModelManager();
-  final _recognizers = <String, DigitalInkRecognizer>{};
+  static const _channel = MethodChannel('google_mlkit_digital_ink_recognizer');
+
+  /// The plugin keeps a recognizer per id: one per model.
+  final _ids = <String, String>{};
   final _ready = <String>{};
   final _preparing = <String, Future<bool>>{};
 
@@ -63,7 +72,7 @@ class MlKitHandwritingReader implements HandwritingReader {
     if (_ready.contains(tag)) return Future.value(true);
     return _preparing[tag] ??= () async {
       try {
-        final has = await _models.isModelDownloaded(tag) || await _models.downloadModel(tag, isWifiRequired: false);
+        final has = await _models.isModelDownloaded(tag) || await _download(tag);
         if (has) _ready.add(tag);
         return has;
       } catch (_) {
@@ -74,6 +83,24 @@ class MlKitHandwritingReader implements HandwritingReader {
     }();
   }
 
+  /// Downloads [tag]'s model and waits until it is on the phone. The plugin's own answer cannot
+  /// be waited for: on iOS it never comes (google_mlkit_commons 0.12.0 listens for the download's
+  /// end on the wrong object), though the model does arrive. So the download is started and the
+  /// phone is asked every second whether the model is there, for up to [downloadWait].
+  Future<bool> _download(String tag) async {
+    var answered = false;
+    unawaited(_models.downloadModel(tag, isWifiRequired: false).then((ok) => answered = ok, onError: (_) => false));
+    final deadline = DateTime.now().add(downloadWait);
+    while (DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (answered) return true;
+      try {
+        if (await _models.isModelDownloaded(tag)) return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
   @override
   Future<List<String>?> read(String language, List<InkStroke> strokes, {required double padSize}) async {
     final tag = _tag(language);
@@ -81,17 +108,28 @@ class MlKitHandwritingReader implements HandwritingReader {
     // The model may still be on its way (the first lesson on this phone): the check waits for it.
     if (!_ready.contains(tag) && !await prepare(language).timeout(modelWait, onTimeout: () => false)) return null;
     try {
-      final ink = Ink()
-        ..strokes = [
-          for (final stroke in strokes)
-            Stroke()..points = [for (final p in stroke.points) StrokePoint(x: p.x, y: p.y, t: p.t)],
-        ];
-      final recognizer = _recognizers[tag] ??= DigitalInkRecognizer(languageCode: tag);
-      final candidates = await recognizer.recognize(
-        ink,
-        context: DigitalInkRecognitionContext(writingArea: WritingArea(width: padSize, height: padSize)),
-      );
-      return [for (final candidate in candidates) candidate.text];
+      // The plugin's own channel, not its recognize(): that one fails on iOS where a guess comes
+      // without a score (0.15.0 reads the missing score, an int, as a double).
+      final result = await _channel.invokeMethod<List<dynamic>>('vision#startDigitalInkRecognizer', <String, dynamic>{
+        'id': _ids[tag] ??= '${DateTime.now().microsecondsSinceEpoch}-$tag',
+        'model': tag,
+        'ink': {
+          'strokes': [
+            for (final stroke in strokes)
+              {
+                'points': [for (final p in stroke.points) {'x': p.x, 'y': p.y, 't': p.t}],
+              },
+          ],
+        },
+        'context': {
+          'preContext': null,
+          'writingArea': {'width': padSize, 'height': padSize},
+        },
+      });
+      return [
+        for (final candidate in result ?? const <dynamic>[])
+          if (candidate is Map && candidate['text'] is String) candidate['text'] as String,
+      ];
     } catch (_) {
       return null;
     }
