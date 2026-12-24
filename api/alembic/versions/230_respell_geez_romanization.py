@@ -5,8 +5,8 @@ code does not know keep what they had. Not undone by a downgrade: the old spelli
 standard and are not kept."""
 
 import sqlalchemy as sa
-from alembic import op
 
+from alembic import op
 from app.utils.geez_romanize import romanize
 from app.utils.text_utils import ensure_capitalized
 
