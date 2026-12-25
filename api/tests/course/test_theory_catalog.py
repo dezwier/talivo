@@ -60,6 +60,17 @@ def test_catalog_prompt_per_level():
             assert token not in text
 
 
+def test_catalog_prompt_leaves_symbols_and_words_to_their_cards():
+    kwargs = dict(native_name="English", learning_name="Japanese", level="A1", count=100, earlier_names=[])
+    with_decks = build_course_catalog_prompt(**kwargs, symbol_decks=["Hiragana", "Katakana"])
+    assert "in these decks: Hiragana, Katakana" in with_decks and "one letter" not in with_decks
+    plain = build_course_catalog_prompt(**kwargs)
+    assert "Symbol cards" not in plain and "one letter\n  group" in plain
+    for text in (with_decks, plain):
+        assert "Word cards teach vocabulary" in text and "sound script only" in text
+        assert "{symbols}" not in text and "{decks}" not in text
+
+
 def _feat(name, description="Una regola.", example="Io parlo.", cefr="B2", after=None):
     row = {"name": name, "description": description, "example": example, "cefr": cefr}
     if after is not None:

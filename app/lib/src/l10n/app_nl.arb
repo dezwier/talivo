@@ -1114,6 +1114,7 @@
   "symbolsLoadFailed": "De symbolen zijn niet geladen.",
   "symbolsNewAllInDeck": "Je bent hier aan elk symbool begonnen",
   "symbolsReviewNothingDue": "Nu geen symbolen om te herhalen",
+  "symbolsViewBoth": "Symbool en klank",
   "symbolsPracticeEmpty": "Nog geen symbolen om te oefenen",
   "symbolsPracticeDeck": "{count, plural, =1{1 symbool om te oefenen} other{{count} symbolen om te oefenen}}",
   "symbolCardsLearned": "{learned} van {total} geleerd",
@@ -1140,9 +1141,8 @@
   "symbolDrawNotYet": "Nog niet",
   "symbolPlaySound": "Speel de klank af",
   "streakDayCurrent": "Dagenreeks",
-  "streakDayBest": "Langste dagenreeks",
-  "streakAnswerBest": "Meeste goed op rij",
   "streakDays": "{count, plural, one{{count} dag} other{{count} dagen}}",
-  "streakDayRule": "Een dag telt vanaf {minutes} minuten les.",
-  "streakKeepToday": "Oefen vandaag om je reeks te houden."
+  "streakKeepToday": "Oefen vandaag om je reeks te houden.",
+  "streakLongest": "Langste",
+  "streakAnswerCurrent": "Goed op rij"
 }

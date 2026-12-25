@@ -17,7 +17,8 @@ enum SymbolLessonKind {
   /// The due symbols: read, then drawn.
   review('learned', LessonScenario.reviewCards),
 
-  /// Symbols of the deck, read and drawn; their Leitner bins stay as they are.
+  /// Symbols still being learned (in the deck, not due, not graduated), read and drawn; their
+  /// Leitner bins stay as they are.
   practice('practice', LessonScenario.practiceCards);
 
   const SymbolLessonKind(this.apiKind, this.scenario);
@@ -96,6 +97,13 @@ class SymbolLessonCounts {
   final int freshCount;
   final List<SymbolCard> dueCards;
   final List<SymbolCard> deckCards;
+
+  /// The symbols Practice picks from: in the deck and still being learned (not due for review,
+  /// not graduated), as the Words' practice.
+  List<SymbolCard> get practiceCards => [
+        for (final card in deckCards)
+          if (!card.due && !card.graduated) card,
+      ];
   final double masteredFraction;
 }
 
@@ -108,7 +116,7 @@ SymbolDeck? symbolDeckToLearn(SymbolBoard board) {
 }
 
 /// The symbols a [kind] lesson is about: the next new ones, the due ones (oldest bins first), or
-/// symbols of the deck at random.
+/// symbols still being learned at random.
 List<SymbolCard> symbolLessonCards(SymbolLessonKind kind, SymbolLessonCounts counts, {Random? random}) =>
     switch (kind) {
       SymbolLessonKind.learn => counts.newCards,
@@ -116,7 +124,7 @@ List<SymbolCard> symbolLessonCards(SymbolLessonKind kind, SymbolLessonCounts cou
           .take(symbolReviewLessonSize)
           .toList(),
       SymbolLessonKind.practice =>
-        (List.of(counts.deckCards)..shuffle(random ?? Random())).take(symbolReviewLessonSize).toList(),
+        (counts.practiceCards..shuffle(random ?? Random())).take(symbolReviewLessonSize).toList(),
     };
 
 /// The answers of a match on [card]: itself and up to three others that neither look nor sound

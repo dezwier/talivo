@@ -54,8 +54,10 @@ def _instructions(family, *scope):
             build_course_catalog_prompt(
                 native_name="N", learning_name="T", level=level, count=LEVEL_COUNTS[level],
                 earlier_names=[] if level == "A1" else ["prior"], level_names=existing,
+                symbol_decks=decks,
             )
             for existing in ([], ["first"])
+            for decks in ([], ["deck"])
         ]
     if family == "card":
         from app.services.course_service import card_prompt as card

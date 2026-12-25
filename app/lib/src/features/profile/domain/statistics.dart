@@ -13,6 +13,15 @@ class LanguageStat {
   final int cardsMade;
   final int graduatedCount;
 
+  /// Symbols and rules of the language: whether it has any to learn, how many the user has in
+  /// play (learning and graduated) and how many of those are graduated.
+  final bool hasSymbols;
+  final int symbolsLearningCount;
+  final int symbolsGraduatedCount;
+  final bool hasRules;
+  final int rulesLearningCount;
+  final int rulesGraduatedCount;
+
   LanguageStat({
     required this.languageCode,
     required this.lemmaCount,
@@ -22,6 +31,12 @@ class LanguageStat {
     this.uniqueLearningWordsCount = 0,
     this.cardsMade = 0,
     this.graduatedCount = 0,
+    this.hasSymbols = false,
+    this.symbolsLearningCount = 0,
+    this.symbolsGraduatedCount = 0,
+    this.hasRules = false,
+    this.rulesLearningCount = 0,
+    this.rulesGraduatedCount = 0,
   });
 
   factory LanguageStat.fromJson(Map<String, dynamic> json) {
@@ -35,6 +50,12 @@ class LanguageStat {
           json['unique_learning_words_count'] as int? ?? 0,
       cardsMade: json['cards_made'] as int? ?? 0,
       graduatedCount: json['graduated_count'] as int? ?? 0,
+      hasSymbols: json['has_symbols'] == true,
+      symbolsLearningCount: json['symbols_learning_count'] as int? ?? 0,
+      symbolsGraduatedCount: json['symbols_graduated_count'] as int? ?? 0,
+      hasRules: json['has_rules'] == true,
+      rulesLearningCount: json['rules_learning_count'] as int? ?? 0,
+      rulesGraduatedCount: json['rules_graduated_count'] as int? ?? 0,
     );
   }
 
@@ -48,6 +69,12 @@ class LanguageStat {
       'unique_learning_words_count': uniqueLearningWordsCount,
       'cards_made': cardsMade,
       'graduated_count': graduatedCount,
+      'has_symbols': hasSymbols,
+      'symbols_learning_count': symbolsLearningCount,
+      'symbols_graduated_count': symbolsGraduatedCount,
+      'has_rules': hasRules,
+      'rules_learning_count': rulesLearningCount,
+      'rules_graduated_count': rulesGraduatedCount,
     };
   }
 }

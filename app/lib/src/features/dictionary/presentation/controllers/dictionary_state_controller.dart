@@ -23,6 +23,10 @@ class DictionaryStateController extends ChangeNotifier {
   int _totalItems = 0;
   bool _hasNextPage = false;
   static const int _pageSize = 20;
+
+  /// The size of every later request: the first page is small to show fast, the rest come
+  /// in fewer, larger steps.
+  static const int morePageSize = 60;
   
   // Sort state
   SortOption _sortOption = SortOption.packOrder;
@@ -54,10 +58,11 @@ class DictionaryStateController extends ChangeNotifier {
     }
   }
   
-  void setLoadingMore(bool loadingMore) {
+  /// [notify] false marks the fetch without a rebuild: nothing on screen shows its start.
+  void setLoadingMore(bool loadingMore, {bool notify = true}) {
     if (_isLoadingMore != loadingMore) {
       _isLoadingMore = loadingMore;
-      notifyListeners();
+      if (notify) notifyListeners();
     }
   }
   

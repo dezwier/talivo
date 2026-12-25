@@ -7,7 +7,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Inner content for trophies: loading, empty, or one row of cups per subject the user has
-/// trophies in (Symbols, Words, Rules), each row under the subject's name.
+/// trophies in (Symbols, Words, Rules).
 /// Used inside [TrophiesCard] or inside the summary card.
 /// When [trophyOwner] and [onTrophyGroupTap] are set, tapping a cup opens the trophy detail drawer.
 class TrophiesContent extends StatelessWidget {
@@ -68,22 +68,18 @@ class TrophiesContent extends StatelessWidget {
     return groups;
   }
 
-  /// Height of a row of cups: its largest cup, the gap and the count under it.
+  /// Room above a row's cups for their glow.
+  static const double _rowTop = 8;
+
+  /// Height of a row of cups: its largest cup and the room above it.
   static double _heightForGroups(List<List<Trophy>> groups) {
     double maxHeight = 0;
     for (final group in groups) {
       final h = _TrophyGroupChip.heightForPeriod(group.first.periodType);
       if (h > maxHeight) maxHeight = h;
     }
-    return maxHeight + 2 + _TrophyGroupChip.labelHeight;
+    return maxHeight + _rowTop;
   }
-
-  static String _subjectLabel(AppLocalizations l10n, StudyMode mode) =>
-      switch (mode) {
-        StudyMode.symbols => l10n.studyModeSymbols,
-        StudyMode.vocabulary => l10n.studyModeVocabulary,
-        StudyMode.theory => l10n.studyModeTheory,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -97,16 +93,11 @@ class TrophiesContent extends StatelessWidget {
           languageOrder);
       if (groups.isEmpty) continue;
       if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
-      rows.add(Text(
-        _subjectLabel(l10n, mode),
+      // No name over a row: each cup's emblem says its subject.
+      rows.add(KeyedSubtree(
         key: ValueKey<String>('trophies-${mode.subject}'),
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+        child: _buildRow(context, groups),
       ));
-      rows.add(const SizedBox(height: 4));
-      rows.add(_buildRow(context, groups));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,18 +130,20 @@ class TrophiesContent extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.hardEdge,
-            padding: const EdgeInsets.only(right: 24),
+            padding: const EdgeInsets.only(top: _rowTop, right: 24),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (final group in groups)
+                for (final (index, group) in groups.indexed) ...[
+                  if (index > 0) const SizedBox(width: 10),
                   _TrophyGroupChip(
                     group: group,
                     onTap: trophyOwner != null && onTrophyGroupTap != null
                         ? () => onTrophyGroupTap!(context, group, trophyOwner!)
                         : null,
                   ),
+                ],
               ],
             ),
           ),
@@ -258,25 +251,23 @@ class TrophiesCard extends StatelessWidget {
 }
 
 /// One cup for a group of like trophies: the cup itself (its subject's emblem and its language's
-/// flag are on it) and, for two or more, how many.
+/// flag are on it) and, for two or more, how many on a badge at its top corner.
 class _TrophyGroupChip extends StatelessWidget {
   final List<Trophy> group;
   final VoidCallback? onTap;
 
   const _TrophyGroupChip({required this.group, this.onTap});
 
-  static const double labelHeight = 16;
-
-  /// A longer period has a taller cup.
+  /// The cup's own height: a longer period has a taller cup, a step at a time.
   static double heightForPeriod(String periodType) {
     switch (periodType) {
       case 'year':
-        return 120;
+        return 100;
       case 'month':
-        return 92;
+        return 84;
       case 'week':
       default:
-        return 74;
+        return 72;
     }
   }
 
@@ -285,27 +276,31 @@ class _TrophyGroupChip extends StatelessWidget {
     final first = group.first;
     final height = heightForPeriod(first.periodType);
     final count = group.length;
-    final content = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final scheme = Theme.of(context).colorScheme;
+    final content = Stack(
+      clipBehavior: Clip.none,
       children: [
-        TrophyArt.of(first, height: height),
-        const SizedBox(height: 2),
-        SizedBox(
-          height: labelHeight,
-          child: count >= 2
-              ? Text(
-                  '×$count',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurfaceVariant
-                            .withValues(alpha: 0.75),
-                      ),
-                )
-              : null,
-        ),
+        TrophyArt.of(first, height: height, trimmed: true),
+        if (count >= 2)
+          Positioned(
+            right: -8,
+            top: -4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: scheme.outline.withValues(alpha: 0.25)),
+              ),
+              child: Text(
+                '×$count',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface.withValues(alpha: 0.85),
+                    ),
+              ),
+            ),
+          ),
       ],
     );
     if (onTap == null) return content;

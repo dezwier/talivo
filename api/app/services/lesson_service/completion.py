@@ -18,14 +18,17 @@ from app.models.models import (
     UserLemmaScript,
 )
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
-from app.services.course_service.review import record_theory_exercises, valid_theory_items
+from app.services.course_service.review import (
+    record_theory_exercises,
+    valid_theory_items,
+)
 from app.services.srs_service import update_srs_for_lesson_script
-from app.services.user_service.streaks import record_lesson_answers
 from app.services.symbol_service.review import (
     record_symbol_exercises,
     symbol_learning_language,
     valid_symbol_items,
 )
+from app.services.user_service.streaks import record_lesson_answers
 
 logger = logging.getLogger(__name__)
 
@@ -433,7 +436,9 @@ def complete_lesson_logic(
         raise ValueError(f"Failed to update SRS: {str(e)}")
 
     if request.kind in ("learned", "new"):
-        from app.services.notification_service.cards_due import sync_user_due_cards_state
+        from app.services.notification_service.cards_due import (
+            sync_user_due_cards_state,
+        )
 
         try:
             sync_user_due_cards_state(session, user)

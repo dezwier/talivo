@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:lfd_sounds/lfd_sounds.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,9 +19,11 @@ import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/screens/symbol_cards_screen.dart';
 import 'package:archipelago/src/features/symbols/presentation/screens/symbols_screen.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/drawing_pad.dart';
+import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
+import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
+import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_widgets.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
-import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_overlay.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_flip_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_draw_exercise_widget.dart';
@@ -60,6 +63,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    SymbolsView.instance.value = SymbolsViewMode.both;
     LessonOutboxStore.debugReset();
     auth = AuthProvider()
       ..debugSetCurrentUserForTest(User(
@@ -207,8 +211,9 @@ void main() {
     // Hiragana rows of five fill the width; the three katakana are as wide and end before the edge.
     expect(tester.getSize(tile('hiragana.a')).width, tester.getSize(tile('katakana.a')).width);
     expect(tester.getTopRight(tile('katakana.u')).dx, lessThan(tester.getTopRight(tile('hiragana.o')).dx));
-    expect(tester.widget<SymbolTile>(tile('hiragana.a')).tint, isNotNull);
-    expect(tester.widget<SymbolTile>(tile('hiragana.i')).tint, isNull); // not learned yet
+    SymbolTile face(String key) => tester.widget<SymbolTile>(tile(key));
+    expect(face('hiragana.a').tint, isNotNull);
+    expect(face('hiragana.i').tint, isNull); // not learned yet
 
     SymbolCard card({bool inDeck = true, int bin = 1, bool graduated = false}) =>
         SymbolCard(key: 'k', symbol: 'あ', romanization: 'a', inDeck: inDeck, leitnerBin: bin, graduated: graduated);
@@ -220,28 +225,100 @@ void main() {
     expect(strength(card(bin: 5, graduated: true)), 1);
   });
 
-  testWidgets('a tap opens the symbol as a card over the grid; it turns between its two sides', (tester) async {
+  testWidgets('the view button goes round what a tile shows: symbol and sound, the symbol, the sound',
+      (tester) async {
     await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
-    await tester.tap(byKey(SymbolCardsScreen.tileKey('hiragana.a')));
+    final tile = byKey(SymbolCardsScreen.tileKey('hiragana.a'));
+    Finder shown(String text) => find.descendant(of: tile, matching: find.text(text)).hitTestable();
+    Future<void> next() async {
+      await tester.tap(byKey(CardsViewButton.buttonKey));
+      await tester.pumpAndSettle();
+    }
+
+    expect(shown('あ'), findsOneWidget);
+    expect(shown('a'), findsOneWidget, reason: 'the explanation: both');
+
+    await next();
+    expect(shown('あ'), findsOneWidget);
+    expect(shown('a'), findsNothing, reason: 'the script alone');
+
+    await next();
+    expect(shown('a'), findsOneWidget);
+    expect(shown('あ'), findsNothing, reason: 'the sound alone, to recall the symbol from');
+
+    await next();
+    expect(shown('あ'), findsOneWidget);
+    expect(shown('a'), findsOneWidget);
+    expect(find.byType(TurnableCard), findsNothing, reason: 'a tile does not turn');
+  });
+
+  testWidgets('every view keeps the symbols in the order they are taught', (tester) async {
+    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
+    const taught = ['hiragana.a', 'hiragana.i', 'hiragana.u', 'hiragana.e', 'hiragana.o'];
+    List<String> shown() => [...taught.reversed]..sort((a, b) {
+        final at = tester.getTopLeft(byKey(SymbolCardsScreen.tileKey(a)));
+        final bt = tester.getTopLeft(byKey(SymbolCardsScreen.tileKey(b)));
+        return at.dy != bt.dy ? at.dy.compareTo(bt.dy) : at.dx.compareTo(bt.dx);
+      });
+    for (final view in SymbolsViewMode.values) {
+      expect(SymbolsView.instance.value, view);
+      expect(shown(), taught, reason: view.name);
+      await tester.tap(byKey(CardsViewButton.buttonKey));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('a tap opens the full cards at that symbol, the next ones under it; they follow the view',
+      (tester) async {
+    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
+    await tester.tap(byKey(SymbolCardsScreen.tileKey('hiragana.i')));
     await tester.pumpAndSettle();
-    expect(byKey(SymbolCardOverlay.cardKey), findsOneWidget);
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
-    expect(byKey(SymbolCardArt.artKey), findsOneWidget, reason: 'its band of art, as a rule card has');
+    expect(byKey(CardStackView.viewKey), findsOneWidget);
+    final cards = tester.widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard)).toList();
+    expect(cards.first.card.key, 'hiragana.i', reason: 'the tapped one at the top');
+    expect(cards[1].card.key, 'hiragana.u', reason: 'the next one under it');
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsWidgets, reason: 'symbol and sound up');
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsNothing);
+    expect(byKey(SymbolCardArt.artKey), findsWidgets, reason: 'its band of art, as a rule card has');
 
     Future<void> turn() async {
-      final card = tester.getRect(byKey(SymbolFlipCard.cardKey));
+      final card = tester.getRect(byKey(SymbolFlipCard.cardKey).first);
       await tester.tapAt(Offset(card.right - 30, card.top + 40));
       await tester.pumpAndSettle();
     }
 
     await turn();
-    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsOneWidget);
-    await turn();
     expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
+    await turn();
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsNothing);
 
-    await tester.tapAt(const Offset(10, 10));
+    // The one before it is above: scrolled down to.
+    await tester.drag(find.byType(SymbolFlipCard).first, const Offset(0, 300));
     await tester.pumpAndSettle();
-    expect(byKey(SymbolCardOverlay.cardKey), findsNothing);
+    expect(tester.widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard)).first.card.key, 'hiragana.a');
+
+    // The view button floats over the full cards too: on to the symbol alone, the sound alone, then both.
+    await tester.tap(byKey(CardsViewButton.buttonKey).last);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard)).every((card) => !card.test && card.firstSide == SymbolCardSide.immersion),
+      isTrue,
+    );
+    await tester.tap(byKey(CardsViewButton.buttonKey).last);
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard)).every((card) => card.test), isTrue);
+    await tester.tap(byKey(CardsViewButton.buttonKey).last);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard))
+          .every((card) => !card.test && card.firstSide == SymbolCardSide.explanation),
+      isTrue,
+      reason: 'the explanation is up',
+    );
+
+    await tester.tap(byKey(CardStackView.closeKey));
+    await tester.pumpAndSettle();
+    expect(byKey(CardStackView.viewKey), findsNothing);
   });
 }

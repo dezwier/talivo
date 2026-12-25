@@ -23,7 +23,7 @@ void main() {
     expect(Streaks.fromJson(const {}).dayStreakMinutes, 10);
   });
 
-  testWidgets('the card shows the day streak, the longest one and the longest run of right answers',
+  testWidgets('the card shows the day streak and the run of right answers, each with its longest',
       (tester) async {
     await tester.pumpWidget(localizedApp(StreaksCard(
       userId: 1,
@@ -34,8 +34,10 @@ void main() {
     await tester.pump();
     expect(_text(tester, StreaksCard.dayCurrentKey), '1 day');
     expect(_text(tester, StreaksCard.dayBestKey), '12 days');
+    expect(_text(tester, StreaksCard.answerCurrentKey), '4');
     expect(_text(tester, StreaksCard.answerBestKey), '31');
-    expect(find.text('A day counts from 10 minutes of lessons.'), findsOneWidget);
+    expect(find.text('Longest'), findsNWidgets(2));
+    expect(find.textContaining('minutes'), findsNothing);
   });
 
   testWidgets('a streak that today has not been added to asks for practice, on the own profile only',
@@ -49,6 +51,27 @@ void main() {
     await tester.pump();
     expect(find.text('Practice today to keep your streak.'), findsNothing);
     expect(_text(tester, StreaksCard.dayCurrentKey), '3 days');
+  });
+
+  testWidgets('the streaks are read again when the profile read its statistics again', (tester) async {
+    var run = 0;
+    Future<Streaks> load() async => Streaks(answerStreak: run, answerStreakBest: run);
+    const before = 'stats before the lesson';
+    const after = 'stats after the lesson';
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, revision: before, load: load)));
+    await tester.pump();
+    expect(_text(tester, StreaksCard.answerCurrentKey), '0');
+
+    run = 20;
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, revision: before, load: load)));
+    await tester.pump();
+    expect(_text(tester, StreaksCard.answerCurrentKey), '0', reason: 'nothing new was read');
+
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, revision: after, load: load)));
+    expect(_text(tester, StreaksCard.answerCurrentKey), '0', reason: 'the old run shows while reading');
+    await tester.pump();
+    expect(_text(tester, StreaksCard.answerCurrentKey), '20');
+    expect(_text(tester, StreaksCard.answerBestKey), '20');
   });
 
   testWidgets('nothing is shown when the streaks cannot be read', (tester) async {

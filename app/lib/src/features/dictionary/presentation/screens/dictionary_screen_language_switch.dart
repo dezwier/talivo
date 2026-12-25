@@ -141,7 +141,6 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
           _frozenTargetLanguageCode = null;
           _frozenEffectiveLearningScriptCodes = null;
         });
-        unawaited(_reloadCardsFlashcardTestingPref());
         unawaited(_releaseGenerateFabSuppression(switchToken));
       }
     }

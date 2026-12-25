@@ -8,8 +8,9 @@ import 'package:archipelago/src/features/course/domain/theory_deck.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 
 /// The Cards tab in Theory mode: the learner's learned theory cards ([theoryDeckGroups]) from the
-/// Course board, and each card's key, which the board does not carry: asked by id
-/// (`POST /course/review`, at most [keysPerRequest] a request) once the board is in.
+/// Course board, and the cards themselves (their key and rule for the small cards, the whole card
+/// to open), which the board does not carry: asked by id (`POST /course/review`, at most
+/// [keysPerRequest] a request) once the board is in.
 ///
 /// The board follows the user and their pair as on the Course tab ([CourseController]: [course]
 /// takes [CourseController.resume], [CourseController.setPair], [CourseController.forgetUnless]).
@@ -29,7 +30,7 @@ class TheoryCardsController extends ChangeNotifier {
   static const keysPerRequest = 30;
 
   List<TheoryDeckGroup> _groups = const [];
-  final Map<int, String?> _keys = {};
+  final Map<int, TheoryCard?> _cards = {};
   final Set<int> _asking = {};
   bool _keysFailed = false;
   String? _pair;
@@ -42,10 +43,11 @@ class TheoryCardsController extends ChangeNotifier {
   /// How many cards are learned.
   int get count => _groups.fold(0, (sum, group) => sum + group.cards.length);
 
-  String? keyOf(int id) => _keys[id];
+  /// The card of a learned step; null while it is on its way, or when it did not load.
+  TheoryCard? cardOf(int id) => _cards[id];
 
-  /// Keys still on their way (not failed): the tile pulses where its key goes.
-  bool keyPending(int id) => !_keys.containsKey(id) && !_keysFailed;
+  /// Cards still on their way (not failed): the tile pulses where its key goes.
+  bool keyPending(int id) => !_cards.containsKey(id) && !_keysFailed;
 
   void _onBoard() {
     final board = course.board;
@@ -53,7 +55,7 @@ class TheoryCardsController extends ChangeNotifier {
     if (pair != _pair) {
       _pair = pair;
       _ticket++;
-      _keys.clear();
+      _cards.clear();
       _asking.clear();
     }
     _groups = board == null ? const [] : theoryDeckGroups(course.levels, course.path);
@@ -66,7 +68,7 @@ class TheoryCardsController extends ChangeNotifier {
     final missing = [
       for (final group in _groups)
         for (final step in group.cards)
-          if (!_keys.containsKey(step.id) && !_asking.contains(step.id)) step.id,
+          if (!_cards.containsKey(step.id) && !_asking.contains(step.id)) step.id,
     ];
     if (missing.isEmpty) return;
     _asking.addAll(missing);
@@ -88,7 +90,7 @@ class TheoryCardsController extends ChangeNotifier {
       if (ticket != _ticket || _disposed) return;
       final byId = {for (final card in cards) card.id: card};
       for (final id in ids) {
-        _keys[id] = byId[id]?.content.key;
+        _cards[id] = byId[id];
       }
     } catch (_) {
       if (ticket != _ticket || _disposed) return;

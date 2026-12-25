@@ -14,33 +14,12 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _performInitialLoad();
       });
-      if (_controller.currentUser != null &&
-          !widget.compactHubLayout &&
-          !widget.deferConceptLoadUntilVisible) {
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        );
-      }
     }
-    final processingStore = context.watch<CardProcessingStore>();
+    context.watch<CardProcessingStore>(); // a card being made changes the list
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, _hubListSpacing]),
       builder: (context, _) {
         final isLoggedIn = _controller.currentUser != null;
-        final mergedItems =
-            isLoggedIn ? _mergedDisplayItems(processingStore) : null;
-        // When logged out, show body immediately with dummy card (no loading).
-        // When logged in, show empty/loading until OUR initial load has completed; never show items from any other load.
-        if (isLoggedIn &&
-            !_initialLoadCompleted &&
-            !widget.compactHubLayout &&
-            !widget.deferConceptLoadUntilVisible) {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
-          );
-        }
         if (_controller.errorMessage != null) {
           final errorView = DictionaryErrorView(
             errorMessage: isOnline
@@ -52,33 +31,17 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
             isOffline: !isOnline,
             retryLabel: l10n.commonRetry,
           );
-          if (widget.compactHubLayout) {
-            return Scaffold(
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (widget.hubHeader != null) widget.hubHeader!,
-                  Expanded(child: errorView),
-                ],
-              ),
-            );
-          }
           return Scaffold(
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ScreenHeader(
-                  title: l10n.navDictionary,
-                  description: l10n.dictionaryScreenDescription,
-                  icon: Icons.book_rounded,
-                ),
+                if (widget.hubHeader != null) widget.hubHeader!,
                 Expanded(child: errorView),
               ],
             ),
           );
         }
 
-        final compact = widget.compactHubLayout;
         if (widget.isCurrentTab &&
             !_controller.isLoading &&
             !_controller.isRefreshing &&
@@ -86,27 +49,17 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
             _controller.errorMessage == null) {
           StartupTrace.mark('dictionary_first_interactive');
         }
-        if (compact) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              _syncFilteredCardCountNotifier();
-            }
-          });
-        }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _syncFilteredCardCountNotifier();
+        });
+        final items = _hubDisplayItems();
+        final test = CardsView.instance.test;
         return DictionaryScreenBody(
           scrollController: _scrollController,
           scaffoldKey: _scaffoldKey,
           controller: _controller,
-          languageVisibilityManager: _languageVisibilityManager,
-          isLoadingExport: _isLoadingExport,
           filterButtonKey: _filterButtonKey,
-          tutorialFirstCardKey: _tutorialFirstCardKey,
-          tutorialConceptInfoKey: _tutorialConceptInfoKey,
-          tutorialLemmasKey: _tutorialLemmasKey,
-          tutorialExportKey: _tutorialExportKey,
-          flashcardStackModeButtonKey: _flashcardStackModeFabKey,
           createButtonKey: _createFabKey,
-          phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
           onRefresh: _onDictionaryRefresh,
           onFilterPressed: isLoggedIn
@@ -115,42 +68,48 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
                   showFilteringMenu(context);
                 }
               : null,
-          onExportPressed: compact || !isLoggedIn || !isOnline
-              ? null
-              : () => _exportHelper.showExportDrawer(),
-          onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
-          compactHubLayout: compact,
           hubHeader: widget.hubHeader,
           deferConceptLoadUntilVisible: widget.deferConceptLoadUntilVisible,
           conceptsLoadStarted: _hasPerformedConceptLoad,
           conceptsLoadCompleted: _initialLoadCompleted,
           showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
-          displayItemsOverride: compact ? _hubDisplayItems() : mergedItems,
+          items: items,
           fabOpacityListenable: _fabOpacity,
-          flashcardsTestingMode: _cardsTestingLayout,
-          onFlashcardStackModePressed:
-              compact && isLoggedIn ? _toggleCardsFlashcardTestingMode : null,
           onCreatePressed: widget.onCreatePressed,
-          itemBuilder: (item, _) => DeferredVisible(
-            key: ValueKey<int>(item.conceptId),
-            initiallyVisible: _revealedHubCardIds.contains(item.conceptId),
-            onBecameVisible: () => _revealedHubCardIds.add(item.conceptId),
-            placeholder: const DictionaryCardDeferredPlaceholder(),
-            builder: (context) => _buildDictionaryItem(
-              item,
-              isTutorialAnchor: _isFirstHubListItem(item),
-            ),
-          ),
+          tileBuilder: (context, index) {
+            final item = items[index];
+            return WordCardTile(
+              item: item,
+              // The logged-out dummy card is English and Italian.
+              nativeLanguage: item.conceptId == 0 ? 'en' : _controller.sourceLanguageCode,
+              learningLanguage: item.conceptId == 0 ? 'it' : _controller.targetLanguageCode,
+              test: test && item.conceptId != 0,
+              onTap: () => _updateDictionaryScreenState(() => _openConceptId = item.conceptId),
+            );
+          },
+          fullCards: _openConceptId == null || items.isEmpty
+              ? null
+              : CardStackView(
+                  key: ValueKey<int>(_openConceptId!),
+                  itemCount: items.length,
+                  initialIndex: items.indexWhere((item) => item.conceptId == _openConceptId),
+                  onClose: () => _updateDictionaryScreenState(() => _openConceptId = null),
+                  onNearEnd: _controller.loadMoreDictionary,
+                  // As wide as a phone's card on a wider screen.
+                  itemBuilder: (context, index) => Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: _buildDictionaryItem(items[index]),
+                    ),
+                  ),
+                ),
         );
       },
     );
   }
 
-  Widget _buildDictionaryItem(
-    PairedDictionaryItem item, {
-    bool isTutorialAnchor = false,
-  }) {
+  Widget _buildDictionaryItem(PairedDictionaryItem item) {
     final processingStore = context.watch<CardProcessingStore>();
     final isDummyItem = item.conceptId == 0;
     final isPendingItem = processingStore.isPendingPlaceholder(item.conceptId);
@@ -196,8 +155,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
         .where((language) => language.hasMultipleArticles)
         .map((language) => language.code.toLowerCase())
         .toSet();
-    final testingActive =
-        widget.compactHubLayout && _cardsTestingLayout && !isDummyItem;
+    final testingActive = CardsView.instance.test && !isDummyItem;
     final facePair = isDummyItem
         ? DictionaryFlashcardFacePair.learning
         : (testingActive
@@ -230,7 +188,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
 
     final card = DictionaryItemWidget(
       key: ValueKey<String>(
-        'dict_item_${item.conceptId}_${widget.compactHubLayout}',
+        'dict_item_${item.conceptId}',
       ),
       item: item,
       sourceLanguageCode: effectiveSourceCode,
@@ -245,7 +203,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       showImage: true,
       showConceptInfo: true,
       showActionButtons: !isDummyItem && !isPendingItem,
-      showTopicIconsInCenteredMetadata: widget.compactHubLayout,
+      showTopicIconsInCenteredMetadata: true,
       allItems: effectiveAllItems,
       onTap: null,
       onTopicTap: _handleDictionaryItemTopicTap,
@@ -268,9 +226,6 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       onItemUpdated:
           isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),
       currentUserId: _controller.currentUser?.id,
-      tutorialCardKey: isTutorialAnchor ? _tutorialFirstCardKey : null,
-      tutorialConceptInfoKey: isTutorialAnchor ? _tutorialConceptInfoKey : null,
-      tutorialLemmasKey: isTutorialAnchor ? _tutorialLemmasKey : null,
       useHubScrollableFaces: !isDummyItem,
       flashcardFacePair: facePair,
       enableHorizontalFlipDrag: kDictionaryCardHorizontalFlipDragEnabled,
@@ -329,15 +284,5 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       topic: topic,
       currentUser: currentUser,
     );
-  }
-
-  String _buildPhraseCountText() {
-    final l10n = AppLocalizations.of(context)!;
-    final totalConcepts = _controller.totalConceptCount ?? 0;
-    final filteredLemmas = _controller.totalItems;
-    final conceptLabel = totalConcepts == 1
-        ? l10n.dictionaryConceptSingular
-        : l10n.dictionaryConceptPlural;
-    return '$totalConcepts $conceptLabel • $filteredLemmas ${l10n.dictionaryFilteredLabel}';
   }
 }

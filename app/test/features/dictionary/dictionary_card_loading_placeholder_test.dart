@@ -5,24 +5,22 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import '../../support/pump_app.dart';
 
 void main() {
-  testWidgets('loading cards are card-sized pulses, not a spinner',
-      (tester) async {
+  testWidgets('loading cards are small-card pulses, three across, not a spinner', (tester) async {
     setTestViewSize(tester, const Size(390, 844));
     await pumpLocalizedApp(
       tester,
-      const CustomScrollView(
-        slivers: [DictionaryCardsLoadingSliver()],
-      ),
+      const CustomScrollView(slivers: [DictionaryCardsLoadingSliver()]),
       locale: const Locale('en'),
     );
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    final first = tester.getRect(
-      find.byType(DictionaryCardLoadingPlaceholder).first,
-    );
-    // The card's width, inset like a real card; a square picture and its words.
-    expect(first.width, 390 - 32);
-    expect(first.height, greaterThan(first.width * 1.25));
+    final tiles = find.byKey(const ValueKey<String>(DictionaryCardsLoadingSliver.tileKey));
+    final first = tester.getRect(tiles.at(0));
+    // Three across the screen's margins, each a square picture.
+    expect(first.width, closeTo((390 - 32 - 20) / 3, 0.01));
+    expect(first.height, closeTo(first.width, 0.01));
+    expect(tester.getRect(tiles.at(2)).top, first.top);
+    expect(tester.getRect(tiles.at(3)).top, greaterThan(first.top));
   });
 }

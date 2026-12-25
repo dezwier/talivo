@@ -30,6 +30,15 @@ class LanguageStat(BaseModel):
     unique_learning_words_count: int = 0  # Distinct words among learning + graduated terms
     cards_made: int = 0  # Total user_lemma_script rows (cards in deck) for this language
     graduated_count: int = 0  # Count of user_lemma_script rows at/above graduation bin
+    # Symbols and rules (theory cards) of the language: how many the user has in play (learning
+    # and graduated) and how many of those are graduated. has_symbols: the user learned symbols
+    # in this language; has_rules: it has rules to learn.
+    has_symbols: bool = False
+    symbols_learning_count: int = 0
+    symbols_graduated_count: int = 0
+    has_rules: bool = False
+    rules_learning_count: int = 0
+    rules_graduated_count: int = 0
 
 
 class SummaryStatsResponse(BaseModel):

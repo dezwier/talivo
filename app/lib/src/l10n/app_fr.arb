@@ -843,6 +843,7 @@
   "symbolsLoadFailed": "Les symboles ne se sont pas chargés.",
   "symbolsNewAllInDeck": "Tu as commencé tous les symboles ici",
   "symbolsReviewNothingDue": "Aucun symbole à réviser pour l’instant",
+  "symbolsViewBoth": "Symbole et son",
   "symbolsPracticeEmpty": "Pas encore de symboles à pratiquer",
   "symbolsPracticeDeck": "{count, plural, =1{1 symbole à pratiquer} other{{count} symboles à pratiquer}}",
   "symbolCardsLearned": "{learned} sur {total} appris",
@@ -869,9 +870,8 @@
   "symbolDrawNotYet": "Pas encore",
   "symbolPlaySound": "Écouter le son",
   "streakDayCurrent": "Série de jours",
-  "streakDayBest": "Plus longue série de jours",
-  "streakAnswerBest": "Plus de bonnes réponses d'affilée",
   "streakDays": "{count, plural, one{{count} jour} other{{count} jours}}",
-  "streakDayRule": "Un jour compte à partir de {minutes} minutes de leçons.",
-  "streakKeepToday": "Entraîne-toi aujourd'hui pour garder ta série."
+  "streakKeepToday": "Entraîne-toi aujourd'hui pour garder ta série.",
+  "streakLongest": "Plus longue",
+  "streakAnswerCurrent": "Bonnes d'affilée"
 }

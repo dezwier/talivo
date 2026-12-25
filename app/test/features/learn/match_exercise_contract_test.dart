@@ -16,7 +16,7 @@ import '../../support/pump_app.dart';
 /// The variants share retry semantics: the first pick is the outcome, reported
 /// at once (a wrong one as failed, so Previous cannot lose it); the learner then
 /// tries again until right, and those later picks report nothing more.
-/// Layout, option filtering, and the post-correct delay differ, so each variant
+/// Layout and option filtering differ, so each variant
 /// supplies its own pump/tap/skip details.
 void main() {
   for (final variant in _variants) {
@@ -42,6 +42,7 @@ void main() {
               options: options,
             ),
             onComplete: () => recorded.completed = true,
+            onAnswered: () => recorded.answered = true,
             onExerciseStart: (exercise) => recorded.started = exercise,
             onExerciseComplete: (exercise, outcome,
                 {hintCount, failureReason}) {
@@ -94,10 +95,10 @@ void main() {
         await variant.select(tester, 0, key);
         expect(recorded.outcomes, [ExerciseOutcome.succeeded]);
         expect(recorded.failureReasons, [null]);
+        // Right: the lesson may offer Continue at once; nothing moves on by itself.
+        expect(recorded.answered, isTrue);
+        await tester.pump(_longWait);
         expect(recorded.completed, isFalse);
-
-        await tester.pump(variant.completeDelay);
-        expect(recorded.completed, isTrue);
       });
 
       testWidgets('a wrong answer reports failed at once and stays on the card',
@@ -116,6 +117,7 @@ void main() {
 
         await tester.pump(_feedbackWindow);
         expect(recorded.completed, isFalse);
+        expect(recorded.answered, isFalse);
         expect(variant.optionFinder(), findsNWidgets(2));
       });
 
@@ -153,8 +155,9 @@ void main() {
         expect(recorded.outcomes, [ExerciseOutcome.failed]);
         expect(recorded.failureReasons, ['Wrong answer selected first']);
 
-        await tester.pump(variant.completeDelay);
-        expect(recorded.completed, isTrue);
+        expect(recorded.answered, isTrue);
+        await tester.pump(_longWait);
+        expect(recorded.completed, isFalse);
       });
 
       testWidgets(
@@ -187,6 +190,7 @@ void main() {
                 options: [target, distractor],
               ),
               onComplete: () => completions++,
+              onAnswered: () {},
               onExerciseStart: null,
               onExerciseComplete: null,
             );
@@ -216,6 +220,7 @@ void main() {
 class _Recorded {
   Exercise? started;
   bool completed = false;
+  bool answered = false;
   final List<ExerciseOutcome> outcomes = <ExerciseOutcome>[];
   final List<String?> failureReasons = <String?>[];
 }
@@ -233,7 +238,6 @@ class _Variant {
     required this.skipPrompt,
     required this.skipOptions,
     this.dropsIneligibleOptions = false,
-    this.completeDelay = const Duration(milliseconds: 1600),
   });
 
   final String name;
@@ -241,6 +245,7 @@ class _Variant {
   final Widget Function({
     required Exercise exercise,
     required VoidCallback onComplete,
+    required VoidCallback onAnswered,
     required void Function(Exercise exercise)? onExerciseStart,
     required void Function(
       Exercise exercise,
@@ -260,7 +265,6 @@ class _Variant {
   final List<Map<String, dynamic>> Function(Map<String, dynamic> target)
       skipOptions;
   final bool dropsIneligibleOptions;
-  final Duration completeDelay;
 }
 
 void _clearPlayingAudio() {
@@ -357,7 +361,7 @@ Map<String, dynamic> _imageDistractor() => conceptFixture(
     );
 
 const _feedbackWindow = Duration(milliseconds: 1600);
-const _audioWait = Duration(seconds: 5, milliseconds: 100);
+const _longWait = Duration(seconds: 6);
 
 final _variants = <_Variant>[
   _Variant(
@@ -374,6 +378,7 @@ final _variants = <_Variant>[
     build: ({
       required exercise,
       required onComplete,
+      required onAnswered,
       required onExerciseStart,
       required onExerciseComplete,
       key,
@@ -382,6 +387,7 @@ final _variants = <_Variant>[
       key: key,
       exercise: exercise,
       onComplete: onComplete,
+      onAnswered: onAnswered,
       onExerciseStart: onExerciseStart,
       onExerciseComplete: onExerciseComplete,
     ),
@@ -389,7 +395,6 @@ final _variants = <_Variant>[
   _Variant(
     name: 'descriptionPhrase',
     type: ExerciseType.matchDescriptionPhrase,
-    completeDelay: _audioWait,
     target: _phraseTarget,
     distractor: _phraseDistractor,
     ineligibleOption: () => conceptFixture(id: 3, learningTerm: 'el perro'),
@@ -400,6 +405,7 @@ final _variants = <_Variant>[
     build: ({
       required exercise,
       required onComplete,
+      required onAnswered,
       required onExerciseStart,
       required onExerciseComplete,
       key,
@@ -408,6 +414,7 @@ final _variants = <_Variant>[
       key: key,
       exercise: exercise,
       onComplete: onComplete,
+      onAnswered: onAnswered,
       onExerciseStart: onExerciseStart,
       onExerciseComplete: onExerciseComplete,
     ),
@@ -432,6 +439,7 @@ final _variants = <_Variant>[
     build: ({
       required exercise,
       required onComplete,
+      required onAnswered,
       required onExerciseStart,
       required onExerciseComplete,
       key,
@@ -440,6 +448,7 @@ final _variants = <_Variant>[
       key: key,
       exercise: exercise,
       onComplete: onComplete,
+      onAnswered: onAnswered,
       onExerciseStart: onExerciseStart,
       onExerciseComplete: onExerciseComplete,
     ),
@@ -447,7 +456,6 @@ final _variants = <_Variant>[
   _Variant(
     name: 'imageInfo',
     type: ExerciseType.matchImageInfo,
-    completeDelay: _audioWait,
     target: _imageTarget,
     distractor: _imageDistractor,
     ineligibleOption: () => conceptFixture(id: 3, learningTerm: 'el perro'),
@@ -458,6 +466,7 @@ final _variants = <_Variant>[
     build: ({
       required exercise,
       required onComplete,
+      required onAnswered,
       required onExerciseStart,
       required onExerciseComplete,
       key,
@@ -466,6 +475,7 @@ final _variants = <_Variant>[
       key: key,
       exercise: exercise,
       onComplete: onComplete,
+      onAnswered: onAnswered,
       onExerciseStart: onExerciseStart,
       onExerciseComplete: onExerciseComplete,
     ),
@@ -490,6 +500,7 @@ final _variants = <_Variant>[
     build: ({
       required exercise,
       required onComplete,
+      required onAnswered,
       required onExerciseStart,
       required onExerciseComplete,
       key,
@@ -498,6 +509,7 @@ final _variants = <_Variant>[
       key: key,
       exercise: exercise,
       onComplete: onComplete,
+      onAnswered: onAnswered,
       onExerciseStart: onExerciseStart,
       onExerciseComplete: onExerciseComplete,
     ),
@@ -515,6 +527,7 @@ final _variants = <_Variant>[
     build: ({
       required exercise,
       required onComplete,
+      required onAnswered,
       required onExerciseStart,
       required onExerciseComplete,
       key,
@@ -523,6 +536,7 @@ final _variants = <_Variant>[
       key: key,
       exercise: exercise,
       onComplete: onComplete,
+      onAnswered: onAnswered,
       onExerciseStart: onExerciseStart,
       onExerciseComplete: onExerciseComplete,
     ),

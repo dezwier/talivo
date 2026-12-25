@@ -1114,6 +1114,7 @@
   "symbolsLoadFailed": "Die Zeichen wurden nicht geladen.",
   "symbolsNewAllInDeck": "Du hast hier jedes Zeichen begonnen",
   "symbolsReviewNothingDue": "Gerade keine Zeichen zu wiederholen",
+  "symbolsViewBoth": "Zeichen und Laut",
   "symbolsPracticeEmpty": "Noch keine Zeichen zum Üben",
   "symbolsPracticeDeck": "{count, plural, =1{1 Zeichen zum Üben} other{{count} Zeichen zum Üben}}",
   "symbolCardsLearned": "{learned} von {total} gelernt",
@@ -1140,9 +1141,8 @@
   "symbolDrawNotYet": "Noch nicht",
   "symbolPlaySound": "Laut abspielen",
   "streakDayCurrent": "Tagesserie",
-  "streakDayBest": "Längste Tagesserie",
-  "streakAnswerBest": "Meiste richtig in Folge",
   "streakDays": "{count, plural, one{{count} Tag} other{{count} Tage}}",
-  "streakDayRule": "Ein Tag zählt ab {minutes} Minuten Lektionen.",
-  "streakKeepToday": "Übe heute, um deine Serie zu halten."
+  "streakKeepToday": "Übe heute, um deine Serie zu halten.",
+  "streakLongest": "Längste",
+  "streakAnswerCurrent": "Richtig in Folge"
 }

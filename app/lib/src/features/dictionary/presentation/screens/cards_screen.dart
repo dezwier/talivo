@@ -60,7 +60,6 @@ class CardsScreenState extends State<CardsScreen> {
             key: _dictionaryKey,
             isCurrentTab: widget.isCurrentTab,
             forceInitialLoad: widget.forceInitialLoad,
-            compactHubLayout: true,
             hubHeader: CardsTitleBar(cardCountListenable: _cardCount),
             filteredCardCountNotifier: _cardCount,
             onNavigateToProfile: widget.onNavigateToProfile,

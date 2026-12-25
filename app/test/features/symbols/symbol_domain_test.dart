@@ -16,6 +16,26 @@ import 'symbol_fixtures.dart';
 
 void main() {
   group('lesson', () {
+    test('Practice picks from the symbols still being learned: not the due, not the graduated', () {
+      final learned = {'hiragana.a', 'hiragana.i', 'hiragana.u'};
+      final b = board(learned: learned, due: {'hiragana.i'});
+      final counts = SymbolLessonCounts.of(b);
+      expect(counts.deckCards.map((c) => c.symbol), ['あ', 'い', 'う']);
+      expect(counts.practiceCards.map((c) => c.symbol), ['あ', 'う']);
+      for (var seed = 0; seed < 20; seed++) {
+        final cards = symbolLessonCards(SymbolLessonKind.practice, counts, random: Random(seed));
+        expect(cards.map((c) => c.symbol).toSet(), {'あ', 'う'});
+      }
+      final done = SymbolLessonCounts(
+        newCards: const [],
+        freshCount: 0,
+        dueCards: const [],
+        deckCards: [kana('a', 'あ', 'a', inDeck: true, bin: 8, graduated: true), kana('i', 'い', 'i', inDeck: true, bin: 2)],
+        masteredFraction: 0.5,
+      );
+      expect(done.practiceCards.map((c) => c.symbol), ['い']);
+    });
+
     test('New takes the next four of the picked deck, in teaching order', () {
       final b = board(learned: {'hiragana.a', 'hiragana.i'});
       expect(SymbolLessonCounts.of(b).newCards.map((c) => c.symbol), ['う', 'え', 'お', 'か']);

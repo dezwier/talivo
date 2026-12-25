@@ -24,6 +24,9 @@ class ExerciseWidget extends StatelessWidget {
   final String? learningLanguage;
   final bool autoPlay;
   final VoidCallback onComplete; // Called when exercise is completed
+
+  /// A match or scaffold is answered right: the lesson shows its Next button.
+  final VoidCallback? onAnswered;
   final GlobalKey?
       matchImageAudioKey; // For accessing matchImageAudio widget state
   final Function(Exercise exercise)? onExerciseStart;
@@ -49,6 +52,7 @@ class ExerciseWidget extends StatelessWidget {
     this.learningLanguage,
     this.autoPlay = false,
     required this.onComplete,
+    this.onAnswered,
     this.matchImageAudioKey,
     this.onExerciseStart,
     this.onExerciseComplete,
@@ -89,6 +93,7 @@ class ExerciseWidget extends StatelessWidget {
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
           onComplete: onComplete,
+          onAnswered: onAnswered,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
         );
@@ -102,6 +107,7 @@ class ExerciseWidget extends StatelessWidget {
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
           onComplete: onComplete,
+          onAnswered: onAnswered,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
@@ -117,6 +123,7 @@ class ExerciseWidget extends StatelessWidget {
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
           onComplete: onComplete,
+          onAnswered: onAnswered,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
@@ -134,6 +141,7 @@ class ExerciseWidget extends StatelessWidget {
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
           onComplete: onComplete,
+          onAnswered: onAnswered,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
@@ -150,6 +158,7 @@ class ExerciseWidget extends StatelessWidget {
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
           onComplete: onComplete,
+          onAnswered: onAnswered,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
@@ -165,6 +174,7 @@ class ExerciseWidget extends StatelessWidget {
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
           onComplete: onComplete,
+          onAnswered: onAnswered,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
@@ -180,6 +190,7 @@ class ExerciseWidget extends StatelessWidget {
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
           onComplete: onComplete,
+          onAnswered: onAnswered,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,

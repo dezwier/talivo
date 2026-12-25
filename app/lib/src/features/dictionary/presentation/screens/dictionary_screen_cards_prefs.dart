@@ -1,9 +1,8 @@
 part of 'dictionary_screen.dart';
 
-/// Cards-hub filter / flashcard-mode preferences for [DictionaryScreenState].
-///
-/// Persists the cards-tab filter sheet snapshot and the flashcard testing toggle
-/// per user and learning language.
+/// Cards-hub filter preferences for [DictionaryScreenState]: persists the cards-tab filter sheet
+/// snapshot per user and learning language. (The cards' view, immersion or test, is the
+/// device's: CardsView.)
 extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
   String? _cardsPrefsSessionKey() {
     final u = _controller.currentUser?.id;
@@ -104,33 +103,6 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
     );
     _cardsFilterPrefsAppliedKey = sessionKey;
     _updateDictionaryScreenState(() {});
-  }
-
-  Future<void> _reloadCardsFlashcardTestingPref() async {
-    if (!widget.compactHubLayout) return;
-    final auth = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    final v = await _cardsFlashcardPrefsStore.loadTestingMode(
-      userId: auth?.id,
-      learningLanguageCode: auth?.langLearning,
-    );
-    if (!mounted) return;
-    if (v != _cardsTestingLayout) {
-      _updateDictionaryScreenState(() => _cardsTestingLayout = v);
-    }
-  }
-
-  Future<void> _toggleCardsFlashcardTestingMode() async {
-    final auth = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    final uid = auth?.id;
-    final langLearning = auth?.langLearning?.trim();
-    if (uid == null || langLearning == null || langLearning.isEmpty) return;
-    final next = !_cardsTestingLayout;
-    _updateDictionaryScreenState(() => _cardsTestingLayout = next);
-    await _cardsFlashcardPrefsStore.saveTestingMode(
-      userId: uid,
-      learningLanguageCode: langLearning,
-      testing: next,
-    );
   }
 
   List<String> _orderedLanguagesForHubItem({

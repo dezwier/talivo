@@ -1455,6 +1455,7 @@
   "symbolsLoadFailed": "The symbols did not load.",
   "symbolsNewAllInDeck": "You have started every symbol here",
   "symbolsReviewNothingDue": "No symbols to review right now",
+  "symbolsViewBoth": "Symbol and sound",
   "symbolsPracticeEmpty": "No symbols to practise yet",
   "symbolsPracticeDeck": "{count, plural, =1{1 symbol to practise} other{{count} symbols to practise}}",
   "@symbolsPracticeDeck": {
@@ -1508,14 +1509,6 @@
   "@streakDayCurrent": {
     "description": "Profile: label of the number of days in a row the user practiced, up to today."
   },
-  "streakDayBest": "Longest day streak",
-  "@streakDayBest": {
-    "description": "Profile: label of the user's longest run of days in a row with practice."
-  },
-  "streakAnswerBest": "Most right in a row",
-  "@streakAnswerBest": {
-    "description": "Profile: label of the user's longest run of right answers in a row, across lessons."
-  },
   "streakDays": "{count, plural, one{{count} day} other{{count} days}}",
   "@streakDays": {
     "description": "A number of days, the value of a day streak.",
@@ -1525,17 +1518,16 @@
       }
     }
   },
-  "streakDayRule": "A day counts from {minutes} minutes of lessons.",
-  "@streakDayRule": {
-    "description": "Profile: what makes a day count for the day streak.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
   "streakKeepToday": "Practice today to keep your streak.",
   "@streakKeepToday": {
     "description": "Profile: shown when the user has a day streak but has not practiced enough today yet."
+  },
+  "streakLongest": "Longest",
+  "@streakLongest": {
+    "description": "Profile: label of the longest streak ever, shown right after the current streak it belongs to."
+  },
+  "streakAnswerCurrent": "Right in a row",
+  "@streakAnswerCurrent": {
+    "description": "Profile: label of the number of answers in a row the user got right, up to now, across lessons."
   }
 }

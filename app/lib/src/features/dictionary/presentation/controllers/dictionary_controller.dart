@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/data/words_first_open_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_first_page.dart';
@@ -44,6 +45,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   /// The random sort's shuffle for the list loaded now ([_fetchDictionaryPage]).
   int _randomSeed = 0;
+
+  /// How far into the server's list the loaded pages reach: where the next request starts.
+  int _loadedThrough = 0;
+
+  /// After a failed next-page fetch, none starts before this: scrolling asks on every event.
+  DateTime? _loadMoreRetryAt;
 
   /// Set on an account change: page 1 of the new user loads once no
   /// initialization is running (the screen applies their topics and filters).
@@ -358,25 +365,35 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     if (_stateController.isLoadingMore || !_stateController.hasNextPage) {
       return;
     }
+    final retryAt = _loadMoreRetryAt;
+    if (retryAt != null && DateTime.now().isBefore(retryAt)) return;
+    _loadMoreRetryAt = null;
     final generation = _listGeneration;
-    _stateController.setLoadingMore(true);
-    notifyListeners();
+    // Silent: the list's footer already shows that more is coming.
+    _stateController.setLoadingMore(true, notify: false);
 
     try {
+      // Later pages are larger than the first, so they are counted in their own size from
+      // the list's start: the first of them repeats the first page's cards, which
+      // [DictionaryStateController.addItems] skips.
+      const size = DictionaryStateController.morePageSize;
+      final page = _loadedThrough ~/ size + 1;
       final result =
-          await _fetchDictionaryPage(_stateController.currentPage + 1);
+          await _fetchDictionaryPage(page, pageSize: size, startsList: false);
       if (generation != _listGeneration) return;
+      _loadedThrough = page * size;
       _stateController.addItems(_itemsOf(result));
       // Keep the first-page exact COUNT; later pages return a watermark total.
       final existingTotal = _stateController.totalItems;
       final pageTotal = result['total'] as int? ?? 0;
       _stateController.setPagination(
-        result['page'] as int,
+        _stateController.currentPage + 1,
         existingTotal > pageTotal ? existingTotal : pageTotal,
         result['has_next'] as bool,
       );
     } catch (error, stackTrace) {
       debugPrint('Error loading more dictionary: $error\n$stackTrace');
+      _loadMoreRetryAt = DateTime.now().add(const Duration(seconds: 2));
     } finally {
       _stateController.setLoadingMore(false);
       notifyListeners();
@@ -447,7 +464,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// Without a cache the network page is awaited (concept-count stays off this
   /// critical path).
   Future<void> loadForLanguageSwitch() async {
-    _updateUserDependentState();
+    await _applyDefaultSort();
     final userId = _authProvider.currentUser?.id;
     final generation = ++_listGeneration;
     final cached = await _cachedDictionaryPage(userId);
@@ -576,8 +593,15 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   void initialize({void Function()? onFirstLoadComplete}) {
-    _stateController.setSortOption(SortOption.packOrder);
-    _loadUserAndDictionary(onComplete: onFirstLoadComplete);
+    unawaited(_applyDefaultSort().then((_) => _loadUserAndDictionary(onComplete: onFirstLoadComplete)));
+  }
+
+  /// The order the cards start in for the current user and learning language: course order the
+  /// first time they are opened ([WordsFirstOpenStore]), a random one any time after.
+  Future<void> _applyDefaultSort() async {
+    _updateUserDependentState();
+    final first = await const WordsFirstOpenStore().isFirstOpen(_authProvider.currentUser?.id, _targetLanguageCode);
+    _stateController.setSortOption(first ? SortOption.packOrder : SortOption.random);
   }
 
   Future<void> _loadConceptCountTotal() async {

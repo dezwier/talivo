@@ -35,23 +35,21 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/helpers
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_order.dart';
 import 'package:archipelago/src/features/shared/domain/starter_topics.dart';
-import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
-import 'package:archipelago/src/features/dictionary/data/cards_flashcard_prefs_store.dart';
+import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
+import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/word_card_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen_body.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart'
     show showTopicDrawer;
-import 'package:archipelago/src/common_widgets/deferred_visible.dart';
-import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
 
 part 'dictionary_screen_state.dart';
 part 'dictionary_screen_state_build.dart';
 part 'dictionary_screen_language_switch.dart';
-part 'dictionary_screen_tutorial.dart';
 part 'dictionary_screen_cards_prefs.dart';
 
 class DictionaryScreen extends StatefulWidget {
@@ -65,9 +63,6 @@ class DictionaryScreen extends StatefulWidget {
 
   /// When set, login prompt (when logged out) can tap to navigate to profile tab.
   final void Function()? onNavigateToProfile;
-
-  /// When true, omits in-body header/title row (used inside Cards hub).
-  final bool compactHubLayout;
 
   /// Optional widgets placed above the card list.
   final Widget? hubHeader;
@@ -91,7 +86,6 @@ class DictionaryScreen extends StatefulWidget {
     this.forceInitialLoad = false,
     this.onRegisterExportDrawer,
     this.onNavigateToProfile,
-    this.compactHubLayout = false,
     this.hubHeader,
     this.deferConceptLoadUntilVisible = false,
     this.onHubRefreshExtra,

@@ -56,6 +56,8 @@ void main() {
   testWidgets('a wrong word in the scaffold is reported at once, and only once',
       (tester) async {
     final outcomes = <ExerciseOutcome>[];
+    var completed = false;
+    var answered = false;
     await pumpLocalizedApp(
       tester,
       ScaffoldFromImageExerciseWidget(
@@ -68,7 +70,8 @@ void main() {
             imagePath: 'https://example.test/casa.png',
           ),
         ),
-        onComplete: () {},
+        onComplete: () => completed = true,
+        onAnswered: () => answered = true,
         onExerciseComplete: (exercise, outcome, {hintCount, failureReason}) =>
             outcomes.add(outcome),
       ),
@@ -90,6 +93,9 @@ void main() {
     await tester.pump();
     expect(outcomes, [ExerciseOutcome.failed]);
 
+    // Built: the lesson may offer Continue at once; nothing moves on by itself.
+    expect(answered, isTrue);
     await tester.pump(const Duration(seconds: 6));
+    expect(completed, isFalse);
   });
 }

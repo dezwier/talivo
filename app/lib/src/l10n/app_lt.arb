@@ -1114,6 +1114,7 @@
   "symbolsLoadFailed": "Simbolių įkelti nepavyko.",
   "symbolsNewAllInDeck": "Čia pradėjote visus simbolius",
   "symbolsReviewNothingDue": "Šiuo metu nėra simbolių kartoti",
+  "symbolsViewBoth": "Simbolis ir garsas",
   "symbolsPracticeEmpty": "Dar nėra simbolių praktikai",
   "symbolsPracticeDeck": "{count, plural, =1{1 simbolis praktikai} other{{count} simbolių praktikai}}",
   "symbolCardsLearned": "Išmokta {learned} iš {total}",
@@ -1140,9 +1141,8 @@
   "symbolDrawNotYet": "Dar ne",
   "symbolPlaySound": "Groti garsą",
   "streakDayCurrent": "Dienų serija",
-  "streakDayBest": "Ilgiausia dienų serija",
-  "streakAnswerBest": "Daugiausia teisingų iš eilės",
   "streakDays": "{count, plural, one{{count} diena} few{{count} dienos} other{{count} dienų}}",
-  "streakDayRule": "Diena skaičiuojama nuo {minutes} minučių pamokų.",
-  "streakKeepToday": "Pasimokykite šiandien, kad išlaikytumėte seriją."
+  "streakKeepToday": "Pasimokykite šiandien, kad išlaikytumėte seriją.",
+  "streakLongest": "Ilgiausia",
+  "streakAnswerCurrent": "Teisingų iš eilės"
 }

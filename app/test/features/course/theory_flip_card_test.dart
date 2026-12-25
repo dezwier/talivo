@@ -202,8 +202,9 @@ void main() {
     expect(find.byKey(_key(TheoryCardFront.flipHintKey)), findsNothing);
   });
 
-  testWidgets('a long rule and a 4-row table on a small phone: the front scrolls, nothing is cut', (tester) async {
-    final rule = List.filled(4, 'Use `esu` for I am, `esi` for you are, and `yra` for the rest.').join(' ');
+  testWidgets('a long rule and a 4-row table on a small phone: the art band shrinks, all of it fits, nothing scrolls',
+      (tester) async {
+    final rule = List.filled(2, 'Use `esu` for I am, `esi` for you are, and `yra` for the rest.').join(' ');
     await pump(
       tester,
       SizedBox(height: 420, child: TheoryFlipCard(card: _card(rule: rule, table: _fourRows, key: 'esu · esi · yra'))),
@@ -211,14 +212,20 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(cardSize(tester).height, 420);
-    expect(find.text('esame'), findsOneWidget);
     final cardRect = tester.getRect(find.byKey(_key(TheoryFlipCard.cardKey)));
-    expect(tester.getRect(find.text('esame')).top, greaterThan(cardRect.bottom), reason: 'below the fold at first');
-    await tester.dragUntilVisible(find.text('esame'), find.byKey(_key(TheoryFlipCard.frontKey)), const Offset(0, -120));
-    await tester.pumpAndSettle();
-    expect(tester.getRect(find.text('esame')).bottom, lessThanOrEqualTo(cardRect.bottom));
-    expect(find.byKey(_key(TheoryCardFront.flipHintKey)), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final hero = tester.getSize(find.byKey(_key(TheoryCardHero.heroKey))).height;
+    expect(hero, lessThan(TheoryCardHero.height), reason: 'the band gave up height');
+    expect(hero, greaterThanOrEqualTo(TheoryCardHero.minHeight));
+    expect(tester.getRect(find.text('esame')).bottom, lessThanOrEqualTo(cardRect.bottom), reason: 'the last row is in view');
+    final hint = tester.getRect(find.byKey(_key(TheoryCardFront.flipHintKey)));
+    expect(hint.bottom, lessThanOrEqualTo(cardRect.bottom));
+    expect(tester.getRect(find.text('esame')).bottom, lessThanOrEqualTo(hint.top + 0.01));
+    expect(find.descendant(of: find.byKey(_key(TheoryFlipCard.frontKey)), matching: find.byType(Scrollable)), findsNothing);
+  });
+
+  testWidgets('with room to spare the art band keeps its full height', (tester) async {
+    await pump(tester, SizedBox(height: 560, child: TheoryFlipCard(card: _card(table: null, key: 'il · lo'))));
+    expect(tester.getSize(find.byKey(_key(TheoryCardHero.heroKey))).height, TheoryCardHero.height);
   });
 
   Finder inBackHero(Finder finder) =>
@@ -372,7 +379,8 @@ void main() {
     expect(find.byKey(_key(TheoryCardFront.tableKey)), findsOneWidget);
   });
 
-  testWidgets('long content scrolls inside the card, which stays within its room', (tester) async {
+  testWidgets('content longer than the card with the smallest band is drawn smaller, whole, on both sides',
+      (tester) async {
     final long = List.filled(30, 'A long rule sentence that keeps going.').join(' ');
     await pump(
       tester,
@@ -380,11 +388,13 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(cardSize(tester).height, 500);
-    await tester.drag(find.text('lo before z'), const Offset(0, -300));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    final cardRect = tester.getRect(find.byKey(_key(TheoryFlipCard.cardKey)));
+    expect(tester.getSize(find.byKey(_key(TheoryCardHero.heroKey))).height, TheoryCardHero.minHeight);
+    expect(tester.getRect(find.text('lo before z')).bottom, lessThanOrEqualTo(cardRect.bottom));
+    expect(find.descendant(of: find.byKey(_key(TheoryFlipCard.cardKey)), matching: find.byType(Scrollable)), findsNothing);
     await tapCard(tester);
     expect(find.text('The backpack 0 is heavy.'), findsOneWidget);
+    expect(tester.getRect(find.text('The backpack 11 is heavy.').hitTestable()).bottom, lessThanOrEqualTo(cardRect.bottom + 0.01));
     expect(tester.takeException(), isNull);
   });
 

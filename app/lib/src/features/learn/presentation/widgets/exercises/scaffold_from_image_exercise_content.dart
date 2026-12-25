@@ -325,7 +325,8 @@ extension _ScaffoldFromImageExerciseContent
             ),
           ),
 
-          const SizedBox(height: 24),
+          // Room for the lesson's Next button, which lies over the bottom.
+          const SizedBox(height: kExerciseNextButtonHeight + 32),
         ],
       ),
     );

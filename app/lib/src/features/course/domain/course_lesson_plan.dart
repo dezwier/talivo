@@ -12,7 +12,8 @@ enum CourseLessonKind {
   /// The due cards, by their questions.
   review('learned', LessonScenario.reviewCards),
 
-  /// Cards of the deck, by their questions; their Leitner bins stay as they are.
+  /// Cards still being learned (in the deck, not due, not graduated), by their questions; their
+  /// Leitner bins stay as they are.
   practice('practice', LessonScenario.practiceCards);
 
   const CourseLessonKind(this.apiKind, this.scenario);
@@ -50,6 +51,7 @@ class CourseLessonCounts {
     required this.comingSoonCount,
     required this.dueCount,
     required this.deckCardIds,
+    required this.practiceCardIds,
     required this.masteredFraction,
     this.premiumLevel,
   });
@@ -59,6 +61,7 @@ class CourseLessonCounts {
   factory CourseLessonCounts.of(List<CourseLevel> levels, {CoursePath? path}) {
     final fresh = <int>[];
     final deck = <int>[];
+    final practice = <int>[];
     var comingSoon = 0;
     var due = 0;
     var cards = 0;
@@ -75,6 +78,7 @@ class CourseLessonCounts {
         if (state == CourseStepState.fresh) fresh.add(step.id);
         if (state == CourseStepState.due) due++;
         if (step.inDeck) deck.add(step.id);
+        if (state == CourseStepState.inDeck) practice.add(step.id);
       }
     }
     final route = path ?? CoursePath.of(levels);
@@ -84,6 +88,7 @@ class CourseLessonCounts {
       comingSoonCount: comingSoon,
       dueCount: due,
       deckCardIds: deck,
+      practiceCardIds: practice,
       masteredFraction: cards == 0 ? 0 : graduated / cards,
       premiumLevel: route.premiumLevel,
     );
@@ -95,6 +100,7 @@ class CourseLessonCounts {
     comingSoonCount: 0,
     dueCount: 0,
     deckCardIds: [],
+    practiceCardIds: [],
     masteredFraction: 0,
   );
 
@@ -108,6 +114,10 @@ class CourseLessonCounts {
 
   /// The cards in the deck, in board order.
   final List<int> deckCardIds;
+
+  /// The cards Practice picks from, in board order: in the deck and still being learned (not
+  /// due for review, not graduated), as the Words' practice.
+  final List<int> practiceCardIds;
 
   /// Graduated cards of the cards that exist.
   final double masteredFraction;
@@ -127,7 +137,7 @@ class CourseLessonCounts {
               : CourseNewBlocked.allInDeck;
 }
 
-/// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [deckCardIds], at
-/// random.
-List<int> coursePracticeCardIds(List<int> deckCardIds, {Random? random}) =>
-    (List.of(deckCardIds)..shuffle(random ?? Random())).take(courseQuestionLessonSize).toList();
+/// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [practiceCardIds]
+/// ([CourseLessonCounts.practiceCardIds]), at random.
+List<int> coursePracticeCardIds(List<int> practiceCardIds, {Random? random}) =>
+    (List.of(practiceCardIds)..shuffle(random ?? Random())).take(courseQuestionLessonSize).toList();

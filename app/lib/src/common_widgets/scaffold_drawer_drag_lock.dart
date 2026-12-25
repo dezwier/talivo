@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
-/// Counts open article (or similar) overlays that should own the left-edge swipe
-/// instead of the home [Scaffold] info drawer.
+/// Counts what is open over the home (a lesson, an article, the full cards) and owns the
+/// left-edge swipe: the home's own edge swipes (the mode switch, StudyModeEdgeSwipe) are off
+/// meanwhile. (The edge once opened the home [Scaffold]'s info drawer: hence the names.)
 class ScaffoldDrawerDragLockController extends ChangeNotifier {
   int _locks = 0;
 
@@ -15,7 +17,24 @@ class ScaffoldDrawerDragLockController extends ChangeNotifier {
   void release() {
     if (_locks == 0) return;
     _locks -= 1;
-    notifyListeners();
+    // A lock is let go as its overlay is disposed, mid-frame, when no listener may rebuild: they
+    // hear of it after the frame.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) notifyListeners();
+      });
+      SchedulerBinding.instance.scheduleFrame();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 
@@ -40,7 +59,7 @@ class ScaffoldDrawerDragLockScope extends InheritedWidget {
   }
 }
 
-/// Disables the ancestor home-scaffold drawer edge swipe while mounted.
+/// Turns the home's edge swipes off while mounted.
 class LockScaffoldDrawerDrag extends StatefulWidget {
   const LockScaffoldDrawerDrag({super.key, required this.child});
 

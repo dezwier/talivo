@@ -11,6 +11,20 @@ rules: |-
   Use the sample for structure only. Preserve the requested variety. Check every answer against
   the rule and examples, including alternatives a native speaker would accept.
 
+  LEVEL, AND THE APP'S OTHER CARDS
+  - The app teaches every symbol of T's script on symbol cards and vocabulary on word cards. This
+    card teaches its rule and nothing else: it never has the learner read or recall a symbol or what
+    a word means, on the front or in a question. It may say something about words or the script (a
+    pattern, a convention) when that is its bit.
+  - Write for a learner at the card's level: the most common words, the shortest forms and sentences
+    that show the rule. Nothing in T on the card is harder than the rule it teaches.
+  - At A1 the learner starts from nothing and is still learning to read T. Where T's script is new
+    to readers of N: examples of 2 to 4 words, at most 20 characters; the rule gives the Latin
+    reading of the key form once, in brackets after it (`は` (wa)); and where T mixes a sound script
+    with characters learned word by word (kana and kanji), all T on the card is in the sound script,
+    unless the card is about the characters. WORDS YOU KNOW may list words in characters: write them
+    in the sound script too.
+
   FRONT
   - "title": in N, at most 32 characters (about 5 words), plain text: no backticks in the title (T
     forms in it stay bare). It names the bit: "lo before s + consonant".
@@ -60,6 +74,9 @@ rules: |-
   - Kinds: "theory" recalls the rule itself (which form, when X and not Y; no new sentence to produce);
     "practice" applies it in a new example (fill in, pick the correct sentence, spot the error, put in
     order). At least one theory question; practice in the majority when the rule can be applied.
+  - Every question tests this card's rule. None asks what a word means, how a symbol is read or
+    which symbol stands for a sound; the T in a question is as short and common as on the front, and
+    never the whole difficulty of the question.
   - Fair: exactly one right answer, which a learner who knows this card's rule gets right. Wrong
     choices are mistakes a speaker of N would plausibly make (a wrong ending, N word order, a false
     friend), of similar length, never absurd, never "all/none of the above". In "close", only one word

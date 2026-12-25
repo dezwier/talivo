@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_segmentation.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/lesson_exercise_base.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
@@ -26,6 +27,7 @@ class ScaffoldFromImageExerciseWidget extends LessonExerciseWidget {
     super.learningLanguage,
     super.autoPlay,
     required super.onComplete,
+    super.onAnswered,
     super.onExerciseStart,
     super.onExerciseComplete,
     super.onLemmaAudioBackfilled,
@@ -228,29 +230,16 @@ class _ScaffoldFromImageExerciseWidgetState
       widget.onExerciseComplete?.call(widget.exercise, ExerciseOutcome.succeeded);
     }
 
-    _playCelebrationAudioThenAdvance();
+    _playCelebrationAudio();
+    widget.onAnswered?.call();
   }
 
-  /// Plays the lemma's pronunciation; advances exactly once when playback
-  /// completes (or fails fast). The 5s timeout is a safety net for unusual
-  /// platform stalls.
-  void _playCelebrationAudioThenAdvance() {
+  /// Plays the lemma's pronunciation, if it has one. The lesson's Next moves on.
+  void _playCelebrationAudio() {
     final learningLemma =
         widget.exercise.concept['learning_lemma'] as Map<String, dynamic>?;
     final lemmaId = learningLemma?['id'] as int?;
-
-    var advanced = false;
-    void advanceOnce() {
-      if (advanced) return;
-      advanced = true;
-      if (mounted) widget.onComplete();
-    }
-
-    if (lemmaId == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => advanceOnce());
-      return;
-    }
-
+    if (lemmaId == null) return;
     unawaited(() async {
       try {
         await LemmaAudioService.playLemma(
@@ -264,13 +253,9 @@ class _ScaffoldFromImageExerciseWidgetState
           },
         );
       } catch (_) {
-        // Fall through to advanceOnce below.
-      } finally {
-        advanceOnce();
+        // No clip (a language without a voice, or offline): nothing to play.
       }
     }());
-
-    Future.delayed(const Duration(seconds: 5), advanceOnce);
   }
 
   @override

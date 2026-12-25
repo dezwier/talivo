@@ -35,8 +35,8 @@ from .leaderboard import (
     get_learning_words_leaderboard_data_by_language,
 )
 from .public_dto import public_user_response
-from .time_windows import get_time_frame_range
 from .streaks import DAY_STREAK_MINUTES, Streaks, record_lesson_answers, streaks_for
+from .time_windows import get_time_frame_range
 from .trophies import (
     TrophyAwardOptions,
     award_trophies_for_period,

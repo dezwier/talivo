@@ -4,25 +4,25 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
+import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
+import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
+import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
+import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/course/domain/theory_deck.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/theory_cards_controller.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter_header.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The Cards tab in Theory mode: the theory cards the learner has learned in chapters, a topic at a
-/// level ("Sounds A1", [theoryDeckGroups]) in path order, each card with its title and key; a tap
-/// opens the card over the tab, the grid dimmed behind it. A chapter folds: only the chapter where
-/// the learner is on the path starts open; a tap on a chapter's heading opens or folds it.
+/// The Cards tab in Theory mode: every theory card the learner has learned in one grid, in path
+/// order (a topic at a level after the other, [theoryDeckGroups]), each a small card that turns
+/// and names its topic ([TheoryDeckTile]); a tap opens the full cards over the tab at that card
+/// ([CardStackView]), the view button picks what their fronts show ([CardsView]).
 class TheoryCardsScreen extends StatefulWidget {
   const TheoryCardsScreen({
     super.key,
@@ -42,9 +42,6 @@ class TheoryCardsScreen extends StatefulWidget {
   static const emptyKey = 'theory-cards-empty';
   static const failedKey = 'theory-cards-failed';
   static const noPairKey = 'theory-cards-no-pair';
-
-  /// A card to read, over the dimmed grid.
-  static const cardKey = 'theory-cards-card';
 
   @override
   State<TheoryCardsScreen> createState() => TheoryCardsScreenState();
@@ -70,8 +67,8 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   void didUpdateWidget(covariant TheoryCardsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isCurrentTab && !oldWidget.isCurrentTab) scheduleMicrotask(_resume);
-    // A card left open would keep Back for itself on the other tabs.
-    if (!widget.isCurrentTab && oldWidget.isCurrentTab) _reading = null;
+    // Cards left open would keep Back for themselves on the other tabs.
+    if (!widget.isCurrentTab && oldWidget.isCurrentTab) _open = null;
   }
 
   @override
@@ -116,10 +113,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   void _syncCount() {
     final board = _controller.course.board;
     _count.value = board == null ? null : _controller.count;
-    if (board == null) {
-      _reading = null; // signed out or another pair: the card goes with the board
-      _chapterOpen.clear(); // and the chapters opened or folded by hand
-    }
+    if (board == null) _open = null; // signed out or another pair: the cards go with the board
   }
 
   /// Scrolls back to the top when the Cards tab is reselected.
@@ -128,34 +122,17 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
     _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
   }
 
-  /// The card shown to read, over the dimmed grid.
-  CourseStep? _reading;
+  /// The step whose full card was opened: the full cards show over the grid.
+  int? _open;
 
-  void _open(CourseStep step) => setState(() => _reading = step);
-
-  /// Chapters opened or folded by hand ([TheoryDeckGroup.key]); the rest follow [_hereChapter].
-  final Map<String, bool> _chapterOpen = {};
-
-  /// The chapter open by itself: the one of the learner's stop on the path, or, without a learned
-  /// card there yet, the last chapter (the one learned before).
-  String? _hereChapter(List<TheoryDeckGroup> groups) {
-    final here = _controller.course.path.reached;
-    for (final group in groups) {
-      if (here != null && group.holds(here)) return group.key;
-    }
-    return groups.isEmpty ? null : groups.last.key;
-  }
-
-  bool _isOpen(TheoryDeckGroup group, String? here) => _chapterOpen[group.key] ?? group.key == here;
-
-  void _toggle(TheoryDeckGroup group, String? here) =>
-      setState(() => _chapterOpen[group.key] = !_isOpen(group, here));
+  /// Every learned card, in the grid's order.
+  List<CourseStep> get _steps => [for (final group in _controller.groups) ...group.cards];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return ListenableBuilder(
-      listenable: Listenable.merge([_controller, _auth]),
+      listenable: Listenable.merge([_controller, _auth, CardsView.instance]),
       builder: (context, _) => Stack(
         fit: StackFit.expand,
         children: [
@@ -173,28 +150,39 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
               ],
             ),
           ),
-          // Fades in and out over the grid; the card grows in a little as it opens.
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            layoutBuilder: (current, previous) =>
-                Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
-            child: switch (_reading) {
-              final step? when _controller.course.board != null => TheoryCardOverlay(
-                  key: const ValueKey<String>(TheoryCardsScreen.cardKey),
-                  onClose: () => setState(() => _reading = null),
-                  child: TheoryCardPreview(
-                    key: ValueKey<int>(step.id),
-                    step: step,
-                    service: widget.service,
-                    learningLanguage: _controller.course.board?.learningLanguage,
-                    padding: EdgeInsets.zero,
-                  ),
-                ),
-              _ => const SizedBox.shrink(),
-            },
-          ),
+          if (_controller.groups.isNotEmpty)
+            CardsFloatingButtons(covered: _fullCardsOpen, children: const [CardsViewButton()]),
+          if (_fullCardsOpen) _fullCards(),
         ],
       ),
+    );
+  }
+
+  bool get _fullCardsOpen => _open != null && _controller.course.board != null;
+
+  /// The full cards, in the grid's order.
+  Widget _fullCards() {
+    final steps = _steps;
+    final test = CardsView.instance.test;
+    return CardStackView(
+      itemCount: steps.length,
+      initialIndex: steps.indexWhere((step) => step.id == _open),
+      onClose: () => setState(() => _open = null),
+      itemBuilder: (context, index) {
+        final step = steps[index];
+        final card = _controller.cardOf(step.id);
+        return CardStackItem(
+          child: TheoryCardPreview(
+            key: ValueKey<String>('${step.id}|$test|${card != null}'),
+            step: step,
+            card: card,
+            test: test,
+            service: widget.service,
+            learningLanguage: _controller.course.board?.learningLanguage,
+            padding: EdgeInsets.zero,
+          ),
+        );
+      },
     );
   }
 
@@ -231,42 +219,59 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
         ),
       ];
     }
-    final here = _hereChapter(groups);
+    final steps = _steps;
     return [
-      for (final group in groups)
-        SliverToBoxAdapter(
-          child: TheoryCardsChapter(
-            key: ValueKey<String>(group.key),
-            group: group,
-            open: _isOpen(group, here),
-            onToggle: () => _toggle(group, here),
-            tile: (step) => TheoryDeckTile(
-              step: step,
-              cardKey: _controller.keyOf(step.id),
-              keyPending: _controller.keyPending(step.id),
-              onTap: () => _open(step),
-            ),
-          ),
+      SliverPadding(
+        padding: gridPadding,
+        sliver: SliverLayoutBuilder(
+          builder: (context, constraints) {
+            final columns = CardTileRow.columnsFor(constraints.crossAxisExtent);
+            return SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, row) => Padding(
+                  padding: const EdgeInsets.only(bottom: CardTileRow.defaultSpacing),
+                  child: CardTileRow(
+                    columns: columns,
+                    height: TheoryDeckTile.height,
+                    children: [
+                      for (final step in steps.skip(row * columns).take(columns))
+                        TheoryDeckTile(
+                          step: step,
+                          card: _controller.cardOf(step.id),
+                          pending: _controller.keyPending(step.id),
+                          test: CardsView.instance.test,
+                          onTap: () => setState(() => _open = step.id),
+                        ),
+                    ],
+                  ),
+                ),
+                childCount: (steps.length + columns - 1) ~/ columns,
+              ),
+            );
+          },
         ),
+      ),
     ];
   }
 
+  /// Around the grid.
+  static const gridPadding = EdgeInsets.fromLTRB(16, 8, 16, 0);
+
   static Widget _grid({required int childCount, required NullableIndexedWidgetBuilder builder}) => SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        padding: gridPadding,
         sliver: SliverGrid(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 240,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
             mainAxisExtent: TheoryDeckTile.height,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            mainAxisSpacing: CardTileRow.defaultSpacing,
+            crossAxisSpacing: CardTileRow.defaultSpacing,
           ),
           delegate: SliverChildBuilderDelegate(builder, childCount: childCount),
         ),
       );
 
-  /// The board loading: a group header and a few tiles, pulsing at their final sizes.
+  /// The board loading: a few tiles, pulsing at their final size.
   List<Widget> _placeholder() => [
-        const SliverToBoxAdapter(child: TheoryCardsChapterHeaderPlaceholder()),
         _grid(
           childCount: 6,
           builder: (context, i) => const SizedBox(

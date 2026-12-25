@@ -10,18 +10,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   late final LanguagesProvider _languagesProviderRef;
   late final PendingCardsRefreshBridge _refreshBridgeRef;
   final ScrollController _scrollController = ScrollController();
-  final GlobalKey _tutorialFirstCardKey = GlobalKey();
-  final GlobalKey _tutorialConceptInfoKey = GlobalKey();
-  final GlobalKey _tutorialLemmasKey = GlobalKey();
-  final GlobalKey _tutorialExportKey = GlobalKey();
-  final GlobalKey _flashcardStackModeFabKey = GlobalKey();
   final GlobalKey _createFabKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<VisibilityOptionsContentState> _visibilityContentKey =
       GlobalKey<VisibilityOptionsContentState>();
-  OverlayEntry? _tutorialOverlayEntry;
-  int _tutorialStep = 0;
-  Timer? _scrollDebounceTimer;
   Timer? _topicsDebounceTimer;
 
   // Filter state
@@ -56,13 +48,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   String? _frozenTargetLanguageCode;
   List<String>? _frozenEffectiveLearningScriptCodes;
 
-  /// Cards hub only: testing stack (reproduction front / immersion back) vs learning.
-  bool _cardsTestingLayout = false;
-  final CardsFlashcardPrefsStore _cardsFlashcardPrefsStore =
-      CardsFlashcardPrefsStore();
+  /// The word whose full card was opened from the grid: the full cards show over it.
+  int? _openConceptId;
   final GlobalKey _filterButtonKey = GlobalKey();
   final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
-  final Set<int> _revealedHubCardIds = <int>{};
   final ConceptFilterSheetPrefsStore _cardsFilterPrefsStore =
       ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.cards);
 
@@ -100,11 +89,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       languageVisibilityManager: _languageVisibilityManager,
       topicsProvider: topicsProvider,
       languagesProvider: languagesProvider,
-      setAllLanguages: (languages) => setState(() => _allLanguages = languages),
-      setAllTopics: (topics) => setState(() => _allTopics = topics),
-      setIsLoadingTopics: (value) => setState(() => _isLoadingTopics = value),
+      setAllLanguages: (languages) => _updateDictionaryScreenState(() => _allLanguages = languages),
+      setAllTopics: (topics) => _updateDictionaryScreenState(() => _allTopics = topics),
+      setIsLoadingTopics: (value) => _updateDictionaryScreenState(() => _isLoadingTopics = value),
       onControllerChanged: () => _onControllerChanged(),
-      setState: () => setState(() {}),
+      setState: () => _updateDictionaryScreenState(() {}),
       onFiltersAutoAdjusted: _persistCardsFilterPrefsOnceApplied,
       singleTopic: widget.topicId != null,
     );
@@ -117,7 +106,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       setIsLoadingExport: (value) => setState(() => _isLoadingExport = value),
       context: context,
       mounted: () => mounted,
-      setState: () => setState(() {}),
+      setState: () => _updateDictionaryScreenState(() {}),
       getIsSubscriber: () => authProvider.currentUser?.isSubscriber == true,
       onOpenPremiumDrawer: () {
         if (mounted) showPremiumComparisonDrawer(context, source: 'export');
@@ -138,7 +127,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       getIsLoadingTopics: () => _isLoadingTopics,
       context: context,
       mounted: () => mounted,
-      setState: () => setState(() {}),
+      setState: () => _updateDictionaryScreenState(() {}),
       persistFilterPrefs: _persistCardsFilterPrefs,
     );
 
@@ -159,8 +148,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     // Listen to controller changes to update language visibility when user loads
     _controller.addListener(_onControllerChanged);
 
+    // Immersion or test: every card's faces follow.
+    CardsView.instance.addListener(_onCardsViewChanged);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_reloadCardsFlashcardTestingPref());
       _ensureFiltersForProcessingStoreCards();
     });
 
@@ -360,11 +351,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         .toList();
   }
 
-  bool _isFirstHubListItem(PairedDictionaryItem item) {
-    final items = _hubDisplayItems();
-    return items.isNotEmpty && items.first.conceptId == item.conceptId;
-  }
-
   Future<void> _onDictionaryRefresh() async {
     final extra = widget.onHubRefreshExtra;
     if (!_hasPerformedConceptLoad) {
@@ -476,9 +462,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (mounted && !didHandleLanguageSwitch) {
       setState(() {});
     }
-    if (!didHandleLanguageSwitch) {
-      unawaited(_reloadCardsFlashcardTestingPref());
-    }
   }
 
   void _onTopicsChanged() {
@@ -529,13 +512,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   void dispose() {
-    _removeTutorialOverlay();
-    _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();
     _authProviderRef.removeListener(_onAuthChanged);
     _topicsProviderRef.removeListener(_onTopicsChanged);
     _languagesProviderRef.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
+    CardsView.instance.removeListener(_onCardsViewChanged);
     _refreshBridgeRef.onConceptReady = null;
     _scrollController.dispose();
     _fabOpacity.dispose();
@@ -592,6 +574,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     unawaited(
         FilterSheetResourceCache.instance.prefetchLanguageScripts(nativeCode));
     _syncFilteredCardCountNotifier();
+    // A list too short to scroll gets no scroll event: its next page is asked for here.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (_scrollController.position.maxScrollExtent <= 0) _onScroll();
+    });
   }
 
   void showExportDrawer(BuildContext context) {
@@ -638,18 +625,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
+  /// Asks for the next page while three screens of cards are still ahead, on every scroll
+  /// event: a fling never reaches the end before the fetch has started.
   void _onScroll() {
-    // Debounce scroll events to reduce CPU usage
-    _scrollDebounceTimer?.cancel();
-    _scrollDebounceTimer = Timer(const Duration(milliseconds: 200), () {
-      // The list may be gone by now (the error view replaces it).
-      if (!mounted || !_scrollController.hasClients) return;
-      if (!_hasPerformedConceptLoad) return;
-      if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent * 0.8) {
-        _controller.loadMoreDictionary();
-      }
-    });
+    if (!_hasPerformedConceptLoad || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.extentAfter < 3 * position.viewportDimension) {
+      _controller.loadMoreDictionary();
+    }
   }
 
   void _refreshFabOpacity() {
@@ -659,8 +642,20 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
   }
 
-  /// Scrolls the dictionary list back to the start.
+  @override
+  void didUpdateWidget(covariant DictionaryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Full cards left open would keep Back for themselves on the other tabs.
+    if (!widget.isCurrentTab && oldWidget.isCurrentTab) _openConceptId = null;
+  }
+
+  void _onCardsViewChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Scrolls the grid back to the start, and closes the full cards.
   void scrollToTop() {
+    if (_openConceptId != null) setState(() => _openConceptId = null);
     if (!_scrollController.hasClients) return;
     _scrollController.animateTo(
       0,

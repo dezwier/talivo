@@ -16,6 +16,9 @@ abstract class LessonExerciseWidget extends StatefulWidget {
   final String? learningLanguage;
   final bool autoPlay;
   final VoidCallback onComplete;
+
+  /// Answered right in an exercise without its own Next (scaffold): the lesson offers Next.
+  final VoidCallback? onAnswered;
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome,
       {int? hintCount, String? failureReason})? onExerciseComplete;
@@ -31,6 +34,7 @@ abstract class LessonExerciseWidget extends StatefulWidget {
     this.learningLanguage,
     this.autoPlay = false,
     required this.onComplete,
+    this.onAnswered,
     this.onExerciseStart,
     this.onExerciseComplete,
     this.onLemmaAudioBackfilled,
