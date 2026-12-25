@@ -13,6 +13,7 @@ from app.models.concept import Concept
 from app.models.concept_creation_log import ConceptCreationLog
 from app.models.concept_image import ConceptImage
 from app.models.concept_topic import ConceptTopic
+from app.models.pack_language_order import PackLanguageOrder
 from app.models.content_report import ContentReport
 from app.models.course_catalog_failure import CourseCatalogFailure
 from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
@@ -70,6 +71,7 @@ __all__ = [
     'Lesson',
     'UserTopic',
     'ConceptTopic',
+    'PackLanguageOrder',
     'ConceptCreationLog',
     'FlashcardExport',
     'FlashcardExportLog',
