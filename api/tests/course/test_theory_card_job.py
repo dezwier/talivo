@@ -252,6 +252,12 @@ def test_pinned_older_generation_is_still_made(monkeypatch):
         session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it", generation=1))
         session.commit()
         assert card_candidates(session) == [old[0], new[0], new[1]]  # same keys: by step, both generations
+        # A made card of the older generation is never made again, whatever made it:
+        _set(old[1], card_llm_model="old")
+        assert card_candidates(session) == [old[0], new[0], new[1]]
+        assert card_candidates(session, stale_prompts=True) == [old[0], new[0], new[1]]
+        _set(new[1], content={"title": "t"}, card_llm_model="old")  # the newest generation's is
+        assert card_candidates(session) == [old[0], new[0], new[1]]
 
 
 def test_failed_cards_go_last_for_a_week(monkeypatch):

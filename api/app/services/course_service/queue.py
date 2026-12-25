@@ -279,7 +279,8 @@ def _ordered(
     users_only: bool = True,
     latest_only: bool = False,
 ) -> list[int]:
-    """Cards of each pair's latest generation and of the older ones users are pinned to, in the
+    """Cards of each pair's latest generation, and the missing ones of the older generations users
+    are pinned to (a card an older generation has is never made again: the newest replaces it), in the
     levels that have users (``users_by_pair_level``; without ``users_only`` also the levels and
     pairs no user has, after all of the others), that are not current, in order (as the Cards
     tab's, ``admin_cards.priority``): the pair and level with the most users in that level first;
@@ -305,12 +306,13 @@ def _ordered(
         generations = live_generations(session, native=pair.native, learning=pair.learning)
         if not generations:
             continue
+        newest = max(generations)
         if latest_only:
-            generations = [max(generations)]
+            generations = [newest]
         rows = session.exec(
             select(
                 TheoryCard.id, TheoryCard.step, TheoryCard.cefr, TheoryCard.card_llm_model,
-                TheoryCard.card_failed_at, TheoryCard.card_prompt_version,
+                TheoryCard.card_failed_at, TheoryCard.card_prompt_version, TheoryCard.generation,
             )
             .where(
                 TheoryCard.native_language_code == pair.native,
@@ -321,6 +323,8 @@ def _ordered(
         ).all()
         for row in rows:
             if (levels and row.cefr.upper() not in levels) or not where(row):
+                continue
+            if row.generation != newest and row.card_llm_model is not None:
                 continue
             level_count = in_level.get(row.cefr.upper(), 0)
             no_users = level_count == 0
@@ -350,8 +354,8 @@ def card_candidates(
     prompt_filter: str = "",
     stale_prompts: bool = False,
 ) -> list[int]:
-    """Cards of each user pair's latest generation (and of older ones users are pinned to) to
-    make, in order: the pair and level with the most users in that level first; then A1, then A2
+    """Cards of each user pair's latest generation (and the missing ones of older generations
+    users are pinned to, whose made cards are never made again) to make, in order: the pair and level with the most users in that level first; then A1, then A2
     and up; within a level missing, then another model's (the current model's are never made
     again); within that the pair with the most users, then the most speakers of both
     languages, then by step; cards that failed within a week last.

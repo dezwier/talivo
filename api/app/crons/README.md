@@ -199,8 +199,8 @@ Two jobs make it (`theory_catalog` and `theory_card` are off, `enabled: false`, 
   both languages; never a pair no user has (those only from the
   admin, by their row) (`course_service/queue.py` `catalog_pairs`).
 - `theory_card` (off; 04:00, max 100): makes each card's front (title, key form, rule, table), its
-  2–3 examples and question bank (no image), for each user pair's latest generation (and older
-  ones users are pinned to), only in the levels users are in: the pair and level with the most
+  2–3 examples and question bank (no image), for each user pair's latest generation (and the
+  missing cards of older ones users are pinned to; their made cards are never made again), only in the levels users are in: the pair and level with the most
   users in that level first, then A1 before A2 and up; within a level missing before made by an
   older model, then the pair with the most users, then the most speakers of both
   languages, then by step; never a level or pair no user is in (those only
