@@ -28,6 +28,7 @@ extension AuthProviderSession on AuthProvider {
     await _clearSavedUser();
     // The next sign-in must not see this user's cached responses.
     await ApiResponseCache.instance.clearForUser(userId);
+    AnswerStreak.reset();
     _mutateAuthState(() {});
   }
 
@@ -38,6 +39,7 @@ extension AuthProviderSession on AuthProvider {
       // Same resets as another account (see [userDataKey]), then the fresh user.
       _dataResets++;
       await ApiResponseCache.instance.clearForUser(_currentUser?.id);
+      AnswerStreak.reset();
       await _refreshUserFromApi().catchError((_) {});
     } finally {
       _mutateAuthState(() => _isLoading = false);

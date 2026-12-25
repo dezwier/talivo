@@ -867,5 +867,11 @@
   "symbolDrawSelfCheck": "Compare avec le symbole.",
   "symbolDrawGotIt": "Je l’avais",
   "symbolDrawNotYet": "Pas encore",
-  "symbolPlaySound": "Écouter le son"
+  "symbolPlaySound": "Écouter le son",
+  "streakDayCurrent": "Série de jours",
+  "streakDayBest": "Plus longue série de jours",
+  "streakAnswerBest": "Plus de bonnes réponses d'affilée",
+  "streakDays": "{count, plural, one{{count} jour} other{{count} jours}}",
+  "streakDayRule": "Un jour compte à partir de {minutes} minutes de leçons.",
+  "streakKeepToday": "Entraîne-toi aujourd'hui pour garder ta série."
 }

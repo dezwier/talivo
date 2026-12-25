@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/streaks_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/learning_languages_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
@@ -145,6 +146,13 @@ class UserProfileContent extends StatelessWidget {
               onDeleteLanguageProgress: isOwnProfile && !isReadOnly
                   ? onDeleteLanguageProgress
                   : null,
+            ),
+            const SizedBox(height: 16),
+            StreaksCard(
+              key: ValueKey('streaks-${user.id}'),
+              userId: user.id,
+              public: usePublicEndpoint,
+              horizontalMargin: horizontalMargin ?? 0,
             ),
             const SizedBox(height: 16),
             ExerciseCalendarCard(

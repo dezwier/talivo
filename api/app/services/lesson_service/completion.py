@@ -20,6 +20,7 @@ from app.models.models import (
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
 from app.services.course_service.review import record_theory_exercises, valid_theory_items
 from app.services.srs_service import update_srs_for_lesson_script
+from app.services.user_service.streaks import record_lesson_answers
 from app.services.symbol_service.review import (
     record_symbol_exercises,
     symbol_learning_language,
@@ -337,6 +338,9 @@ def complete_lesson_logic(
     # Flush lesson and exercise records; they commit together with the SRS updates below,
     # so a failed SRS update (or a client retry after one) cannot leave a lesson without them.
     try:
+        session.flush()
+        # The user's run of right answers goes on through this lesson's answers.
+        record_lesson_answers(session, user, lesson.id)
         session.flush()
         # Reload from the DB as a commit would (stored times come back naive UTC, as SRS expects).
         session.expire_all()

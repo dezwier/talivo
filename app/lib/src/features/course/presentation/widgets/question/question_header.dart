@@ -39,12 +39,13 @@ class QuestionKindLabel extends StatelessWidget {
   }
 }
 
-/// "🔥 3 in a row": first-try right answers in a row in this lesson. Shows from 2 on and pops
-/// each time it grows.
+/// "🔥 3 in a row": first-try right answers in a row. Shows from 2 on and pops each time it
+/// grows. [compact] is the lesson header's form: the flame and the number only.
 class QuestionStreakBadge extends StatelessWidget {
-  const QuestionStreakBadge({super.key, required this.streak});
+  const QuestionStreakBadge({super.key, required this.streak, this.compact = false});
 
   final int streak;
+  final bool compact;
 
   static const badgeKey = 'question-streak';
 
@@ -54,7 +55,10 @@ class QuestionStreakBadge extends StatelessWidget {
     final theme = Theme.of(context);
     return QuestionFeedback(
       popTick: streak,
-      child: DecoratedBox(
+      child: Semantics(
+        label: AppLocalizations.of(context)!.questionStreak(streak),
+        excludeSemantics: compact,
+        child: DecoratedBox(
         key: const ValueKey<String>(badgeKey),
         decoration: BoxDecoration(
           color: Colors.deepOrange.withValues(alpha: 0.16),
@@ -63,12 +67,13 @@ class QuestionStreakBadge extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
           child: Text(
-            '🔥 ${AppLocalizations.of(context)!.questionStreak(streak)}',
+            compact ? '🔥 $streak' : '🔥 ${AppLocalizations.of(context)!.questionStreak(streak)}',
             style: theme.textTheme.labelMedium?.copyWith(
               color: Colors.deepOrange.shade300,
               fontWeight: FontWeight.w700,
             ),
           ),
+        ),
         ),
       ),
     );

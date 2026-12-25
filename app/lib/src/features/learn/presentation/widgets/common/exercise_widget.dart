@@ -41,7 +41,6 @@ class ExerciseWidget extends StatelessWidget {
   final LessonScenario? lessonScenario;
 
   /// First-try right theory questions in a row before this exercise (a theory question shows it).
-  final int theoryStreak;
 
   const ExerciseWidget({
     super.key,
@@ -57,7 +56,6 @@ class ExerciseWidget extends StatelessWidget {
     this.onDiscoveryImageBackfilled,
     this.onMatchImageAudioCanSubmitChanged,
     this.lessonScenario,
-    this.theoryStreak = 0,
   });
 
   @override
@@ -239,7 +237,6 @@ class ExerciseWidget extends StatelessWidget {
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           learningLanguage: learningLanguage,
-          streak: theoryStreak,
         );
       // Symbol exercises have no concept either: keyed by the exercise (its id names the symbol).
       case ExerciseType.symbolDiscovery:

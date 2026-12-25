@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
+import 'package:archipelago/src/features/shared/data/answer_streak.dart';
 
 /// What happened to a lesson the app tried to send.
 enum _Sent { taken, refused, later }
@@ -55,6 +56,7 @@ class LessonService {
   /// now; false when it stays in the outbox for [sendPending] to try again.
   static Future<bool> record(PendingLesson lesson) async {
     await LessonOutboxStore.put(lesson);
+    AnswerStreak.commit();
     await sendPending(lesson.userId);
     final waiting = await LessonOutboxStore.pending();
     return !waiting.any((other) => other.id == lesson.id);

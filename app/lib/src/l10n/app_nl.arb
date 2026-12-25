@@ -1138,5 +1138,11 @@
   "symbolDrawSelfCheck": "Vergelijk met het symbool.",
   "symbolDrawGotIt": "Ik had het",
   "symbolDrawNotYet": "Nog niet",
-  "symbolPlaySound": "Speel de klank af"
+  "symbolPlaySound": "Speel de klank af",
+  "streakDayCurrent": "Dagenreeks",
+  "streakDayBest": "Langste dagenreeks",
+  "streakAnswerBest": "Meeste goed op rij",
+  "streakDays": "{count, plural, one{{count} dag} other{{count} dagen}}",
+  "streakDayRule": "Een dag telt vanaf {minutes} minuten les.",
+  "streakKeepToday": "Oefen vandaag om je reeks te houden."
 }

@@ -1,5 +1,6 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/shared/domain/streaks.dart';
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/domain/time_frame.dart';
@@ -20,6 +21,10 @@ class UserService {
 
   /// Get paginated list of all users.
   /// When [offset] and [limit] are provided, they override page/pageSize for show-more pagination.
+  /// A user's streaks: their own (signed in) or, with [public], anyone's.
+  static Future<Streaks> getStreaks(int userId, {bool public = false}) async => Streaks.fromJson(
+      await ApiClient().get(public ? '/users/$userId/streaks' : '/users/me/streaks') as Map<String, dynamic>);
+
   static Future<Map<String, dynamic>> getAllUsersList(
     int page, {
     int pageSize = 5,

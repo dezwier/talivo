@@ -1138,5 +1138,11 @@
   "symbolDrawSelfCheck": "Vergleiche mit dem Zeichen.",
   "symbolDrawGotIt": "Ich hatte es",
   "symbolDrawNotYet": "Noch nicht",
-  "symbolPlaySound": "Laut abspielen"
+  "symbolPlaySound": "Laut abspielen",
+  "streakDayCurrent": "Tagesserie",
+  "streakDayBest": "Längste Tagesserie",
+  "streakAnswerBest": "Meiste richtig in Folge",
+  "streakDays": "{count, plural, one{{count} Tag} other{{count} Tage}}",
+  "streakDayRule": "Ein Tag zählt ab {minutes} Minuten Lektionen.",
+  "streakKeepToday": "Übe heute, um deine Serie zu halten."
 }

@@ -3,7 +3,7 @@ Users endpoint for community features.
 """
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session
 
 from app.core.database import get_session
@@ -12,15 +12,18 @@ from app.models.models import User
 from app.schemas.auth import PublicUserResponse
 from app.schemas.language import FirstLearnerResponse
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, Subject, TimeFrame
+from app.schemas.streak import StreaksResponse
 from app.schemas.trophy import TrophiesResponse, TrophyResponse
 from app.services.first_learner_service import first_learner
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service import (
+    DAY_STREAK_MINUTES,
     count_users,
     get_graduated_leaderboard_data,
     get_learning_leaderboard_data,
     get_time_frame_range,
     get_trophies_for_user,
+    streaks_for,
     get_users_by_ids,
     list_users_sorted_by_username,
     public_user_response,
@@ -89,6 +92,40 @@ def get_user_trophies(
 _trophy_response(t) for t in trophies
         ]
     )
+
+
+def _streaks_response(session: Session, user: User) -> StreaksResponse:
+    streaks = streaks_for(session, user)
+    return StreaksResponse(
+        answer_streak=streaks.answer_streak,
+        answer_streak_best=streaks.answer_streak_best,
+        day_streak=streaks.day_streak,
+        day_streak_best=streaks.day_streak_best,
+        day_streak_minutes=DAY_STREAK_MINUTES,
+        practiced_today=streaks.practiced_today,
+        minutes_today=streaks.minutes_today,
+    )
+
+
+@router.get("/me/streaks", response_model=StreaksResponse)
+def get_my_streaks(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """The authenticated user's answer and day streaks."""
+    return _streaks_response(session, current_user)
+
+
+@router.get("/{user_id:int}/streaks", response_model=StreaksResponse)
+def get_user_streaks(
+    user_id: int,
+    session: Session = Depends(get_session),
+):
+    """A user's answer and day streaks (public, for the profile drawer)."""
+    user = session.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return _streaks_response(session, user)
 
 
 @router.get("/list", response_model=LeaderboardResponse)

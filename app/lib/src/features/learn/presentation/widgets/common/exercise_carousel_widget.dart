@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_header.dart';
+import 'package:archipelago/src/features/shared/data/answer_streak.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -62,12 +64,17 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   bool _autoPlayCallbackScheduled = false;
   bool _matchImageAudioCanSubmit = false;
 
-  /// The first outcome of each theory question answered in this lesson, by index.
-  final Map<int, ExerciseOutcome> _theoryOutcomes = {};
+  /// The outcome of each exercise answered in this lesson, by index: the first one given (a
+  /// symbol's is the one that stands, as Mark as correct changes its answer).
+  final Map<int, ExerciseOutcome> _outcomes = {};
+
+  /// Right answers in a row, on from the lessons before this one ([AnswerStreak]).
+  int _streak = 0;
 
   @override
   void initState() {
     super.initState();
+    _startStreak();
     // Autoplay the first exercise when lesson starts
     if (widget.currentIndex == 0) {
       _shouldAutoPlay = true;
@@ -91,7 +98,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
         widget.exercises.length != oldWidget.exercises.length) {
       _matchImageAudioCanSubmit = false;
     }
-    if (_isOtherLesson(oldWidget.exercises)) _theoryOutcomes.clear();
+    if (_isOtherLesson(oldWidget.exercises)) {
+      _outcomes.clear();
+      _startStreak();
+    }
     // Check if we navigated forward (to next exercise)
     if (widget.currentIndex > oldWidget.currentIndex &&
         oldWidget.currentIndex >= 0) {
@@ -125,22 +135,43 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     return now.isNotEmpty && now.first.id != old.first.id;
   }
 
-  /// First-try right theory questions in a row just before [index]; word exercises in between
-  /// neither add nor break it.
-  int _theoryStreakBefore(int index) {
-    var streak = 0;
-    for (var i = index - 1; i >= 0; i--) {
-      if (widget.exercises[i].type != ExerciseType.theoryQuestion) continue;
-      if (_theoryOutcomes[i] != ExerciseOutcome.succeeded) break;
-      streak++;
-    }
-    return streak;
+  /// Whether an exercise of [type] asks something: a card that is only read (a discovery, a
+  /// summary) neither adds to the streak nor ends it.
+  static bool _isAnswer(ExerciseType type) => !const {
+        ExerciseType.discovery,
+        ExerciseType.summary,
+        ExerciseType.theoryDiscovery,
+        ExerciseType.symbolDiscovery,
+        ExerciseType.symbolSummary,
+      }.contains(type);
+
+  /// A lesson starts: its streak goes on from the last lesson's, read from the API when the
+  /// app does not know it yet.
+  void _startStreak() {
+    AnswerStreak.start();
+    _streak = AnswerStreak.base;
+    AnswerStreak.load().then((changed) {
+      if (changed && mounted) setState(_countStreak);
+    });
+  }
+
+  void _countStreak() {
+    final answered = _outcomes.keys.toList()..sort();
+    _streak = AnswerStreak.through(
+        [for (final i in answered) _outcomes[i] == ExerciseOutcome.succeeded]);
   }
 
   void _onExerciseComplete(Exercise exercise, ExerciseOutcome outcome,
       {int? hintCount, String? failureReason}) {
-    if (exercise.type == ExerciseType.theoryQuestion) {
-      _theoryOutcomes.putIfAbsent(widget.currentIndex, () => outcome);
+    if (_isAnswer(exercise.type)) {
+      if (exercise.type.isSymbol) {
+        _outcomes[widget.currentIndex] = outcome;
+      } else {
+        _outcomes.putIfAbsent(widget.currentIndex, () => outcome);
+      }
+      final before = _streak;
+      _countStreak();
+      if (_streak != before && mounted) setState(() {});
     }
     widget.onExerciseComplete?.call(exercise, outcome,
         hintCount: hintCount, failureReason: failureReason);
@@ -264,6 +295,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: QuestionStreakBadge(streak: _streak, compact: true),
             ),
           ],
         ),
@@ -467,8 +502,6 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                         onExerciseComplete: widget.onExerciseComplete == null
                             ? null
                             : _onExerciseComplete,
-                        theoryStreak:
-                            _theoryStreakBefore(widget.currentIndex),
                         onDiscoveryAudioBackfilled:
                             widget.onDiscoveryAudioBackfilled,
                         onDiscoveryImageBackfilled:

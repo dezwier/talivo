@@ -6,6 +6,7 @@ import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/app_session.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
+import 'package:archipelago/src/features/shared/data/answer_streak.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_profile_api.dart';

@@ -1503,5 +1503,39 @@
   "symbolDrawSelfCheck": "Compare with the symbol.",
   "symbolDrawGotIt": "I got it",
   "symbolDrawNotYet": "Not yet",
-  "symbolPlaySound": "Play the sound"
+  "symbolPlaySound": "Play the sound",
+  "streakDayCurrent": "Day streak",
+  "@streakDayCurrent": {
+    "description": "Profile: label of the number of days in a row the user practiced, up to today."
+  },
+  "streakDayBest": "Longest day streak",
+  "@streakDayBest": {
+    "description": "Profile: label of the user's longest run of days in a row with practice."
+  },
+  "streakAnswerBest": "Most right in a row",
+  "@streakAnswerBest": {
+    "description": "Profile: label of the user's longest run of right answers in a row, across lessons."
+  },
+  "streakDays": "{count, plural, one{{count} day} other{{count} days}}",
+  "@streakDays": {
+    "description": "A number of days, the value of a day streak.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDayRule": "A day counts from {minutes} minutes of lessons.",
+  "@streakDayRule": {
+    "description": "Profile: what makes a day count for the day streak.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "streakKeepToday": "Practice today to keep your streak.",
+  "@streakKeepToday": {
+    "description": "Profile: shown when the user has a day streak but has not practiced enough today yet."
+  }
 }

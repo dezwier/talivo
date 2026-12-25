@@ -43,6 +43,11 @@ class User(SQLModel, table=True):
     # IANA timezone for daily limits (e.g. "Europe/Brussels"). None = UTC.
     timezone: Optional[str] = Field(default=None)
 
+    # Right answers in a row, across lessons and across symbols, words and rules: the run the
+    # user is on and the longest ever (user_service.streaks; kept as each lesson is recorded).
+    answer_streak: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    answer_streak_best: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+
     # Denormalized trophy counts (incremented when a trophy is awarded; never decremented).
     trophy_write_count: int = Field(default=0)
     trophy_learn_count: int = Field(default=0)

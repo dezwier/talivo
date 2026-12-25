@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:archipelago/src/features/profile/presentation/widgets/streaks_card.dart';
+import 'package:archipelago/src/features/shared/domain/streaks.dart';
+import '../../support/pump_app.dart';
+
+String _text(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(ValueKey<String>(key))).data!;
+
+void main() {
+  test('streaks read from the API, and from one that knows none', () {
+    final streaks = Streaks.fromJson({
+      'answer_streak': 4,
+      'answer_streak_best': 31,
+      'day_streak': 6,
+      'day_streak_best': 12,
+      'day_streak_minutes': 10,
+      'practiced_today': true,
+      'minutes_today': 14,
+    });
+    expect((streaks.answerStreak, streaks.answerStreakBest), (4, 31));
+    expect((streaks.dayStreak, streaks.dayStreakBest, streaks.practicedToday), (6, 12, true));
+    expect(Streaks.fromJson(const {}).dayStreakMinutes, 10);
+  });
+
+  testWidgets('the card shows the day streak, the longest one and the longest run of right answers',
+      (tester) async {
+    await tester.pumpWidget(localizedApp(StreaksCard(
+      userId: 1,
+      load: () async => const Streaks(
+          answerStreak: 4, answerStreakBest: 31, dayStreak: 1, dayStreakBest: 12, practicedToday: true),
+    )));
+    expect(_text(tester, StreaksCard.dayCurrentKey), '–', reason: 'a dash until the streaks are read');
+    await tester.pump();
+    expect(_text(tester, StreaksCard.dayCurrentKey), '1 day');
+    expect(_text(tester, StreaksCard.dayBestKey), '12 days');
+    expect(_text(tester, StreaksCard.answerBestKey), '31');
+    expect(find.text('A day counts from 10 minutes of lessons.'), findsOneWidget);
+  });
+
+  testWidgets('a streak that today has not been added to asks for practice, on the own profile only',
+      (tester) async {
+    Future<Streaks> load() async => const Streaks(dayStreak: 3, dayStreakBest: 3);
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, load: load)));
+    await tester.pump();
+    expect(find.text('Practice today to keep your streak.'), findsOneWidget);
+
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 2, public: true, load: load)));
+    await tester.pump();
+    expect(find.text('Practice today to keep your streak.'), findsNothing);
+    expect(_text(tester, StreaksCard.dayCurrentKey), '3 days');
+  });
+
+  testWidgets('nothing is shown when the streaks cannot be read', (tester) async {
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, load: () async => throw Exception('offline'))));
+    await tester.pump();
+    expect(find.byKey(const ValueKey<String>(StreaksCard.cardKey)), findsNothing);
+  });
+}
