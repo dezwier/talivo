@@ -7,7 +7,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Inner content for trophies: loading, empty, or one row of cups per subject the user has
-/// trophies in (Symbols, Words, Rules), each row under the subject's name.
+/// trophies in (Symbols, Words, Rules).
 /// Used inside [TrophiesCard] or inside the summary card.
 /// When [trophyOwner] and [onTrophyGroupTap] are set, tapping a cup opens the trophy detail drawer.
 class TrophiesContent extends StatelessWidget {
@@ -81,13 +81,6 @@ class TrophiesContent extends StatelessWidget {
     return maxHeight + _rowTop;
   }
 
-  static String _subjectLabel(AppLocalizations l10n, StudyMode mode) =>
-      switch (mode) {
-        StudyMode.symbols => l10n.studyModeSymbols,
-        StudyMode.vocabulary => l10n.studyModeVocabulary,
-        StudyMode.theory => l10n.studyModeTheory,
-      };
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -100,16 +93,11 @@ class TrophiesContent extends StatelessWidget {
           languageOrder);
       if (groups.isEmpty) continue;
       if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
-      rows.add(Text(
-        _subjectLabel(l10n, mode),
+      // No name over a row: each cup's emblem says its subject.
+      rows.add(KeyedSubtree(
         key: ValueKey<String>('trophies-${mode.subject}'),
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+        child: _buildRow(context, groups),
       ));
-      rows.add(const SizedBox(height: 4));
-      rows.add(_buildRow(context, groups));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
