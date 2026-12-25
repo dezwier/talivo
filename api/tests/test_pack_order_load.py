@@ -171,3 +171,59 @@ def test_correction_matches_the_word_a_model_version_shows(test_user):
         assert (texts[KANJI], texts[HIRAGANA]) == ("晩ご飯", "ばんごはん")
         assert session.exec(select(LemmaVersion).where(LemmaVersion.lemma_id == lemma_id)).all() == []
     assert _load(apply_corrections, "jp", [row]) == (0, [])
+
+
+def test_field_correction_keeps_the_word_its_versions_and_forms(test_user):
+    """Only the pronunciation and the example are wrong: they change in the lemma's own rows and
+    in every model version; the word, the versions and the generated forms stay."""
+    user, _ = test_user
+    with Session(engine) as session:
+        first, _, a, _ = _world(session, user.id)
+        lemma_id = int(session.exec(select(Lemma.id).where(Lemma.concept_id == a)).one())
+        for model in ("gpt-old", "gpt-new"):
+            content = {"ipa": f"ipa-{model}", "description": "old", "scripts": {str(KANJI): "列車"},
+                       "word": {"pos": "noun", "example_sentence": f"ex-{model}"}}
+            session.add(LemmaVersion(lemma_id=lemma_id, model=model, content=json.dumps(content)))
+        session.add(GrammarBreakdown(lemma_id=lemma_id, explanation_language_code="en", explanation="{}", model="gpt-new"))
+        session.commit()
+    row = {"concept_id": str(a), "old_text": "列車", "text": "", "ipa": "ɾeɕɕa", "description": "",
+           "example_sentence": "列車が来ます。"}
+
+    assert _load(apply_corrections, "jp", [row]) == (1, [])
+    with Session(engine) as session:
+        lemma = session.get(Lemma, lemma_id)
+        assert (lemma.ipa, lemma.description) == ("ɾeɕɕa", "old")
+        word = session.get(LemmaWord, lemma_id)
+        assert (word.example_sentence, word.variant_text, word.details) == ("列車が来ます。", "古", {"plural": "古"})
+        texts = dict(session.exec(select(LemmaScript.script_id, LemmaScript.text).where(LemmaScript.lemma_id == lemma_id)).all())
+        assert texts[KANJI] == "列車"
+        versions = session.exec(select(LemmaVersion).where(LemmaVersion.lemma_id == lemma_id)).all()
+        assert len(versions) == 2
+        for version in versions:
+            data = json.loads(version.content)
+            assert (data["ipa"], data["description"], data["word"]["example_sentence"]) == ("ɾeɕɕa", "old", "列車が来ます。")
+        # The description did not change, so the breakdown stays.
+        assert len(session.exec(select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)).all()) == 1
+    assert _load(apply_corrections, "jp", [row]) == (0, [])
+
+
+def test_shipped_lithuanian_a1_files_agree():
+    corrections = read_csv("lemma_corrections/lt_A1.csv")
+    assert len(corrections) == len({row["concept_id"] for row in corrections}) == 207
+    new_words = [row for row in corrections if row["text"].strip()]
+    assert len(new_words) == 20
+    for row in corrections:
+        assert row["old_text"].strip()
+        assert any(row[key].strip() for key in ("text", "ipa", "description", "example_sentence"))
+    for row in new_words:  # a new word comes with its pronunciation and an example
+        assert row["text"] != row["old_text"] and row["ipa"].strip() and row["example_sentence"].strip()
+
+    order = read_csv("pack_orders/lt_A1.csv")
+    assert len(order) == len({row["concept_id"] for row in order}) == 1000
+    assert sorted(int(row["place"]) for row in order) == list(range(1, 1001))
+    placed = {row["concept_id"]: row["word"] for row in order}
+    for row in new_words:  # the order was made for the corrected word
+        assert placed[row["concept_id"]] == row["text"]
+    for row in corrections:
+        if not row["text"].strip():
+            assert placed[row["concept_id"]] == row["old_text"]

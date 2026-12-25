@@ -1,6 +1,8 @@
 """Read a level's cards for one language from the Talivo API, and prepare and combine ratings.
 
     python cards.py fetch  <work> <language> <band>           # -> <work>/cards.json
+    python cards.py correct <work> <corrections.csv>           # cards.json as it will be once the
+                                                               # quality-control corrections are live
     python cards.py batch  <work> [--size 145] [--seeds 11 29] # -> <work>/batch_r<round>_<n>.tsv
     python cards.py combine <work>                             # out_r*_*.tsv -> <work>/rated.json
 
@@ -60,6 +62,9 @@ def fetch(work, language, band):
                     "scripts": {s["script_code"]: s["text"] for s in word.get("script_texts") or []},
                     "ipa": word.get("ipa"), "description": word.get("description"),
                     "example": (word.get("lemma_word") or {}).get("example_sentence"),
+                    "gender": (word.get("lemma_word") or {}).get("gender"),
+                    "article": (word.get("lemma_word") or {}).get("article"),
+                    "variant": (word.get("lemma_word") or {}).get("variant_text"),
                 })
             if not answer.get("has_next"):
                 break
@@ -68,6 +73,28 @@ def fetch(work, language, band):
     missing = [c["id"] for c in cards if not c["word"]]
     print(f"{len(cards)} cards in {len(packs)} packs; without a {language} word: {len(missing)}; "
           f"with more than one: {sum(1 for c in cards if c['lemmas'] > 1)}")
+
+
+def correct(work, corrections):
+    """Apply a lemma-quality-control corrections file to cards.json, so the words are rated as
+    learners will see them, before that file is live."""
+    cards = json.load(open(f"{work}/cards.json"))
+    by_id = {c["id"]: c for c in cards}
+    words = 0
+    for fix in csv.DictReader(open(corrections, encoding="utf-8")):
+        card = by_id[int(fix["concept_id"])]
+        new = (fix.get("text") or "").strip()
+        if new and new != card["word"]:
+            assert card["word"] == fix["old_text"], (card["id"], card["word"], fix["old_text"])
+            card["word"], words = new, words + 1
+            for code in card["scripts"]:
+                if (fix.get(code) or "").strip():
+                    card["scripts"][code] = fix[code].strip()
+        for key, column in (("ipa", "ipa"), ("description", "description"), ("example", "example_sentence")):
+            if (fix.get(column) or "").strip():
+                card[key] = fix[column].strip()
+    json.dump(cards, open(f"{work}/cards.json", "w"), ensure_ascii=False, indent=1)
+    print(f"cards.json corrected; {words} cards have a new word")
 
 
 def batch(work, size=145, seeds=(11, 29)):
@@ -118,4 +145,4 @@ def combine(work):
 
 if __name__ == "__main__":
     command, work, *rest = sys.argv[1:]
-    {"fetch": fetch, "batch": batch, "combine": combine}[command](work, *rest)
+    {"fetch": fetch, "correct": correct, "batch": batch, "combine": combine}[command](work, *rest)

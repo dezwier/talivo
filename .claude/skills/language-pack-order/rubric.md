@@ -5,7 +5,7 @@ You rate vocabulary cards for an English speaker who is starting Japanese from z
 (This is the Japanese rubric. For another language, replace the language name, the textbooks named and the fixed examples; keep the scale, the groups and the output format.)
 Each row is one card: id, English word, the Japanese word on the card, its reading, part of speech, and the meaning.
 
-For every row give three things.
+For every row give a rating, a group and, rarely, a flag.
 
 ## 1. rating (integer 1-10): how early does a learner of Japanese need THIS Japanese word?
 
@@ -36,12 +36,10 @@ Use the whole scale. In a typical batch roughly a tenth of the words deserve 10 
 ## 2. group: exactly one of these names
 pronouns | greetings and courtesy | question words | numbers and amounts | core verbs | movement verbs | other verbs | describing words | grammar and linking words | time and calendar | family and people | body and health | food and drink | home and household | clothes | town and places | transport and travel | nature and weather | animals | school and work | shopping and money | colours | feelings | free time | position and direction | other
 
-## 3. better: empty, or the Japanese word that should be on this card instead
-
-Fill it ONLY when the Japanese on the card is wrong for the given meaning and part of speech, is an unnatural or bookish choice where an everyday word exists, or is a paraphrase where Japanese has a normal word. Give exactly one replacement, written the way a Japanese dictionary for learners writes it (kanji where usual, kana where the word is normally written in kana). Leave it empty when the card's word is acceptable, even if other words also exist, and when Japanese simply has no word for the idea.
-
-## 4. flag: empty, or one short note (under 12 words) when something is off:
-why the replacement is better, or that the Japanese is a phrase, or that Japanese has no word for this.
+## 3. flag: empty, or one short note (under 12 words) when something is off:
+the word is a phrase, the language has no word for this, or the word looks wrong for the meaning.
+(Wrong words are corrected before the ordering, by the lemma-quality-control skill; a flag here
+is only a last net.)
 
 ## Output
-Write a tab-separated file with the header `id	rating	group	better	flag` and exactly one line per input row, same ids, none missing, none added, five columns on every line. Rate the word on the card, not your replacement. Nothing else in the file.
+Write a tab-separated file with the header `id	rating	group	flag` and exactly one line per input row, same ids, none missing, none added, four columns on every line. Nothing else in the file.

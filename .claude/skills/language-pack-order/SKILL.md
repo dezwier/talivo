@@ -1,6 +1,6 @@
 ---
 name: language-pack-order
-description: Give one learning language its own order of the words in a CEFR level of Talivo (which cards are in A1.1, A1.2, ...), with word corrections. Use when asked to reorder a level for a language, to "do for X what was done for Japanese A1", or to redo an existing language order.
+description: Give one learning language its own order of the words in a CEFR level of Talivo (which cards are in A1.1, A1.2, ...). Use when asked to reorder a level for a language, to "do for X what was done for Japanese A1", or to redo an existing language order.
 ---
 
 # A language's own pack order
@@ -8,7 +8,7 @@ description: Give one learning language its own order of the words in a CEFR lev
 Every language learns a level's cards in the shared order (`concept_topic`) unless it has its own.
 A language's own order is a place per card (`lemma.pack_place`) plus the list of the level's packs
 (`pack_language_order`); `api/app/services/pack_view.py` explains what learners then see. Japanese
-A1 was the first (migration 235, 25 December 2026). The design is in
+A1 was the first (migration 235, 25 December 2026), Lithuanian A1 the second (migration 238). The design is in
 `docs/superpowers/specs/2026-12-25-pack-order-per-language-design.md`.
 
 The order is made by Claude in a session and delivered as files. There is no ordering prompt in
@@ -20,8 +20,10 @@ Rules that hold for every language:
 - Do one language and one level at a time, and only a level whose cards all have a lemma in that
   language. If some are missing, ask the owner to fill them first.
 - Work from production data. Staging is an older copy and its words differ.
-- Nothing is written to a database by hand. The order and the corrections are committed files
-  that a migration applies, on staging first.
+- Run the `lemma-quality-control` skill for the language and level first. The order is made for
+  the corrected words; wrong words are not this skill's job.
+- Nothing is written to a database by hand. The order is a committed file that a migration
+  applies, on staging first.
 
 ## What you need
 
@@ -35,12 +37,15 @@ The scripts are next to this file.
 ## Steps
 
 1. **Read the cards.** `python cards.py fetch <work> <language> <band>` writes `cards.json` and
-   says how many cards have no word or more than one. Stop if any card has none.
+   says how many cards have no word or more than one. Stop if any card has none. If the
+   quality-control corrections are not live on production yet, apply them to the work copy:
+   `python cards.py correct <work> <corrections.csv>`.
 
 2. **Adapt the rubric.** Copy `rubric.md` to `<work>` and rewrite it for the language: its name,
    the beginner textbooks or exams that define "early" for it, and about 15 fixed example words
    with their ratings, spread over the whole scale. Keep the 26 group names and the output format.
-   Say what must not lower a rating (for Japanese: difficult kanji on a very common word).
+   Say what must not lower a rating (for Japanese: difficult kanji on a very common word; for
+   Lithuanian: length, diacritics or a hard declension).
 
 3. **Rate every word twice.** `python cards.py batch <work>` writes two rounds of batches of 145
    cards, each round mixed differently. Give each batch to its own fresh subagent with the rubric
@@ -49,34 +54,26 @@ The scripts are next to this file.
 
 4. **Combine.** `python cards.py combine <work>` writes `rated.json` and lists the cards whose two
    ratings are 3 or more apart. Look at those yourself and settle them by editing the two ratings
-   in `rated.json`. For Japanese A1, 965 of 1,000 cards were within one point.
+   in `rated.json`. Within one point: 965 of 1,000 cards for Japanese A1, 977 for Lithuanian.
 
-5. **Decide the corrections yourself.** The raters propose a replacement where a word looks wrong.
-   Do not take the proposals as they come: of 121 proposals for Japanese, 32 were kept. Keep a
-   replacement when the word is a mistake for the meaning and part of speech, or clearly not the
-   everyday word (列車 for "train", ミルク for "milk"). Drop it when the card's word is acceptable
-   or the change is a matter of taste. Write `<work>/corrections.csv` with the columns of
-   `api/app/data/lemma_corrections/jp_A1.csv`: `concept_id, english, old_text, text`, one column
-   per other script of the language, `ipa, description, example_sentence, score`.
-   - `old_text` is the word on the card now, exactly as `cards.json` has it. That is the word
-     learners see, which can be the newest model's version over an older stored word; the loader
-     matches either. A lemma that shows it in neither is left alone and named in the deploy log.
-   - Give every script the language has, including a hidden reading script: Japanese audio is
-     spoken from `hiragana`, so a correction without it would keep the old sound.
-   - The example sentence must contain the new word; the description is in the learning language.
-   - `score` is your rating of the corrected word on the rubric's scale.
-   - A corrected lemma becomes a hand-typed one: its stored model versions and the forms generated
-     for the old word are removed, so every learner sees the correction and the model never
-     remakes it. Correct only what is wrong; tell the owner how many cards this touches.
+5. **Read the raters' flags.** A rater flags a word that looks wrong for its meaning. Each real
+   one goes back to quality control: add it to that skill's corrections file (word, IPA, example,
+   description), and list it in `<work>/corrections.csv` with the columns
+   `concept_id, old_text, text, score`, where `score` is your rating of the corrected word on
+   the rubric's scale. `build_order.py` then orders the corrected word. Flags that only say
+   "two-word phrase" or "same word as another card" need no correction.
 
 6. **Judge the repeated words.** Many languages put one word on several cards (見る for look, see
    and watch). List the repeats (group `rated.json` by word after applying the corrections) and
    write `<work>/judgments.json`:
    - `second_meanings`: the card teaches another meaning of the same word (高い "high" next to
      "expensive"). It is placed right after the first card.
-   - `different_words`: written the same by accident (空 sky, 空 empty). Placed on its own score.
+   - `different_words`: written the same by accident (空 sky, 空 empty), or a second meaning that
+     is much less useful than the first (Taip "as" next to Taip "yes"). Placed on its own score.
    - Everything else is the same meaning again and goes to the end of the level.
-   `api/app/data/pack_orders/jp_A1.judgments.json` is the Japanese example.
+   `api/app/data/pack_orders/jp_A1.judgments.json` is the Japanese example. `sets` in the same
+   file overrides a fixed set when the language names a part of speech differently (Lithuanian
+   numbers are `numeral`, see `lt_A1.judgments.json`); check the printed blocks for `numbers 1-10`.
 
 7. **Build the order.** `python build_order.py <work> <language> <band>` writes
    `<work>/<language>_<band>.csv` and prints the checks. Read them:
@@ -87,22 +84,24 @@ The scripts are next to this file.
    Then read the first 300 words as a learner would. If a pack reads wrong, change the inputs (a
    rating, a judgment, the topic list in `build_order.py`), never the output file by hand.
 
-8. **Show the owner before building.** The first three packs block by block, the corrections with
-   old and new word, the biggest movers, and the repeats at the end. Wait for their yes.
+8. **Show the owner** the first three packs block by block, the biggest movers, and the repeats
+   at the end. Wait for their yes unless they already asked you to run it through.
 
 9. **Ship it.**
-   - Copy the order to `api/app/data/pack_orders/<language>_<band>.csv`, the corrections to
-     `api/app/data/lemma_corrections/<language>_<band>.csv`, the judgments next to the order.
-   - Add a migration after the latest one that calls `apply_corrections` and then `apply_order`
-     from `api/app/services/pack_order_load.py`, as `load()` in
-     `api/alembic/versions/235_pack_language_order.py` does. No schema change is needed.
-   - Add the language's files to `test_shipped_japanese_a1_files_agree` in
-     `api/tests/test_pack_order_load.py`, or a copy of it.
+   - Copy the order to `api/app/data/pack_orders/<language>_<band>.csv` and the judgments next
+     to it.
+   - Add a migration after the quality-control one that calls `apply_order` from
+     `api/app/services/pack_order_load.py`, as `api/alembic/versions/238_lt_a1_pack_order.py`.
+     No schema change is needed.
+   - Add a test of the files like `test_shipped_lithuanian_a1_files_agree` in
+     `api/tests/test_pack_order_load.py`: every corrected word is the word that was ordered.
    - Run `python -m pytest tests` in `api/`, push to `development`, and check staging: read pack 1
      as a learner of the language (logged in, or compare `pack_links` in a shell) against the
-     first 100 lines of the file, and check every corrected card shows its new word. The deploy log prints how many words were corrected and placed
-     and every card left alone.
+     first 100 lines of the file. The deploy log prints how many cards were placed and every card
+     left alone.
    - Production only when the owner asks.
+   - Report: cards placed, how many changed pack, how many moved three packs or more, the
+     repeats sent to the end, and the first words of pack 1 before and after.
 
 ## Redoing an order
 

@@ -95,6 +95,8 @@ def main(work, language, band):
         for row in same[1:]:
             if row["id"] in in_set or row["id"] in different_words:
                 continue
+            if row["id"] in second_meanings and first["id"] in in_set:
+                continue  # a set stays whole: the second meaning is placed on its own score
             if row["id"] in second_meanings:
                 follow[first["id"]].append(row)
                 row["note"] = "second meaning of " + first["en"]
