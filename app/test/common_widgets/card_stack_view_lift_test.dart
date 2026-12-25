@@ -81,6 +81,27 @@ class _HomeState extends State<_Home> {
 }
 
 void main() {
+  testWidgets('a full card fills its place down to the gutter, whatever the bottom safe area', (tester) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(size: Size(390, 844), padding: EdgeInsets.only(bottom: 90)),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: CardStackItem(
+              key: ValueKey<String>('item'),
+              child: SafeArea(top: false, child: SizedBox.expand(key: ValueKey<String>('card'))),
+            ),
+          ),
+        ),
+      ),
+    );
+    final item = tester.getRect(find.byKey(const ValueKey<String>('item')));
+    final card = tester.getRect(find.byKey(const ValueKey<String>('card')));
+    expect(item.bottom - card.bottom, 16);
+  });
+
   testWidgets('a card turning as the full cards open or close breaks nothing', (tester) async {
     await pumpLocalizedApp(tester, const _Home(), scaffold: false, size: const Size(390, 844));
     Future<void> frames(int n) async {

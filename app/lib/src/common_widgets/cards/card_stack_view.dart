@@ -139,7 +139,15 @@ class CardStackItem extends StatelessWidget {
         final height = math.min(dictionaryCardContentWidth(width) * aspect, screen.height * 0.7);
         return Padding(
           padding: dictionaryCardRowPadding(),
-          child: Center(child: SizedBox(width: width, height: height, child: child)),
+          // The room past the last card clears the bottom bar; a card keeps none of its own,
+          // so the cards lie as close as the word cards.
+          child: Center(
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: MediaQuery.removePadding(context: context, removeBottom: true, child: child),
+            ),
+          ),
         );
       },
     );
