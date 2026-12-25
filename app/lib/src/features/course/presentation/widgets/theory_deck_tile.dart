@@ -9,10 +9,11 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// One learned theory card in the Cards tab's grid (Theory mode), a small card that turns
-/// ([CardTile]). Its front is all art, in its topic's colours: the title on its foot, its key on a
-/// quiet label at the top (not in the [test] view, where the key is to be recalled) and, once
-/// graduated, a gold medal in its corner. Its back
-/// explains: the key and the rule. A tap opens the card ([onTap]).
+/// ([CardTile]). Both sides are its art in its topic's colours, with its topic on a quiet label at
+/// the top ("Sounds") and, once graduated, a gold medal in its corner. The front has the title on
+/// its foot, the back the card's key there (`č = ch`). The colours are faint in the first bin and
+/// grow with every bin, full once graduated ([strength]), as a symbol's tile. A tap opens the
+/// card ([onTap]).
 class TheoryDeckTile extends StatelessWidget {
   const TheoryDeckTile({
     super.key,
@@ -25,139 +26,145 @@ class TheoryDeckTile extends StatelessWidget {
 
   final CourseStep step;
 
-  /// The step's card (its key, `č = ch`, and its rule); null when it did not load.
+  /// The step's card (its key, `č = ch`); null when it did not load.
   final TheoryCard? card;
 
   /// The card is on its way: a pulse where its key goes.
   final bool pending;
   final VoidCallback onTap;
+
+  /// The Cards view (the full cards open on their question): a change shows the front again.
   final bool test;
 
-  /// About square where three tiles stand across a phone.
-  static const height = 118.0;
+  /// Room for the topic's label and three lines of title.
+  static const height = 98.0;
   static const radius = 14.0;
 
+  /// The bin a card graduates at, when the board does not say (the platform's default).
+  static const graduationBin = 8;
+
   /// The dark shade at the art's foot, under three lines of title.
-  static const _shadeHeight = 84.0;
+  static const _shadeHeight = 70.0;
   static const graduatedKey = 'theory-deck-tile-graduated';
   static const keyPlaceholderKey = 'theory-deck-tile-key-placeholder';
   static const backKey = 'theory-deck-tile-back';
+  static const topicKey = 'theory-deck-tile-topic';
+  static const artKey = 'theory-deck-tile-art';
 
   static String tileKey(int id) => 'theory-deck-tile-$id';
+
+  /// How strongly a card's tile takes its topic's colours: faint in the first bins, more with
+  /// every bin, the full colours once graduated (as a symbol's tile).
+  static double strength(CourseStep step) {
+    if (step.graduated) return 1;
+    const steps = graduationBin - 1;
+    return 0.14 + 0.46 * ((step.leitnerBin - 1).clamp(0, steps) / steps);
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = TheoryCardTopic.of(step.category).ink(theme.brightness);
+    final topic = TheoryCardTopic.of(step.category);
+    final look = _Look.of(theme, topic, step);
+    final label = topic.label(AppLocalizations.of(context)!);
     return CardTile(
       key: ValueKey<String>(tileKey(step.id)),
       identity: (step.id, test),
       radius: radius,
-      front: _front(theme, ink),
-      back: _back(theme, ink),
+      front: _side(theme, look, label, _foot(theme, look, step.title, lines: 3)),
+      back: KeyedSubtree(key: const ValueKey<String>(backKey), child: _side(theme, look, label, _keyFoot(theme, look))),
       onTap: onTap,
     );
   }
 
-  Widget _front(ThemeData theme, Color ink) {
+  /// A side: the art at the card's strength, the topic's label at the top, [foot] at the bottom.
+  Widget _side(ThemeData theme, _Look look, String label, Widget foot) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        TheoryCardArt(seed: step.id, topic: TheoryCardTopic.of(step.category)),
-        // The title on the art's foot, white on a shade that darkens whatever is under it.
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: _shadeHeight,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x00000000), Color(0x80000000), Color(0xD9000000)],
-                stops: [0, 0.4, 1],
+        ColoredBox(color: look.fill),
+        Opacity(
+          key: const ValueKey<String>(artKey),
+          opacity: look.strength,
+          child: TheoryCardArt(seed: step.id, topic: TheoryCardTopic.of(step.category)),
+        ),
+        // Light text stands on a shade that darkens whatever art is under it.
+        if (look.lightText)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: _shadeHeight,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0x00000000),
+                    Colors.black.withValues(alpha: 0.5 * look.strength),
+                    Colors.black.withValues(alpha: 0.85 * look.strength),
+                  ],
+                  stops: const [0, 0.4, 1],
+                ),
               ),
             ),
           ),
-        ),
-        if (!test) Positioned(left: 7, right: 34, top: 7, child: Align(alignment: Alignment.topLeft, child: _keyLabel(theme, ink))),
-        if (step.graduated) const Positioned(top: 6, right: 6, child: _MasteredBadge()),
         Positioned(
-          left: 9,
-          right: 9,
-          bottom: 8,
-          child: Text(
-            step.title,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              height: 1.15,
-              color: Colors.white,
-              shadows: const [Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 1))],
-            ),
-          ),
+          left: 7,
+          right: step.graduated ? 32 : 7,
+          top: 7,
+          child: Align(alignment: Alignment.topLeft, child: _topicLabel(theme, look, label)),
         ),
+        if (step.graduated) const Positioned(top: 6, right: 6, child: _MasteredBadge()),
+        Positioned(left: 9, right: 9, bottom: 8, child: foot),
       ],
     );
   }
 
-  /// The explanation: the key, then as much of the rule as fits (the title while there is none).
-  Widget _back(ThemeData theme, Color ink) {
-    final cardKey = card?.content.key ?? '';
-    // Plain text: the rule's code marks are dropped.
-    final rule = (card?.content.rule ?? '').replaceAll('`', '').trim();
-    return Padding(
-      key: const ValueKey<String>(backKey),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (cardKey.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  cardKey,
-                  maxLines: 1,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.2, color: ink),
-                ),
-              ),
-            ),
-          Expanded(
-            child: Text(
-              rule.isEmpty ? step.title : rule,
-              overflow: TextOverflow.fade,
-              style: theme.textTheme.bodySmall?.copyWith(height: 1.25, color: theme.colorScheme.onSurface.withValues(alpha: 0.8)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  TextStyle _footStyle(ThemeData theme, _Look look) => (theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
+        fontWeight: FontWeight.w700,
+        height: 1.15,
+        color: look.text,
+        shadows: look.lightText ? const [Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 1))] : null,
+      );
 
-  Widget _keyLabel(ThemeData theme, Color ink) {
+  Widget _foot(ThemeData theme, _Look look, String text, {required int lines}) =>
+      Text(text, maxLines: lines, overflow: TextOverflow.ellipsis, style: _footStyle(theme, look));
+
+  /// The back's foot: the key on one line, shrunk to fit (a pulse while it is on its way; the
+  /// title when the card has no key).
+  Widget _keyFoot(ThemeData theme, _Look look) {
     if (pending) {
-      return LearnPulsingPlaceholder(
-        builder: (context, fill) => Container(
-          key: const ValueKey<String>(keyPlaceholderKey),
-          width: 60,
-          height: 25,
-          decoration: BoxDecoration(color: theme.colorScheme.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
-          foregroundDecoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(8)),
+      return Align(
+        alignment: Alignment.bottomLeft,
+        child: LearnPulsingPlaceholder(
+          builder: (context, fill) => Container(
+            key: const ValueKey<String>(keyPlaceholderKey),
+            width: 60,
+            height: 22,
+            decoration: BoxDecoration(color: theme.colorScheme.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
+            foregroundDecoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(8)),
+          ),
         ),
       );
     }
-    final text = card?.content.key;
-    if (text == null || text.isEmpty) return const SizedBox.shrink();
-    // Quiet: no shadow, the surface showing a little of the art, where the art already fades.
+    final text = card?.content.key ?? '';
+    if (text.isEmpty) return _foot(theme, look, step.title, lines: 3);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.bottomLeft,
+      child: Text(text, maxLines: 1, style: _footStyle(theme, look).copyWith(fontSize: 18, height: 1.2)),
+    );
+  }
+
+  /// The topic ("Sounds") on a quiet label of the card's surface colour, in the topic's ink.
+  Widget _topicLabel(ThemeData theme, _Look look, String label) {
     return DecoratedBox(
+      key: const ValueKey<String>(topicKey),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 2, 8, 3),
@@ -165,12 +172,44 @@ class TheoryDeckTile extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            text,
+            label,
             maxLines: 1,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.2, color: ink),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.2, letterSpacing: 0.2, color: look.ink),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A tile's colours at its card's strength.
+class _Look {
+  const _Look({required this.strength, required this.fill, required this.lightText, required this.text, required this.ink});
+
+  /// How much of the topic's colours shows ([TheoryDeckTile.strength]).
+  final double strength;
+
+  /// Under the art: the topic's ground laid over the card's surface, as strong as [strength].
+  final Color fill;
+
+  /// The foot's text is white (on a dark [fill]); else the surface's own ink.
+  final bool lightText;
+  final Color text;
+
+  /// The topic's ink, for its label.
+  final Color ink;
+
+  static _Look of(ThemeData theme, TheoryCardTopic topic, CourseStep step) {
+    final scheme = theme.colorScheme;
+    final strength = TheoryDeckTile.strength(step);
+    final fill = Color.alphaBlend(topic.palette.background.withValues(alpha: strength), scheme.surface);
+    final light = fill.computeLuminance() <= 0.42;
+    return _Look(
+      strength: strength,
+      fill: fill,
+      lightText: light,
+      text: light ? Colors.white : const Color(0xFF1B1B1F),
+      ink: topic.ink(theme.brightness),
     );
   }
 }

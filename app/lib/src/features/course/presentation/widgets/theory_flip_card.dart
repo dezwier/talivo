@@ -24,8 +24,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 /// card's question, and the card then starts on its back and does not turn (tap or drag) until
 /// the question is answered (right, or revealed: [TheoryQuestionView]) or shown as [answered].
 /// Both sides stay built while turned away. Like the word card in a lesson, its height is the room the lesson gives it, not its
-/// content: one height for every side and every card, image or not, before and after answering;
-/// a side longer than that scrolls inside the card.
+/// content: one height for every side and every card, image or not, before and after answering.
+/// The rule and the examples always fit and never scroll: the art band gives up height first, and
+/// content longer still is drawn smaller ([_FitSide]). Only a question longer than the card scrolls.
 class TheoryFlipCard extends StatefulWidget {
   const TheoryFlipCard({
     super.key,
@@ -66,6 +67,7 @@ class TheoryFlipCard extends StatefulWidget {
   static const frontKey = 'theory-flip-front';
   static const backKey = 'theory-flip-back';
   static const questionKey = 'theory-flip-question';
+  static const fitBodyKey = 'theory-flip-fit-body';
 
   /// Height ÷ width where the card gets no bounded height (e.g. in a scroll view).
   static const unboundedAspect = 4 / 3;
@@ -194,46 +196,33 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
   }
 
   /// The hero, the title (unless the hero holds it), the rule and the table; at the foot of the
-  /// card, or after them when they are longer, a hint that the examples are on the back.
+  /// card a hint that the examples are on the back. All of it fits the card ([_FitSide]).
   Widget _front() {
     final card = widget.card;
     final table = card.content.table;
     final hint = _question == null && card.content.examples.isNotEmpty;
-    return CustomScrollView(
-      physics: const ClampingScrollPhysics(),
-      slivers: [
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TheoryCardHero(card: card),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TheoryCardRule(content: card.content, showTitle: !TheoryCardHero.showsTitle(card)),
-                    if (table != null) ...[
-                      const SizedBox(height: 14),
-                      TheoryCardTable(table: table),
-                    ],
-                  ],
-                ),
-              ),
+    return _FitSide(
+      hero: TheoryCardHero(card: card),
+      heroHeight: TheoryCardHero.height,
+      heroMinHeight: TheoryCardHero.minHeight,
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TheoryCardRule(content: card.content, showTitle: !TheoryCardHero.showsTitle(card)),
+            if (table != null) ...[
+              const SizedBox(height: 14),
+              TheoryCardTable(table: table),
             ],
-          ),
+          ],
         ),
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-              child: hint ? const TheoryCardFlipHint() : const SizedBox.shrink(),
-            ),
-          ),
-        ),
-      ],
+      ),
+      foot: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+        child: hint ? const TheoryCardFlipHint() : const SizedBox.shrink(),
+      ),
     );
   }
 
@@ -247,7 +236,8 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
     final theme = Theme.of(context);
     const padding = EdgeInsets.fromLTRB(18, 16, 18, 16);
     if (question != null) {
-      return Padding(
+      // A question is answered in place (it may hold a field): longer than the card, it scrolls.
+      return _side(Padding(
         padding: padding,
         child: TheoryQuestionView(
           key: const ValueKey<String>(TheoryFlipCard.questionKey),
@@ -257,35 +247,37 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
           streak: widget.streak,
           closeActions: widget.closeActions,
         ),
-      );
+      ));
     }
-    if (content.examples.isEmpty) return Padding(padding: padding, child: TheoryCardRule(content: content));
+    if (content.examples.isEmpty) {
+      return _FitSide(body: Padding(padding: padding, child: TheoryCardRule(content: content)));
+    }
     final title = !TheoryCardHero.showsTitle(card) && content.title.isNotEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TheoryCardHero.back(card: card),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (title) ...[
-                QuestionText(
-                  content.title,
-                  textAlign: TextAlign.start,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return _FitSide(
+      hero: TheoryCardHero.back(card: card),
+      heroHeight: TheoryCardHero.backHeight,
+      heroMinHeight: TheoryCardHero.backMinHeight,
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title) ...[
+              QuestionText(
+                content.title,
+                textAlign: TextAlign.start,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 14),
-              ],
-              TheoryCardExamples(examples: content.examples, cardId: card.id, audio: speakers),
+              ),
+              const SizedBox(height: 14),
             ],
-          ),
+            TheoryCardExamples(examples: content.examples, cardId: card.id, audio: speakers),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -297,9 +289,8 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
         final layoutWidth = constraints.maxWidth;
         if (layoutWidth.isFinite && layoutWidth > 0) _width = layoutWidth;
         final contentWidth = dictionaryCardContentWidth(layoutWidth);
-        final height = constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : contentWidth * TheoryFlipCard.unboundedAspect;
+        final height =
+            constraints.maxHeight.isFinite ? constraints.maxHeight : contentWidth * TheoryFlipCard.unboundedAspect;
         final angle = _signed(_turn.value);
         final backVisible = CardSlab.backVisible(_turn.value);
         final card = SizedBox(
@@ -331,7 +322,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
                     alignment: Alignment.center,
                     transform: Matrix4.identity()..rotateY(math.pi),
                     transformHitTests: false,
-                    child: _side(_back(speakers: speakers)),
+                    child: _back(speakers: speakers),
                   ),
                 ),
               ],
@@ -359,4 +350,78 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
       ),
     );
   }
+}
+
+/// A side of the card that always fits it, without scrolling: [hero] (the art band) at the top,
+/// [body] under it, [foot] at the card's foot. The band is [heroHeight] high while there is room
+/// and gives up height, down to [heroMinHeight], when [body] needs it; a [body] longer still is
+/// drawn smaller, whole.
+class _FitSide extends StatelessWidget {
+  const _FitSide({required this.body, this.hero, this.heroHeight = 0, this.heroMinHeight = 0, this.foot});
+
+  final Widget? hero;
+  final double heroHeight;
+  final double heroMinHeight;
+  final Widget body;
+  final Widget? foot;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => CustomMultiChildLayout(
+        delegate: _FitSideDelegate(
+          heroHeight: hero == null ? 0 : heroHeight,
+          heroMinHeight: hero == null ? 0 : heroMinHeight,
+        ),
+        children: [
+          if (hero != null) LayoutId(id: _FitPart.hero, child: hero!),
+          LayoutId(
+            id: _FitPart.body,
+            child: FittedBox(
+              key: const ValueKey<String>(TheoryFlipCard.fitBodyKey),
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: SizedBox(width: constraints.maxWidth, child: body),
+            ),
+          ),
+          if (foot != null) LayoutId(id: _FitPart.foot, child: foot!),
+        ],
+      ),
+    );
+  }
+}
+
+enum _FitPart { hero, body, foot }
+
+class _FitSideDelegate extends MultiChildLayoutDelegate {
+  _FitSideDelegate({required this.heroHeight, required this.heroMinHeight});
+
+  final double heroHeight;
+  final double heroMinHeight;
+
+  @override
+  void performLayout(Size size) {
+    final footHeight =
+        hasChild(_FitPart.foot) ? layoutChild(_FitPart.foot, BoxConstraints.tightFor(width: size.width)).height : 0.0;
+    final minHero = math.min(heroMinHeight, size.height);
+    final body = layoutChild(
+      _FitPart.body,
+      BoxConstraints(maxWidth: size.width, maxHeight: math.max(0.0, size.height - footHeight - minHero)),
+    );
+    final double hero =
+        (size.height - footHeight - body.height).clamp(minHero, math.max(minHero, heroHeight)).toDouble();
+    if (hasChild(_FitPart.hero)) {
+      layoutChild(_FitPart.hero, BoxConstraints.tightFor(width: size.width, height: hero));
+      positionChild(_FitPart.hero, Offset.zero);
+    }
+    final top = hasChild(_FitPart.hero) ? hero : 0.0;
+    positionChild(_FitPart.body, Offset((size.width - body.width) / 2, top));
+    if (hasChild(_FitPart.foot)) {
+      positionChild(_FitPart.foot, Offset(0, size.height - footHeight));
+    }
+  }
+
+  @override
+  bool shouldRelayout(_FitSideDelegate oldDelegate) =>
+      oldDelegate.heroHeight != heroHeight || oldDelegate.heroMinHeight != heroMinHeight;
 }

@@ -26,8 +26,12 @@ class TheoryCardHero extends StatelessWidget {
   static const keyLabelKey = 'theory-card-hero-key-label';
   static const pillKey = 'theory-card-hero-pill';
 
+  /// The band's height while the card has room; it shrinks to [minHeight] when the card's
+  /// content needs the room (its label and its key still fit).
   static const height = 180.0;
+  static const minHeight = 92.0;
   static const backHeight = 112.0;
+  static const backMinHeight = 78.0;
 
   /// The share of the band, at its foot, where the art fades into the card (the front, the back).
   static const artFade = 0.4;
@@ -50,6 +54,7 @@ class TheoryCardHero extends StatelessWidget {
       key: ValueKey<String>(_back ? backHeroKey : heroKey),
       height: _back ? backHeight : height,
       child: Stack(
+        clipBehavior: Clip.hardEdge,
         fit: StackFit.expand,
         children: [
           TheoryCardArt(
