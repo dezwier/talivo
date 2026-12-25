@@ -331,6 +331,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     final counts = _controller.counts;
     final deck = _controller.deck;
     final deckSize = counts.deckCards.length;
+    final practiceSize = counts.practiceCards.length;
     final picked = _controller.picked ?? board;
     void Function()? start(SymbolLessonKind kind) => idle ? () => unawaited(_start(kind)) : null;
     return LearnHubLayout(
@@ -340,14 +341,15 @@ class SymbolsScreenState extends State<SymbolsScreen> {
         child: LearnHubSessionCards(
           dueCount: counts.dueCards.length,
           newAvailableCount: counts.freshCount,
-          practiceEligibleCount: deckSize,
+          practiceEligibleCount: practiceSize,
           masteredFraction: counts.masteredFraction,
           started: deckSize > 0,
           canStart: idle,
           countsRefreshing: _afterLesson != null,
           newLessonSize: counts.newCards.isEmpty ? symbolNewLessonSize : counts.newCards.length,
           learnSubtitle: counts.newCards.isEmpty ? l10n.symbolsNewAllInDeck : deck?.name,
-          practiceSubtitle: deckSize > 0 ? l10n.symbolsPracticeDeck(deckSize) : l10n.symbolsPracticeEmpty,
+          practiceSubtitle:
+              practiceSize > 0 ? l10n.symbolsPracticeDeck(practiceSize) : l10n.symbolsPracticeEmpty,
           onReview: start(SymbolLessonKind.review),
           onLearn: start(SymbolLessonKind.learn),
           onPractice: start(SymbolLessonKind.practice),

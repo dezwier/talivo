@@ -110,7 +110,7 @@ void main() {
     expect(CoursePath.of(courseBoardLevels(courseBoard(steps))).finishedFreeLevel, isNull);
   });
 
-  test('Review counts the due cards; Practice the cards in the deck', () {
+  test('Review counts the due cards; Practice the cards still being learned', () {
     final counts = _counts([
       courseStep(1, inDeck: true, bin: 2, due: true),
       courseStep(2, inDeck: true, bin: 8, graduated: true, due: true),
@@ -120,11 +120,16 @@ void main() {
     ]);
     expect(counts.dueCount, 2);
     expect(counts.deckCardIds, [1, 2, 3]);
+    expect(counts.practiceCardIds, [3], reason: 'not the due one, not the graduated one');
+
+    final graduated = _counts([courseStep(1, inDeck: true, bin: 8, graduated: true), courseStep(2, inDeck: true, bin: 1)]);
+    expect(graduated.practiceCardIds, [2], reason: 'a graduated card is not practised, due or not');
     expect(counts.masteredFraction, closeTo(1 / 4, 1e-9), reason: 'graduated of the cards that exist');
 
     final empty = _counts([courseStep(1), courseStep(2, hasCard: false)]);
     expect(empty.dueCount, 0);
     expect(empty.deckCardIds, isEmpty);
+    expect(empty.practiceCardIds, isEmpty);
     expect(empty.masteredFraction, 0);
   });
 

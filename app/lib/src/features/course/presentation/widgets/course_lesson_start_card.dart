@@ -42,12 +42,13 @@ class CourseLessonStartCard extends StatelessWidget {
       null => null,
     };
     final deck = counts.deckCardIds.length;
+    final toPractise = counts.practiceCardIds.length;
     return KeyedSubtree(
       key: const ValueKey<String>(cardKey),
       child: LearnHubSessionCards(
         dueCount: counts.dueCount,
         newAvailableCount: counts.freshCount,
-        practiceEligibleCount: deck,
+        practiceEligibleCount: toPractise,
         masteredFraction: counts.masteredFraction,
         started: deck > 0 || counts.dueCount > 0,
         canStart: start != null,
@@ -56,7 +57,8 @@ class CourseLessonStartCard extends StatelessWidget {
         // New learns what is left of the current stop: its title counts those.
         newLessonSize: counts.canLearn ? counts.newCardIds.length : courseNewLessonSize,
         learnSubtitle: learnSubtitle,
-        practiceSubtitle: deck > 0 ? l10n.courseLessonPracticeDeck(deck) : l10n.courseLessonPracticeEmpty,
+        practiceSubtitle:
+            toPractise > 0 ? l10n.courseLessonPracticeDeck(toPractise) : l10n.courseLessonPracticeEmpty,
         onReview: start == null ? null : () => start(CourseLessonKind.review),
         onLearn: start == null ? null : () => start(CourseLessonKind.learn),
         onPractice: start == null ? null : () => start(CourseLessonKind.practice),

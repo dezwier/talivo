@@ -73,13 +73,14 @@ class CoursePathStrip extends StatelessWidget {
     final start = onStart;
     final idle = start != null && starting == null;
     final deck = counts.deckCardIds.length;
+    final toPractise = counts.practiceCardIds.length;
     final reviewIsMain = counts.dueCount > 0;
     final started = deck > 0 || reviewIsMain;
     final takesPremium = counts.newBlocked == CourseNewBlocked.premium; // New then opens Premium
 
     final reviewOn = idle && (refreshing || counts.dueCount > 0);
     final learnOn = idle && (refreshing || counts.canLearn || takesPremium);
-    final practiceOn = idle && (refreshing || deck > 0);
+    final practiceOn = idle && (refreshing || toPractise > 0);
     VoidCallback? run(CourseLessonKind kind, bool on) => on ? () => start!(kind) : null;
 
     final learnTitle = switch (counts.newBlocked) {
@@ -124,7 +125,7 @@ class CoursePathStrip extends StatelessWidget {
       icon: Icons.shuffle_rounded,
       tint: LearnHubActionButton.practiceTint,
       title: l10n.learnStartPracticeLearnedCards,
-      subtitle: deck > 0 ? l10n.courseLessonPracticeDeck(deck) : l10n.courseLessonPracticeEmpty,
+      subtitle: toPractise > 0 ? l10n.courseLessonPracticeDeck(toPractise) : l10n.courseLessonPracticeEmpty,
       isStarting: starting == CourseLessonKind.practice,
       countsRefreshing: refreshing,
       onPressed: run(CourseLessonKind.practice, practiceOn),

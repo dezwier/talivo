@@ -99,7 +99,7 @@ class CourseLessonController extends ChangeNotifier {
     final ids = switch (kind) {
       CourseLessonKind.learn => counts.newCardIds,
       CourseLessonKind.review => null,
-      CourseLessonKind.practice => coursePracticeCardIds(counts.deckCardIds, random: _random),
+      CourseLessonKind.practice => coursePracticeCardIds(counts.practiceCardIds, random: _random),
     };
     if (ids != null && ids.isEmpty) return CourseLessonStart.nothingToAsk;
     _starting = kind;
