@@ -15,9 +15,10 @@ class TrophyArt extends StatelessWidget {
     required this.subject,
     required this.languageCode,
     required this.height,
+    this.trimmed = false,
   });
 
-  TrophyArt.of(Trophy trophy, {super.key, required this.height})
+  TrophyArt.of(Trophy trophy, {super.key, required this.height, this.trimmed = false})
       : category = trophy.category,
         periodType = trophy.periodType,
         subject = trophy.subject,
@@ -35,6 +36,10 @@ class TrophyArt extends StatelessWidget {
   /// Null or empty: a trophy across all languages, shown with a globe.
   final String? languageCode;
   final double height;
+
+  /// Without the empty margin the cup images carry (a smaller cup has more of it): [height] is
+  /// then the cup's own height, and its glow spills over the edges. For cups set side by side.
+  final bool trimmed;
 
   /// Width over height of every cup image.
   static const aspectRatio = 1000 / 1200;
@@ -55,8 +60,47 @@ class TrophyArt extends StatelessWidget {
     'year': (emblem: Rect.fromLTWH(0.4261, 0.4301, 0.1478, 0.1232), flag: Rect.fromLTWH(0.425, 0.7883, 0.15, 0.0833)),
   };
 
+  // Where the cup itself is in its image (both categories of a period), as parts of the image.
+  static const _cups = <String, Rect>{
+    'week': Rect.fromLTWH(0.19, 0.31, 0.62, 0.68),
+    'month': Rect.fromLTWH(0.09, 0.10, 0.82, 0.89),
+    'year': Rect.fromLTWH(0.04, 0.03, 0.93, 0.96),
+  };
+
+  Rect? get _trim => trimmed && isLayered(category) ? _cups[periodType] : null;
+
+  /// The size this cup takes at [height].
+  static Size sizeOf(String category, String periodType, double height, {bool trimmed = false}) {
+    final trim = trimmed && isLayered(category) ? _cups[periodType] : null;
+    if (trim == null) return Size(height * aspectRatio, height);
+    final full = height / trim.height;
+    return Size(full * aspectRatio * trim.width, height);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final trim = _trim;
+    if (trim == null) return _image(context, height);
+    final full = height / trim.height;
+    final fullWidth = full * aspectRatio;
+    return SizedBox(
+      width: fullWidth * trim.width,
+      height: height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -trim.left * fullWidth,
+            top: -trim.top * full,
+            child: _image(context, full),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The whole image, [height] tall, with its emblem and flag.
+  Widget _image(BuildContext context, double height) {
     final width = height * aspectRatio;
     final layout = _layouts[periodType];
     final cup = Image.asset(

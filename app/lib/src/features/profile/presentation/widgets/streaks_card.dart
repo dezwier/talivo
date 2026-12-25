@@ -91,52 +91,43 @@ class _StreaksCardState extends State<StreaksCard> {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+        padding: const EdgeInsets.all(10),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _Stat(
-                    valueKey: StreaksCard.dayCurrentKey,
-                    icon: '🔥',
-                    faded: streaks == null || streaks.dayStreak == 0 || atRisk,
-                    value: streaks == null ? null : l10n.streakDays(streaks.dayStreak),
-                    label: l10n.streakDayCurrent,
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _StreakTile(
+                      icon: '🔥',
+                      tint: Colors.deepOrange,
+                      faded: streaks == null || streaks.dayStreak == 0 || atRisk,
+                      currentKey: StreaksCard.dayCurrentKey,
+                      current: streaks == null ? null : l10n.streakDays(streaks.dayStreak),
+                      label: l10n.streakDayCurrent,
+                      bestKey: StreaksCard.dayBestKey,
+                      best: streaks == null ? null : l10n.streakDays(streaks.dayStreakBest),
+                      bestLabel: l10n.streakLongest,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: _Stat(
-                    valueKey: StreaksCard.dayBestKey,
-                    faded: streaks == null || streaks.dayStreakBest == 0,
-                    value: streaks == null ? null : l10n.streakDays(streaks.dayStreakBest),
-                    label: l10n.streakLongest,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StreakTile(
+                      icon: '🎯',
+                      tint: Colors.teal,
+                      faded: streaks == null || streaks.answerStreak == 0,
+                      currentKey: StreaksCard.answerCurrentKey,
+                      current: streaks?.answerStreak.toString(),
+                      label: l10n.streakAnswerCurrent,
+                      bestKey: StreaksCard.answerBestKey,
+                      best: streaks?.answerStreakBest.toString(),
+                      bestLabel: l10n.streakLongest,
+                    ),
                   ),
-                ),
-                SizedBox(
-                  height: 44,
-                  child: VerticalDivider(width: 9, thickness: 1, color: scheme.outline.withValues(alpha: 0.15)),
-                ),
-                Expanded(
-                  child: _Stat(
-                    valueKey: StreaksCard.answerCurrentKey,
-                    icon: '🎯',
-                    faded: streaks == null || streaks.answerStreak == 0,
-                    value: streaks?.answerStreak.toString(),
-                    label: l10n.streakAnswerCurrent,
-                  ),
-                ),
-                Expanded(
-                  child: _Stat(
-                    valueKey: StreaksCard.answerBestKey,
-                    faded: streaks == null || streaks.answerStreakBest == 0,
-                    value: streaks?.answerStreakBest.toString(),
-                    label: l10n.streakLongest,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             if (nudge) ...[
               const SizedBox(height: 8),
@@ -153,56 +144,113 @@ class _StreaksCardState extends State<StreaksCard> {
   }
 }
 
-/// One number of the card: its sign, the value (a dash while loading) and what it is.
-class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.valueKey,
-    this.icon,
-    required this.value,
-    required this.label,
+/// One streak of the card: its sign, the run the user is on (a dash while loading) and what it
+/// is, and under a line their longest such run.
+class _StreakTile extends StatelessWidget {
+  const _StreakTile({
+    required this.icon,
+    required this.tint,
     required this.faded,
+    required this.currentKey,
+    required this.current,
+    required this.label,
+    required this.bestKey,
+    required this.best,
+    required this.bestLabel,
   });
 
-  final String valueKey;
+  final String icon;
+  final Color tint;
 
-  /// The sign of a pair's first number; its second (the longest) has none.
-  final String? icon;
-  final String? value;
-  final String label;
+  /// No run to show (none yet, or one that ends tonight): the sign is dimmed.
   final bool faded;
+  final String currentKey;
+  final String? current;
+  final String label;
+  final String bestKey;
+  final String? best;
+  final String bestLabel;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+    final muted = scheme.onSurface.withValues(alpha: 0.6);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: faded ? 0.04 : 0.09),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: tint.withValues(alpha: faded ? 0.10 : 0.22)),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            height: 30,
-            child: icon == null
-                ? null
-                : Opacity(opacity: faded ? 0.35 : 1, child: Text(icon!, style: const TextStyle(fontSize: 22))),
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: tint.withValues(alpha: faded ? 0.08 : 0.18),
+                ),
+                child: Opacity(
+                  opacity: faded ? 0.35 : 1,
+                  child: Text(icon, style: const TextStyle(fontSize: 20)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        current ?? '–',
+                        key: ValueKey<String>(currentKey),
+                        maxLines: 1,
+                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.1),
+                      ),
+                    ),
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value ?? '–',
-              key: ValueKey<String>(valueKey),
-              maxLines: 1,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurface.withValues(alpha: 0.6)),
+          const SizedBox(height: 8),
+          Divider(height: 1, thickness: 1, color: tint.withValues(alpha: 0.15)),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.emoji_events_outlined, size: 14, color: muted),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  bestLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(color: muted),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                best ?? '–',
+                key: ValueKey<String>(bestKey),
+                maxLines: 1,
+                style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
           ),
         ],
       ),
