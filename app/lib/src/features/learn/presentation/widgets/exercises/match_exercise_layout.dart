@@ -26,11 +26,6 @@ enum MatchOptionsKind {
   audioGrid,
 }
 
-enum MatchCompleteMode {
-  shortDelay,
-  waitForAudio,
-}
-
 enum MatchSkipSequence {
   optionsThenLemma,
   lemmaDescriptionThenOptions,
@@ -53,7 +48,6 @@ class MatchExerciseSpec {
   const MatchExerciseSpec({
     required this.prompt,
     required this.options,
-    required this.complete,
     required this.evaluateOnTap,
     required this.trackAutoPlay,
     required this.skipSequence,
@@ -66,7 +60,6 @@ class MatchExerciseSpec {
 
   final MatchPromptKind prompt;
   final MatchOptionsKind options;
-  final MatchCompleteMode complete;
   final bool evaluateOnTap;
   final bool trackAutoPlay;
   final MatchSkipSequence skipSequence;
@@ -82,7 +75,6 @@ class MatchExerciseSpec {
         return const MatchExerciseSpec(
           prompt: MatchPromptKind.phraseCard,
           options: MatchOptionsKind.descriptionCards,
-          complete: MatchCompleteMode.shortDelay,
           evaluateOnTap: true,
           trackAutoPlay: true,
           skipSequence: MatchSkipSequence.optionsThenLemma,
@@ -94,7 +86,6 @@ class MatchExerciseSpec {
         return const MatchExerciseSpec(
           prompt: MatchPromptKind.descriptionText,
           options: MatchOptionsKind.phraseCards,
-          complete: MatchCompleteMode.waitForAudio,
           evaluateOnTap: true,
           trackAutoPlay: false,
           skipSequence: MatchSkipSequence.lemmaDescriptionThenOptions,
@@ -107,7 +98,6 @@ class MatchExerciseSpec {
         return const MatchExerciseSpec(
           prompt: MatchPromptKind.fullCard,
           options: MatchOptionsKind.imageGrid,
-          complete: MatchCompleteMode.shortDelay,
           evaluateOnTap: true,
           trackAutoPlay: true,
           skipSequence: MatchSkipSequence.optionsThenLemma,
@@ -119,7 +109,6 @@ class MatchExerciseSpec {
         return const MatchExerciseSpec(
           prompt: MatchPromptKind.image,
           options: MatchOptionsKind.fullCards,
-          complete: MatchCompleteMode.waitForAudio,
           evaluateOnTap: true,
           trackAutoPlay: false,
           skipSequence: MatchSkipSequence.imageThenOptions,
@@ -132,7 +121,6 @@ class MatchExerciseSpec {
         return const MatchExerciseSpec(
           prompt: MatchPromptKind.descriptionAudio,
           options: MatchOptionsKind.imageGrid,
-          complete: MatchCompleteMode.shortDelay,
           evaluateOnTap: true,
           trackAutoPlay: true,
           skipSequence: MatchSkipSequence.optionsThenLemma,
@@ -144,7 +132,6 @@ class MatchExerciseSpec {
         return const MatchExerciseSpec(
           prompt: MatchPromptKind.image,
           options: MatchOptionsKind.audioGrid,
-          complete: MatchCompleteMode.shortDelay,
           evaluateOnTap: false,
           trackAutoPlay: false,
           skipSequence: MatchSkipSequence.imageThenOptions,

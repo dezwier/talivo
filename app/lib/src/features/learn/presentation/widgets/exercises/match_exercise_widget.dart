@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/concept_content_card_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/selectable_concept_card_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helper.dart';
@@ -22,6 +23,9 @@ class MatchExerciseWidget extends StatefulWidget {
   final String? learningLanguage;
   final bool autoPlay;
   final VoidCallback onComplete;
+
+  /// The right option is picked: the lesson offers Next (nothing moves on by itself).
+  final VoidCallback? onAnswered;
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome,
       {int? hintCount, String? failureReason})? onExerciseComplete;
@@ -39,6 +43,7 @@ class MatchExerciseWidget extends StatefulWidget {
     this.learningLanguage,
     this.autoPlay = false,
     required this.onComplete,
+    this.onAnswered,
     this.onExerciseStart,
     this.onExerciseComplete,
     this.onLemmaAudioBackfilled,
@@ -53,7 +58,6 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
   int? _selectedIndex;
   bool _isCorrect = false;
   bool _hasAnswered = false;
-  bool _waitingForAudio = false;
   List<Map<String, dynamic>> _allConcepts = [];
   Object? _exerciseConceptId;
   bool _hasAutoPlayed = false;
@@ -114,7 +118,6 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
     _selectedIndex = null;
     _isCorrect = false;
     _hasAnswered = false;
-    _waitingForAudio = false;
     _hasAutoPlayed = false;
     _hasStartedTracking = false;
     _hasWrongSelection = false;
@@ -165,9 +168,6 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
       _selectedIndex = index;
       _isCorrect = isCorrect;
       _hasAnswered = true;
-      if (_spec.complete == MatchCompleteMode.waitForAudio) {
-        _waitingForAudio = isCorrect;
-      }
       if (!isCorrect) {
         _hasWrongSelection = true;
       }
@@ -177,20 +177,7 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
 
     if (isFirstPick) _reportOutcome();
     if (isCorrect) {
-      if (_spec.complete == MatchCompleteMode.waitForAudio) {
-        Future.delayed(const Duration(seconds: 5), () {
-          if (mounted && _isCorrect && _waitingForAudio) {
-            setState(() => _waitingForAudio = false);
-            widget.onComplete();
-          }
-        });
-      } else {
-        Future.delayed(const Duration(milliseconds: 1000), () {
-          if (mounted && _isCorrect) {
-            widget.onComplete();
-          }
-        });
-      }
+      widget.onAnswered?.call();
     } else {
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted && !_isCorrect) {
@@ -212,13 +199,6 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
       _hasWrongSelection ? ExerciseOutcome.failed : ExerciseOutcome.succeeded,
       failureReason: _hasWrongSelection ? 'Wrong answer selected first' : null,
     );
-  }
-
-  void _handleCorrectAnswerAudioComplete() {
-    if (mounted && _isCorrect && _waitingForAudio) {
-      setState(() => _waitingForAudio = false);
-      widget.onComplete();
-    }
   }
 
   Future<void> _playAudioForButton(int index) async {
@@ -266,6 +246,8 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
           _buildOptions(),
           if (widget.layout == MatchExerciseLayout.imageAudio)
             _selectedAudioDescription(),
+          // Room for the lesson's Next button, which lies over the bottom.
+          const SizedBox(height: kExerciseNextButtonHeight + 32),
         ],
       ),
     );
@@ -445,12 +427,6 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
     final conceptId = concept.conceptId;
     final isSelected = _selectedIndex == index;
     final isCorrectAnswer = exerciseIdsEqual(conceptId, _exerciseConceptId);
-    final listenForAudio = _spec.complete == MatchCompleteMode.waitForAudio &&
-        isSelected &&
-        isCorrectAnswer &&
-        _isCorrect &&
-        _waitingForAudio;
-
     return SelectableConceptCardWidget(
       learningLemma: learningLemma,
       nativeLemma: concept['native_lemma'] as Map<String, dynamic>?,
@@ -466,8 +442,6 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
       autoPlay: _spec.options != MatchOptionsKind.descriptionCards,
       sessionLearningLanguageCode: widget.learningLanguage,
       onLemmaAudioBackfilled: widget.onLemmaAudioBackfilled,
-      onPlaybackComplete:
-          listenForAudio ? _handleCorrectAnswerAudioComplete : null,
     );
   }
 
@@ -502,6 +476,7 @@ class MatchPhraseDescriptionExerciseWidget extends MatchExerciseWidget {
     super.learningLanguage,
     super.autoPlay = false,
     required super.onComplete,
+    super.onAnswered,
     super.onExerciseStart,
     super.onExerciseComplete,
     super.onLemmaAudioBackfilled,
@@ -516,6 +491,7 @@ class MatchDescriptionPhraseExerciseWidget extends MatchExerciseWidget {
     super.learningLanguage,
     super.autoPlay = false,
     required super.onComplete,
+    super.onAnswered,
     super.onExerciseStart,
     super.onExerciseComplete,
     super.onLemmaAudioBackfilled,
@@ -530,6 +506,7 @@ class MatchInfoImageExerciseWidget extends MatchExerciseWidget {
     super.learningLanguage,
     super.autoPlay = false,
     required super.onComplete,
+    super.onAnswered,
     super.onExerciseStart,
     super.onExerciseComplete,
   }) : super(layout: MatchExerciseLayout.infoImage);
@@ -543,6 +520,7 @@ class MatchImageInfoExerciseWidget extends MatchExerciseWidget {
     super.learningLanguage,
     super.autoPlay = false,
     required super.onComplete,
+    super.onAnswered,
     super.onExerciseStart,
     super.onExerciseComplete,
     super.onLemmaAudioBackfilled,
@@ -557,6 +535,7 @@ class MatchAudioImageExerciseWidget extends MatchExerciseWidget {
     super.learningLanguage,
     super.autoPlay = false,
     required super.onComplete,
+    super.onAnswered,
     super.onExerciseStart,
     super.onExerciseComplete,
     super.onLemmaAudioBackfilled,
@@ -571,6 +550,7 @@ class MatchImageAudioExerciseWidget extends MatchExerciseWidget {
     super.learningLanguage,
     super.autoPlay = false,
     required super.onComplete,
+    super.onAnswered,
     super.onExerciseStart,
     super.onExerciseComplete,
     super.onLemmaAudioBackfilled,

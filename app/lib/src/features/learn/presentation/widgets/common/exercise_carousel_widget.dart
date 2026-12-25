@@ -64,6 +64,9 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   bool _autoPlayCallbackScheduled = false;
   bool _matchImageAudioCanSubmit = false;
 
+  /// The match or scaffold on screen is answered right: Next shows for it.
+  bool _answeredRight = false;
+
   /// The outcome of each exercise answered in this lesson, by index: the first one given (a
   /// symbol's is the one that stands, as Mark as correct changes its answer).
   final Map<int, ExerciseOutcome> _outcomes = {};
@@ -97,6 +100,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     if (widget.currentIndex != oldWidget.currentIndex ||
         widget.exercises.length != oldWidget.exercises.length) {
       _matchImageAudioCanSubmit = false;
+      _answeredRight = false;
     }
     if (_isOtherLesson(oldWidget.exercises)) {
       _outcomes.clear();
@@ -465,9 +469,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     const metaPaddingBottom = 0.0;
 
     final usesSharedNextButton = _usesSharedNextButton(currentExercise.type);
-    final showSharedNextButton = usesSharedNextButton &&
-        (!_isMatchImageAudioExercise(currentExercise.type) ||
-            _matchImageAudioCanSubmit);
+    final showSharedNextButton = _answeredRight ||
+        (usesSharedNextButton &&
+            (!_isMatchImageAudioExercise(currentExercise.type) ||
+                _matchImageAudioCanSubmit));
 
     return Stack(
       children: [
@@ -494,6 +499,11 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                         learningLanguage: widget.learningLanguage,
                         autoPlay: shouldAutoPlayThisBuild,
                         onComplete: _handleExerciseComplete,
+                        onAnswered: () {
+                          if (!_answeredRight) {
+                            setState(() => _answeredRight = true);
+                          }
+                        },
                         matchImageAudioKey:
                             currentExercise.type == ExerciseType.matchImageAudio
                                 ? _matchImageAudioKey
