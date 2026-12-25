@@ -1,7 +1,7 @@
 """Filter service for applying concept filters to SQL queries."""
 from typing import List, Optional
 
-from sqlalchemy import and_
+from sqlalchemy import and_, not_
 from sqlmodel import func, or_, select
 
 from app.models.enums import LemmaEntryKind, TopicWordType
@@ -22,7 +22,7 @@ from app.services.filter_service.visibility import (
 from app.services.image_service.service import get_concept_ids_with_images
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.object_storage import object_storage_enabled
-from app.services.pack_view import pack_links
+from app.services.pack_view import pack_language, pack_links
 
 # ============================================================================
 # Query Filter Building Helpers
@@ -49,7 +49,24 @@ def apply_topic_filter(
       (pack_view.py). A card the user already learns in it also stays in the pack it has in
       the shared order, so a card that moved to a pack they do not follow keeps its reviews.
     """
+    learning_language = pack_language(learning_language)
     links = pack_links(learning_language)
+    started_here = learning_language is not None and user_id is not None
+
+    def in_topics(topic_ids):
+        """In one of the topics as the language orders them, or, for a card the user already
+        learns, in the shared order."""
+        condition = Concept.id.in_(select(links.c.concept_id).where(links.c.topic_id.in_(topic_ids)))
+        if not started_here:
+            return condition
+        return or_(
+            condition,
+            and_(
+                Concept.id.in_(select(ConceptTopic.concept_id).where(ConceptTopic.topic_id.in_(topic_ids))),
+                Concept.id.in_(started_concept_ids(user_id, learning_language)),
+            ),
+        )
+
     concepts_with_any_topic = select(ConceptTopic.concept_id).distinct()
     if topic_id_list is not None and len(topic_id_list) == 0:
         # Explicit empty: only no-topic or only with-topic
@@ -57,28 +74,14 @@ def apply_topic_filter(
             return query.where(Concept.id.not_in(concepts_with_any_topic))
         return query.where(Concept.id.in_(concepts_with_any_topic))
     if topic_id_list is not None and len(topic_id_list) > 0:
-        in_selected = Concept.id.in_(
-            select(links.c.concept_id).where(links.c.topic_id.in_(topic_id_list))
-        )
-        if learning_language and user_id is not None:
-            in_selected = or_(
-                in_selected,
-                and_(
-                    Concept.id.in_(
-                        select(ConceptTopic.concept_id).where(ConceptTopic.topic_id.in_(topic_id_list))
-                    ),
-                    Concept.id.in_(started_concept_ids(user_id, learning_language)),
-                ),
-            )
+        in_selected = in_topics(topic_id_list)
         if available_topic_id_list:
-            concepts_in_available = select(links.c.concept_id).where(
-                links.c.topic_id.in_(available_topic_id_list)
-            )
+            in_available = in_topics(available_topic_id_list)
             if include_without_topic:
                 return query.where(
                     or_(
                         in_selected,
-                        Concept.id.not_in(concepts_in_available),
+                        not_(in_available),
                     )
                 )
             return query.where(
@@ -86,7 +89,7 @@ def apply_topic_filter(
                     in_selected,
                     and_(
                         Concept.id.in_(concepts_with_any_topic),
-                        Concept.id.not_in(concepts_in_available),
+                        not_(in_available),
                     ),
                 )
             )
@@ -426,21 +429,26 @@ def count_concepts_per_topic(
         include_without_topic=False,
         learning_language=learning_language,
     )
+    learning_language = pack_language(learning_language)
     links = pack_links(learning_language)
     concept_subquery = build_filtered_query(filter_config).subquery()
     concept_id_col = _concept_id_column_or_none(concept_subquery)
     if concept_id_col is None:
         return counts
+    in_topic = select(links.c.topic_id, links.c.concept_id).where(links.c.topic_id.in_(unique_topic_ids))
+    if learning_language is not None and user_id is not None:
+        # As the list shows them: a card the user already learns also counts in its shared pack.
+        in_topic = in_topic.union(
+            select(ConceptTopic.topic_id, ConceptTopic.concept_id).where(
+                ConceptTopic.topic_id.in_(unique_topic_ids),
+                ConceptTopic.concept_id.in_(started_concept_ids(user_id, learning_language)),
+            )
+        )
+    in_topic = in_topic.subquery("in_topic")
     rows = session.exec(
-        select(
-            links.c.topic_id,
-            func.count(func.distinct(links.c.concept_id)),
-        )
-        .where(
-            links.c.topic_id.in_(unique_topic_ids),
-            links.c.concept_id.in_(select(concept_id_col).distinct()),
-        )
-        .group_by(links.c.topic_id)
+        select(in_topic.c.topic_id, func.count(func.distinct(in_topic.c.concept_id)))
+        .where(in_topic.c.concept_id.in_(select(concept_id_col).distinct()))
+        .group_by(in_topic.c.topic_id)
     ).all()
     for topic_id, count in rows:
         counts[int(topic_id)] = int(count or 0)

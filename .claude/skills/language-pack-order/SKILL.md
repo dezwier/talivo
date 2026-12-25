@@ -12,7 +12,7 @@ A1 was the first (migration 235, 25 December 2026). The design is in
 `docs/superpowers/specs/2026-12-25-pack-order-per-language-design.md`.
 
 The order is made by Claude in a session and delivered as files. There is no ordering prompt in
-the app, and the generation model, its prompts and `lemma_version` rows are never touched.
+the app, and the generation model and its prompts are never touched.
 
 Rules that hold for every language:
 
@@ -64,6 +64,9 @@ The scripts are next to this file.
      spoken from `hiragana`, so a correction without it would keep the old sound.
    - The example sentence must contain the new word; the description is in the learning language.
    - `score` is your rating of the corrected word on the rubric's scale.
+   - A corrected lemma becomes a hand-typed one: its stored model versions and the forms generated
+     for the old word are removed, so every learner sees the correction and the model never
+     remakes it. Correct only what is wrong; tell the owner how many cards this touches.
 
 6. **Judge the repeated words.** Many languages put one word on several cards (見る for look, see
    and watch). List the repeats (group `rated.json` by word after applying the corrections) and
@@ -104,7 +107,8 @@ The scripts are next to this file.
 
 Run the steps again and ship a new migration with the new file: `apply_order` replaces the
 language's places for the level. Learners keep their progress; a card they already study stays in
-their reviews even when it moves to a pack they do not follow.
+their reviews when it moves to a pack they do not follow, as long as they follow the pack it has
+in the shared order. A second re-order can break that for some cards: say so before redoing one.
 
 ## What does not change
 

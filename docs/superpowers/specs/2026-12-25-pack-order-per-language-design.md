@@ -165,7 +165,9 @@ Premium split, export). Then promote to production.
 Three points differ from the text above; the code is the reference.
 
 - `pack_language_order` has one row per pack of an ordered level (`language_code`, `topic_id`, `band`, `first_place`, `is_last`), not one per language and level. The packs as a language sees them can then be read in plain SQL (`api/app/services/pack_view.py`, `pack_links(language)`).
-- Which cards are in a learner's dictionary also follows the language's packs (`filter_service/visibility.py`). Without this, a learner who follows A1.1 only would see just the cards that are in A1.1 in both orders. A card they already learn stays theirs through the pack it has in the shared order. The due-cards count over all users (notifications) keeps the shared order.
+- Which cards are in a learner's dictionary also follows the language's packs (`filter_service/visibility.py`). Without this, a learner who follows A1.1 only would see just the cards that are in A1.1 in both orders. A card they already learn stays theirs through the pack it has in the shared order. The due-cards count over all users (notifications) counts learners of an ordered language one by one, so it matches their lessons.
 - Japanese audio is spoken from the hidden reading script, so each correction also sets the hiragana reading. A card without a place sits at position 101 of the level's last pack.
+- A corrected lemma becomes a hand-typed lemma: its stored model versions are removed, with the forms generated for the old word. Otherwise a version that happens to hold the same text would make the app show another model's old word, and the model would later remake the lemma. This replaces "the model version on the lemma stays" above.
+- Known limit: when a language's order is loaded a second time, a card a learner studies can leave their reviews if it is then in no pack they follow, in either order.
 
 The order file is `api/app/data/pack_orders/jp_A1.csv`, the corrections are `api/app/data/lemma_corrections/jp_A1.csv`, both applied by migration 235 through `api/app/services/pack_order_load.py`.

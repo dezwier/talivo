@@ -6,7 +6,7 @@ from sqlmodel import or_, select
 
 from app.models.enums import TopicShareStatus, TopicVisibility
 from app.models.models import Concept, ConceptTopic, Lemma, Topic, UserLemmaScript, UserTopic
-from app.services.pack_view import pack_links
+from app.services.pack_view import pack_language, pack_links
 
 
 def apply_user_id_filter(
@@ -44,6 +44,7 @@ def concept_dictionary_visible_for_user(user_id_column, learning_language: Optio
     order (services/pack_view.py). A card they already learn in it also stays theirs through
     the pack it has in the shared order, so a card that moved to a pack they do not follow keeps
     its reviews. Without it (the due-cards count over all users) the shared order decides."""
+    learning_language = pack_language(learning_language)
     links = pack_links(learning_language)
     on_public_topic = (
         select(ConceptTopic.concept_id)
@@ -97,7 +98,7 @@ def concept_dictionary_visible_for_user(user_id_column, learning_language: Optio
         Concept.id.in_(select(subscribed_topics_subquery.c.concept_id)),
         Concept.id.in_(select(editable_topics_subquery.c.concept_id)),
     ]
-    if links is not ConceptTopic.__table__:
+    if learning_language is not None:
         followed_before = (
             select(ConceptTopic.concept_id)
             .join(Topic, ConceptTopic.topic_id == Topic.id)

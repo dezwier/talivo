@@ -84,16 +84,23 @@ def apply_order(bind, language: str, band: str, rows: list[dict[str, Any]]) -> t
                 "first": index * PACK_SIZE + 1, "last": index == len(packs) - 1,
             },
         )
+    from app.services.pack_view import forget_ordered_languages
+
+    forget_ordered_languages()
     return placed, notes
 
 
 def apply_corrections(bind, language: str, rows: list[dict[str, Any]]) -> tuple[int, list[str]]:
     """Correct the word of the listed cards in ``language``: the lemma's own text in every script
     given, its pronunciation, description and example. A lemma that no longer shows ``old_text``
-    is left alone (and reported, unless it already shows the new word). The lemma's grammar
-    breakdowns go, as after any edit; its model versions stay, so the correction counts as an
-    edit and every learner sees it (lemma_service/versions.py). Audio follows the text spoken.
-    Returns how many lemmas changed and a line per card left alone."""
+    is left alone (and reported, unless it already shows the new word).
+
+    A corrected lemma becomes a lemma typed by hand: its stored model versions go, because a
+    version that happens to hold the same text would make the correction count as model output
+    and show another model's old word instead (lemma_service/versions.py), and a hand-typed
+    lemma is never made again by the model (crons/jobs/vocab_lemma.py). The forms and variant
+    generated for the old word go too, and its grammar breakdowns, as after any edit. Audio
+    follows the text spoken. Returns how many lemmas changed and a line per card left alone."""
     scripts = bind.execute(
         sa.text(
             "SELECT s.code, s.id, ls.is_default FROM language_script ls JOIN script s ON s.id = ls.script_id "
@@ -148,6 +155,14 @@ def apply_corrections(bind, language: str, rows: list[dict[str, Any]]) -> tuple[
                     sa.text("UPDATE lemma_word SET example_sentence = :example WHERE lemma_id = :lemma"),
                     {"example": example, "lemma": lemma_id},
                 )
-            bind.execute(sa.text("DELETE FROM grammar_breakdown WHERE lemma_id = :lemma"), {"lemma": lemma_id})
+            bind.execute(
+                sa.text(
+                    "UPDATE lemma_word SET variant_kind = NULL, variant_text = NULL, details = NULL "
+                    "WHERE lemma_id = :lemma"
+                ),
+                {"lemma": lemma_id},
+            )
+            for table in ("lemma_version", "grammar_breakdown"):
+                bind.execute(sa.text(f"DELETE FROM {table} WHERE lemma_id = :lemma"), {"lemma": lemma_id})
             changed += 1
     return changed, notes

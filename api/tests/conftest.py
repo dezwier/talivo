@@ -52,10 +52,12 @@ def _reset_db_between_tests():
     """Empty every table between tests (SQLite file, or Postgres when TEST_DATABASE_URL is set):
     created once, then rows deleted, not the tables dropped and made again."""
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
+    from app.services.pack_view import forget_ordered_languages
     from app.services.platform_config import reset_cache_for_tests
 
     clear_database(engine)
     reset_cache_for_tests()
+    forget_ordered_languages()
     _reset_rate_limiter()
     yield
     reset_cache_for_tests()

@@ -12,14 +12,20 @@ level's packs with the places each holds (100 a pack). For that language:
 
 ``pack_links(language)`` is ``concept_topic`` read that way (concept_id, topic_id, position).
 What a learner sees or learns reads it: lessons, the dictionary, exports, Premium locks. Admin
-screens and jobs keep the shared table. A language without its own order gets the shared rows.
+screens and jobs keep the shared table. A language without its own order gets the table itself,
+so nothing changes for it, speed included.
+
+Which languages have an order changes only when one is loaded (a migration, before the API
+starts), so the list is read once a minute at most (``ordered_languages``).
 """
 
 from __future__ import annotations
 
+import time
 from typing import Optional
 
 from sqlalchemy import and_, func, literal, select, union_all
+from sqlmodel import Session
 
 from app.models.concept_topic import ConceptTopic
 from app.models.lemma import Lemma
@@ -27,13 +33,41 @@ from app.models.pack_language_order import PackLanguageOrder
 
 PACK_SIZE = 100
 UNPLACED_POSITION = PACK_SIZE + 1
+_KEEP_SECONDS = 60.0
+_ordered: tuple[float, frozenset[str]] | None = None
+
+
+def ordered_languages() -> frozenset[str]:
+    """The languages with an order of their own."""
+    global _ordered
+    now = time.monotonic()
+    if _ordered is None or now - _ordered[0] > _KEEP_SECONDS:
+        from app.core.database import engine
+
+        with Session(engine) as session:
+            codes = session.execute(select(PackLanguageOrder.language_code).distinct()).scalars().all()
+        _ordered = (now, frozenset(str(code).lower() for code in codes))
+    return _ordered[1]
+
+
+def forget_ordered_languages() -> None:
+    """Read the list again at the next use (an order was loaded; tests)."""
+    global _ordered
+    _ordered = None
+
+
+def pack_language(language: Optional[str]) -> Optional[str]:
+    """``language`` as stored, when it has an order of its own; else None."""
+    code = (language or "").strip().lower()
+    return code if code and code in ordered_languages() else None
 
 
 def pack_links(language: Optional[str]):
-    """``concept_topic`` as ``language`` sees it; the table itself without a language."""
+    """``concept_topic`` as ``language`` sees it; the table itself without a language, and for
+    a language without an order of its own."""
     links = ConceptTopic.__table__
-    code = (language or "").strip().lower()
-    if not code:
+    code = pack_language(language)
+    if code is None:
         return links
     lemma = Lemma.__table__
     packs = PackLanguageOrder.__table__

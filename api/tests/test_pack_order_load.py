@@ -44,7 +44,8 @@ def _card(session: Session, user_id: int, topic_id: int, position: int, word: st
         session.add(LemmaScript(lemma_id=lemma.id, script_id=KANJI, text=word))
         session.add(LemmaScript(lemma_id=lemma.id, script_id=ROMAJI, text="Old"))
         session.add(LemmaScript(lemma_id=lemma.id, script_id=HIRAGANA, text="ふるい"))
-        session.add(LemmaWord(lemma_id=lemma.id, pos="noun", example_sentence="古い文。"))
+        session.add(LemmaWord(lemma_id=lemma.id, pos="noun", example_sentence="古い文。", variant_kind="formal",
+                              variant_text="古", details={"plural": "古"}))
     session.commit()
     return int(concept.id)
 
@@ -98,7 +99,7 @@ def test_order_without_packs_writes_nothing(test_user):
     assert (placed, notes) == (0, ["no A1 packs: order of jp not loaded"])
 
 
-def test_correction_changes_the_lemma_and_keeps_its_versions(test_user):
+def test_correction_changes_the_lemma_and_makes_it_hand_typed(test_user):
     user, _ = test_user
     with Session(engine) as session:
         _, _, a, b = _world(session, user.id)
@@ -123,8 +124,10 @@ def test_correction_changes_the_lemma_and_keeps_its_versions(test_user):
         assert lemma.updated_at is not None
         assert session.get(LemmaWord, lemma_id).example_sentence == "電車が来ました。"
         assert session.exec(select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)).all() == []
-        version = session.exec(select(LemmaVersion).where(LemmaVersion.lemma_id == lemma_id)).one()
-        assert (version.model, version.content) == ("gpt-test", content)
+        # A hand-typed lemma from now on: no model version left that could show the old word.
+        assert session.exec(select(LemmaVersion).where(LemmaVersion.lemma_id == lemma_id)).all() == []
+        word = session.get(LemmaWord, lemma_id)
+        assert (word.variant_kind, word.variant_text, word.details) == (None, None, None)
         other = session.exec(select(LemmaScript).join(Lemma).where(Lemma.concept_id == b, LemmaScript.script_id == KANJI)).one()
         assert other.text == "水"
 

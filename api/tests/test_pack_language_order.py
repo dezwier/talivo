@@ -21,6 +21,7 @@ from app.models.models import (
 )
 from app.services.concept_service.pack_order import pack_keys, pack_positions
 from app.services.pack_access import drop_locked
+from app.services.pack_view import forget_ordered_languages
 from tests.lessons.conftest import FILTER_CONFIG
 
 
@@ -49,7 +50,7 @@ def _card(session: Session, user_id: int, term: str, topic_id: int, position: in
 def _world(session: Session, user_id: int, learning: str, follow: int = 2):
     """Shared order: ``a`` first in A1.1, ``b`` first in A1.2. French order: ``b`` at place 2
     (A1.1), ``a`` at place 150 (A1.2). The user follows the first ``follow`` packs."""
-    for code in ("fr", "nl"):
+    for code in ("en", "fr", "nl"):
         ensure_lang(session, code)
         ensure_script(session, code, script_id=1)
     learn_in(session, user_id, learning)
@@ -62,6 +63,7 @@ def _world(session: Session, user_id: int, learning: str, follow: int = 2):
     session.add(PackLanguageOrder(language_code="fr", topic_id=first, band="A1", first_place=1))
     session.add(PackLanguageOrder(language_code="fr", topic_id=second, band="A1", first_place=101, is_last=True))
     session.commit()
+    forget_ordered_languages()
     return tag, first, second, a, b
 
 
@@ -161,3 +163,72 @@ def test_following_one_pack_shows_that_pack_of_the_language(client: TestClient, 
 
     assert [i["concept_term"] for i in _dictionary(client, headers, user.id, tag, "fr", [first])] == [f"{tag}b"]
     assert [i["concept_term"] for i in _dictionary(client, headers, user.id, tag, "fr", [first, second])] == [f"{tag}b"]
+
+
+def _own_deck(session: Session, user_id: int) -> int:
+    topic = Topic(name="mine", visibility=TopicVisibility.PRIVATE, word_type=TopicWordType.WORDS, user_id=user_id)
+    session.add(topic)
+    session.commit()
+    session.add(UserTopic(user_id=user_id, topic_id=topic.id, owner=True, subscribed=True))
+    session.commit()
+    return int(topic.id)
+
+
+def _start(session: Session, user_id: int, concept_id: int, **progress) -> None:
+    lemma = session.exec(select(Lemma).where(Lemma.concept_id == concept_id, Lemma.language_code == "fr")).one()
+    session.add(UserLemmaScript(user_id=user_id, lemma_id=lemma.id, script_id=1, leitner_bin=1, **progress))
+    session.commit()
+
+
+def test_started_card_leaves_when_its_old_pack_is_deselected(client: TestClient, test_user):
+    """The filter sheet lists A1.1 and the user's own deck; only the own deck is selected. A card
+    they learn from A1.1 (now in A1.2 for French) is not let through as a card of no listed deck."""
+    user, headers = test_user
+    with Session(engine) as session:
+        tag, first, second, a, b = _world(session, user.id, "fr", follow=1)
+        own = _own_deck(session, user.id)
+        _start(session, user.id, a)
+
+    response = client.post(
+        "/api/v1/dictionary",
+        json={
+            "filter_config": {
+                **FILTER_CONFIG, "user_id": user.id, "visible_languages": "en,fr", "search": tag,
+                "topic_ids": str(own), "available_topic_ids": f"{first},{own}", "include_without_topic": False,
+            },
+            "page": 1, "page_size": 20, "sort_by": "pack",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["items"] == []
+
+
+def test_topic_counts_match_the_list(client: TestClient, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        tag, first, second, a, b = _world(session, user.id, "fr", follow=1)
+        _start(session, user.id, a)
+
+    listed = _dictionary(client, headers, user.id, tag, "fr", [first])
+    response = client.post(
+        "/api/v1/dictionary/topic-counts",
+        json={"visible_language_codes": ["en", "fr"], "items": [{"topic_id": first, "user_id": user.id}]},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["counts"][str(first)] == len(listed) == 2
+
+
+def test_due_count_for_all_users_follows_the_language(test_user):
+    """A due card of the French A1.1 that the shared order has in a pack the learner does not follow."""
+    from datetime import datetime, timedelta
+
+    from app.services.notification_service.due_cards_count import get_due_cards_count, get_due_cards_counts_batch
+
+    user, _ = test_user
+    with Session(engine) as session:
+        _, _, _, a, b = _world(session, user.id, "fr", follow=1)
+        _start(session, user.id, b, next_review_at=datetime.utcnow() - timedelta(hours=1))
+        assert get_due_cards_count(session, user.id) == 1
+        assert get_due_cards_counts_batch(session)[user.id] == 1

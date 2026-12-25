@@ -10,7 +10,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Lemma, PackLanguageOrder
 from app.models.topic import Topic
-from app.services.pack_view import UNPLACED_POSITION, pack_links
+from app.services.pack_view import UNPLACED_POSITION, forget_ordered_languages, pack_links
 from tests.lessons.helpers import _create_concept_unit
 
 
@@ -39,6 +39,7 @@ def _order(session: Session, language: str, first: int, second: int) -> None:
     session.add(PackLanguageOrder(language_code=language, topic_id=first, band="A1", first_place=1))
     session.add(PackLanguageOrder(language_code=language, topic_id=second, band="A1", first_place=101, is_last=True))
     session.commit()
+    forget_ordered_languages()
 
 
 def _rows(session: Session, language, concept_ids) -> set[tuple]:

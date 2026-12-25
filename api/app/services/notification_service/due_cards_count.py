@@ -10,6 +10,7 @@ from app.services.filter_service.queries import build_filtered_query
 from app.services.filter_service.visibility import concept_dictionary_visible_for_user
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.lemma_service.service import validate_language_codes
+from app.services.pack_view import pack_language
 
 
 def _concept_id_column(subquery):
@@ -181,4 +182,9 @@ def get_due_cards_counts_batch(session: Session) -> dict[int, int]:
     ).all()
     for user_id, count in rows:
         counts[int(user_id)] = int(count or 0)
+    # The grouped query reads the shared pack order. Learners of a language with its own order
+    # (services/pack_view.py) are counted one by one, as their lessons see their cards.
+    for user in users:
+        if user.id is not None and pack_language(user.lang_learning) is not None:
+            counts[int(user.id)] = get_due_cards_count(session, int(user.id))
     return counts
