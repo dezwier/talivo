@@ -5,6 +5,7 @@ import random
 from typing import Any, Dict, List, Optional
 
 from app.models.enums import ExerciseType
+from app.services.audio_service import language_has_tts_support
 from app.services.exercise_service.config import get_exercise_config
 
 
@@ -83,9 +84,19 @@ _WRITING_EXERCISES = {
 }
 
 
+# A language without a TTS voice has no clips: its audio exercises show the word instead.
+_WITHOUT_AUDIO = {
+    ExerciseType.MATCH_AUDIO_IMAGE.value: ExerciseType.MATCH_INFO_IMAGE.value,
+    ExerciseType.MATCH_IMAGE_AUDIO.value: ExerciseType.MATCH_IMAGE_INFO.value,
+}
+
+
 def _for_script(selected_type: str, parameters: Optional[Dict[str, Any]], concept: Dict[str, Any]) -> tuple:
-    """The exercise this concept's script allows in place of ``selected_type``."""
+    """The exercise this concept's script and language allow in place of ``selected_type``."""
     lemma = concept.get("learning_lemma") or concept.get("learningLemma") or {}
+    language_code = str(lemma.get("language_code") or lemma.get("languageCode") or "").strip()
+    if selected_type in _WITHOUT_AUDIO and language_code and not language_has_tts_support(language_code):
+        return (_WITHOUT_AUDIO[selected_type], parameters)
     script_code = str(lemma.get("script_code") or lemma.get("scriptCode") or "").strip().lower()
     if script_code in UNTYPEABLE_SCRIPTS and selected_type in _WRITING_EXERCISES:
         return (ExerciseType.SWIPE_EXERCISE.value, None)
