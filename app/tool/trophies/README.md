@@ -8,8 +8,8 @@ A trophy is three layers, stacked by `TrophyArt`
 (`lib/src/features/profile/presentation/widgets/trophy_art.dart`):
 
 - the cup: `{learn,graduate}_{week,month,year}.png`. Blue with a seedling for learning, gold with
-  a mortarboard for graduating; a longer period has a richer cup (a lid from a month on, a wreath
-  and gems for a year);
+  a mortarboard for graduating; a longer period has a larger and richer cup (a week's is small and
+  plain, a month's has a lid, a year's stands in rays and laurels with a crown, a wreath and gems);
 - the subject's emblem on the cup's medallion: `emblem_{symbols,words,rules}_{learn,graduate}.png`;
 - the language's flag (`assets/languages/`) in the window of the plinth.
 

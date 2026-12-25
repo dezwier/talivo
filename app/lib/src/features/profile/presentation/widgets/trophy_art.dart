@@ -50,9 +50,9 @@ class TrophyArt extends StatelessWidget {
 
   // Left, top, width and height as parts of the image's width and height.
   static const _layouts = <String, ({Rect emblem, Rect flag})>{
-    'week': (emblem: Rect.fromLTWH(0.4016, 0.2513, 0.1968, 0.164), flag: Rect.fromLTWH(0.4103, 0.7674, 0.1793, 0.0996)),
-    'month': (emblem: Rect.fromLTWH(0.4165, 0.3566, 0.1669, 0.1391), flag: Rect.fromLTWH(0.4206, 0.7538, 0.1588, 0.0882)),
-    'year': (emblem: Rect.fromLTWH(0.4261, 0.4384, 0.1478, 0.1232), flag: Rect.fromLTWH(0.425, 0.7975, 0.15, 0.0833)),
+    'week': (emblem: Rect.fromLTWH(0.4274, 0.4714, 0.1452, 0.121), flag: Rect.fromLTWH(0.4339, 0.8521, 0.1323, 0.0735)),
+    'month': (emblem: Rect.fromLTWH(0.4181, 0.416, 0.1638, 0.1365), flag: Rect.fromLTWH(0.4221, 0.8058, 0.1558, 0.0866)),
+    'year': (emblem: Rect.fromLTWH(0.4261, 0.4301, 0.1478, 0.1232), flag: Rect.fromLTWH(0.425, 0.7883, 0.15, 0.0833)),
   };
 
   @override

@@ -40,12 +40,14 @@ TIER = {
                   base=[(138, 880, 30, "t"), (178, 910, 118, "m"), (204, 1028, 28, "t"), (232, 1056, 44, "m")],
                   lid=(374, 334), flag=(920, 98)),
     "year": dict(top=452, bot=800, hw=206, med=(600, 88), band=748, stem=892,
-                 base=[(128, 892, 24, "t"), (164, 916, 28, "m"), (206, 944, 126, "m"), (234, 1070, 30, "t"), (258, 1100, 46, "m")],
-                 lid=(384, 338), flag=(957, 100)),
+                 base=[(128, 892, 24, "t"), (164, 916, 26, "m"), (212, 942, 132, "m"), (236, 1074, 28, "t"), (262, 1102, 30, "m"), (286, 1132, 26, "t")],
+                 lid=(384, 322), flag=(956, 100)),
 }
 EMBLEM_FILL = 0.84
-# Each cup is drawn at one scale and then fitted to the image: (zoom, the drawing's y that lands mid-image).
-FIT = {"week": (1.22, 660), "month": (1.08, 638), "year": (1.0, 600)}
+# Each cup is drawn at one scale and then fitted to the image, standing on one line: (zoom, the
+# drawing's y of its foot). A week's cup is the small one; a year's fills the image.
+FIT = {"week": (0.9, 1078), "month": (1.06, 1104), "year": (1.0, 1172)}
+FOOT = 1162  # where every cup's foot stands in the image
 
 
 def fit_x(period, x):
@@ -53,7 +55,7 @@ def fit_x(period, x):
 
 
 def fit_y(period, y):
-    return H / 2 + (y - FIT[period][1]) * FIT[period][0]  # the emblem's square, as a part of the medallion's diameter
+    return FOOT + (y - FIT[period][1]) * FIT[period][0]  # the emblem's square, as a part of the medallion's diameter
 
 
 def layout():
@@ -211,6 +213,12 @@ def stem_and_base(period, t, P):
             else:
                 o.append(f'<path d="M{x},{fy + fh / 2 - 20} L{x + 14},{fy + fh / 2} L{x},{fy + fh / 2 + 20} L{x - 14},{fy + fh / 2} Z" fill="url(#TV)" stroke="{tr["deep"]}" stroke-width="1.2" filter="url(#bevS)"/>')
     if period == "year":
+        for sx in (-1, 1):  # fluted pilasters at the ends of the window's tier
+            x = CX + sx * (hw - 22)
+            o.append(f'<rect x="{x - 15}" y="{y + 8}" width="30" height="{h - 16}" rx="5" fill="url(#TV)" stroke="{tr["shadow"]}" stroke-width="1.4" filter="url(#bevS)"/>')
+            o.append("".join(f'<path d="M{x + k},{y + 18} V{y + h - 18}" stroke="{tr["deep"]}" stroke-width="2" opacity="0.5"/>' for k in (-6, 0, 6)))
+        swag = f"M{CX - fw / 2 - 12},{fy + fh + 2} Q{CX},{fy + fh + 30} {CX + fw / 2 + 12},{fy + fh + 2}"
+        o.append(f'<path d="{swag}" fill="none" stroke="{tr["mid"]}" stroke-width="5" stroke-linecap="round" filter="url(#bevS)"/>')
         last = t["base"][-1]
         for sx in (-1, 1):
             o.append(f'<ellipse cx="{CX + sx * (last[0] - 34)}" cy="{last[1] + last[2] + 6}" rx="30" ry="15" fill="url(#T)" stroke="{tr["shadow"]}" stroke-width="1.5" filter="url(#bev)"/>')
@@ -249,6 +257,11 @@ def bowl(period, t, P):
     o.append(f'<g clip-path="url(#bowl)"><rect x="{CX - hw * 0.66:.0f}" y="{top + 30}" width="26" height="{band - top - 62}" rx="13" fill="#fff" opacity="0.55" filter="url(#soft2)"/>'
              f'<rect x="{CX - hw * 0.5:.0f}" y="{top + 44}" width="9" height="{(band - top) * 0.5:.0f}" rx="4.5" fill="#fff" opacity="0.5" filter="url(#soft2)"/>'
              f'<rect x="{CX + hw * 0.7:.0f}" y="{top + 36}" width="16" height="{band - top - 80}" rx="8" fill="{m["hi"]}" opacity="0.28" filter="url(#soft2)"/></g>')
+    if period == "year":  # a year's cup: lozenges under the rim and a jewelled band
+        loz = "".join(f'<path d="M{x},{top + 24} l9,13 l-9,13 l-9,-13 z"/>' for x in range(CX - hw + 22, CX + hw - 10, 26))
+        o.append(f'<g clip-path="url(#bowl)"><g fill="url(#TV)" stroke="{tr["deep"]}" stroke-width="1" filter="url(#bevS)">{loz}</g></g>')
+        for dx in (-150, -100, 100, 150):
+            o.append(gem(CX + dx, band + 4 - abs(dx) * 0.035, 8, P))
     # The medallion: a beaded ring around enamel; the app lays the subject's emblem on it.
     cy, r = t["med"]
     if period == "year":
@@ -299,6 +312,8 @@ def rim_or_lid(period, t, P):
     o.append(f'<ellipse cx="{CX}" cy="{dome - 8}" rx="50" ry="13" fill="url(#T)" stroke="{tr["deep"]}" stroke-width="1.5" filter="url(#bev)"/>')
     o.append(f'<path d="M{CX - 22},{dome - 10} C{CX - 14},{dome - 26} {CX - 14},{fin + 8} {CX - 26},{fin} L{CX + 26},{fin} C{CX + 14},{fin + 8} {CX + 14},{dome - 26} {CX + 22},{dome - 10} Z" fill="url(#M)" stroke="{m["shadow"]}" stroke-width="1.5" filter="url(#bev)"/>')
     o.append(f'<ellipse cx="{CX}" cy="{fin}" rx="32" ry="9" fill="url(#T)" stroke="{tr["deep"]}" stroke-width="1.5" filter="url(#bevS)"/>')
+    if period == "year":
+        o.append(crown(t, P))
     return "".join(o), fin - 2
 
 
@@ -332,10 +347,68 @@ def sprout(y, s, leaves, P):
     return o + "</g>"
 
 
+def sunburst(t, P):
+    """Rays behind a year's cup."""
+    cx, cy, r = CX, t["med"][0] - 40, 600
+    rays = ""
+    n = 28
+    for i in range(n):
+        a0 = 2 * math.pi * i / n
+        a1 = a0 + 2 * math.pi / n * (0.34 if i % 2 else 0.5)
+        rays += f'<path d="M{cx},{cy} L{cx + r * math.cos(a0):.0f},{cy + r * math.sin(a0):.0f} L{cx + r * math.cos(a1):.0f},{cy + r * math.sin(a1):.0f} Z"/>'
+    return (f'<radialGradient id="RAY" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" r="{r}"><stop offset="0.15" stop-color="{P["t"]["hi"]}" stop-opacity="0.75"/>'
+            f'<stop offset="0.55" stop-color="{P["glow"]}" stop-opacity="0.3"/><stop offset="0.86" stop-color="{P["glow"]}" stop-opacity="0"/></radialGradient>'
+            f'<g fill="url(#RAY)">{rays}</g>')
+
+
+def laurels(t, P):
+    """Two laurel branches rising from a year's plinth around the cup."""
+    m = P["m"]
+    out = ""
+    for side in (1, -1):
+        p0 = (CX - side * 228, 1092)
+        p1 = (CX - side * 520, 860)
+        p2 = (CX - side * 372, 372)
+        leaves = ""
+        n = 15
+        for i in range(n):
+            u = 0.1 + 0.9 * i / (n - 1)
+            x = (1 - u) ** 2 * p0[0] + 2 * u * (1 - u) * p1[0] + u * u * p2[0]
+            y = (1 - u) ** 2 * p0[1] + 2 * u * (1 - u) * p1[1] + u * u * p2[1]
+            dx = 2 * (1 - u) * (p1[0] - p0[0]) + 2 * u * (p2[0] - p1[0])
+            dy = 2 * (1 - u) * (p1[1] - p0[1]) + 2 * u * (p2[1] - p1[1])
+            ang = math.degrees(math.atan2(dy, dx)) + 90
+            size = 1.0 - 0.35 * u
+            for k in (-1, 1):
+                if i == n - 1 and k == 1:
+                    continue
+                rot = ang + k * 34
+                ox, oy = x + k * 20 * size * math.cos(math.radians(ang)), y + k * 20 * size * math.sin(math.radians(ang))
+                leaves += f'<ellipse cx="{ox:.1f}" cy="{oy:.1f}" rx="{15 * size:.1f}" ry="{43 * size:.1f}" transform="rotate({rot:.1f} {ox:.1f} {oy:.1f})"/>'
+        tip_rot = math.degrees(math.atan2(p2[1] - p1[1], p2[0] - p1[0])) + 90
+        leaves += f'<ellipse cx="{p2[0]}" cy="{p2[1] - 24}" rx="11" ry="34" transform="rotate({tip_rot:.1f} {p2[0]} {p2[1]})"/>'
+        out += (f'<g filter="url(#bev)"><path d="M{p0[0]},{p0[1]} Q{p1[0]},{p1[1]} {p2[0]},{p2[1]}" fill="none" stroke="{m["dark"]}" stroke-width="9" stroke-linecap="round"/>'
+                f'<g fill="url(#LEAF)" stroke="{m["deep"]}" stroke-width="1.4">{leaves}</g></g>')
+    return out
+
+
+def crown(t, P):
+    """A coronet around the foot of a year's finial."""
+    tr = P["t"]
+    y = t["lid"][0] - 12
+    pts = [(-74, 0), (-84, -44), (-58, -24), (-42, -62), (-22, -28), (0, -74), (22, -28), (42, -62), (58, -24), (84, -44), (74, 0)]
+    d = "M" + " L".join(f"{CX + x},{y + dy}" for x, dy in pts) + f" Q{CX},{y + 16} {CX - 74},{y} Z"
+    o = f'<path d="{d}" fill="url(#TV)" stroke="{tr["shadow"]}" stroke-width="1.8" stroke-linejoin="round" filter="url(#bev)"/>'
+    for x, dy in ((-84, -44), (-42, -62), (0, -74), (42, -62), (84, -44)):
+        o += gem(CX + x, y + dy - 4, 6.5, P)
+    o += f'<path d="M{CX - 74},{y} Q{CX},{y + 16} {CX + 74},{y} L{CX + 72},{y + 12} Q{CX},{y + 28} {CX - 72},{y + 12} Z" fill="url(#T)" stroke="{tr["deep"]}" stroke-width="1.4" filter="url(#bevS)"/>'
+    return o
+
+
 def sparkles(period, P):
     if period == "week":
         return ""
-    pts = [(150, 330, 1.0), (850, 250, 0.8)] if period == "month" else [(132, 300, 1.15), (868, 210, 0.95), (880, 700, 0.7), (118, 760, 0.8), (790, 96, 0.55)]
+    pts = [(150, 330, 1.0), (850, 250, 0.8)] if period == "month" else [(96, 250, 1.2), (900, 190, 1.0), (930, 640, 0.75), (70, 700, 0.85), (800, 70, 0.6), (210, 110, 0.7), (950, 420, 0.5), (60, 470, 0.55)]
     c = P["t"]["hi"]
     return "".join(
         f'<g transform="translate({x},{y}) scale({s})"><circle r="26" fill="{P["glow"]}" opacity="0.5" filter="url(#soft)"/>'
@@ -351,11 +424,12 @@ def trophy_svg(cat, period):
     topper = (cap(topper_y + (10 if period == "week" else 0), scale * (1.12 if period == "week" else 1), P) if cat == "graduate"
               else sprout(topper_y, scale * (1.18 if period == "week" else 1.0), {"week": 2, "month": 3, "year": 5}[period], P))
     body = (
-        f'<ellipse cx="{CX}" cy="{(t["top"] + ground) / 2 - 40}" rx="{470 / FIT[period][0]:.0f}" ry="{(ground - 150) / 2 + 30}" fill="url(#GLOW)"/>'
+        f'<ellipse cx="{CX}" cy="{(t["top"] + ground) / 2 - 40}" rx="{440 / FIT[period][0]:.0f}" ry="{(ground - 150) / 2 + 30}" fill="url(#GLOW)"/>'
         f'<ellipse cx="{CX}" cy="{ground}" rx="{last[0] + 26}" ry="17" fill="#000" opacity="0.4" filter="url(#soft)"/>'
+        + (sunburst(t, P) + laurels(t, P) if period == "year" else "")
         + sparkles(period, P) + handles(period, t, P) + stem_and_base(period, t, P) + bowl(period, t, P) + lid + topper
     )
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{defs(cat)}<g transform="translate({CX},{H / 2}) scale({FIT[period][0]}) translate({-CX},{-FIT[period][1]})">{body}</g></svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{defs(cat)}<g transform="translate({CX},{FOOT}) scale({FIT[period][0]}) translate({-CX},{-FIT[period][1]})">{body}</g></svg>'
 
 
 def emblem_svg(subject, cat):
