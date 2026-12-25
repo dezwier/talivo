@@ -14,6 +14,7 @@ order replaces the one before it. Plain SQL on a connection, so a migration can 
 from __future__ import annotations
 
 import csv
+import json
 import re
 from datetime import datetime
 from pathlib import Path
@@ -90,10 +91,28 @@ def apply_order(bind, language: str, band: str, rows: list[dict[str, Any]]) -> t
     return placed, notes
 
 
+def _shown_texts(bind, lemma_id: int, script_id: int) -> set[str]:
+    """The lemma's text in a script as its stored model versions have it: what a learner may be
+    shown instead of the lemma's own text (lemma_service/versions.py)."""
+    texts = set()
+    rows = bind.execute(sa.text("SELECT content FROM lemma_version WHERE lemma_id = :lemma"), {"lemma": lemma_id})
+    for (content,) in rows.fetchall():
+        try:
+            scripts = (json.loads(content or "{}") or {}).get("scripts") or {}
+        except (TypeError, ValueError):
+            continue
+        text = scripts.get(str(script_id))
+        if isinstance(text, str) and text.strip():
+            texts.add(text.strip())
+    return texts
+
+
 def apply_corrections(bind, language: str, rows: list[dict[str, Any]]) -> tuple[int, list[str]]:
     """Correct the word of the listed cards in ``language``: the lemma's own text in every script
-    given, its pronunciation, description and example. A lemma that no longer shows ``old_text``
-    is left alone (and reported, unless it already shows the new word).
+    given, its pronunciation, description and example. ``old_text`` is the word learners see
+    now: the lemma's own text, or the text of one of its model versions (the app shows the
+    newest model's version over an older own text). A lemma that shows it in neither is left
+    alone (and reported, unless it already shows the new word).
 
     A corrected lemma becomes a lemma typed by hand: its stored model versions go, because a
     version that happens to hold the same text would make the correction count as model output
@@ -122,7 +141,11 @@ def apply_corrections(bind, language: str, rows: list[dict[str, Any]]) -> tuple[
             ),
             {"script": default_id, "concept": concept_id, "language": language},
         ).fetchall()
-        targets = [int(lemma_id) for lemma_id, text in lemmas if (text or "").strip() == old]
+        targets = [
+            int(lemma_id)
+            for lemma_id, text in lemmas
+            if (text or "").strip() == old or old in _shown_texts(bind, int(lemma_id), default_id)
+        ]
         if not targets:
             if not any((text or "").strip() == new for _, text in lemmas):
                 shown = ", ".join((text or "").strip() for _, text in lemmas) or "no lemma"

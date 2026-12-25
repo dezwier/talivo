@@ -58,8 +58,9 @@ The scripts are next to this file.
    or the change is a matter of taste. Write `<work>/corrections.csv` with the columns of
    `api/app/data/lemma_corrections/jp_A1.csv`: `concept_id, english, old_text, text`, one column
    per other script of the language, `ipa, description, example_sentence, score`.
-   - `old_text` is the word on the card now, exactly. The correction applies only while the lemma
-     still shows it.
+   - `old_text` is the word on the card now, exactly as `cards.json` has it. That is the word
+     learners see, which can be the newest model's version over an older stored word; the loader
+     matches either. A lemma that shows it in neither is left alone and named in the deploy log.
    - Give every script the language has, including a hidden reading script: Japanese audio is
      spoken from `hiragana`, so a correction without it would keep the old sound.
    - The example sentence must contain the new word; the description is in the learning language.
@@ -99,7 +100,7 @@ The scripts are next to this file.
      `api/tests/test_pack_order_load.py`, or a copy of it.
    - Run `python -m pytest tests` in `api/`, push to `development`, and check staging: read pack 1
      as a learner of the language (logged in, or compare `pack_links` in a shell) against the
-     first 100 lines of the file. The deploy log prints how many words were corrected and placed
+     first 100 lines of the file, and check every corrected card shows its new word. The deploy log prints how many words were corrected and placed
      and every card left alone.
    - Production only when the owner asks.
 

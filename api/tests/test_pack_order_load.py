@@ -150,3 +150,24 @@ def test_shipped_japanese_a1_files_agree():
         assert placed["reading"] == row["latin_translit"]
         assert all(row[key].strip() for key in ("hiragana", "ipa", "description", "example_sentence"))
     assert sum(1 for row in order if row["corrected_from"]) == 32
+
+
+def test_correction_matches_the_word_a_model_version_shows(test_user):
+    """The lemma's own text is an older word (夕食); learners see the newest model's (ディナー).
+    The correction names the word they see."""
+    user, _ = test_user
+    with Session(engine) as session:
+        first, _, _, _ = _world(session, user.id)
+        card = _card(session, user.id, first, 3, "夕食")
+        lemma_id = int(session.exec(select(Lemma.id).where(Lemma.concept_id == card)).one())
+        for model, word in (("gpt-old", "夕食"), ("gpt-new", "ディナー")):
+            session.add(LemmaVersion(lemma_id=lemma_id, model=model, content=json.dumps({"scripts": {str(KANJI): word}})))
+        session.commit()
+    row = {"concept_id": str(card), "old_text": "ディナー", "text": "晩ご飯", "hiragana": "ばんごはん"}
+
+    assert _load(apply_corrections, "jp", [row]) == (1, [])
+    with Session(engine) as session:
+        texts = dict(session.exec(select(LemmaScript.script_id, LemmaScript.text).where(LemmaScript.lemma_id == lemma_id)).all())
+        assert (texts[KANJI], texts[HIRAGANA]) == ("晩ご飯", "ばんごはん")
+        assert session.exec(select(LemmaVersion).where(LemmaVersion.lemma_id == lemma_id)).all() == []
+    assert _load(apply_corrections, "jp", [row]) == (0, [])
