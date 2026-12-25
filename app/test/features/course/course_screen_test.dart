@@ -387,6 +387,17 @@ void main() {
     expect(find.byKey(const ValueKey<String>(CoursePathStrip.learnKey)), findsNothing);
     expect(find.byKey(const ValueKey<String>(CoursePathStrip.learnCellKey)), findsOneWidget);
     expect(_enabled(tester, _learnStart), isTrue);
+    expect(_enabled(tester, _practiceMini), isFalse, reason: 'the only card in the deck is due: Review asks it');
+  });
+
+  testWidgets('Practice is on with a card still being learned (in the deck, not due)', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 1, due: true),
+        courseStep(2, inDeck: true, bin: 1),
+        courseStep(3),
+      ]),
+    }));
     expect(_enabled(tester, _practiceMini), isTrue);
   });
 
