@@ -22,7 +22,7 @@ pack 8, 先生, 学生 and 美味しい into the first 100.
 
 Not in scope: moving words between levels, any other language or level, fixing
 translations (the dry run left 272 notes, a separate review), leaving cards out of a
-language's course, printed sets in the card shop, the admin and nightly jobs (they keep working on the shared packs),
+language's course, the admin and nightly jobs (they keep working on the shared packs),
 changes to the Flutter app.
 
 Would make this a failure: a card that a lesson draws from A1.1 while the dictionary
@@ -121,10 +121,17 @@ holds wherever the filter is used (lessons, due count, dictionary, exports); the
 on the card is the language's pack. New cards come from the lowest place not yet
 started, so a learner in the middle of A1.1 simply continues with the new list.
 
-**Printed sets.** The card shop sells a pack in a language pair and reads the shared
-packs. No change now: there is no printed Japanese set. Before one is printed for a
-language with its own order, the shop's pack list and its print export must take the
-set's learning language, or the box would not match the app.
+**Exports and printed sets.** Every export follows the language's packs and order: the
+app's flashcard exports through the card filter and the pack order, and the card shop's
+print export, which takes the set's learning language (not the exporter's profile). The
+shop's pack list counts cards per pack through the view for the set's language, so a
+printed Japanese A1.1 holds the same 100 cards as the app's.
+
+**Before the order is made.** The 71 A1 cards without a Japanese lemma (all in today's
+packs 7 to 10: in, from, know, remember, new, holiday, work...) are filled in first with
+the existing lemma job, and the Japanese words the dry run marked as clearly wrong or
+unusual are corrected first, so every card is scored on the word it will keep. The order
+is a file and can be made again later at little cost.
 
 **Roll-out.** `development` deploys to staging: the migration runs there first. Check
 Japanese on the phone against staging (first lesson, dictionary by pack, free and
