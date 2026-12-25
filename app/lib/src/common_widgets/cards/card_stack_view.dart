@@ -64,60 +64,56 @@ class _CardStackViewState extends State<CardStackView> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) widget.onClose();
         },
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 180),
-          builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
-          child: Material(
-            key: const ValueKey<String>(CardStackView.viewKey),
-            color: theme.scaffoldBackgroundColor,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                NotificationListener<ScrollNotification>(
-                  onNotification: _onScroll,
-                  // The tapped card starts at the top: the cards before it are laid out upwards
-                  // from there, so they need no known heights.
-                  child: CustomScrollView(
-                    center: _center,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      const SliverToBoxAdapter(child: SizedBox(height: kDictionaryCardHorizontalMargin)),
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, i) => widget.itemBuilder(context, _first - 1 - i),
-                          childCount: _first,
-                        ),
+        // No fade in: the grid stays until the cards' first frame is drawn, with no blank between.
+        child: Material(
+          key: const ValueKey<String>(CardStackView.viewKey),
+          color: theme.scaffoldBackgroundColor,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                // The tapped card starts at the top: the cards before it are laid out upwards
+                // from there, so they need no known heights.
+                child: CustomScrollView(
+                  center: _center,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    const SliverToBoxAdapter(child: SizedBox(height: kDictionaryCardHorizontalMargin)),
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => widget.itemBuilder(context, _first - 1 - i),
+                        childCount: _first,
                       ),
-                      SliverPadding(
-                        key: _center,
-                        padding: const EdgeInsets.only(top: kDictionaryCardHorizontalMargin),
-                        sliver: SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, i) => widget.itemBuilder(context, _first + i),
-                            childCount: math.max(0, widget.itemCount - _first),
-                          ),
-                        ),
-                      ),
-                      // Past the end, room for the floating buttons and Apple's floating tab bar.
-                      SliverToBoxAdapter(child: SizedBox(height: 96 + MediaQuery.paddingOf(context).bottom)),
-                    ],
-                  ),
-                ),
-                CardsFloatingButtons(
-                  children: [
-                    widget.viewButton,
-                    FloatingRoundButton(
-                      key: const ValueKey<String>(CardStackView.closeKey),
-                      symbol: 'xmark',
-                      icon: Icons.close,
-                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                      onPressed: widget.onClose,
                     ),
+                    SliverPadding(
+                      key: _center,
+                      padding: const EdgeInsets.only(top: kDictionaryCardHorizontalMargin),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, i) => widget.itemBuilder(context, _first + i),
+                          childCount: math.max(0, widget.itemCount - _first),
+                        ),
+                      ),
+                    ),
+                    // Past the end, room for the floating buttons and Apple's floating tab bar.
+                    SliverToBoxAdapter(child: SizedBox(height: 96 + MediaQuery.paddingOf(context).bottom)),
                   ],
                 ),
-              ],
-            ),
+              ),
+              CardsFloatingButtons(
+                children: [
+                  widget.viewButton,
+                  FloatingRoundButton(
+                    key: const ValueKey<String>(CardStackView.closeKey),
+                    symbol: 'xmark',
+                    icon: Icons.close,
+                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                    onPressed: widget.onClose,
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

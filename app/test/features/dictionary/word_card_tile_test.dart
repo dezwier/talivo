@@ -84,7 +84,7 @@ void main() {
     expect(shown(1, 'huis'), findsNothing);
   });
 
-  testWidgets('a card mid-turn is lifted: the screen around it redrawn then breaks nothing', (tester) async {
+  testWidgets('a card mid-turn stays in its place; the screen around it redrawn then breaks nothing', (tester) async {
     late StateSetter redraw;
     Widget grid() => CustomScrollView(
           slivers: [
@@ -129,7 +129,7 @@ void main() {
       return false;
     }
 
-    expect(inViewport(), isFalse, reason: 'lifted onto the overlay while it turns');
+    expect(inViewport(), isTrue, reason: 'not lifted onto the overlay: the full cards may open over it');
     redraw(() {});
     await tester.pump(const Duration(milliseconds: 16));
     expect(tester.takeException(), isNull);

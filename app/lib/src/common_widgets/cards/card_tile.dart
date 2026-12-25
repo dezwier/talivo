@@ -37,6 +37,8 @@ class CardTile extends StatelessWidget {
         outerPadding: EdgeInsets.zero,
         fixedFaceHeight: constraints.maxHeight,
         thickness: flat ? 0 : 2,
+        // In its place while it turns: the full cards may open over it meanwhile.
+        liftWhileTurning: false,
         decoration: (context, angle) => flat
             ? const BoxDecoration()
             : BoxDecoration(
