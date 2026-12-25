@@ -12,7 +12,6 @@ from typing import Iterable, Optional
 from sqlalchemy import case, func
 from sqlmodel import Session, select
 
-from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.topic import Topic
 from app.services.concept_service.cefr_topics import (
@@ -20,6 +19,7 @@ from app.services.concept_service.cefr_topics import (
     pack_number,
     parse_cefr_vocab_topic_name,
 )
+from app.services.pack_view import pack_links
 
 _POSITIONS_PER_PACK = 1000  # room above a pack's 100 cards
 
@@ -48,17 +48,19 @@ def _pack_ranks(session: Session) -> dict[int, int]:
     return ranks
 
 
-def pack_keys(session: Session, concept_ids: Iterable[int]) -> dict[int, int]:
-    """Each card's lowest pack key; cards without a place in a pack are left out."""
+def pack_keys(session: Session, concept_ids: Iterable[int], language: Optional[str] = None) -> dict[int, int]:
+    """Each card's lowest pack key; cards without a place in a pack are left out. With a
+    ``language``, in that language's own order where it has one (pack_view.py)."""
     ids = {int(i) for i in concept_ids}
     ranks = _pack_ranks(session)
     if not ids or not ranks:
         return {}
+    links = pack_links(language)
     rows = session.exec(
-        select(ConceptTopic.concept_id, ConceptTopic.topic_id, ConceptTopic.position).where(
-            ConceptTopic.topic_id.in_(ranks),  # type: ignore[attr-defined]
-            ConceptTopic.concept_id.in_(ids),  # type: ignore[attr-defined]
-            ConceptTopic.position.isnot(None),  # type: ignore[union-attr]
+        select(links.c.concept_id, links.c.topic_id, links.c.position).where(
+            links.c.topic_id.in_(ranks),
+            links.c.concept_id.in_(ids),
+            links.c.position.isnot(None),
         )
     ).all()
     keys: dict[int, int] = {}
@@ -69,15 +71,15 @@ def pack_keys(session: Session, concept_ids: Iterable[int]) -> dict[int, int]:
     return keys
 
 
-def pack_positions(session: Session, concept_ids: Iterable[int]) -> dict[int, int]:
+def pack_positions(session: Session, concept_ids: Iterable[int], language: Optional[str] = None) -> dict[int, int]:
     """Each card's position in its (lowest) pack: the ``#3`` printed on an export card."""
     return {
         concept_id: key % _POSITIONS_PER_PACK
-        for concept_id, key in pack_keys(session, concept_ids).items()
+        for concept_id, key in pack_keys(session, concept_ids, language).items()
     }
 
 
-def pack_sort_key_subquery(session: Session):
+def pack_sort_key_subquery(session: Session, language: Optional[str] = None):
     """``(concept_id, pack_key)`` for every card with a place in a pack, or None without packs.
 
     The rank is a CASE over the pack topic ids, so it runs the same on Postgres and SQLite.
@@ -85,16 +87,17 @@ def pack_sort_key_subquery(session: Session):
     ranks = _pack_ranks(session)
     if not ranks:
         return None
-    rank = case(*[(ConceptTopic.topic_id == topic_id, value) for topic_id, value in ranks.items()])
+    links = pack_links(language)
+    rank = case(*[(links.c.topic_id == topic_id, value) for topic_id, value in ranks.items()])
     return (
         select(
-            ConceptTopic.concept_id.label("concept_id"),  # type: ignore[attr-defined]
-            func.min(rank * _POSITIONS_PER_PACK + ConceptTopic.position).label("pack_key"),
+            links.c.concept_id.label("concept_id"),
+            func.min(rank * _POSITIONS_PER_PACK + links.c.position).label("pack_key"),
         )
         .where(
-            ConceptTopic.topic_id.in_(ranks),  # type: ignore[attr-defined]
-            ConceptTopic.position.isnot(None),  # type: ignore[union-attr]
+            links.c.topic_id.in_(ranks),
+            links.c.position.isnot(None),
         )
-        .group_by(ConceptTopic.concept_id)
+        .group_by(links.c.concept_id)
         .subquery("pack_order")
     )

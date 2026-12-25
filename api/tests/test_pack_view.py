@@ -10,7 +10,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Lemma, PackLanguageOrder
 from app.models.topic import Topic
-from app.services.concept_service.pack_view import UNPLACED_POSITION, pack_links
+from app.services.pack_view import UNPLACED_POSITION, pack_links
 from tests.lessons.helpers import _create_concept_unit
 
 

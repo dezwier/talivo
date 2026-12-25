@@ -2,6 +2,7 @@
 
 from sqlmodel import Session, select
 
+from app.models.models import User
 from app.schemas.filter import StatsSummaryRequest
 from app.schemas.user_lemma_script import LanguageStat, SummaryStatsResponse
 from app.services.filter_service.queries import build_filtered_query, get_visible_language_codes
@@ -33,6 +34,8 @@ def build_summary_stats_response(
     set of languages included in the response (see :class:`CardsMadeStrategy`).
     """
     request.filter_config.user_id = user_id
+    owner = session.get(User, user_id)  # the packs as their learning language orders them
+    request.filter_config.learning_language = owner.lang_learning if owner is not None else None
     visible_language_codes = get_visible_language_codes(request.filter_config)
 
     def _with_subjects(stats: list[LanguageStat]) -> list[LanguageStat]:

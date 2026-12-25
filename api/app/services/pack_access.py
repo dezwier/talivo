@@ -14,12 +14,12 @@ from typing import NamedTuple, Optional
 from sqlalchemy import or_
 from sqlmodel import Session, col, func, select
 
-from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Lemma, User, UserLemmaScript, UserTopic
 from app.models.topic import Topic
 from app.services.concept_service.cefr_topics import pack_number, parse_cefr_vocab_topic_name
 from app.services.concept_service.pack_order import pack_rank
+from app.services.pack_view import pack_links
 from app.services.platform_config.registry import PlatformConfigKey
 from app.services.platform_config.service import get_str
 from app.services.subscription_service import is_user_subscriber
@@ -92,19 +92,18 @@ def _pack_ids(session: Session) -> tuple[list[int], list[int]]:
 
 
 def locked_concept_ids_query(session: Session, user: Optional[User]):
-    """The cards a user may not start: in a premium pack and in no free pack. None when the
-    user has every pack (nothing to exclude)."""
+    """The cards a user may not start: in a premium pack and in no free pack, as their learning
+    language orders the packs. None when the user has every pack (nothing to exclude)."""
     if has_all_packs(session, user):
         return None
     premium, free = _pack_ids(session)
     if not premium:
         return None
-    query = select(ConceptTopic.concept_id).where(col(ConceptTopic.topic_id).in_(premium))
+    links = pack_links(getattr(user, "lang_learning", None))
+    query = select(links.c.concept_id).where(links.c.topic_id.in_(premium))
     if free:
         query = query.where(
-            col(ConceptTopic.concept_id).not_in(
-                select(ConceptTopic.concept_id).where(col(ConceptTopic.topic_id).in_(free))
-            )
+            links.c.concept_id.not_in(select(links.c.concept_id).where(links.c.topic_id.in_(free)))
         )
     return query
 
@@ -114,8 +113,9 @@ def drop_locked(session: Session, user: Optional[User], concept_ids: list[int]) 
     locked_query = locked_concept_ids_query(session, user)
     if locked_query is None or not concept_ids:
         return concept_ids
+    locked_ids = locked_query.subquery()
     locked = set(
-        session.exec(locked_query.where(col(ConceptTopic.concept_id).in_(concept_ids))).all()
+        session.exec(select(locked_ids.c.concept_id).where(locked_ids.c.concept_id.in_(concept_ids))).all()
     )
     return [i for i in concept_ids if i not in locked]
 
@@ -153,12 +153,13 @@ def free_pack_progress(
     mine = [topic for topic in packs if topic.id in followed and not is_premium_pack(topic)]
     if locked is None or not mine:
         return None
+    links = pack_links(learning)
     cards = (
-        select(ConceptTopic.concept_id)
+        select(links.c.concept_id)
         .where(
-            col(ConceptTopic.topic_id).in_([topic.id for topic in mine]),
-            col(ConceptTopic.concept_id).in_(select(Lemma.concept_id).where(Lemma.language_code == native)),
-            col(ConceptTopic.concept_id).in_(select(Lemma.concept_id).where(Lemma.language_code == learning)),
+            links.c.topic_id.in_([topic.id for topic in mine]),
+            links.c.concept_id.in_(select(Lemma.concept_id).where(Lemma.language_code == native)),
+            links.c.concept_id.in_(select(Lemma.concept_id).where(Lemma.language_code == learning)),
         )
         .distinct()
     )
@@ -174,7 +175,7 @@ def free_pack_progress(
     total = session.exec(select(func.count()).select_from(cards.subquery())).one()
     left = session.exec(
         select(func.count()).select_from(
-            cards.where(col(ConceptTopic.concept_id).not_in(started)).subquery()
+            cards.where(links.c.concept_id.not_in(started)).subquery()
         )
     ).one()
     if total == 0:

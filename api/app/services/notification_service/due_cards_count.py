@@ -40,7 +40,7 @@ def _count_due_cards(session: Session, user: User) -> int:
     native_language_code = (user.lang_native or learning_language_code).lower()
     validate_language_codes(session, [learning_language_code, native_language_code])
 
-    filter_config = FilterConfig(user_id=user.id)
+    filter_config = FilterConfig(user_id=user.id, learning_language=learning_language_code)
     filter_config.visible_languages = ",".join(
         [native_language_code, learning_language_code]
     )

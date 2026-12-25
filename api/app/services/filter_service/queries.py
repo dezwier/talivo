@@ -6,6 +6,7 @@ from sqlmodel import func, or_, select
 
 from app.models.enums import LemmaEntryKind, TopicWordType
 from app.models.models import Concept, ConceptTopic, Lemma, Topic
+from app.services.pack_view import pack_links
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.learning import (
     apply_learning_status_filter,
@@ -17,6 +18,7 @@ from app.services.filter_service.parsing import (
 from app.services.filter_service.visibility import (
     apply_user_id_filter,
     concept_dictionary_visible_for_user,  # noqa: F401 (re-exported for the prefill crons)
+    started_concept_ids,
 )
 from app.services.image_service.service import get_concept_ids_with_images
 from app.services.lemma_service.script import build_default_script_text_subquery
@@ -31,6 +33,8 @@ def apply_topic_filter(
     topic_id_list: Optional[List[int]],
     include_without_topic: bool,
     available_topic_id_list: Optional[List[int]] = None,
+    learning_language: Optional[str] = None,
+    user_id: Optional[int] = None,
 ):
     """Apply topic filter to concept query.
 
@@ -41,7 +45,11 @@ def apply_topic_filter(
       include concepts without topic.
     - available_topic_id_list: when set with a non-empty topic_id_list, also include
       concepts that are not in any of those available decks (unknown/orphaned topics).
+    - learning_language: the vocab packs hold the cards of that language's own order
+      (pack_view.py). A card the user already learns in it also stays in the pack it has in
+      the shared order, so a card that moved to a pack they do not follow keeps its reviews.
     """
+    links = pack_links(learning_language)
     concepts_with_any_topic = select(ConceptTopic.concept_id).distinct()
     if topic_id_list is not None and len(topic_id_list) == 0:
         # Explicit empty: only no-topic or only with-topic
@@ -49,17 +57,22 @@ def apply_topic_filter(
             return query.where(Concept.id.not_in(concepts_with_any_topic))
         return query.where(Concept.id.in_(concepts_with_any_topic))
     if topic_id_list is not None and len(topic_id_list) > 0:
-        topic_subquery = (
-            select(ConceptTopic.concept_id)
-            .where(ConceptTopic.topic_id.in_(topic_id_list))
-            .distinct()
+        in_selected = Concept.id.in_(
+            select(links.c.concept_id).where(links.c.topic_id.in_(topic_id_list))
         )
-        in_selected = Concept.id.in_(topic_subquery)
+        if learning_language and user_id is not None:
+            in_selected = or_(
+                in_selected,
+                and_(
+                    Concept.id.in_(
+                        select(ConceptTopic.concept_id).where(ConceptTopic.topic_id.in_(topic_id_list))
+                    ),
+                    Concept.id.in_(started_concept_ids(user_id, learning_language)),
+                ),
+            )
         if available_topic_id_list:
-            concepts_in_available = (
-                select(ConceptTopic.concept_id)
-                .where(ConceptTopic.topic_id.in_(available_topic_id_list))
-                .distinct()
+            concepts_in_available = select(links.c.concept_id).where(
+                links.c.topic_id.in_(available_topic_id_list)
             )
             if include_without_topic:
                 return query.where(
@@ -350,12 +363,15 @@ def build_filtered_query(filter_config: FilterConfig):
         query,
         parsed["user_id"],
         only_own_concepts=bool(parsed.get("only_own_concepts")),
+        learning_language=parsed.get("learning_language"),
     )
     query = apply_topic_filter(
         query,
         parsed["topic_id_list"],
         parsed["include_without_topic"],
         parsed.get("available_topic_id_list"),
+        learning_language=parsed.get("learning_language"),
+        user_id=parsed["user_id"],
     )
     query = apply_has_images_filter(query, parsed["has_images"])
     query = apply_has_audio_filter(query, parsed["has_audio"], parsed["visible_language_codes"])
@@ -396,6 +412,7 @@ def count_concepts_per_topic(
     topic_ids: List[int],
     user_id: Optional[int],
     visible_language_codes: List[str],
+    learning_language: Optional[str] = None,
 ) -> dict[int, int]:
     """Count visible concepts per topic in one grouped query."""
     counts = {topic_id: 0 for topic_id in topic_ids}
@@ -407,21 +424,23 @@ def count_concepts_per_topic(
         visible_languages=",".join(visible_language_codes),
         topic_ids=",".join(str(topic_id) for topic_id in unique_topic_ids),
         include_without_topic=False,
+        learning_language=learning_language,
     )
+    links = pack_links(learning_language)
     concept_subquery = build_filtered_query(filter_config).subquery()
     concept_id_col = _concept_id_column_or_none(concept_subquery)
     if concept_id_col is None:
         return counts
     rows = session.exec(
         select(
-            ConceptTopic.topic_id,
-            func.count(func.distinct(ConceptTopic.concept_id)),
+            links.c.topic_id,
+            func.count(func.distinct(links.c.concept_id)),
         )
         .where(
-            ConceptTopic.topic_id.in_(unique_topic_ids),
-            ConceptTopic.concept_id.in_(select(concept_id_col).distinct()),
+            links.c.topic_id.in_(unique_topic_ids),
+            links.c.concept_id.in_(select(concept_id_col).distinct()),
         )
-        .group_by(ConceptTopic.topic_id)
+        .group_by(links.c.topic_id)
     ).all()
     for topic_id, count in rows:
         counts[int(topic_id)] = int(count or 0)

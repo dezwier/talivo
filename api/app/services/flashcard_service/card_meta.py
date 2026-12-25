@@ -6,22 +6,25 @@ from typing import Dict, List, Optional, Sequence
 from sqlmodel import Session, select
 
 from app.models.concept import Concept
-from app.models.concept_topic import ConceptTopic
 from app.models.topic import Topic
+from app.services.pack_view import pack_links
 
 
 def topic_names_by_concept(
-    session: Session, concept_ids: Sequence[int]
+    session: Session, concept_ids: Sequence[int], language: Optional[str] = None
 ) -> Dict[int, List[str]]:
-    """Topic names per concept, by name; one query."""
+    """Topic names per concept, by name; one query. With a ``language``, the vocab packs as
+    that language orders them (pack_view.py)."""
     ids = list(dict.fromkeys(int(i) for i in concept_ids))
     if not ids:
         return {}
+    links = pack_links(language)
     rows = session.exec(
-        select(ConceptTopic.concept_id, Topic.name)
-        .join(Topic, Topic.id == ConceptTopic.topic_id)
-        .where(ConceptTopic.concept_id.in_(ids))
-        .order_by(ConceptTopic.concept_id, Topic.name, Topic.id)
+        select(links.c.concept_id, Topic.name)
+        .select_from(links)
+        .join(Topic, Topic.id == links.c.topic_id)
+        .where(links.c.concept_id.in_(ids))
+        .order_by(links.c.concept_id, Topic.name, Topic.id)
     ).all()
     names: Dict[int, List[str]] = {}
     for concept_id, name in rows:

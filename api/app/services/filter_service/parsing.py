@@ -89,4 +89,5 @@ def parse_filter_config(filter_config: FilterConfig) -> dict:
         "card_kind_list": parse_card_kinds(getattr(filter_config, "card_kinds", None)),
         "word_type_list": parse_word_types(getattr(filter_config, "word_types", None)),
         "only_own_concepts": getattr(filter_config, "only_own_concepts", None),
+        "learning_language": getattr(filter_config, "learning_language", None),
     }

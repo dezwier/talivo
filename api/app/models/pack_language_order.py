@@ -1,4 +1,4 @@
-"""The vocab packs that follow a language's own card order (concept_service/pack_view.py)."""
+"""The vocab packs that follow a language's own card order (services/pack_view.py)."""
 from sqlmodel import Field, SQLModel
 
 

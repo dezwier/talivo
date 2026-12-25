@@ -60,6 +60,8 @@ def resolve_filter_identity(session: Session, config: FilterConfig, viewer: Opti
     for a logged-out viewer), only the requested topics' cards: that user's progress filters, cards
     without a topic and cards outside the "available" decks are dropped."""
     user_id = effective_user_id(session, config.user_id, config.topic_ids, viewer)
+    if viewer is not None:  # the packs as the viewer's learning language orders them
+        config = config.model_copy(update={"learning_language": viewer.lang_learning})
     own = viewer.id if viewer is not None else None
     if user_id is None or user_id == own:
         return config.model_copy(update={"user_id": user_id})

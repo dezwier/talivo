@@ -76,6 +76,7 @@ def get_topic_counts(
             topic_ids=topic_ids,
             user_id=user_id,
             visible_language_codes=request.visible_language_codes,
+            learning_language=current_user.lang_learning if current_user is not None else None,
         )
         for topic_id, total in part.items():
             counts[str(topic_id)] = total
@@ -141,6 +142,7 @@ def get_dictionary(
         alphabetical_sort_language=request.alphabetical_sort_language,
         session=session,
         random_seed=_random_seed(request, current_user),
+        pack_language=request.filter_config.learning_language,
     )
 
     # Paginate with page_size+1 so has_next does not need a full-catalog COUNT.
@@ -209,6 +211,7 @@ def get_dictionary(
         None,
         image_order=model_order("image"),
         text_order=model_order("text"),
+        pack_language=request.filter_config.learning_language,
     )
 
     has_previous = request.page > 1

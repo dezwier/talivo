@@ -2,11 +2,11 @@
 
 from sqlmodel import Session, select
 
-from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.models import Lemma
 from app.models.topic import Topic
 from app.services.concept_service.cefr_topics import pack_number, parse_cefr_vocab_topic_name
+from app.services.pack_view import pack_links
 from app.services.lemma_service.script import build_default_script_text_subquery
 
 __all__ = ["level_words"]
@@ -26,11 +26,13 @@ def _one_level(session: Session, learning_code: str, level: str, limit: int) -> 
     if not topics or limit <= 0:
         return []
     text = build_default_script_text_subquery([learning_code])
+    links = pack_links(learning_code)
     rows = session.exec(
-        select(ConceptTopic.topic_id, ConceptTopic.position, Lemma.concept_id, Lemma.id, text.c.default_text)
-        .join(Lemma, Lemma.concept_id == ConceptTopic.concept_id)
+        select(links.c.topic_id, links.c.position, Lemma.concept_id, Lemma.id, text.c.default_text)
+        .select_from(links)
+        .join(Lemma, Lemma.concept_id == links.c.concept_id)
         .join(text, text.c.lemma_id == Lemma.id)
-        .where(ConceptTopic.topic_id.in_(list(topics)), Lemma.language_code == learning_code)
+        .where(links.c.topic_id.in_(list(topics)), Lemma.language_code == learning_code)
     ).all()
 
     def order(row) -> tuple:

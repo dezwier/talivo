@@ -60,12 +60,13 @@ def build_leitner_distribution_response(
 
     language_code = request.language_code.lower()
     request.filter_config.visible_languages = language_code
+    request.filter_config.learning_language = language_code
 
     if _concept_filters_active(request.filter_config):
         concept_query = build_filtered_query(request.filter_config)
     else:
         # Skip topic/search/media joins; still restrict to concepts this user can see.
-        concept_query = apply_user_id_filter(select(Concept), user_id)
+        concept_query = apply_user_id_filter(select(Concept), user_id, learning_language=language_code)
     filtered_concept_ids = select(concept_query.subquery().c.id)
 
     selected_script_ids = selected_script_ids_subquery(

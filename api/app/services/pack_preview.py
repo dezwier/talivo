@@ -6,10 +6,10 @@ from typing import NamedTuple, Optional
 
 from sqlmodel import Session, col, select
 
-from app.models.concept_topic import ConceptTopic
 from app.models.topic import Topic
 from app.services.ai_model_service import model_order
 from app.services.concept_service.pack_order import pack_rank
+from app.services.pack_view import pack_links
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.pack_access import is_premium_pack, pack_code, public_packs
@@ -40,15 +40,16 @@ def pack_preview(
     pack = _pack_named(session, code)
     if pack is None:
         return None, []
+    links = pack_links(learning)
     learned = build_default_script_text_subquery([learning])
     known = build_default_script_text_subquery([native])
     rows = session.exec(
-        select(ConceptTopic.concept_id, learned.c.default_text, known.c.default_text)
-        .join(learned, learned.c.concept_id == col(ConceptTopic.concept_id))
-        .join(known, known.c.concept_id == col(ConceptTopic.concept_id))
-        .where(ConceptTopic.topic_id == pack.id)
+        select(links.c.concept_id, learned.c.default_text, known.c.default_text)
+        .join(learned, learned.c.concept_id == links.c.concept_id)
+        .join(known, known.c.concept_id == links.c.concept_id)
+        .where(links.c.topic_id == pack.id)
         .order_by(
-            col(ConceptTopic.position).is_(None), col(ConceptTopic.position), col(ConceptTopic.concept_id)
+            links.c.position.is_(None), links.c.position, links.c.concept_id
         )
         .limit(_LOOK_AT)
     ).all()

@@ -46,7 +46,7 @@ class Lemma(SQLModel, table=True):
     source: Optional[str] = None  # Source of the lemma data
     notes: Optional[str] = None  # Additional notes for the lemma
     audio_mtime: Optional[int] = None  # Unix seconds; null = no lemma audio
-    # The card's place in its CEFR level for this language, from 1 (concept_service/pack_view.py).
+    # The card's place in its CEFR level for this language, from 1 (services/pack_view.py).
     # Null: the language follows the shared pack order, or the card has no place yet.
     pack_place: Optional[int] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)

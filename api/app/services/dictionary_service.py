@@ -7,12 +7,12 @@ from sqlalchemy import BigInteger, cast
 from sqlmodel import func, select
 
 from app.core.exceptions import ValidationError
-from app.models.concept_topic import ConceptTopic
 from app.models.models import Concept, Lemma, Topic
 from app.schemas.concept import PairedDictionaryItem
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.schemas.lemma import LemmaWithUserDataResponse
 from app.services.concept_service.pack_order import pack_sort_key_subquery
+from app.services.pack_view import pack_links
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.response import (
     build_lemma_response as build_base_lemma_response,
@@ -156,11 +156,11 @@ def apply_alphabetical_sorting(
         )
 
 
-def apply_pack_sorting(query, session):
+def apply_pack_sorting(query, session, language: Optional[str] = None):
     """Course order. Vocab packs: level, pack, position. Then the cards outside any pack
     (sentences, user decks): by their date (the photo's), old to new; the undated last, by id."""
     by_date = (Concept.photo_created_at.is_(None), Concept.photo_created_at.asc(), Concept.id.asc())
-    pack_order = pack_sort_key_subquery(session) if session is not None else None
+    pack_order = pack_sort_key_subquery(session, language) if session is not None else None
     if pack_order is None:
         return query.order_by(*by_date)
     return (
@@ -190,10 +190,11 @@ def apply_sorting(
     alphabetical_sort_language: Optional[str] = None,
     session=None,
     random_seed: Optional[int] = None,
+    pack_language: Optional[str] = None,
 ):
-    """Apply sorting to concept query."""
+    """Apply sorting to concept query. ``pack_language``: whose pack order ``pack`` follows."""
     if sort_by == "pack":
-        return apply_pack_sorting(query, session)
+        return apply_pack_sorting(query, session, pack_language)
     if sort_by == "recent":
         return apply_recent_sorting(query, visible_language_codes, ascending=False)
     if sort_by == "recent_asc":
@@ -289,18 +290,20 @@ def build_visible_lemmas_list(
 def _preload_topic_info_for_concepts(
     session,
     concept_ids: List[int],
+    pack_language: Optional[str] = None,
 ) -> dict:
-    """Bulk-load topic info for many concepts. Returns concept_id -> (topic_name, topic_ids, topic_description, topic_icon, topics_list)."""
+    """Bulk-load topic info for many concepts. Returns concept_id -> (topic_name, topic_ids, topic_description, topic_icon, topics_list).
+    With ``pack_language``, the vocab packs as that language orders them (pack_view.py)."""
     if not concept_ids:
         return {}
+    links = pack_links(pack_language)
     concept_topics = session.exec(
-        select(ConceptTopic).where(ConceptTopic.concept_id.in_(concept_ids))
+        select(links.c.concept_id, links.c.topic_id).where(links.c.concept_id.in_(concept_ids))
     ).all()
     # concept_id -> list of topic_id (preserve order per concept)
     concept_to_topic_ids: dict = {}
     all_topic_ids = []
-    for ct in concept_topics:
-        cid, tid = ct.concept_id, ct.topic_id
+    for cid, tid in concept_topics:
         if cid not in concept_to_topic_ids:
             concept_to_topic_ids[cid] = []
         concept_to_topic_ids[cid].append(tid)
@@ -331,6 +334,7 @@ def build_paired_dictionary_items(
     grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
     image_order: Optional[List[str]] = None,
     text_order: Optional[List[str]] = None,
+    pack_language: Optional[str] = None,
 ) -> List[PairedDictionaryItem]:
     """Build list of PairedDictionaryItem from concepts and lemmas.
 
@@ -344,7 +348,7 @@ def build_paired_dictionary_items(
         Progress is intentionally not loaded for dictionary cards.
     """
     concept_ids = [c.id for c in concepts]
-    topic_info_by_concept = _preload_topic_info_for_concepts(session, concept_ids)
+    topic_info_by_concept = _preload_topic_info_for_concepts(session, concept_ids, pack_language)
     image_url_by_concept = concept_image_urls(session, concept_ids, image_order)
     lemmas_by_concept = {
         concept.id: build_visible_lemmas_list(

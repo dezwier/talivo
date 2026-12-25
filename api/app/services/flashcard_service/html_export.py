@@ -184,8 +184,9 @@ def build_sides(
         if with_images
         else {}
     )
-    topic_names = topic_names_by_concept(session, [c.id for c, _ in concepts])
-    positions = pack_positions(session, [c.id for c, _ in concepts])
+    # Packs and places as the language learned orders them.
+    topic_names = topic_names_by_concept(session, [c.id for c, _ in concepts], language_front)
+    positions = pack_positions(session, [c.id for c, _ in concepts], language_front)
     language_names = {
         code: (lang.name if (lang := session.get(Language, code)) else None)
         for code in (language_front, language_back)

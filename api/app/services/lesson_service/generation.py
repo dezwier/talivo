@@ -132,6 +132,7 @@ def generate_lesson_concepts(
 
     # Override visible_languages in filter_config to use native and learning languages
     filter_config.visible_languages = ",".join(visible_language_codes)
+    filter_config.learning_language = learning_language_code
 
     # Candidate concept IDs stay in SQL; do not materialize the catalog.
     # Skip a separate unfiltered catalog COUNT; hub counters come from Leitner.
@@ -452,7 +453,7 @@ def generate_lesson_concepts(
                 script_learning_order_by_id=script_learning_order_by_id,
                 preferred_concept_ids=preferred_concept_ids,
                 pack_key_by_concept=pack_keys(
-                    session, {unit["lemma"].concept_id for unit in learning_units}
+                    session, {unit["lemma"].concept_id for unit in learning_units}, learning_language_code
                 ),
             )
         else:

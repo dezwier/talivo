@@ -140,7 +140,7 @@ def create_export(
     # A pack's words print by their number in the pack, whatever order the app asked in. Cards
     # with no place in a pack (sentences, user decks) follow: by their date (the photo's), old
     # to new, then the undated in the order asked (sorted is stable).
-    keys = pack_keys(session, ids)
+    keys = pack_keys(session, ids, languages_front[0])  # the order of the language learned
     dates = dict(
         session.exec(
             select(Concept.id, Concept.photo_created_at).where(

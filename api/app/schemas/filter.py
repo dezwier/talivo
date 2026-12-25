@@ -30,6 +30,9 @@ class FilterConfig(BaseModel):
     word_types: Optional[str] = None  # Comma-separated POS list (e.g., "noun,verb"), or null if all selected
     learning_script_codes: Optional[List[str]] = None  # Optional script-code list for lesson/script-level filters
     only_own_concepts: Optional[bool] = None  # When True, restrict to Concept.user_id == user_id (for generation: only cards you own)
+    # The language whose pack order decides which cards a vocab pack holds (pack_view.py). Set by
+    # the server from the viewer; unset, the shared order.
+    learning_language: Optional[str] = None
 
     class Config:
         """Pydantic config."""

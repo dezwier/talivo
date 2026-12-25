@@ -36,7 +36,7 @@
 **Files:**
 - Modify: `api/app/models/lemma.py` (add `pack_place: Optional[int] = None`, index `ix_lemma_language_pack_place` on `language_code, pack_place`)
 - Create: `api/app/models/pack_language_order.py`, register in `api/app/models/models.py`
-- Create: `api/app/services/concept_service/pack_view.py`
+- Create: `api/app/services/pack_view.py`
 - Test: `api/tests/test_pack_view.py`
 
 **Interfaces:**
