@@ -130,9 +130,9 @@ void main() {
       expect(find.text(l10n.studyModeVocabulary), findsOneWidget);
       expect(find.text(l10n.studyModeTheory), findsOneWidget);
       expect(find.text(l10n.studyModeSymbols), findsNothing, reason: 'no listed language has symbols');
-      expect(_count(tester, 'es', 'words'), '1,284');
-      expect(_count(tester, 'es', 'rules'), '30');
-      expect(_count(tester, 'fr', 'words'), '356');
+      expect(_count(tester, 'es', 'words'), '412');
+      expect(_count(tester, 'es', 'rules'), '4');
+      expect(_count(tester, 'fr', 'words'), '87');
       expect(_count(tester, 'fr', 'rules'), '', reason: 'French has no rules: no number');
       expect(find.text(l10n.profileLanguagesCurrent), findsOneWidget);
 
@@ -146,20 +146,53 @@ void main() {
       );
     });
 
-    testWidgets('the switch shows the graduated counts instead of those in play', (tester) async {
+    testWidgets('graduated counts come first when anything is graduated; the switch shows those in play',
+        (tester) async {
       await pumpLocalizedApp(
         tester,
-        const LearningLanguagesCard(entries: entries),
+        const LearningLanguagesCard(entries: [
+          ...entries,
+          LearningLanguageEntry(
+            languageCode: 'de',
+            languageName: 'German',
+            words: SubjectCount(learning: 9, graduated: 0),
+          ),
+        ]),
         locale: const Locale('en'),
       );
-      await tester.tap(find.byKey(const ValueKey<String>(LearningLanguagesCard.graduatedKey)));
-      await tester.pumpAndSettle();
       expect(_count(tester, 'es', 'words'), '412');
       expect(_count(tester, 'es', 'rules'), '4');
       expect(_count(tester, 'fr', 'words'), '87');
+      expect(find.text('German'), findsNothing, reason: 'nothing graduated in German');
+
       await tester.tap(find.byKey(const ValueKey<String>(LearningLanguagesCard.learningKey)));
       await tester.pumpAndSettle();
       expect(_count(tester, 'es', 'words'), '1,284');
+      expect(_count(tester, 'de', 'words'), '9');
+
+      await tester.tap(find.byKey(const ValueKey<String>(LearningLanguagesCard.graduatedKey)));
+      await tester.pumpAndSettle();
+      expect(find.text('German'), findsNothing);
+    });
+
+    testWidgets('with nothing graduated anywhere the counts in play come first', (tester) async {
+      await pumpLocalizedApp(
+        tester,
+        const LearningLanguagesCard(entries: [
+          LearningLanguageEntry(
+            languageCode: 'de',
+            languageName: 'German',
+            words: SubjectCount(learning: 9, graduated: 0),
+            isCurrent: true,
+          ),
+        ]),
+        locale: const Locale('en'),
+      );
+      expect(_count(tester, 'de', 'words'), '9');
+      await tester.tap(find.byKey(const ValueKey<String>(LearningLanguagesCard.graduatedKey)));
+      await tester.pumpAndSettle();
+      expect(find.text('German'), findsNothing);
+      expect(find.text(l10n.profileLanguagesEmpty), findsOneWidget);
     });
 
     testWidgets('three numbers fit beside a long language name on a small phone', (tester) async {
@@ -181,7 +214,7 @@ void main() {
         locale: const Locale('de'),
       );
       expect(tester.takeException(), isNull);
-      expect(_count(tester, 'jp', 'symbols'), '2.136');
+      expect(_count(tester, 'jp', 'symbols'), '1.200');
     });
 
     testWidgets('shows the empty state without column headers', (tester) async {

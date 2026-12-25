@@ -51,6 +51,10 @@ class LearningLanguageEntry {
   /// The language the user is learning now.
   final bool isCurrent;
 
+  /// Whether any of its symbols, words or rules is graduated.
+  bool get hasGraduated =>
+      (symbols?.graduated ?? 0) + (words?.graduated ?? 0) + (rules?.graduated ?? 0) > 0;
+
   /// Rows for the card: [currentCode] first, then [orderedCodes] (already
   /// sorted by activity), then any language learned in symbols or rules only.
   /// Counts come from [stats]; when [stats] is null (not loaded) they stay unknown.
@@ -147,8 +151,16 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
   String? _armedCode;
   bool _isDeleting = false;
 
-  /// The counts shown: the graduated ones, or all in play.
-  bool _graduated = false;
+  /// What the user switched to; null until they do.
+  bool? _chosen;
+
+  /// The counts shown: the graduated ones, or all in play. Graduated from the start when
+  /// anything is graduated in any language.
+  bool get _graduated => _chosen ?? widget.entries.any((entry) => entry.hasGraduated);
+
+  /// The rows shown: among the graduated counts, a language with nothing graduated is left out.
+  List<LearningLanguageEntry> get _entries =>
+      _graduated ? [for (final entry in widget.entries) if (entry.hasGraduated) entry] : widget.entries;
 
   void _arm(String code) {
     if (widget.onDeleteLanguageProgress == null || _isDeleting) return;
@@ -211,17 +223,17 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
     final scheme = Theme.of(context).colorScheme;
     final canDelete = widget.onDeleteLanguageProgress != null;
     // A subject no listed language has gets no column.
-    final showSymbols = widget.entries.any((entry) => entry.symbols != null);
-    final showRules = widget.entries.any((entry) => entry.rules != null);
+    final entries = _entries;
+    final showSymbols = entries.any((entry) => entry.symbols != null);
+    final showRules = entries.any((entry) => entry.rules != null);
     final Widget body;
     if (widget.isLoading) {
       body = const Column(
         children: [_PlaceholderRow(), _PlaceholderRow()],
       );
-    } else if (widget.entries.isEmpty) {
+    } else if (entries.isEmpty) {
       body = const _EmptyRow();
     } else {
-      final entries = widget.entries;
       body = Column(
         children: [
           for (var i = 0; i < entries.length; i++) ...[
@@ -279,7 +291,7 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
               showSymbols: showSymbols,
               showRules: showRules,
               graduated: _graduated,
-              onGraduatedChanged: (value) => setState(() => _graduated = value),
+              onGraduatedChanged: (value) => setState(() => _chosen = value),
             ),
             const SizedBox(height: 6),
             body,
