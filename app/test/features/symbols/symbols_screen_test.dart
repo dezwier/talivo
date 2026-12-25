@@ -252,39 +252,20 @@ void main() {
     expect(find.byType(TurnableCard), findsNothing, reason: 'a tile does not turn');
   });
 
-  testWidgets('the two views that test shuffle the symbols of a kind; the full cards follow', (tester) async {
-    SymbolCardsScreen.debugShuffleSeed = 7;
-    addTearDown(() => SymbolCardsScreen.debugShuffleSeed = null);
+  testWidgets('every view keeps the symbols in the order they are taught', (tester) async {
     await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
     const taught = ['hiragana.a', 'hiragana.i', 'hiragana.u', 'hiragana.e', 'hiragana.o'];
-    List<String> shown() => [...taught]..sort((a, b) {
+    List<String> shown() => [...taught.reversed]..sort((a, b) {
         final at = tester.getTopLeft(byKey(SymbolCardsScreen.tileKey(a)));
         final bt = tester.getTopLeft(byKey(SymbolCardsScreen.tileKey(b)));
         return at.dy != bt.dy ? at.dy.compareTo(bt.dy) : at.dx.compareTo(bt.dx);
       });
-    expect(shown(), taught, reason: 'symbol and sound: as taught');
-
-    await tester.tap(byKey(CardsViewButton.buttonKey));
-    await tester.pumpAndSettle();
-    final shuffled = shown();
-    expect(shuffled, isNot(taught));
-    expect(shuffled.toSet(), taught.toSet(), reason: 'within its own kind');
-    expect(
-      tester.getTopLeft(byKey(SymbolCardsScreen.tileKey('katakana.a'))).dy,
-      greaterThan(tester.getTopLeft(byKey(SymbolCardsScreen.tileKey(shuffled.last))).dy),
-      reason: 'the other deck stays under it',
-    );
-
-    // The full cards go on in the order shown.
-    await tester.tap(byKey(SymbolCardsScreen.tileKey(shuffled[1])));
-    await tester.pumpAndSettle();
-    final cards = find.byType(SymbolFlipCard).evaluate().toList()
-      ..sort((a, b) => tester.getTopLeft(find.byWidget(a.widget)).dy.compareTo(tester.getTopLeft(find.byWidget(b.widget)).dy));
-    final keys = [for (final card in cards) (card.widget as SymbolFlipCard).card.key];
-    final at = keys.indexOf(shuffled[1]);
-    expect(at, isNot(-1));
-    expect(keys[at + 1], shuffled[2]);
-    expect(tester.getTopLeft(find.byWidget(cards[at].widget)).dy, lessThan(100), reason: 'the tapped one at the top');
+    for (final view in SymbolsViewMode.values) {
+      expect(SymbolsView.instance.value, view);
+      expect(shown(), taught, reason: view.name);
+      await tester.tap(byKey(CardsViewButton.buttonKey));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a tap opens the full cards at that symbol, the next ones under it; they follow the view',

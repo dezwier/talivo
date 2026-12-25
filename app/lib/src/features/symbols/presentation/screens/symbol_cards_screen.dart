@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -37,10 +36,6 @@ class SymbolCardsScreen extends StatefulWidget {
 
   static String tileKey(String key) => 'symbol-cards-tile-$key';
 
-  /// The shuffle's seed, fixed (tests).
-  @visibleForTesting
-  static int? debugShuffleSeed;
-
   @override
   State<SymbolCardsScreen> createState() => SymbolCardsScreenState();
 }
@@ -55,28 +50,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     super.initState();
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
-    SymbolsView.instance.addListener(_reshuffle);
     scheduleMicrotask(_syncPair);
-  }
-
-  /// The random order of the test views: another one each time the view changes.
-  int _seed = math.Random().nextInt(1 << 30);
-
-  void _reshuffle() => _seed = math.Random().nextInt(1 << 30);
-
-  bool get _shuffled => SymbolsView.instance.value != SymbolsViewMode.both;
-
-  /// A kind's symbols in the order shown, each with the row it is taught in: the taught order,
-  /// or a random one in the views that test.
-  List<(int, SymbolCard)> _ordered(int deckIndex, String kind, List<(int, SymbolGroup)> groups) {
-    final cards = [
-      for (final (groupIndex, group) in groups)
-        for (final card in group.symbols) (groupIndex, card),
-    ];
-    if (_shuffled) {
-      cards.shuffle(math.Random(Object.hash(SymbolCardsScreen.debugShuffleSeed ?? _seed, deckIndex, kind)));
-    }
-    return cards;
   }
 
   @override
@@ -90,7 +64,6 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   @override
   void dispose() {
     _auth.removeListener(_syncPair);
-    SymbolsView.instance.removeListener(_reshuffle);
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -130,11 +103,11 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   /// The symbol whose full card was opened ([SymbolCard.key]): the full cards show over the grid.
   String? _open;
 
-  /// The board's symbols in the order the grid shows them.
+  /// The board's symbols in the order the grid shows them: as taught, in every view.
   List<SymbolCard> _inOrder(SymbolBoard board) => [
-        for (final (deckIndex, deck) in board.decks.indexed)
-          for (final MapEntry(key: kind, value: groups) in _kinds(deck).entries)
-            for (final (_, card) in _ordered(deckIndex, kind, groups)) card,
+        for (final deck in board.decks)
+          for (final groups in _kinds(deck).values)
+            for (final (_, group) in groups) ...group.symbols,
       ];
 
   /// A deck's rows kind after kind (the basic ones, the voiced ones, the combinations), each
@@ -246,10 +219,10 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
           ],
         ),
       ),
-      for (final MapEntry(key: kind, value: groups) in kinds.entries)
+      for (final groups in kinds.values)
         Padding(
           padding: const EdgeInsets.only(top: 10),
-          child: _grid(context, board, deckIndex, _rows(deckIndex, kind, groups, columns), columns),
+          child: _grid(context, board, deckIndex, _rows(groups, columns), columns),
         ),
     ];
   }
@@ -262,14 +235,15 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     return first > 7 ? 5 : first.clamp(3, 7);
   }
 
-  /// The rows of one kind: a row taught together on a row of its own (a longer one goes on); in
-  /// a random order, full rows.
-  List<List<(int, SymbolCard)>> _rows(int deckIndex, String kind, List<(int, SymbolGroup)> groups, int columns) {
-    final ordered = _ordered(deckIndex, kind, groups);
+  /// The rows of one kind: a row taught together on a row of its own (a longer one goes on).
+  List<List<(int, SymbolCard)>> _rows(List<(int, SymbolGroup)> groups, int columns) {
     final rows = <List<(int, SymbolCard)>>[];
-    for (final item in ordered) {
+    for (final item in [
+      for (final (groupIndex, group) in groups)
+        for (final card in group.symbols) (groupIndex, card),
+    ]) {
       final last = rows.isEmpty ? null : rows.last;
-      if (last == null || last.length == columns || (!_shuffled && last.first.$1 != item.$1)) {
+      if (last == null || last.length == columns || last.first.$1 != item.$1) {
         rows.add([item]);
       } else {
         last.add(item);
