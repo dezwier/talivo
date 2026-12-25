@@ -53,6 +53,27 @@ void main() {
     expect(_text(tester, StreaksCard.dayCurrentKey), '3 days');
   });
 
+  testWidgets('the streaks are read again when the profile read its statistics again', (tester) async {
+    var run = 0;
+    Future<Streaks> load() async => Streaks(answerStreak: run, answerStreakBest: run);
+    const before = 'stats before the lesson';
+    const after = 'stats after the lesson';
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, revision: before, load: load)));
+    await tester.pump();
+    expect(_text(tester, StreaksCard.answerCurrentKey), '0');
+
+    run = 20;
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, revision: before, load: load)));
+    await tester.pump();
+    expect(_text(tester, StreaksCard.answerCurrentKey), '0', reason: 'nothing new was read');
+
+    await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, revision: after, load: load)));
+    expect(_text(tester, StreaksCard.answerCurrentKey), '0', reason: 'the old run shows while reading');
+    await tester.pump();
+    expect(_text(tester, StreaksCard.answerCurrentKey), '20');
+    expect(_text(tester, StreaksCard.answerBestKey), '20');
+  });
+
   testWidgets('nothing is shown when the streaks cannot be read', (tester) async {
     await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, load: () async => throw Exception('offline'))));
     await tester.pump();

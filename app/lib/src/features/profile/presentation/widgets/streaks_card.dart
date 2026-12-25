@@ -13,6 +13,7 @@ class StreaksCard extends StatefulWidget {
     required this.userId,
     this.public = false,
     this.horizontalMargin = 0,
+    this.revision,
     this.load,
   });
 
@@ -21,6 +22,10 @@ class StreaksCard extends StatefulWidget {
   /// Someone else's profile: read without signing in as them.
   final bool public;
   final double horizontalMargin;
+
+  /// What the profile last read (its statistics): when it changes (a lesson was recorded, the
+  /// profile was pulled down) the streaks are read again, the old ones showing until then.
+  final Object? revision;
 
   /// Reads the streaks; the API by default. Replaced in tests.
   final Future<Streaks> Function()? load;
@@ -51,6 +56,8 @@ class _StreaksCardState extends State<StreaksCard> {
     if (oldWidget.userId != widget.userId ||
         oldWidget.public != widget.public) {
       _streaks = null;
+      _load();
+    } else if (oldWidget.revision != widget.revision) {
       _load();
     }
   }

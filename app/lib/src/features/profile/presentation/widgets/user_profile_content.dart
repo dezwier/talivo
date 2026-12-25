@@ -153,6 +153,7 @@ class UserProfileContent extends StatelessWidget {
               userId: user.id,
               public: usePublicEndpoint,
               horizontalMargin: horizontalMargin ?? 0,
+              revision: (summaryStats, practiceDaily),
             ),
             const SizedBox(height: 16),
             ExerciseCalendarCard(
