@@ -12,12 +12,27 @@ prompt: |-
   - One form or one contrast per card. A paradigm becomes several cards: a tense is one card for the
     singular persons and one for the plural; a case is one card per gender or number when the endings
     differ; a rule and its exception are two cards.
-  - Sounds and script: one sound, one letter group, or one stress rule per card.
+  - Sounds: one sound or one stress rule per card.
   - Word order, questions, negation, register, politeness and common usage are bits too, not only
     morphology.
   - Contrastive: what works as in {native_name} gets one short card; what is new or treacherous for
     speakers of {native_name} (false friends, a missing category, a different word order) gets its own
     cards.
+
+  The app has other cards, and the course does not repeat them:
+  - Word cards teach vocabulary, each word with its meaning, reading and sound. No card's bit is what
+    one word or fixed phrase means (a greeting, a question word, a number, "here", "this"). A word
+    gets a card only for a rule about its use that a dictionary does not give (where it stands, what
+    it combines with, the choice between two words), and a group of such words (the question words,
+    the words for this and that) gets one card on what they share, not one each.
+  {symbols}
+  - A card may teach about words and script (a pattern, a convention, a habit, a thing to know); it
+    never has the learner read or recall a symbol or a word's meaning as its bit.
+
+  Level: every card is a bit a learner at {level} needs and can take in. Its description and example
+  use only what learners at {level} can read and know: the most common words, the shortest form. A
+  long or compound form (several endings stacked) waits until its parts have had their cards, late
+  in the level or in the next one.
 
   Order: the list is the learning path within {level}. A card relies only on cards before it. Order by
   what the learner needs next, not by category: mix nouns, verbs, word order and usage, so the learner
@@ -42,8 +57,8 @@ prompt: |-
   - repetition: how much reviewing the bit needs, judged against the whole course:
     "drill" for a core rule the learner must apply without thinking, in nearly every sentence, and
     that speakers of {native_name} get wrong (a case ending, a verb ending, agreement, word order);
-    it takes practice. "once" for a bit that is understood and remembered from one card (a letter or
-    sound, a fixed phrase, a fact about the language, a rare form). Most cards are "once".{after_rule}
+    it takes practice. "once" for a bit that is understood and remembered from one card (a sound,
+    a convention of the script, a fact about the language, a rare form). Most cards are "once".{after_rule}
 
   Return ONLY JSON (no markdown, no fences, no commentary):
   {"features":[{"name":"syntax.questions.yes_no",{after_field}"cefr":"{level}","description":"...","example":"...","repetition":"once"}]}
@@ -64,11 +79,24 @@ after: |-
 levels:
   A1: |-
     Open with 3-5 introduction cards (names starting with introduction.),
-    each one fact about {learning_name} a question can test (its family, its script, a distinctive sound, what is easy or hard for speakers of {native_name}), not an overview. Then sounds and script
-    if {learning_name} needs them.
+    each one fact about {learning_name} a question can test (its family, its script, a distinctive sound, what is easy or hard for speakers of {native_name}), not an overview. Then a few cards on
+    sounds and script if {learning_name} needs them, and soon the first whole sentences.
+    The A1 learner starts from nothing and is still learning to read {learning_name}: examples are 2 to
+    4 words, at most 20 characters where the script is new to readers of {native_name}. Where
+    {learning_name} mixes a sound script with characters learned word by word (kana and kanji), A1
+    examples are in the sound script only, unless the card is about the characters.
   A2: Build everyday exchanges, descriptions and simple accounts of past or future events.
   B1: Teach connected accounts, reasons, plans and opinions in familiar situations.
   B2: Teach argument, contrast, hypothetical situations and shifts of register.
   C1: Teach precise stance, cohesion, implicit meaning and register in complex discourse.
   C2: C2 is literary register, rare constructions and fine nuance.
+symbols: |-
+  - Symbol cards teach every symbol of {learning_name}, one symbol a card, with its sound and how to
+    write it, in these decks: {decks}. No card teaches, lists or tests symbols or their sounds, alone
+    or as a row or group. Cards on the script teach only what the symbol cards cannot: when each
+    script is used, a symbol read another way in one role, how long sounds are spelled, spacing,
+    punctuation; one convention per card, and few of them.
+no_symbols: |-
+  - Script: where {learning_name} has letters or signs new to readers of {native_name}, one letter
+    group or one spelling rule per card.
 no_earlier: 'none: this is the first level'

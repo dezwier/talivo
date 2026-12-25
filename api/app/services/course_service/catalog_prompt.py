@@ -24,9 +24,11 @@ def build_course_catalog_prompt(
     count: int,
     earlier_names: list[str],
     level_names: list[str] | None = None,
+    symbol_decks: list[str] | None = None,
 ) -> str:
     """The level's prompt: all ``count`` cards; with ``level_names`` (the level's cards so far, in
-    order) the cards it still lacks, each with ``after``, its place in the path."""
+    order) the cards it still lacks, each with ``after``, its place in the path. ``symbol_decks``:
+    the names of the learning language's symbol decks, whose symbols the course then leaves alone."""
     rules = _CATALOG["levels"][level]
     have = len(level_names or [])
     topup = bool(level_names)
@@ -35,8 +37,10 @@ def build_course_catalog_prompt(
         .replace("{task}", _CATALOG["topup"] if topup else _CATALOG["task"])
         .replace("{after_rule}", "\n" + _CATALOG["after"] if topup else "")
         .replace("{after_field}", '"after":"...",' if topup else "")
+        .replace("{symbols}", _CATALOG["symbols"] if symbol_decks else _CATALOG["no_symbols"])
     )
     values = {
+        "{decks}": ", ".join(symbol_decks or []),
         "{earlier_names}": ", ".join(earlier_names) if earlier_names else _CATALOG["no_earlier"],
         "{level_names}": ", ".join(level_names or []),
         "{learning_name}": learning_name,

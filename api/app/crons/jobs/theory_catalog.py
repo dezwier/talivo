@@ -65,6 +65,7 @@ from app.services.course_service.queue import (
 )
 from app.services.language_variants import pair_allowed, variant_groups
 from app.services.llm_service import call_llm_json
+from app.services.symbol_service.content import decks_for
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +97,7 @@ def _fill_level(
     earlier: list[str],
     have: list[Entry],
     taken: set[str],
+    symbol_decks: list[str] | None = None,
 ) -> list[Entry]:
     """The level's cards in path order, exactly ``LEVEL_COUNTS[level]``: ``have`` (the cards it
     has; none for a new catalog), then one call for the whole level when it has none, and "write N
@@ -117,6 +119,7 @@ def _fill_level(
             count=count,
             earlier_names=earlier,
             level_names=order or None,
+            symbol_decks=symbol_decks,
         )
         try:
             found, skipped = level_entries(_ask(prompt, stem, level), level=level, taken=taken)
@@ -154,6 +157,7 @@ def _make_pair(session: Session, pair: CoursePair, names: tuple[str, str], *, dr
             _fill_level(
                 stem=pair.stem, native_name=native_name, learning_name=learning_name, level=level,
                 earlier=[e[0] for e in entries], have=[], taken={e[0] for e in entries},
+                symbol_decks=[deck.name for deck in decks_for(pair.learning)],
             )
         )
         print(f"  {level} ok ({len(entries)} so far)", flush=True)
