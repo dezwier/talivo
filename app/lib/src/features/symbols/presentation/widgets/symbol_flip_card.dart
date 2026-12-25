@@ -32,7 +32,12 @@ class SymbolFlipCard extends StatefulWidget {
     this.look,
     this.firstSide = SymbolCardSide.immersion,
     this.sayOnOpen = true,
+    this.test = false,
   });
+
+  /// The front asks instead of showing ([CardsView]'s test): the sound alone, to recall the
+  /// symbol from; nothing is said. The back explains as ever.
+  final bool test;
 
   final SymbolCard card;
   final String? learningLanguage;
@@ -73,7 +78,7 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    if (widget.sayOnOpen) {
+    if (widget.sayOnOpen && !widget.test) {
       SymbolAudioService.instance.play(widget.card, learningLanguage: widget.learningLanguage ?? '');
     }
   }
@@ -95,7 +100,7 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
     if (now != _shown) {
       _shown = now;
       // Back at the script, it is said again.
-      if (_side == SymbolCardSide.immersion) {
+      if (_side == SymbolCardSide.immersion && !widget.test) {
         SymbolAudioService.instance.play(widget.card, learningLanguage: widget.learningLanguage ?? '');
       }
     }
@@ -164,6 +169,7 @@ class _SymbolFlipCardState extends State<SymbolFlipCard> with SingleTickerProvid
       style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurface),
     );
     return switch (side) {
+      SymbolCardSide.immersion when widget.test => sound,
       SymbolCardSide.immersion => Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

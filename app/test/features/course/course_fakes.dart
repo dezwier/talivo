@@ -20,6 +20,9 @@ class FakeCourseService implements CourseService {
   List<TheoryCard> due;
   final boardCalls = <String>[];
   final reviewCalls = <Map<String, Object?>>[];
+
+  /// The ids asked one by one ([card]).
+  final cardCalls = <int>[];
   final resetCalls = <String>[];
   Object? resetError;
   final _held = <String, Completer<CourseBoard>>{};
@@ -73,7 +76,10 @@ class FakeCourseService implements CourseService {
   }
 
   @override
-  Future<TheoryCard?> card(int id) async => cards[id];
+  Future<TheoryCard?> card(int id) async {
+    cardCalls.add(id);
+    return cards[id];
+  }
 
   /// Answer a by-ids review in ascending id (course) order, as the server does, whatever was asked.
   bool inCourseOrder = false;

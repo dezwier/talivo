@@ -5,8 +5,8 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_fon
 
 /// A symbol as a small tile: the symbol large, its sound under it. Used wherever symbols are
 /// listed (the cards screen, a lesson's summary and report, a bin's sheet). [dimmed] is a symbol
-/// not learned yet; [showSound] false hides the sound (the learner tests themselves, a tap on the
-/// tile is the caller's to turn it).
+/// not learned yet; [showSound] false hides the sound and [showSymbol] false the symbol (a side
+/// of a small card that turns: the script alone, or its sound alone to recall it from).
 class SymbolTile extends StatelessWidget {
   const SymbolTile({
     super.key,
@@ -14,6 +14,7 @@ class SymbolTile extends StatelessWidget {
     this.onTap,
     this.dimmed = false,
     this.showSound = true,
+    this.showSymbol = true,
     this.badge,
     this.tint,
     this.size = 76,
@@ -24,6 +25,7 @@ class SymbolTile extends StatelessWidget {
   final VoidCallback? onTap;
   final bool dimmed;
   final bool showSound;
+  final bool showSymbol;
 
   /// A small mark in the corner (due, mastered).
   final Widget? badge;
@@ -69,14 +71,15 @@ class SymbolTile extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          card.symbol,
-                          maxLines: 1,
-                          style: symbolFont(TextStyle(fontSize: size * (showSound ? 0.42 : 0.5), height: 1.1, color: ink)),
+                      if (showSymbol)
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            card.symbol,
+                            maxLines: 1,
+                            style: symbolFont(TextStyle(fontSize: size * (showSound ? 0.42 : 0.5), height: 1.1, color: ink)),
+                          ),
                         ),
-                      ),
                       if (showSound)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -84,8 +87,11 @@ class SymbolTile extends StatelessWidget {
                             long ? '…' : sound,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium
-                                ?.copyWith(color: ink.withValues(alpha: dimmed ? 0.38 : 0.7), fontWeight: FontWeight.w600),
+                            // Alone, the sound is the side's subject.
+                            style: (showSymbol ? theme.textTheme.labelMedium : theme.textTheme.titleMedium)?.copyWith(
+                              color: ink.withValues(alpha: dimmed ? 0.38 : (showSymbol ? 0.7 : 1)),
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                     ],

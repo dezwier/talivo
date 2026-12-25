@@ -10,17 +10,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   late final LanguagesProvider _languagesProviderRef;
   late final PendingCardsRefreshBridge _refreshBridgeRef;
   final ScrollController _scrollController = ScrollController();
-  final GlobalKey _tutorialFirstCardKey = GlobalKey();
-  final GlobalKey _tutorialConceptInfoKey = GlobalKey();
-  final GlobalKey _tutorialLemmasKey = GlobalKey();
-  final GlobalKey _tutorialExportKey = GlobalKey();
-  final GlobalKey _flashcardStackModeFabKey = GlobalKey();
   final GlobalKey _createFabKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<VisibilityOptionsContentState> _visibilityContentKey =
       GlobalKey<VisibilityOptionsContentState>();
-  OverlayEntry? _tutorialOverlayEntry;
-  int _tutorialStep = 0;
   Timer? _scrollDebounceTimer;
   Timer? _topicsDebounceTimer;
 
@@ -56,13 +49,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   String? _frozenTargetLanguageCode;
   List<String>? _frozenEffectiveLearningScriptCodes;
 
-  /// Cards hub only: testing stack (reproduction front / immersion back) vs learning.
-  bool _cardsTestingLayout = false;
-  final CardsFlashcardPrefsStore _cardsFlashcardPrefsStore =
-      CardsFlashcardPrefsStore();
+  /// The word whose full card was opened from the grid: the full cards show over it.
+  int? _openConceptId;
   final GlobalKey _filterButtonKey = GlobalKey();
   final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
-  final Set<int> _revealedHubCardIds = <int>{};
   final ConceptFilterSheetPrefsStore _cardsFilterPrefsStore =
       ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.cards);
 
@@ -159,8 +149,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     // Listen to controller changes to update language visibility when user loads
     _controller.addListener(_onControllerChanged);
 
+    // Immersion or test: every card's faces follow.
+    CardsView.instance.addListener(_onCardsViewChanged);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_reloadCardsFlashcardTestingPref());
       _ensureFiltersForProcessingStoreCards();
     });
 
@@ -360,11 +352,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         .toList();
   }
 
-  bool _isFirstHubListItem(PairedDictionaryItem item) {
-    final items = _hubDisplayItems();
-    return items.isNotEmpty && items.first.conceptId == item.conceptId;
-  }
-
   Future<void> _onDictionaryRefresh() async {
     final extra = widget.onHubRefreshExtra;
     if (!_hasPerformedConceptLoad) {
@@ -476,9 +463,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (mounted && !didHandleLanguageSwitch) {
       setState(() {});
     }
-    if (!didHandleLanguageSwitch) {
-      unawaited(_reloadCardsFlashcardTestingPref());
-    }
   }
 
   void _onTopicsChanged() {
@@ -529,13 +513,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   void dispose() {
-    _removeTutorialOverlay();
     _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();
     _authProviderRef.removeListener(_onAuthChanged);
     _topicsProviderRef.removeListener(_onTopicsChanged);
     _languagesProviderRef.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
+    CardsView.instance.removeListener(_onCardsViewChanged);
     _refreshBridgeRef.onConceptReady = null;
     _scrollController.dispose();
     _fabOpacity.dispose();
@@ -659,8 +643,20 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
   }
 
-  /// Scrolls the dictionary list back to the start.
+  @override
+  void didUpdateWidget(covariant DictionaryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Full cards left open would keep Back for themselves on the other tabs.
+    if (!widget.isCurrentTab && oldWidget.isCurrentTab) _openConceptId = null;
+  }
+
+  void _onCardsViewChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Scrolls the grid back to the start, and closes the full cards.
   void scrollToTop() {
+    if (_openConceptId != null) setState(() => _openConceptId = null);
     if (!_scrollController.hasClients) return;
     _scrollController.animateTo(
       0,

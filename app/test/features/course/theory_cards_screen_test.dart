@@ -6,7 +6,10 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
+import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
+import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
+import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/domain/theory_deck.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter.dart';
@@ -36,6 +39,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    CardsView.instance.value = false;
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     mockAudioPlayerChannels();
   });
@@ -99,87 +103,63 @@ void main() {
     expect(find.text('3 flashcards'), findsOneWidget);
   });
 
-  testWidgets('tapping a card opens it over the dimmed grid; a tap on the dim closes it', (tester) async {
-    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: _card(1, 'ciao')});
+  testWidgets('a small card turns when dragged sideways to its rule; the test view hides its key', (tester) async {
+    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: _card(1, 'ciao'), 2: _card(2, 'a · b · c')});
+    await pumpScreen(tester, service);
+    final tile = find.byKey(ValueKey<String>(TheoryDeckTile.tileKey(1)));
+    Finder shown(Finder what) => find.descendant(of: tile, matching: what).hitTestable();
+    expect(shown(find.text('ciao')), findsOneWidget, reason: 'the key on the art');
+    expect(shown(find.textContaining('Use `lo`')), findsNothing);
+
+    await tester.drag(tile, const Offset(-60, 0));
+    await tester.pumpAndSettle();
+    expect(shown(find.textContaining('Use `lo`')), findsOneWidget, reason: 'the back explains: the rule');
+    expect(find.byType(CardStackView), findsNothing, reason: 'a drag opens nothing');
+
+    await tester.tap(find.byKey(const ValueKey<String>(CardsViewButton.buttonKey)));
+    await tester.pumpAndSettle();
+    expect(shown(find.text('Hello')), findsOneWidget, reason: 'its front again');
+    expect(shown(find.text('ciao')), findsNothing, reason: 'the key is to be recalled');
+  });
+
+  testWidgets('tapping a card opens the full cards over the grid at it, the next one under it; the button closes them',
+      (tester) async {
+    final service = FakeCourseService(
+      boards: {'en-it': board},
+      cards: {1: _card(1, 'ciao'), 2: _card(2, 'a · b · c'), 4: _card(4, 'a e i o u')},
+    );
     await pumpScreen(tester, service);
 
-    await tester.tap(find.text('Hello'));
+    await tester.tap(find.text('Alphabet'));
     await tester.pumpAndSettle();
-    expect(find.byType(TheoryCardPreview), findsOneWidget);
-    expect(find.text('Card 1'), findsWidgets, reason: 'the card itself');
     expect(
-      ModalRoute.of(tester.element(find.byType(TheoryCardOverlay))),
+      ModalRoute.of(tester.element(find.byType(CardStackView))),
       same(ModalRoute.of(tester.element(find.byType(TheoryCardsScreen)))),
       reason: 'in place, over the grid: no page pushed',
     );
-    expect(find.byType(TheoryDeckTile), findsNWidgets(2), reason: 'the grid stays, under the dim (the open chapter)');
-    final card = tester.getRect(find.byType(TheoryCardPreview));
-    final screen = tester.getRect(find.byType(TheoryCardsScreen));
-    expect(card.center.dy, moreOrLessEquals(screen.center.dy, epsilon: 1), reason: 'in the middle');
+    List<int> ids() => [for (final card in tester.widgetList<TheoryCardPreview>(find.byType(TheoryCardPreview))) card.step.id];
+    expect(ids().take(2), [2, 4], reason: 'the tapped card, then the next (a folded chapter\'s too)');
+    expect(service.cardCalls, isEmpty, reason: 'the grid already has the cards');
+    expect(find.byKey(const ValueKey<String>(TheoryFlipCard.questionKey)), findsNothing, reason: 'immersion: the rule');
 
-    // The dim above the card.
-    await tester.tapAt(Offset(screen.center.dx, (screen.top + card.top) / 2));
+    // The card before is above: scrolled down to.
+    await tester.drag(find.byType(TheoryCardPreview).first, const Offset(0, 400));
     await tester.pumpAndSettle();
+    expect(ids().first, 1);
+
+    // The test view, from the button over the full cards: each opens on its question.
+    await tester.tap(find.byKey(const ValueKey<String>(CardsViewButton.buttonKey)).last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>(TheoryFlipCard.questionKey)), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey<String>(CardStackView.closeKey)));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardStackView), findsNothing);
     expect(find.byType(TheoryCardPreview), findsNothing);
-    expect(find.byType(TheoryCardOverlay), findsNothing);
-    // The card's audio stop, from its last frame (it waits for the player, then a turn).
+    // The cards' audio stop, from their last frame (it waits for the player, then a turn).
     for (var i = 0; i < 3; i++) {
       await tester.pump(const Duration(milliseconds: 1));
     }
-  });
-
-  testWidgets('the opened card slides up or down to close; a short slide springs back', (tester) async {
-    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: _card(1, 'ciao')});
-    await pumpScreen(tester, service);
-    final card = find.byType(TheoryCardPreview);
-
-    Future<void> settle() async {
-      await tester.pumpAndSettle();
-      for (var i = 0; i < 3; i++) {
-        await tester.pump(const Duration(milliseconds: 1));
-      }
-    }
-
-    await tester.tap(find.text('Hello'));
-    await tester.pumpAndSettle();
-    final rest = tester.getRect(card);
-    await tester.timedDrag(card, const Offset(0, 60), const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-    expect(card, findsOneWidget, reason: 'not far enough');
-    expect(tester.getRect(card).top, moreOrLessEquals(rest.top, epsilon: 0.5), reason: 'back in the middle');
-
-    await tester.timedDrag(card, const Offset(0, 200), const Duration(milliseconds: 600));
-    await settle();
-    expect(card, findsNothing, reason: 'slid down');
-
-    await tester.tap(find.text('Hello'));
-    await tester.pumpAndSettle();
-    await tester.fling(card, const Offset(0, -80), 1500);
-    await settle();
-    expect(card, findsNothing, reason: 'flung up');
-  });
-
-  testWidgets('a side long enough to scroll scrolls first; pulled past its top, the card slides away', (tester) async {
-    final long = TheoryCard.fromJson(ruleFirstJson(id: 1, title: 'Card 1', key: 'ciao', examples: [
-      for (var i = 0; i < 30; i++) {'text': 'Esempio $i.', 'translation': 'Example $i.'},
-    ]));
-    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: long});
-    await pumpScreen(tester, service);
-    final card = find.byType(TheoryCardPreview);
-    await tester.tap(find.text('Hello'));
-    await tester.pumpAndSettle();
-    await tester.tap(card); // the examples
-    await tester.pumpAndSettle();
-
-    await tester.timedDrag(card, const Offset(0, -200), const Duration(milliseconds: 600));
-    await tester.pumpAndSettle();
-    expect(card, findsOneWidget, reason: 'the examples scrolled instead');
-    await tester.timedDrag(card, const Offset(0, 500), const Duration(milliseconds: 900));
-    await tester.pumpAndSettle();
-    for (var i = 0; i < 3; i++) {
-      await tester.pump(const Duration(milliseconds: 1));
-    }
-    expect(card, findsNothing, reason: 'back at the top, then pulled down');
   });
 
   testWidgets('chapters (a topic at a level) fold: only the learner\'s starts open; a heading opens or folds it',

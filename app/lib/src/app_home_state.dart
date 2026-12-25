@@ -100,6 +100,19 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     if (mounted) setState(() {});
   }
 
+  /// The tabs, with the side edges switching the mode where the bar shows its switch, unless
+  /// something open over a tab owns the edges ([_drawerDragLock]).
+  Widget _modeEdgeSwipe(BuildContext context, Widget tabs) {
+    final studyMode = context.watch<StudyModeProvider>();
+    return StudyModeEdgeSwipe(
+      enabled: _drawerDragLock.dragEnabled && AppHomeBarTitle.showsSwitch(_currentIndex, studyMode),
+      mode: studyMode.mode,
+      modes: studyMode.modes,
+      onChanged: studyMode.select,
+      child: tabs,
+    );
+  }
+
   @override
   void dispose() {
     _removeAppTourOverlay();
@@ -587,7 +600,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                   return Scaffold(
                     key: _wideScreenScaffoldKey,
                     onDrawerChanged: _onStartDrawerChanged,
-                    drawerEnableOpenDragGesture: _drawerDragLock.dragEnabled,
+                    // The info drawer opens from the bar's logo only: the edges switch the mode.
+                    drawerEnableOpenDragGesture: false,
                     appBar: TopAppBar(
                       title: currentTitle,
                       currentIndex: _currentIndex,
@@ -621,9 +635,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                         return Center(
                           child: SizedBox(
                             width: contentWidth,
-                            child: IndexedStack(
-                              index: _currentIndex,
-                              children: screens,
+                            child: _modeEdgeSwipe(
+                              context,
+                              IndexedStack(
+                                index: _currentIndex,
+                                children: screens,
+                              ),
                             ),
                           ),
                         );
@@ -634,7 +651,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                   return Scaffold(
                     key: _smallScreenScaffoldKey,
                     onDrawerChanged: _onStartDrawerChanged,
-                    drawerEnableOpenDragGesture: _drawerDragLock.dragEnabled,
+                    // The info drawer opens from the bar's logo only: the edges switch the mode.
+                    drawerEnableOpenDragGesture: false,
                     appBar: TopAppBar(
                       title: currentTitle,
                       titleWidget: AppHomeBarTitle(tabIndex: _currentIndex),
@@ -659,9 +677,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                         });
                       },
                     ),
-                    body: AppleGlass.isUsed
-                        ? TopEdgeFade(child: IndexedStack(index: _currentIndex, children: screens))
-                        : IndexedStack(index: _currentIndex, children: screens),
+                    body: _modeEdgeSwipe(
+                      context,
+                      AppleGlass.isUsed
+                          ? TopEdgeFade(child: IndexedStack(index: _currentIndex, children: screens))
+                          : IndexedStack(index: _currentIndex, children: screens),
+                    ),
                     // Apple's glass bar floats: the tabs scroll under it.
                     extendBody: AppHomeGlassTabBar.isUsed,
                     bottomNavigationBar: auth.isLoggedIn && !needsLanguageSetup

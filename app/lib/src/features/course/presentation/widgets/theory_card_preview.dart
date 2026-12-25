@@ -10,19 +10,28 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// [step]'s card to read: the lesson's flip card, front (the rule) and back (the examples). Nothing
-/// is recorded; cards are learned in lessons. Shown over the screen it was opened on (a
+/// [step]'s card to read: the lesson's flip card, front (the rule) and back (the examples), or with
+/// [test] its question first, as in a lesson. Nothing is recorded; cards are learned in lessons.
+/// The card is loaded here unless it is given ([card]). Shown over the screen it was opened on (a
 /// TheoryCardOverlay), keyed by the step so another card loads afresh.
 class TheoryCardPreview extends StatefulWidget {
   const TheoryCardPreview({
     super.key,
     required this.step,
+    this.card,
+    this.test = false,
     this.service = const CourseService(),
     this.learningLanguage,
     this.padding = const EdgeInsets.fromLTRB(0, 8, 0, 24),
   });
 
   final CourseStep step;
+
+  /// The step's card when the screen already has it.
+  final TheoryCard? card;
+
+  /// The card opens on its question (when it has one) and turns to the rule once answered.
+  final bool test;
   final CourseService service;
 
   /// The board's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
@@ -42,13 +51,13 @@ class TheoryCardPreview extends StatefulWidget {
 enum _Stage { loading, card, unavailable, failed }
 
 class _TheoryCardPreviewState extends State<TheoryCardPreview> {
-  _Stage _stage = _Stage.loading;
-  TheoryCard? _card;
+  late _Stage _stage = widget.card == null ? _Stage.loading : _Stage.card;
+  late TheoryCard? _card = widget.card;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    if (_card == null) unawaited(_load());
   }
 
   @override
@@ -85,7 +94,11 @@ class _TheoryCardPreviewState extends State<TheoryCardPreview> {
         padding: widget.padding,
         child: switch (_stage) {
           _Stage.loading => const _CardPlaceholder(),
-          _Stage.card when card != null => TheoryFlipCard(card: card, learningLanguage: widget.learningLanguage),
+          _Stage.card when card != null => TheoryFlipCard(
+              card: card,
+              quiz: widget.test && card.question != null,
+              learningLanguage: widget.learningLanguage,
+            ),
           _Stage.failed => _Note(
               key: const ValueKey<String>(TheoryCardPreview.failedKey),
               icon: Icons.cloud_off_rounded,

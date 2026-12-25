@@ -1,7 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/domain/theory_deck.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter_header.dart';
@@ -28,13 +27,8 @@ class TheoryCardsChapter extends StatefulWidget {
 
   static const duration = Duration(milliseconds: 340);
 
-  /// The grid's metrics (as the loading grid's).
-  static const maxTileWidth = 240.0;
-  static const spacing = 12.0;
+  /// Around a chapter's grid (as the loading grid's).
   static const padding = EdgeInsets.fromLTRB(16, 0, 16, 12);
-
-  /// Tiles per row across [width] (as a SliverGridDelegateWithMaxCrossAxisExtent of [maxTileWidth]).
-  static int columns(double width) => math.max(1, ((width - padding.horizontal) / (maxTileWidth + spacing)).ceil());
 
   @override
   State<TheoryCardsChapter> createState() => _TheoryCardsChapterState();
@@ -88,7 +82,7 @@ class _TheoryCardsChapterState extends State<TheoryCardsChapter> with SingleTick
   }
 }
 
-/// The chapter's tiles, rows of [TheoryCardsChapter.columns] at [TheoryDeckTile.height].
+/// The chapter's tiles in rows ([CardTileRow]) at [TheoryDeckTile.height].
 class _Grid extends StatelessWidget {
   const _Grid({required this.cards, required this.tile});
 
@@ -97,32 +91,26 @@ class _Grid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = TheoryCardsChapter.columns(constraints.maxWidth);
-        return Padding(
-          padding: TheoryCardsChapter.padding,
-          child: Column(
+    return Padding(
+      padding: TheoryCardsChapter.padding,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = CardTileRow.columnsFor(constraints.maxWidth);
+          return Column(
             children: [
-              for (var start = 0; start < cards.length; start += columns) ...[
-                if (start > 0) const SizedBox(height: TheoryCardsChapter.spacing),
-                SizedBox(
-                  height: TheoryDeckTile.height,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = start; i < start + columns; i++) ...[
-                        if (i > start) const SizedBox(width: TheoryCardsChapter.spacing),
-                        Expanded(child: i < cards.length ? tile(cards[i]) : const SizedBox.shrink()),
-                      ],
-                    ],
+              for (var start = 0; start < cards.length; start += columns)
+                Padding(
+                  padding: EdgeInsets.only(top: start > 0 ? CardTileRow.defaultSpacing : 0),
+                  child: CardTileRow(
+                    columns: columns,
+                    height: TheoryDeckTile.height,
+                    children: [for (final step in cards.skip(start).take(columns)) tile(step)],
                   ),
                 ),
-              ],
             ],
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

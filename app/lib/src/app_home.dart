@@ -39,6 +39,7 @@ import 'package:archipelago/src/common_widgets/notification_bell.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/common_widgets/learning_language_picker.dart';
 import 'package:archipelago/src/common_widgets/study_mode_switch.dart';
+import 'package:archipelago/src/common_widgets/study_mode_edge_swipe.dart';
 import 'package:archipelago/src/app_home_bar_title.dart';
 import 'package:archipelago/src/study_mode_tab_slot.dart';
 import 'package:archipelago/src/app_home_push_route.dart';
