@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/data/words_first_open_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_first_page.dart';
@@ -447,7 +448,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// Without a cache the network page is awaited (concept-count stays off this
   /// critical path).
   Future<void> loadForLanguageSwitch() async {
-    _updateUserDependentState();
+    await _applyDefaultSort();
     final userId = _authProvider.currentUser?.id;
     final generation = ++_listGeneration;
     final cached = await _cachedDictionaryPage(userId);
@@ -576,8 +577,15 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   void initialize({void Function()? onFirstLoadComplete}) {
-    _stateController.setSortOption(SortOption.packOrder);
-    _loadUserAndDictionary(onComplete: onFirstLoadComplete);
+    unawaited(_applyDefaultSort().then((_) => _loadUserAndDictionary(onComplete: onFirstLoadComplete)));
+  }
+
+  /// The order the cards start in for the current user and learning language: course order the
+  /// first time they are opened ([WordsFirstOpenStore]), a random one any time after.
+  Future<void> _applyDefaultSort() async {
+    _updateUserDependentState();
+    final first = await const WordsFirstOpenStore().isFirstOpen(_authProvider.currentUser?.id, _targetLanguageCode);
+    _stateController.setSortOption(first ? SortOption.packOrder : SortOption.random);
   }
 
   Future<void> _loadConceptCountTotal() async {

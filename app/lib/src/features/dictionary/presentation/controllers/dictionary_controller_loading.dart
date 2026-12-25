@@ -99,6 +99,8 @@ extension DictionaryControllerLoading on DictionaryController {
 
   /// The cached first page of the current language pair, or null.
   Future<Map<String, dynamic>?> _cachedDictionaryPage(int? userId) async {
+    // A random list is shuffled anew each time: a kept page would show, then jump.
+    if (_stateController.sortOption == SortOption.random) return null;
     final cachedPayload =
         await ApiResponseCache.instance.get(_dictionaryCacheName, userId);
     if (cachedPayload == null || cachedPayload.isEmpty) {
