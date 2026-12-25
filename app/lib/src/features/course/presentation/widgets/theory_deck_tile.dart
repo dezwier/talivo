@@ -103,7 +103,8 @@ class TheoryDeckTile extends StatelessWidget {
   /// The explanation: the key, then as much of the rule as fits (the title while there is none).
   Widget _back(ThemeData theme, Color ink) {
     final cardKey = card?.content.key ?? '';
-    final rule = card?.content.rule.trim() ?? '';
+    // Plain text: the rule's code marks are dropped.
+    final rule = (card?.content.rule ?? '').replaceAll('`', '').trim();
     return Padding(
       key: const ValueKey<String>(backKey),
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),

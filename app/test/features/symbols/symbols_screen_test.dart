@@ -252,9 +252,43 @@ void main() {
     expect(find.byType(TurnableCard), findsNothing, reason: 'a tile does not turn');
   });
 
+  testWidgets('the two views that test shuffle the symbols of a kind; the full cards follow', (tester) async {
+    SymbolCardsScreen.debugShuffleSeed = 7;
+    addTearDown(() => SymbolCardsScreen.debugShuffleSeed = null);
+    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
+    const taught = ['hiragana.a', 'hiragana.i', 'hiragana.u', 'hiragana.e', 'hiragana.o'];
+    List<String> shown() => [...taught]..sort((a, b) {
+        final at = tester.getTopLeft(byKey(SymbolCardsScreen.tileKey(a)));
+        final bt = tester.getTopLeft(byKey(SymbolCardsScreen.tileKey(b)));
+        return at.dy != bt.dy ? at.dy.compareTo(bt.dy) : at.dx.compareTo(bt.dx);
+      });
+    expect(shown(), taught, reason: 'symbol and sound: as taught');
+
+    await tester.tap(byKey(CardsViewButton.buttonKey));
+    await tester.pumpAndSettle();
+    final shuffled = shown();
+    expect(shuffled, isNot(taught));
+    expect(shuffled.toSet(), taught.toSet(), reason: 'within its own kind');
+    expect(
+      tester.getTopLeft(byKey(SymbolCardsScreen.tileKey('katakana.a'))).dy,
+      greaterThan(tester.getTopLeft(byKey(SymbolCardsScreen.tileKey(shuffled.last))).dy),
+      reason: 'the other deck stays under it',
+    );
+
+    // The full cards go on in the order shown.
+    await tester.tap(byKey(SymbolCardsScreen.tileKey(shuffled[1])));
+    await tester.pumpAndSettle();
+    final cards = find.byType(SymbolFlipCard).evaluate().toList()
+      ..sort((a, b) => tester.getTopLeft(find.byWidget(a.widget)).dy.compareTo(tester.getTopLeft(find.byWidget(b.widget)).dy));
+    final keys = [for (final card in cards) (card.widget as SymbolFlipCard).card.key];
+    final at = keys.indexOf(shuffled[1]);
+    expect(at, isNot(-1));
+    expect(keys[at + 1], shuffled[2]);
+    expect(tester.getTopLeft(find.byWidget(cards[at].widget)).dy, lessThan(100), reason: 'the tapped one at the top');
+  });
+
   testWidgets('a tap opens the full cards at that symbol, the next ones under it; they follow the view',
       (tester) async {
-    SymbolsView.instance.value = SymbolsViewMode.symbol;
     await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a'}))));
     await tester.tap(byKey(SymbolCardsScreen.tileKey('hiragana.i')));
     await tester.pumpAndSettle();
@@ -262,7 +296,8 @@ void main() {
     final cards = tester.widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard)).toList();
     expect(cards.first.card.key, 'hiragana.i', reason: 'the tapped one at the top');
     expect(cards[1].card.key, 'hiragana.u', reason: 'the next one under it');
-    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsWidgets);
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsWidgets, reason: 'symbol and sound up');
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsNothing);
     expect(byKey(SymbolCardArt.artKey), findsWidgets, reason: 'its band of art, as a rule card has');
 
     Future<void> turn() async {
@@ -272,16 +307,22 @@ void main() {
     }
 
     await turn();
-    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsOneWidget);
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsOneWidget);
     await turn();
-    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.explanation)), findsNothing);
+    expect(byKey(SymbolFlipCard.sideKey(SymbolCardSide.immersion)), findsNothing);
 
     // The one before it is above: scrolled down to.
     await tester.drag(find.byType(SymbolFlipCard).first, const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(tester.widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard)).first.card.key, 'hiragana.a');
 
-    // The view button floats over the full cards too: on to the sound alone, then to both.
+    // The view button floats over the full cards too: on to the symbol alone, the sound alone, then both.
+    await tester.tap(byKey(CardsViewButton.buttonKey).last);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard)).every((card) => !card.test && card.firstSide == SymbolCardSide.immersion),
+      isTrue,
+    );
     await tester.tap(byKey(CardsViewButton.buttonKey).last);
     await tester.pumpAndSettle();
     expect(tester.widgetList<SymbolFlipCard>(find.byType(SymbolFlipCard)).every((card) => card.test), isTrue);

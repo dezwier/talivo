@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
@@ -81,5 +82,59 @@ void main() {
     await pump(tester, test: true);
     expect(shown(1, 'house'), findsOneWidget);
     expect(shown(1, 'huis'), findsNothing);
+  });
+
+  testWidgets('a card mid-turn is lifted: the screen around it redrawn then breaks nothing', (tester) async {
+    late StateSetter redraw;
+    Widget grid() => CustomScrollView(
+          slivers: [
+            WordCardGridSliver(
+              itemCount: items.length,
+              tileBuilder: (context, index) => WordCardTile(
+                item: items[index],
+                nativeLanguage: 'en',
+                learningLanguage: 'nl',
+                onTap: () {},
+              ),
+            ),
+          ],
+        );
+    await pumpLocalizedApp(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          redraw = setState;
+          return Scaffold(body: grid());
+        },
+      ),
+      scaffold: false,
+      size: const Size(390, 844),
+      providers: dictionaryItemProviders(),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final gesture = await tester.startGesture(tester.getCenter(tile(1)));
+    for (var i = 0; i < 4; i++) {
+      await gesture.moveBy(const Offset(-8, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    bool inViewport() {
+      RenderObject? node = tester.renderObject(find.descendant(of: tile(1), matching: find.text('huis')));
+      while (node != null) {
+        if (node is RenderViewport) return true;
+        node = node.parent;
+      }
+      return false;
+    }
+
+    expect(inViewport(), isFalse, reason: 'lifted onto the overlay while it turns');
+    redraw(() {});
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.takeException(), isNull);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

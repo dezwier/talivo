@@ -90,11 +90,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       languageVisibilityManager: _languageVisibilityManager,
       topicsProvider: topicsProvider,
       languagesProvider: languagesProvider,
-      setAllLanguages: (languages) => setState(() => _allLanguages = languages),
-      setAllTopics: (topics) => setState(() => _allTopics = topics),
-      setIsLoadingTopics: (value) => setState(() => _isLoadingTopics = value),
+      setAllLanguages: (languages) => _updateDictionaryScreenState(() => _allLanguages = languages),
+      setAllTopics: (topics) => _updateDictionaryScreenState(() => _allTopics = topics),
+      setIsLoadingTopics: (value) => _updateDictionaryScreenState(() => _isLoadingTopics = value),
       onControllerChanged: () => _onControllerChanged(),
-      setState: () => setState(() {}),
+      setState: () => _updateDictionaryScreenState(() {}),
       onFiltersAutoAdjusted: _persistCardsFilterPrefsOnceApplied,
       singleTopic: widget.topicId != null,
     );
@@ -107,7 +107,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       setIsLoadingExport: (value) => setState(() => _isLoadingExport = value),
       context: context,
       mounted: () => mounted,
-      setState: () => setState(() {}),
+      setState: () => _updateDictionaryScreenState(() {}),
       getIsSubscriber: () => authProvider.currentUser?.isSubscriber == true,
       onOpenPremiumDrawer: () {
         if (mounted) showPremiumComparisonDrawer(context, source: 'export');
@@ -128,7 +128,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       getIsLoadingTopics: () => _isLoadingTopics,
       context: context,
       mounted: () => mounted,
-      setState: () => setState(() {}),
+      setState: () => _updateDictionaryScreenState(() {}),
       persistFilterPrefs: _persistCardsFilterPrefs,
     );
 

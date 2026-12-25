@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -22,6 +23,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// mastered), one not learned yet faintly. The view button goes round what every tile shows
 /// ([SymbolsView]): the symbol with its sound, the symbol alone, the sound alone. A tap opens the
 /// symbols' full cards at that one ([CardStackView] of [SymbolFlipCard]s), which follow the view.
+/// In the two views that test (the symbol alone, the sound alone) the symbols of a kind stand in
+/// a new random order each time the view is picked, so their place gives nothing away.
 class SymbolCardsScreen extends StatefulWidget {
   const SymbolCardsScreen({super.key, this.isCurrentTab = true, this.service = const SymbolsService()});
 
@@ -33,6 +36,10 @@ class SymbolCardsScreen extends StatefulWidget {
   static const failedKey = 'symbol-cards-failed';
 
   static String tileKey(String key) => 'symbol-cards-tile-$key';
+
+  /// The shuffle's seed, fixed (tests).
+  @visibleForTesting
+  static int? debugShuffleSeed;
 
   @override
   State<SymbolCardsScreen> createState() => SymbolCardsScreenState();
@@ -48,7 +55,28 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     super.initState();
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
+    SymbolsView.instance.addListener(_reshuffle);
     scheduleMicrotask(_syncPair);
+  }
+
+  /// The random order of the test views: another one each time the view changes.
+  int _seed = math.Random().nextInt(1 << 30);
+
+  void _reshuffle() => _seed = math.Random().nextInt(1 << 30);
+
+  bool get _shuffled => SymbolsView.instance.value != SymbolsViewMode.both;
+
+  /// A kind's symbols in the order shown, each with the row it is taught in: the taught order,
+  /// or a random one in the views that test.
+  List<(int, SymbolCard)> _ordered(int deckIndex, String kind, List<(int, SymbolGroup)> groups) {
+    final cards = [
+      for (final (groupIndex, group) in groups)
+        for (final card in group.symbols) (groupIndex, card),
+    ];
+    if (_shuffled) {
+      cards.shuffle(math.Random(Object.hash(SymbolCardsScreen.debugShuffleSeed ?? _seed, deckIndex, kind)));
+    }
+    return cards;
   }
 
   @override
@@ -62,6 +90,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   @override
   void dispose() {
     _auth.removeListener(_syncPair);
+    SymbolsView.instance.removeListener(_reshuffle);
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -102,10 +131,10 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   String? _open;
 
   /// The board's symbols in the order the grid shows them.
-  static List<SymbolCard> _inOrder(SymbolBoard board) => [
-        for (final deck in board.decks)
-          for (final groups in _kinds(deck).values)
-            for (final (_, group) in groups) ...group.symbols,
+  List<SymbolCard> _inOrder(SymbolBoard board) => [
+        for (final (deckIndex, deck) in board.decks.indexed)
+          for (final MapEntry(key: kind, value: groups) in _kinds(deck).entries)
+            for (final (_, card) in _ordered(deckIndex, kind, groups)) card,
       ];
 
   /// A deck's rows kind after kind (the basic ones, the voiced ones, the combinations), each
@@ -217,8 +246,11 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
           ],
         ),
       ),
-      for (final groups in kinds.values)
-        Padding(padding: const EdgeInsets.only(top: 10), child: _grid(context, board, deckIndex, groups, columns)),
+      for (final MapEntry(key: kind, value: groups) in kinds.entries)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: _grid(context, board, deckIndex, _rows(deckIndex, kind, groups, columns), columns),
+        ),
     ];
   }
 
@@ -230,26 +262,38 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     return first > 7 ? 5 : first.clamp(3, 7);
   }
 
-  /// The symbols of one kind, a row taught together on a row of its own (a longer one goes on).
-  Widget _grid(BuildContext context, SymbolBoard board, int deckIndex, List<(int, SymbolGroup)> groups, int columns) {
-    final rows = <(int, List<SymbolCard>)>[
-      for (final (groupIndex, group) in groups)
-        for (var start = 0; start < group.symbols.length; start += columns)
-          (groupIndex, group.symbols.sublist(start, (start + columns).clamp(0, group.symbols.length))),
-    ];
+  /// The rows of one kind: a row taught together on a row of its own (a longer one goes on); in
+  /// a random order, full rows.
+  List<List<(int, SymbolCard)>> _rows(int deckIndex, String kind, List<(int, SymbolGroup)> groups, int columns) {
+    final ordered = _ordered(deckIndex, kind, groups);
+    final rows = <List<(int, SymbolCard)>>[];
+    for (final item in ordered) {
+      final last = rows.isEmpty ? null : rows.last;
+      if (last == null || last.length == columns || (!_shuffled && last.first.$1 != item.$1)) {
+        rows.add([item]);
+      } else {
+        last.add(item);
+      }
+    }
+    return rows;
+  }
+
+  Widget _grid(BuildContext context, SymbolBoard board, int deckIndex, List<List<(int, SymbolCard)>> rows, int columns) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = CardTileRow.cellWidth(constraints.maxWidth, columns, spacing: _gap).clamp(56.0, 76.0);
         return Column(
           children: [
-            for (final (index, (groupIndex, cards)) in rows.indexed)
+            for (final (index, cards) in rows.indexed)
               Padding(
                 padding: EdgeInsets.only(top: index == 0 ? 0 : _gap),
                 child: CardTileRow(
                   columns: columns,
                   height: height,
                   spacing: _gap,
-                  children: [for (final card in cards) _tile(context, board, card, height, deckIndex, groupIndex)],
+                  children: [
+                    for (final (groupIndex, card) in cards) _tile(context, board, card, height, deckIndex, groupIndex),
+                  ],
                 ),
               ),
           ],

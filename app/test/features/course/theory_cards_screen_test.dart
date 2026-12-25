@@ -109,11 +109,11 @@ void main() {
     final tile = find.byKey(ValueKey<String>(TheoryDeckTile.tileKey(1)));
     Finder shown(Finder what) => find.descendant(of: tile, matching: what).hitTestable();
     expect(shown(find.text('ciao')), findsOneWidget, reason: 'the key on the art');
-    expect(shown(find.textContaining('Use `lo`')), findsNothing);
+    expect(shown(find.textContaining('Use lo')), findsNothing);
 
     await tester.drag(tile, const Offset(-60, 0));
     await tester.pumpAndSettle();
-    expect(shown(find.textContaining('Use `lo`')), findsOneWidget, reason: 'the back explains: the rule');
+    expect(shown(find.textContaining('Use lo')), findsOneWidget, reason: 'the back explains: the rule');
     expect(find.byType(CardStackView), findsNothing, reason: 'a drag opens nothing');
 
     await tester.tap(find.byKey(const ValueKey<String>(CardsViewButton.buttonKey)));
