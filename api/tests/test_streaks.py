@@ -219,3 +219,42 @@ def test_summary_counts_symbols_and_rules_per_language(client, test_user):
 
     public = client.post(f"/api/v1/user-lemma-stats/public/{user.id}/summary", json={"filter_config": {}})
     assert {row["language_code"]: row["symbols_learning_count"] for row in public.json()["language_stats"]}["jp"] == 3
+
+
+def test_summary_shows_symbols_only_in_languages_they_were_learned_in(client, test_user):
+    """Cyrillic letters learned in Ukrainian are Russian letters too, but Russian shows none
+    until symbols are learned in Russian; then both show all the letters of theirs the user knows."""
+    user, headers = test_user
+    with Session(engine) as session:
+        for code in ("en", "uk", "ru"):
+            ensure_lang(session, code)
+        learn_in(session, user.id, "uk", native="en")
+
+    def learn(language, keys):
+        items = []
+        for key in keys:
+            for kind in ("symbol_discovery", "symbol_draw"):
+                items.append({**_symbol(key, kind, "success", 30), "language_code": language})
+        _complete(client, headers, user.id, items)
+
+    def symbols():
+        rows = client.post("/api/v1/user-lemma-stats/summary", json={"filter_config": {}}, headers=headers).json()
+        return {row["language_code"]: (row["has_symbols"], row["symbols_learning_count"])
+                for row in rows["language_stats"]}
+
+    learn("uk", ["cyrillic.a", "cyrillic.b", "cyrillic.v"])
+    assert symbols() == {"uk": (True, 3)}
+    # Russian, a language of the user's for its words, shows no symbols yet.
+    from app.schemas.user_lemma_script import LanguageStat
+    from app.services.user_lemma_stats_service.summary_subjects import add_symbols_and_rules
+
+    with Session(engine) as session:
+        russian = LanguageStat(language_code="ru", lemma_count=4, exercise_count=0, lesson_count=0)
+        rows = add_symbols_and_rules(session, user_id=user.id, stats=[russian], visible_language_codes=None)
+    assert {row.language_code: (row.has_symbols, row.symbols_learning_count) for row in rows} == {
+        "ru": (False, 0), "uk": (True, 3)}
+
+    with Session(engine) as session:
+        learn_in(session, user.id, "ru", native="en")
+    learn("ru", ["cyrillic.d", "cyrillic.zh"])
+    assert symbols() == {"uk": (True, 5), "ru": (True, 5)}

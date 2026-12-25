@@ -56,14 +56,18 @@ def add_symbols_and_rules(
     # Graduated as a word is: at or above the graduation bin now.
     graduation_bin = get_leitner_graduation_bin()
     rules = _rule_counts(session, user_id, graduation_bin)
-    wanted = set(by_code) | set(rules) | _symbol_languages(session, user_id)
+    # Symbols count where the user learned symbols: a card shared with a language they have
+    # not studied symbols in (a Cyrillic letter learned in Ukrainian, for Russian) is not shown
+    # there until they do; from then on that language shows all of its symbols they know.
+    symbol_languages = {code for code in _symbol_languages(session, user_id) if has_symbols(code)}
+    wanted = set(by_code) | set(rules) | symbol_languages
     if visible_language_codes:
         wanted &= set(visible_language_codes) | set(by_code)
     user = session.get(User, user_id)
     native = ((user.lang_native if user else None) or "").lower()
     for code in sorted(wanted):
         symbols_learning = symbols_graduated = 0
-        if has_symbols(code):
+        if code in symbol_languages:
             cards = {card.id: card for card in cards_by_key(session, user_id, code).values()}.values()
             symbols_learning = sum(1 for card in cards if (card.leitner_bin or 0) >= 1)
             symbols_graduated = sum(1 for card in cards if (card.leitner_bin or 0) >= graduation_bin)
@@ -73,7 +77,7 @@ def add_symbols_and_rules(
             if not (symbols_learning or rules_learning):
                 continue
             stat = by_code[code] = LanguageStat(language_code=code, lemma_count=0, exercise_count=0, lesson_count=0)
-        stat.has_symbols = has_symbols(code)
+        stat.has_symbols = code in symbol_languages
         stat.symbols_learning_count = symbols_learning
         stat.symbols_graduated_count = symbols_graduated
         stat.has_rules = rules_learning > 0 or bool(
