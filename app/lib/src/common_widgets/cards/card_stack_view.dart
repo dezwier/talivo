@@ -23,7 +23,11 @@ class CardStackView extends StatefulWidget {
     required this.itemBuilder,
     required this.onClose,
     this.onNearEnd,
+    this.viewButton = const CardsViewButton(),
   });
+
+  /// The screen's view button, floating over the full cards as over its grid.
+  final Widget viewButton;
 
   final int itemCount;
   final int initialIndex;
@@ -102,7 +106,7 @@ class _CardStackViewState extends State<CardStackView> {
                 ),
                 CardsFloatingButtons(
                   children: [
-                    const CardsViewButton(),
+                    widget.viewButton,
                     FloatingRoundButton(
                       key: const ValueKey<String>(CardStackView.closeKey),
                       symbol: 'xmark',

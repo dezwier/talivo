@@ -1114,6 +1114,7 @@
   "symbolsLoadFailed": "Os símbolos não foram carregados.",
   "symbolsNewAllInDeck": "Você já começou todos os símbolos daqui",
   "symbolsReviewNothingDue": "Nenhum símbolo para rever agora",
+  "symbolsViewBoth": "Símbolo e som",
   "symbolsPracticeEmpty": "Ainda não há símbolos para praticar",
   "symbolsPracticeDeck": "{count, plural, =1{1 símbolo para praticar} other{{count} símbolos para praticar}}",
   "symbolCardsLearned": "{learned} de {total} aprendidos",

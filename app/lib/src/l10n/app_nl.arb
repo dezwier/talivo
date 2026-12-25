@@ -1114,6 +1114,7 @@
   "symbolsLoadFailed": "De symbolen zijn niet geladen.",
   "symbolsNewAllInDeck": "Je bent hier aan elk symbool begonnen",
   "symbolsReviewNothingDue": "Nu geen symbolen om te herhalen",
+  "symbolsViewBoth": "Symbool en klank",
   "symbolsPracticeEmpty": "Nog geen symbolen om te oefenen",
   "symbolsPracticeDeck": "{count, plural, =1{1 symbool om te oefenen} other{{count} symbolen om te oefenen}}",
   "symbolCardsLearned": "{learned} van {total} geleerd",

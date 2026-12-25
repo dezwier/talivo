@@ -17,9 +17,9 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     final tiles = find.byKey(const ValueKey<String>(DictionaryCardsLoadingSliver.tileKey));
     final first = tester.getRect(tiles.at(0));
-    // Three across the screen's margins, a square picture and its word.
+    // Three across the screen's margins, each a square picture.
     expect(first.width, closeTo((390 - 32 - 20) / 3, 0.01));
-    expect(first.height, greaterThan(first.width));
+    expect(first.height, closeTo(first.width, 0.01));
     expect(tester.getRect(tiles.at(2)).top, first.top);
     expect(tester.getRect(tiles.at(3)).top, greaterThan(first.top));
   });

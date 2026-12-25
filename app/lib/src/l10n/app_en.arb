@@ -1455,6 +1455,7 @@
   "symbolsLoadFailed": "The symbols did not load.",
   "symbolsNewAllInDeck": "You have started every symbol here",
   "symbolsReviewNothingDue": "No symbols to review right now",
+  "symbolsViewBoth": "Symbol and sound",
   "symbolsPracticeEmpty": "No symbols to practise yet",
   "symbolsPracticeDeck": "{count, plural, =1{1 symbol to practise} other{{count} symbols to practise}}",
   "@symbolsPracticeDeck": {

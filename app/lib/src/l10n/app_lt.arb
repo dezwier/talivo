@@ -1114,6 +1114,7 @@
   "symbolsLoadFailed": "Simbolių įkelti nepavyko.",
   "symbolsNewAllInDeck": "Čia pradėjote visus simbolius",
   "symbolsReviewNothingDue": "Šiuo metu nėra simbolių kartoti",
+  "symbolsViewBoth": "Simbolis ir garsas",
   "symbolsPracticeEmpty": "Dar nėra simbolių praktikai",
   "symbolsPracticeDeck": "{count, plural, =1{1 simbolis praktikai} other{{count} simbolių praktikai}}",
   "symbolCardsLearned": "Išmokta {learned} iš {total}",

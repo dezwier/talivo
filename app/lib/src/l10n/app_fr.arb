@@ -843,6 +843,7 @@
   "symbolsLoadFailed": "Les symboles ne se sont pas chargés.",
   "symbolsNewAllInDeck": "Tu as commencé tous les symboles ici",
   "symbolsReviewNothingDue": "Aucun symbole à réviser pour l’instant",
+  "symbolsViewBoth": "Symbole et son",
   "symbolsPracticeEmpty": "Pas encore de symboles à pratiquer",
   "symbolsPracticeDeck": "{count, plural, =1{1 symbole à pratiquer} other{{count} symboles à pratiquer}}",
   "symbolCardsLearned": "{learned} sur {total} appris",

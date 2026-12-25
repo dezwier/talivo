@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/common_widgets/study_mode_edge_swipe.dart';
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 
@@ -69,5 +70,43 @@ void main() {
     picked = await pump(tester, enabled: false);
     await swipe(tester, fromLeft: true);
     expect(picked, isEmpty);
+  });
+
+  testWidgets('an overlay that closes gives the edges back to its listeners, after the frame', (tester) async {
+    final lock = ScaffoldDrawerDragLockController();
+    addTearDown(lock.dispose);
+    final open = ValueNotifier<bool>(true);
+    var rebuiltEnabled = <bool>[];
+    await tester.pumpWidget(MaterialApp(
+      home: ScaffoldDrawerDragLockScope(
+        controller: lock,
+        child: Stack(
+          children: [
+            ListenableBuilder(
+              listenable: lock,
+              builder: (context, _) {
+                rebuiltEnabled.add(lock.dragEnabled);
+                return const SizedBox.expand();
+              },
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: open,
+              builder: (context, isOpen, _) =>
+                  isOpen ? const LockScaffoldDrawerDrag(child: SizedBox.expand()) : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(lock.dragEnabled, isFalse);
+    expect(rebuiltEnabled.last, isFalse);
+
+    open.value = false;
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(lock.dragEnabled, isTrue);
+    expect(rebuiltEnabled.last, isTrue, reason: 'the listener rebuilt once the overlay was gone');
   });
 }

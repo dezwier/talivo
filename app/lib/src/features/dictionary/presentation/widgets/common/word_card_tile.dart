@@ -6,7 +6,7 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart'
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 
-/// A word as a small card of the Cards grid ([CardTile]): its picture and, under it, the word,
+/// A word as a small card of the Cards grid ([CardTile]): its picture with the word on its foot,
 /// nothing else. The front is in the learning language and the back in the native one; in the
 /// [test] view the native one is the front, to recall the word from. A tap opens the word's
 /// full card ([onTap]).
@@ -26,11 +26,11 @@ class WordCardTile extends StatelessWidget {
   final VoidCallback? onTap;
   final bool test;
 
-  /// Under the square picture: two lines of the word.
-  static const _wordHeight = 44.0;
+  /// The dark shade at the picture's foot, under two lines of the word.
+  static const _shadeHeight = 64.0;
 
-  /// A tile's height in a cell [cellWidth] wide.
-  static double heightFor(double cellWidth) => cellWidth + _wordHeight;
+  /// A tile's height in a cell [cellWidth] wide: the square picture.
+  static double heightFor(double cellWidth) => cellWidth;
 
   static String tileKey(int conceptId) => 'word-card-tile-$conceptId';
   static ValueKey<String> faceKey(String languageCode) => ValueKey<String>('word-card-face-${languageCode.toLowerCase()}');
@@ -55,36 +55,53 @@ class WordCardTile extends StatelessWidget {
   }
 
   Widget _face(BuildContext context, DictionaryCard? card) {
-    final theme = Theme.of(context);
     final word = card?.translation.trim() ?? '';
-    return Column(
+    return Stack(
       key: card == null ? null : faceKey(card.languageCode),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      fit: StackFit.expand,
       children: [
-        AspectRatio(
-          aspectRatio: 1,
-          child: LayoutBuilder(
-            builder: (context, constraints) => IgnorePointer(
-              child: ConceptImageWidget(item: item, edgeToEdge: true, size: constraints.maxWidth),
+        LayoutBuilder(
+          builder: (context, constraints) => IgnorePointer(
+            child: ConceptImageWidget(item: item, edgeToEdge: true, size: constraints.maxWidth),
+          ),
+        ),
+        // The word on the picture's foot, white on a shade that darkens whatever is under it.
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: FractionallySizedBox(
+            widthFactor: 1,
+            child: SizedBox(
+              height: _shadeHeight,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0x8C000000), Color(0xD9000000)],
+                    stops: [0, 0.45, 1],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Center(
-              child: Text(
-                word.isEmpty ? '—' : word,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontFamily: AppTypography.wordFontFamily,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
-                ),
-              ),
+        Positioned(
+          left: 8,
+          right: 8,
+          bottom: 7,
+          child: Text(
+            word.isEmpty ? '—' : word,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontFamily: AppTypography.wordFontFamily,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+              color: Colors.white,
+              shadows: const [Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 1))],
             ),
           ),
         ),

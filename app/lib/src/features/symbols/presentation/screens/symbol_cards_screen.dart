@@ -19,9 +19,9 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The Cards tab in Symbols mode: every symbol of the learning language, deck after deck in the
 /// rows they are taught in. A symbol learned shows clearly (a dot when it is due, a check when
-/// mastered), one not learned yet faintly. Each is a small card ([CardTile]): dragged sideways it
-/// turns (the symbol, then the symbol with its sound; in the test view the sound first,
-/// [CardsView]); a tap opens the symbols' full cards at it ([CardStackView] of [SymbolFlipCard]s).
+/// mastered), one not learned yet faintly. The view button goes round what every tile shows
+/// ([SymbolsView]): the symbol with its sound, the symbol alone, the sound alone. A tap opens the
+/// symbols' full cards at that one ([CardStackView] of [SymbolFlipCard]s), which follow the view.
 class SymbolCardsScreen extends StatefulWidget {
   const SymbolCardsScreen({super.key, this.isCurrentTab = true, this.service = const SymbolsService()});
 
@@ -123,7 +123,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([_controller, CardsView.instance]),
+      listenable: Listenable.merge([_controller, SymbolsView.instance]),
       builder: (context, _) {
         final board = _controller.board;
         if (board == null && _controller.failed) {
@@ -157,7 +157,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
                 ],
               ),
             ),
-            const CardsFloatingButtons(children: [CardsViewButton()]),
+            const CardsFloatingButtons(children: [SymbolsViewButton()]),
             if (_open != null) _fullCards(board),
           ],
         );
@@ -167,8 +167,9 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
 
   Widget _fullCards(SymbolBoard board) {
     final cards = _inOrder(board);
-    final test = CardsView.instance.test;
+    final view = SymbolsView.instance.value;
     return CardStackView(
+      viewButton: const SymbolsViewButton(),
       itemCount: cards.length,
       initialIndex: cards.indexWhere((card) => card.key == _open),
       onClose: () => setState(() => _open = null),
@@ -176,13 +177,15 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
         final card = cards[index];
         return CardStackItem(
           child: SymbolFlipCard(
-            key: ValueKey<String>('${card.key}|$test'),
+            key: ValueKey<String>('${card.key}|${view.name}'),
             card: card,
             learningLanguage: board.learningLanguage,
             look: SymbolCardLook.of(board, card),
             // Several are built at once: none speaks until it is turned or its button is tapped.
             sayOnOpen: false,
-            test: test,
+            // The explanation first, the script alone, or the sound alone to recall it from.
+            firstSide: view == SymbolsViewMode.both ? SymbolCardSide.explanation : SymbolCardSide.immersion,
+            test: view == SymbolsViewMode.sound,
           ),
         );
       },
@@ -269,24 +272,17 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   Widget _tile(BuildContext context, SymbolBoard board, SymbolCard card, double height, int deckIndex, int groupIndex) {
     final strength = tintStrength(card, board.leitner.graduationBin);
     final colour = SymbolCardArt(deckIndex: deckIndex, groupIndex: groupIndex).palette.background;
-    final test = CardsView.instance.test;
-    Widget side({required bool symbol, required bool sound}) => SymbolTile(
-          card: card,
-          size: height,
-          expand: true,
-          dimmed: !card.inDeck,
-          showSymbol: symbol,
-          showSound: sound,
-          tint: strength > 0 ? colour.withValues(alpha: strength) : null,
-          badge: _badge(context, card),
-        );
-    return CardTile(
+    final view = SymbolsView.instance.value;
+    return SymbolTile(
       key: ValueKey<String>(SymbolCardsScreen.tileKey(card.key)),
-      identity: test,
-      radius: 14,
-      flat: true,
-      front: side(symbol: !test, sound: test),
-      back: side(symbol: true, sound: true),
+      card: card,
+      size: height,
+      expand: true,
+      dimmed: !card.inDeck,
+      showSymbol: view != SymbolsViewMode.sound,
+      showSound: view != SymbolsViewMode.symbol,
+      tint: strength > 0 ? colour.withValues(alpha: strength) : null,
+      badge: _badge(context, card),
       onTap: () => setState(() => _open = card.key),
     );
   }

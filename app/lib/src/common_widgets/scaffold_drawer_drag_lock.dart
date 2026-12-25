@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 /// Counts what is open over the home (a lesson, an article, the full cards) and owns the
 /// left-edge swipe: the home's own edge swipes (the mode switch, StudyModeEdgeSwipe) are off
@@ -16,7 +17,24 @@ class ScaffoldDrawerDragLockController extends ChangeNotifier {
   void release() {
     if (_locks == 0) return;
     _locks -= 1;
-    notifyListeners();
+    // A lock is let go as its overlay is disposed, mid-frame, when no listener may rebuild: they
+    // hear of it after the frame.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) notifyListeners();
+      });
+      SchedulerBinding.instance.scheduleFrame();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
 

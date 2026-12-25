@@ -1114,6 +1114,7 @@
   "symbolsLoadFailed": "Die Zeichen wurden nicht geladen.",
   "symbolsNewAllInDeck": "Du hast hier jedes Zeichen begonnen",
   "symbolsReviewNothingDue": "Gerade keine Zeichen zu wiederholen",
+  "symbolsViewBoth": "Zeichen und Laut",
   "symbolsPracticeEmpty": "Noch keine Zeichen zum Üben",
   "symbolsPracticeDeck": "{count, plural, =1{1 Zeichen zum Üben} other{{count} Zeichen zum Üben}}",
   "symbolCardsLearned": "{learned} von {total} gelernt",

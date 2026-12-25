@@ -7,8 +7,8 @@ import 'package:archipelago/src/features/shared/providers/cards_view_provider.da
 import 'package:archipelago/src/common_widgets/floating_round_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The Cards tab's view button, floating over the grid and over the full cards opened from it:
-/// switches every card between immersion and test ([CardsView]). It shows the view it is in (a
+/// The Words and Rules Cards tabs' view button, floating over the grid and over the full cards
+/// opened from it: switches every card between immersion and test ([CardsView]). It shows the view it is in (a
 /// book: immersion; a graduation cap: test).
 class CardsViewButton extends StatelessWidget {
   const CardsViewButton({super.key});
@@ -26,6 +26,40 @@ class CardsViewButton extends StatelessWidget {
         icon: test ? Icons.school : Icons.menu_book,
         tooltip: test ? l10n.dictionaryCardsFabLearningMode : l10n.dictionaryCardsFabTestingMode,
         onPressed: () => unawaited(CardsView.instance.toggle()),
+      ),
+    );
+  }
+}
+
+/// The Symbols Cards tab's view button: goes round the symbol with its sound (an eye), the symbol
+/// alone (a book) and the sound alone (a graduation cap) ([SymbolsView]).
+class SymbolsViewButton extends StatelessWidget {
+  const SymbolsViewButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ValueListenableBuilder<SymbolsViewMode>(
+      valueListenable: SymbolsView.instance,
+      builder: (context, mode, _) => FloatingRoundButton(
+        key: const ValueKey<String>(CardsViewButton.buttonKey),
+        symbol: switch (mode) {
+          SymbolsViewMode.both => 'eye',
+          SymbolsViewMode.symbol => 'book',
+          SymbolsViewMode.sound => 'graduationcap',
+        },
+        icon: switch (mode) {
+          SymbolsViewMode.both => Icons.visibility,
+          SymbolsViewMode.symbol => Icons.menu_book,
+          SymbolsViewMode.sound => Icons.school,
+        },
+        // What a tap goes to.
+        tooltip: switch (mode) {
+          SymbolsViewMode.both => l10n.dictionaryCardsFabLearningMode,
+          SymbolsViewMode.symbol => l10n.dictionaryCardsFabTestingMode,
+          SymbolsViewMode.sound => l10n.symbolsViewBoth,
+        },
+        onPressed: () => unawaited(SymbolsView.instance.next()),
       ),
     );
   }
