@@ -9,9 +9,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// One learned theory card in the Cards tab's grid (Theory mode), a small card that turns
-/// ([CardTile]). Its front: the card's art in its topic's colours, fading into the tile, with its
-/// key on a quiet label (as on the card's front; not in the [test] view, where the key is to be
-/// recalled) and, once graduated, a gold medal in its corner; under it the title. Its back
+/// ([CardTile]). Its front is all art, in its topic's colours: the title on its foot, its key on a
+/// quiet label at the top (not in the [test] view, where the key is to be recalled) and, once
+/// graduated, a gold medal in its corner. Its back
 /// explains: the key and the rule. A tap opens the card ([onTap]).
 class TheoryDeckTile extends StatelessWidget {
   const TheoryDeckTile({
@@ -33,13 +33,12 @@ class TheoryDeckTile extends StatelessWidget {
   final VoidCallback onTap;
   final bool test;
 
-  /// The band and three lines of title: three tiles stand across a phone.
-  static const height = 138.0;
-  static const bandHeight = 62.0;
+  /// About square where three tiles stand across a phone.
+  static const height = 118.0;
   static const radius = 14.0;
 
-  /// The share of the band, at its foot, where the art fades into the tile.
-  static const artFade = 0.55;
+  /// The dark shade at the art's foot, under three lines of title.
+  static const _shadeHeight = 84.0;
   static const graduatedKey = 'theory-deck-tile-graduated';
   static const keyPlaceholderKey = 'theory-deck-tile-key-placeholder';
   static const backKey = 'theory-deck-tile-back';
@@ -61,38 +60,42 @@ class TheoryDeckTile extends StatelessWidget {
   }
 
   Widget _front(ThemeData theme, Color ink) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        SizedBox(
-          height: bandHeight,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              TheoryCardArt(seed: step.id, topic: TheoryCardTopic.of(step.category), fade: artFade),
-              if (!test)
-                Positioned(
-                  left: 8,
-                  right: 8,
-                  bottom: 6,
-                  child: Align(alignment: Alignment.bottomLeft, child: _keyLabel(theme, ink)),
-                ),
-              if (step.graduated) const Positioned(top: 6, right: 6, child: _MasteredBadge()),
-            ],
+        TheoryCardArt(seed: step.id, topic: TheoryCardTopic.of(step.category)),
+        // The title on the art's foot, white on a shade that darkens whatever is under it.
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: _shadeHeight,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x00000000), Color(0x80000000), Color(0xD9000000)],
+                stops: [0, 0.4, 1],
+              ),
+            ),
           ),
         ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-            // Top-left; a large text size runs past the foot, clipped by the tile.
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Text(
-                step.title,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
-              ),
+        if (!test) Positioned(left: 7, right: 34, top: 7, child: Align(alignment: Alignment.topLeft, child: _keyLabel(theme, ink))),
+        if (step.graduated) const Positioned(top: 6, right: 6, child: _MasteredBadge()),
+        Positioned(
+          left: 9,
+          right: 9,
+          bottom: 8,
+          child: Text(
+            step.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+              color: Colors.white,
+              shadows: const [Shadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 1))],
             ),
           ),
         ),
@@ -153,7 +156,7 @@ class TheoryDeckTile extends StatelessWidget {
     // Quiet: no shadow, the surface showing a little of the art, where the art already fades.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface.withValues(alpha: 0.82),
+        color: theme.colorScheme.surface.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
@@ -164,7 +167,7 @@ class TheoryDeckTile extends StatelessWidget {
           child: Text(
             text,
             maxLines: 1,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, height: 1.2, color: ink.withValues(alpha: 0.9)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.2, color: ink),
           ),
         ),
       ),
