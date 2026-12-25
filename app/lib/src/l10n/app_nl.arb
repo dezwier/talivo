@@ -1140,9 +1140,8 @@
   "symbolDrawNotYet": "Nog niet",
   "symbolPlaySound": "Speel de klank af",
   "streakDayCurrent": "Dagenreeks",
-  "streakDayBest": "Langste dagenreeks",
-  "streakAnswerBest": "Meeste goed op rij",
   "streakDays": "{count, plural, one{{count} dag} other{{count} dagen}}",
-  "streakDayRule": "Een dag telt vanaf {minutes} minuten les.",
-  "streakKeepToday": "Oefen vandaag om je reeks te houden."
+  "streakKeepToday": "Oefen vandaag om je reeks te houden.",
+  "streakLongest": "Langste",
+  "streakAnswerCurrent": "Goed op rij"
 }

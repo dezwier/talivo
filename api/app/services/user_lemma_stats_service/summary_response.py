@@ -16,6 +16,7 @@ from app.services.user_lemma_stats_service.summary_queries import (
     query_lesson_counts_per_language,
     query_unique_words_per_language,
 )
+from app.services.user_lemma_stats_service.summary_subjects import add_symbols_and_rules
 
 
 def build_summary_stats_response(
@@ -33,6 +34,11 @@ def build_summary_stats_response(
     """
     request.filter_config.user_id = user_id
     visible_language_codes = get_visible_language_codes(request.filter_config)
+
+    def _with_subjects(stats: list[LanguageStat]) -> list[LanguageStat]:
+        return add_symbols_and_rules(
+            session, user_id=user_id, stats=stats, visible_language_codes=visible_language_codes
+        )
 
     concept_query = build_filtered_query(request.filter_config)
     filtered_concept_ids = select(concept_query.subquery().c.id)
@@ -118,7 +124,7 @@ def build_summary_stats_response(
             )
             for language_code in sorted(response_languages)
         ]
-        return SummaryStatsResponse(language_stats=language_stats)
+        return SummaryStatsResponse(language_stats=_with_subjects(language_stats))
 
     cards_made_map = query_cards_made_per_language(
         session, user_id=user_id, visible_language_codes=visible_language_codes
@@ -150,4 +156,4 @@ def build_summary_stats_response(
                 graduated_count=graduated_map.get(language_code, 0),
             )
         )
-    return SummaryStatsResponse(language_stats=language_stats)
+    return SummaryStatsResponse(language_stats=_with_subjects(language_stats))

@@ -1140,9 +1140,8 @@
   "symbolDrawNotYet": "Noch nicht",
   "symbolPlaySound": "Laut abspielen",
   "streakDayCurrent": "Tagesserie",
-  "streakDayBest": "Längste Tagesserie",
-  "streakAnswerBest": "Meiste richtig in Folge",
   "streakDays": "{count, plural, one{{count} Tag} other{{count} Tage}}",
-  "streakDayRule": "Ein Tag zählt ab {minutes} Minuten Lektionen.",
-  "streakKeepToday": "Übe heute, um deine Serie zu halten."
+  "streakKeepToday": "Übe heute, um deine Serie zu halten.",
+  "streakLongest": "Längste",
+  "streakAnswerCurrent": "Richtig in Folge"
 }

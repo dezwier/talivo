@@ -6,19 +6,24 @@ The answer streak runs across lessons and across symbols, words and rules: every
 first try, and anything else ends the run. It is kept on the user row as each lesson is recorded.
 
 The day streak counts days in a row with at least ``DAY_STREAK_MINUTES`` of lessons, a day being
-the user's own (their timezone; UTC when unknown). It is read from the lessons when asked for.
+the user's own (their timezone; UTC when unknown), counted as the practice calendar counts it.
+It is read from the lessons when asked for.
 """
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Iterable, Optional
-from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
 
-from app.models.models import Exercise, Lesson, User
+from app.models.models import Exercise, User
+from app.services.user_lemma_stats_service.time import (
+    lesson_minutes_by_language_and_day,
+    local_day,
+    minutes_by_day,
+    user_zone,
+)
 
 # A day counts for the day streak from this many minutes of lessons.
 DAY_STREAK_MINUTES = 10
@@ -62,22 +67,10 @@ def record_lesson_answers(session: Session, user: User, lesson_id: int) -> None:
     session.add(user)
 
 
-def _zone(user: User) -> ZoneInfo:
-    try:
-        return ZoneInfo((user.timezone or "UTC").strip())
-    except Exception:
-        return ZoneInfo("UTC")
-
-
-def _local_day(moment: datetime, zone: ZoneInfo) -> date:
-    aware = moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
-    return aware.astimezone(zone).date()
-
-
-def day_streaks(minutes_by_day: dict[date, float], today: date) -> tuple[int, int]:
+def day_streaks(minutes: dict[date, float], today: date) -> tuple[int, int]:
     """(current, longest) runs of days with enough minutes. The current run may end yesterday:
     today can still be practiced."""
-    days = sorted(day for day, minutes in minutes_by_day.items() if minutes >= DAY_STREAK_MINUTES)
+    days = sorted(day for day, count in minutes.items() if count >= DAY_STREAK_MINUTES)
     best = run = 0
     previous: Optional[date] = None
     for day in days:
@@ -90,18 +83,10 @@ def day_streaks(minutes_by_day: dict[date, float], today: date) -> tuple[int, in
 
 
 def streaks_for(session: Session, user: User, now: Optional[datetime] = None) -> Streaks:
-    """The user's answer and day streaks as of ``now``."""
-    zone = _zone(user)
-    today = _local_day(now or datetime.now(timezone.utc), zone)
-    minutes: dict[date, float] = defaultdict(float)
-    lessons = session.exec(
-        select(Lesson.start_time, Lesson.end_time).where(Lesson.user_id == user.id)
-    ).all()
-    for start, end in lessons:
-        if start is None or end is None or end <= start:
-            continue
-        # A lesson belongs to the day it ended on, as in the practice calendar.
-        minutes[_local_day(end, zone)] += (end - start).total_seconds() / 60
+    """The user's answer and day streaks as of ``now``. A day's minutes are the practice
+    calendar's: every lesson, of symbols, words or rules, in any language."""
+    today = local_day(now or datetime.now(timezone.utc), user_zone(user))
+    minutes = minutes_by_day(lesson_minutes_by_language_and_day(session, user, user_id=user.id))
     current, best = day_streaks(minutes, today)
     return Streaks(
         answer_streak=user.answer_streak or 0,

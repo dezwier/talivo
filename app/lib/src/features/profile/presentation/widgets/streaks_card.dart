@@ -4,8 +4,9 @@ import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/shared/domain/streaks.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// A user's streaks on their profile: the days in a row they are on, their longest such run,
-/// and their longest run of right answers. Reads them itself; shows nothing when it cannot.
+/// A user's streaks on their profile: the days in a row they are on and their longest such run,
+/// then the right answers in a row they are on and their longest such run. Reads them itself;
+/// shows nothing when it cannot.
 class StreaksCard extends StatefulWidget {
   const StreaksCard({
     super.key,
@@ -27,6 +28,7 @@ class StreaksCard extends StatefulWidget {
   static const cardKey = 'streaks-card';
   static const dayCurrentKey = 'streak-day-current';
   static const dayBestKey = 'streak-day-best';
+  static const answerCurrentKey = 'streak-answer-current';
   static const answerBestKey = 'streak-answer-best';
 
   @override
@@ -76,11 +78,7 @@ class _StreaksCardState extends State<StreaksCard> {
     final scheme = theme.colorScheme;
     // A streak that today has not been added to yet still stands, but ends tonight.
     final atRisk = streaks != null && streaks.dayStreak > 0 && !streaks.practicedToday;
-    final caption = streaks == null
-        ? ''
-        : atRisk && !widget.public
-            ? l10n.streakKeepToday
-            : l10n.streakDayRule(streaks.dayStreakMinutes);
+    final nudge = atRisk && !widget.public;
     return Container(
       key: const ValueKey<String>(StreaksCard.cardKey),
       margin: EdgeInsets.symmetric(horizontal: widget.horizontalMargin),
@@ -112,33 +110,42 @@ class _StreaksCardState extends State<StreaksCard> {
                 Expanded(
                   child: _Stat(
                     valueKey: StreaksCard.dayBestKey,
-                    icon: '📅',
                     faded: streaks == null || streaks.dayStreakBest == 0,
                     value: streaks == null ? null : l10n.streakDays(streaks.dayStreakBest),
-                    label: l10n.streakDayBest,
+                    label: l10n.streakLongest,
+                  ),
+                ),
+                SizedBox(
+                  height: 44,
+                  child: VerticalDivider(width: 9, thickness: 1, color: scheme.outline.withValues(alpha: 0.15)),
+                ),
+                Expanded(
+                  child: _Stat(
+                    valueKey: StreaksCard.answerCurrentKey,
+                    icon: '🎯',
+                    faded: streaks == null || streaks.answerStreak == 0,
+                    value: streaks?.answerStreak.toString(),
+                    label: l10n.streakAnswerCurrent,
                   ),
                 ),
                 Expanded(
                   child: _Stat(
                     valueKey: StreaksCard.answerBestKey,
-                    icon: '🎯',
                     faded: streaks == null || streaks.answerStreakBest == 0,
                     value: streaks?.answerStreakBest.toString(),
-                    label: l10n.streakAnswerBest,
+                    label: l10n.streakLongest,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              caption,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: atRisk && !widget.public
-                    ? Colors.deepOrange.shade300
-                    : scheme.onSurface.withValues(alpha: 0.45),
+            if (nudge) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.streakKeepToday,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(color: Colors.deepOrange.shade300),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -150,14 +157,16 @@ class _StreaksCardState extends State<StreaksCard> {
 class _Stat extends StatelessWidget {
   const _Stat({
     required this.valueKey,
-    required this.icon,
+    this.icon,
     required this.value,
     required this.label,
     required this.faded,
   });
 
   final String valueKey;
-  final String icon;
+
+  /// The sign of a pair's first number; its second (the longest) has none.
+  final String? icon;
   final String? value;
   final String label;
   final bool faded;
@@ -171,7 +180,12 @@ class _Stat extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Opacity(opacity: faded ? 0.35 : 1, child: Text(icon, style: const TextStyle(fontSize: 22))),
+          SizedBox(
+            height: 30,
+            child: icon == null
+                ? null
+                : Opacity(opacity: faded ? 0.35 : 1, child: Text(icon!, style: const TextStyle(fontSize: 22))),
+          ),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,

@@ -1140,9 +1140,8 @@
   "symbolDrawNotYet": "Dar ne",
   "symbolPlaySound": "Groti garsą",
   "streakDayCurrent": "Dienų serija",
-  "streakDayBest": "Ilgiausia dienų serija",
-  "streakAnswerBest": "Daugiausia teisingų iš eilės",
   "streakDays": "{count, plural, one{{count} diena} few{{count} dienos} other{{count} dienų}}",
-  "streakDayRule": "Diena skaičiuojama nuo {minutes} minučių pamokų.",
-  "streakKeepToday": "Pasimokykite šiandien, kad išlaikytumėte seriją."
+  "streakKeepToday": "Pasimokykite šiandien, kad išlaikytumėte seriją.",
+  "streakLongest": "Ilgiausia",
+  "streakAnswerCurrent": "Teisingų iš eilės"
 }

@@ -8,32 +8,52 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_in_place_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+/// How many of a subject's things (symbols, words or rules) a user has in a language.
+@immutable
+class SubjectCount {
+  const SubjectCount({required this.learning, required this.graduated});
+
+  /// In play: learning and graduated.
+  final int learning;
+  final int graduated;
+
+  int of({required bool graduated}) => graduated ? this.graduated : learning;
+}
+
 /// One row of [LearningLanguagesCard].
 @immutable
 class LearningLanguageEntry {
   const LearningLanguageEntry({
     required this.languageCode,
     required this.languageName,
+    this.symbols,
     this.words,
-    this.graduated,
+    this.rules,
+    this.isLoaded = true,
     this.isCurrent = false,
   });
 
   final String languageCode;
   final String languageName;
 
-  /// Distinct words in play (learning and graduated); null when unknown.
-  final int? words;
+  /// The language's symbols; null when it has none to learn.
+  final SubjectCount? symbols;
 
-  /// Distinct graduated words; null when unknown.
-  final int? graduated;
+  /// Distinct words; null only while unknown.
+  final SubjectCount? words;
+
+  /// The language's rules; null when it has none to learn.
+  final SubjectCount? rules;
+
+  /// False while the counts are not read yet: the row shows dashes.
+  final bool isLoaded;
 
   /// The language the user is learning now.
   final bool isCurrent;
 
   /// Rows for the card: [currentCode] first, then [orderedCodes] (already
-  /// sorted by activity). Counts come from [stats]; when [stats] is null
-  /// (not loaded) they stay unknown.
+  /// sorted by activity), then any language learned in symbols or rules only.
+  /// Counts come from [stats]; when [stats] is null (not loaded) they stay unknown.
   static List<LearningLanguageEntry> build({
     required String currentCode,
     required List<String> orderedCodes,
@@ -50,22 +70,43 @@ class LearningLanguageEntry {
       for (final code in orderedCodes)
         if (code.toLowerCase() != current) code.toLowerCase(),
     ];
+    final others = [
+      for (final stat in byCode.values)
+        if (!codes.contains(stat.languageCode.toLowerCase()) &&
+            stat.symbolsLearningCount + stat.rulesLearningCount > 0)
+          stat,
+    ]..sort((a, b) => (b.symbolsLearningCount + b.rulesLearningCount)
+        .compareTo(a.symbolsLearningCount + a.rulesLearningCount));
+    codes.addAll(others.map((stat) => stat.languageCode.toLowerCase()));
     return [
       for (final code in codes)
         LearningLanguageEntry(
           languageCode: code,
           languageName: nameFor(code),
+          isLoaded: stats != null,
+          symbols: byCode[code]?.hasSymbols ?? false
+              ? SubjectCount(
+                  learning: byCode[code]!.symbolsLearningCount,
+                  graduated: byCode[code]!.symbolsGraduatedCount)
+              : null,
           words: stats == null
               ? null
-              : byCode[code]?.uniqueLearningWordsCount ?? 0,
-          graduated: stats == null ? null : byCode[code]?.uniqueWordsCount ?? 0,
+              : SubjectCount(
+                  learning: byCode[code]?.uniqueLearningWordsCount ?? 0,
+                  graduated: byCode[code]?.uniqueWordsCount ?? 0),
+          rules: byCode[code]?.hasRules ?? false
+              ? SubjectCount(
+                  learning: byCode[code]!.rulesLearningCount,
+                  graduated: byCode[code]!.rulesGraduatedCount)
+              : null,
           isCurrent: code == current,
         ),
     ];
   }
 }
 
-/// The languages a user is learning, each with its word counts.
+/// The languages a user is learning, each with its symbols, words and rules (those it has):
+/// the ones in play or, with the card's switch, the graduated ones.
 ///
 /// The current learning language comes first and is highlighted. With
 /// [onDeleteLanguageProgress] set (own profile), a long press on a row offers
@@ -90,7 +131,13 @@ class LearningLanguagesCard extends StatefulWidget {
   /// Width of each count column, so numbers line up under their header.
   /// Narrower on small phones so the language name keeps its room.
   static double countColumnWidth(BuildContext context) =>
-      MediaQuery.sizeOf(context).width < 360 ? 60 : 72;
+      MediaQuery.sizeOf(context).width < 360 ? 46 : 56;
+
+  static const learningKey = 'languages-show-learning';
+  static const graduatedKey = 'languages-show-graduated';
+
+  /// The count of [subject] ("symbols", "words" or "rules") in a language's row.
+  static String countKey(String languageCode, String subject) => 'language-$languageCode-$subject';
 
   @override
   State<LearningLanguagesCard> createState() => _LearningLanguagesCardState();
@@ -99,6 +146,9 @@ class LearningLanguagesCard extends StatefulWidget {
 class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
   String? _armedCode;
   bool _isDeleting = false;
+
+  /// The counts shown: the graduated ones, or all in play.
+  bool _graduated = false;
 
   void _arm(String code) {
     if (widget.onDeleteLanguageProgress == null || _isDeleting) return;
@@ -160,6 +210,9 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final canDelete = widget.onDeleteLanguageProgress != null;
+    // A subject no listed language has gets no column.
+    final showSymbols = widget.entries.any((entry) => entry.symbols != null);
+    final showRules = widget.entries.any((entry) => entry.rules != null);
     final Widget body;
     if (widget.isLoading) {
       body = const Column(
@@ -184,6 +237,9 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
               ),
             _LanguageRow(
               entry: entries[i],
+              graduated: _graduated,
+              showSymbols: showSymbols,
+              showRules: showRules,
               armed: _armedCode == entries[i].languageCode,
               isDeleting: _isDeleting && _armedCode == entries[i].languageCode,
               onLongPress:
@@ -220,6 +276,10 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
           children: [
             _HeaderRow(
               showColumns: widget.isLoading || widget.entries.isNotEmpty,
+              showSymbols: showSymbols,
+              showRules: showRules,
+              graduated: _graduated,
+              onGraduatedChanged: (value) => setState(() => _graduated = value),
             ),
             const SizedBox(height: 6),
             body,
@@ -232,9 +292,19 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
 
 /// Card title with the count column headers aligned over the numbers.
 class _HeaderRow extends StatelessWidget {
-  const _HeaderRow({required this.showColumns});
+  const _HeaderRow({
+    required this.showColumns,
+    required this.showSymbols,
+    required this.showRules,
+    required this.graduated,
+    required this.onGraduatedChanged,
+  });
 
   final bool showColumns;
+  final bool showSymbols;
+  final bool showRules;
+  final bool graduated;
+  final ValueChanged<bool> onGraduatedChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -252,25 +322,95 @@ class _HeaderRow extends StatelessWidget {
             child: Text(label, style: columnStyle, maxLines: 1),
           ),
         );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    final title = Text(
+      l10n.profileLanguagesTitle,
+      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (!showColumns) return title;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
-          child: Text(
-            l10n.profileLanguagesTitle,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+        Row(
+          children: [
+            Expanded(child: title),
+            _CountsSwitch(graduated: graduated, onChanged: onGraduatedChanged),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            if (showSymbols) column(l10n.studyModeSymbols),
+            column(l10n.studyModeVocabulary),
+            if (showRules) column(l10n.studyModeTheory),
+            const SizedBox(width: _LanguageRow.innerPadding),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The card's small switch between the counts in play and the graduated ones.
+class _CountsSwitch extends StatelessWidget {
+  const _CountsSwitch({required this.graduated, required this.onChanged});
+
+  final bool graduated;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    Widget side(String key, String label, bool value) {
+      final selected = graduated == value;
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: GestureDetector(
+          key: ValueKey<String>(key),
+          behavior: HitTestBehavior.opaque,
+          onTap: selected ? null : () => onChanged(value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: selected ? scheme.surface : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: selected
+                  ? [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 3, offset: const Offset(0, 1))]
+                  : null,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: scheme.onSurface.withValues(alpha: selected ? 0.9 : 0.55),
+              ),
+            ),
           ),
         ),
-        if (showColumns) ...[
-          column(l10n.profileLanguagesWords),
-          column(l10n.profileLanguagesGraduated),
-          const SizedBox(width: _LanguageRow.innerPadding),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: scheme.onSurface.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          side(LearningLanguagesCard.learningKey, l10n.filterStatusLearning, false),
+          side(LearningLanguagesCard.graduatedKey, l10n.filterStatusGraduated, true),
         ],
-      ],
+      ),
     );
   }
 }
@@ -278,6 +418,9 @@ class _HeaderRow extends StatelessWidget {
 class _LanguageRow extends StatelessWidget {
   const _LanguageRow({
     required this.entry,
+    required this.graduated,
+    required this.showSymbols,
+    required this.showRules,
     required this.armed,
     required this.isDeleting,
     required this.onLongPress,
@@ -286,6 +429,9 @@ class _LanguageRow extends StatelessWidget {
   });
 
   final LearningLanguageEntry entry;
+  final bool graduated;
+  final bool showSymbols;
+  final bool showRules;
   final bool armed;
   final bool isDeleting;
   final VoidCallback? onLongPress;
@@ -294,6 +440,15 @@ class _LanguageRow extends StatelessWidget {
 
   static const double innerPadding = 10;
   static const double flagSize = 28;
+
+  /// A subject's count: a dash while the counts are unknown, nothing when the language has no
+  /// such subject.
+  Widget _count(String subject, SubjectCount? count, bool highlight) => _Count(
+        key: ValueKey<String>(LearningLanguagesCard.countKey(entry.languageCode, subject)),
+        value: count?.of(graduated: graduated),
+        absent: entry.isLoaded && count == null,
+        emphasized: highlight,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -354,8 +509,9 @@ class _LanguageRow extends StatelessWidget {
                         ],
                       ),
                     ),
-                    _Count(value: entry.words, emphasized: highlight),
-                    _Count(value: entry.graduated, emphasized: highlight),
+                    if (showSymbols) _count('symbols', entry.symbols, highlight),
+                    _count('words', entry.words, highlight),
+                    if (showRules) _count('rules', entry.rules, highlight),
                   ],
                 ),
               ),
@@ -374,20 +530,25 @@ class _LanguageRow extends StatelessWidget {
   }
 }
 
-/// A right-aligned count in tabular figures; a dash while unknown.
+/// A right-aligned count in tabular figures; a dash while unknown, nothing when the language
+/// has no such subject.
 class _Count extends StatelessWidget {
-  const _Count({required this.value, required this.emphasized});
+  const _Count({super.key, required this.value, required this.emphasized, this.absent = false});
 
   final int? value;
   final bool emphasized;
+  final bool absent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final v = value;
-    final text =
-        v == null ? '–' : NumberFormat.decimalPattern(locale).format(v);
+    final text = absent
+        ? ''
+        : v == null
+            ? '–'
+            : NumberFormat.decimalPattern(locale).format(v);
     final muted = v == null || v == 0;
     return SizedBox(
       width: LearningLanguagesCard.countColumnWidth(context),

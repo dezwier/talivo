@@ -11,7 +11,12 @@ from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import PublicUserResponse
 from app.schemas.language import FirstLearnerResponse
-from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, Subject, TimeFrame
+from app.schemas.leaderboard import (
+    LeaderboardEntry,
+    LeaderboardResponse,
+    Subject,
+    TimeFrame,
+)
 from app.schemas.streak import StreaksResponse
 from app.schemas.trophy import TrophiesResponse, TrophyResponse
 from app.services.first_learner_service import first_learner
@@ -23,10 +28,10 @@ from app.services.user_service import (
     get_learning_leaderboard_data,
     get_time_frame_range,
     get_trophies_for_user,
-    streaks_for,
     get_users_by_ids,
     list_users_sorted_by_username,
     public_user_response,
+    streaks_for,
 )
 
 router = APIRouter(prefix="/users", tags=["users"])

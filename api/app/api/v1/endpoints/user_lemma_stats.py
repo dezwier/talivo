@@ -124,15 +124,12 @@ def get_public_user_exercises_daily(
             detail="metric_type must be 'time'"
         )
 
-    visible_language_codes = get_visible_language_codes(request.filter_config)
-
     # Limit date range to reduce payload and query time (calendar needs ~1 year)
     days_back = request.days_back if request.days_back is not None else 365
     cutoff_date = date.today() - timedelta(days=days_back)
     language_data_map = merge_time_by_language_and_date(
         session=session,
         user_id=user_id,
-        visible_language_codes=visible_language_codes,
         cutoff_date=cutoff_date,
     )
 
@@ -209,14 +206,11 @@ def get_exercises_daily(
             detail="metric_type must be 'time'"
         )
 
-    visible_language_codes = get_visible_language_codes(request.filter_config)
-
     days_back = request.days_back if request.days_back is not None else 365
     cutoff_date = date.today() - timedelta(days=days_back)
     language_data_map = merge_time_by_language_and_date(
         session=session,
         user_id=user_id,
-        visible_language_codes=visible_language_codes,
         cutoff_date=cutoff_date,
     )
 
