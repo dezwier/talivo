@@ -13,7 +13,6 @@ from app.models.concept import Concept
 from app.models.concept_creation_log import ConceptCreationLog
 from app.models.concept_image import ConceptImage
 from app.models.concept_topic import ConceptTopic
-from app.models.pack_language_order import PackLanguageOrder
 from app.models.content_report import ContentReport
 from app.models.course_catalog_failure import CourseCatalogFailure
 from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
@@ -30,6 +29,7 @@ from app.models.lemma_script import LemmaScript
 from app.models.lemma_version import LemmaVersion
 from app.models.lemma_word import LemmaWord
 from app.models.lesson import Lesson
+from app.models.pack_language_order import PackLanguageOrder
 from app.models.script import Script
 from app.models.shop import ShopOrder, ShopOrderItem, ShopProduct, ShopWaitlist
 from app.models.subscription import Subscription

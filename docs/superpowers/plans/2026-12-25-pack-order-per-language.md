@@ -68,7 +68,7 @@
 ### Task 3: Loader, data and migration
 
 **Files:**
-- Create: `api/app/services/concept_service/pack_order_load.py`
+- Create: `api/app/services/pack_order_load.py`
 - Create: `api/app/data/pack_orders/jp_A1.csv` (concept_id, place, japanese, reading, english, scores, block, note, corrected_from)
 - Create: `api/app/data/lemma_corrections/jp_A1.csv` (concept_id, old_text, text, reading, ipa, description, example_sentence)
 - Create: `api/alembic/versions/235_pack_language_order.py`

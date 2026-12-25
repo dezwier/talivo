@@ -9,10 +9,10 @@ from sqlmodel import Session, col, select
 from app.models.topic import Topic
 from app.services.ai_model_service import model_order
 from app.services.concept_service.pack_order import pack_rank
-from app.services.pack_view import pack_links
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.pack_access import is_premium_pack, pack_code, public_packs
+from app.services.pack_view import pack_links
 from app.utils.text_utils import ensure_capitalized
 
 _LOOK_AT = 40  # cards of the pack looked at for a picture

@@ -1,0 +1,153 @@
+"""Load a learning language's own pack order, and the word corrections that go with it, from the
+files in ``app/data`` (a migration calls these; see services/pack_view.py for what the order does).
+
+- ``app/data/pack_orders/<language>_<band>.csv``: ``concept_id, place`` (the other columns are for
+  the reader: the word judged, its scores, its block).
+- ``app/data/lemma_corrections/<language>_<band>.csv``: ``concept_id, old_text, text`` and, where
+  given, ``ipa, description, example_sentence`` and a column per other script of the language
+  (``latin_translit``, ``hiragana``).
+
+Both can run again: a correction applies only while the lemma still shows ``old_text``, and an
+order replaces the one before it. Plain SQL on a connection, so a migration can call them.
+"""
+
+from __future__ import annotations
+
+import csv
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import sqlalchemy as sa
+
+_DATA = Path(__file__).resolve().parents[1] / "data"
+_PACK = re.compile(r"^([A-C][12])\.(\d+) Vocab$", re.IGNORECASE)
+PACK_SIZE = 100
+
+
+def read_csv(name: str) -> list[dict[str, str]]:
+    """The rows of ``app/data/<name>``."""
+    with open(_DATA / name, encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _packs(bind, band: str) -> list[tuple[int, int]]:
+    """(pack number, topic id) of the band's public vocab packs, by number."""
+    rows = bind.execute(
+        sa.text("SELECT id, name FROM topic WHERE visibility = 'public' AND word_type = 'words'")
+    ).fetchall()
+    packs = []
+    for topic_id, name in rows:
+        match = _PACK.match((name or "").strip())
+        if match and match.group(1).upper() == band.upper():
+            packs.append((int(match.group(2)), int(topic_id)))
+    return sorted(packs)
+
+
+def apply_order(bind, language: str, band: str, rows: list[dict[str, Any]]) -> tuple[int, list[str]]:
+    """Give the language its own order of the band: a place for every lemma of the language on
+    each listed card, and the band's packs listed with the places they hold. Returns how many
+    cards got a place, and a line per card that has no lemma of the language (it joins the
+    last pack). Without packs of the band, nothing is written."""
+    packs = _packs(bind, band)
+    if not packs:
+        return 0, [f"no {band} packs: order of {language} not loaded"]
+    topic_ids = [topic_id for _, topic_id in packs]
+    in_packs = sa.text(
+        "UPDATE lemma SET pack_place = NULL WHERE language_code = :language AND pack_place IS NOT NULL "
+        "AND concept_id IN (SELECT concept_id FROM concept_topic WHERE topic_id IN :topics)"
+    ).bindparams(sa.bindparam("topics", expanding=True))
+    bind.execute(in_packs, {"language": language, "topics": topic_ids})
+    placed, notes = 0, []
+    for row in rows:
+        changed = bind.execute(
+            sa.text("UPDATE lemma SET pack_place = :place WHERE concept_id = :concept AND language_code = :language"),
+            {"place": int(row["place"]), "concept": int(row["concept_id"]), "language": language},
+        ).rowcount
+        if changed:
+            placed += 1
+        else:
+            notes.append(f"card {row['concept_id']} has no {language} lemma: no place")
+    bind.execute(
+        sa.text("DELETE FROM pack_language_order WHERE language_code = :language AND band = :band"),
+        {"language": language, "band": band.upper()},
+    )
+    for index, (_, topic_id) in enumerate(packs):
+        bind.execute(
+            sa.text(
+                "INSERT INTO pack_language_order (language_code, topic_id, band, first_place, is_last) "
+                "VALUES (:language, :topic, :band, :first, :last)"
+            ),
+            {
+                "language": language, "topic": topic_id, "band": band.upper(),
+                "first": index * PACK_SIZE + 1, "last": index == len(packs) - 1,
+            },
+        )
+    return placed, notes
+
+
+def apply_corrections(bind, language: str, rows: list[dict[str, Any]]) -> tuple[int, list[str]]:
+    """Correct the word of the listed cards in ``language``: the lemma's own text in every script
+    given, its pronunciation, description and example. A lemma that no longer shows ``old_text``
+    is left alone (and reported, unless it already shows the new word). The lemma's grammar
+    breakdowns go, as after any edit; its model versions stay, so the correction counts as an
+    edit and every learner sees it (lemma_service/versions.py). Audio follows the text spoken.
+    Returns how many lemmas changed and a line per card left alone."""
+    scripts = bind.execute(
+        sa.text(
+            "SELECT s.code, s.id, ls.is_default FROM language_script ls JOIN script s ON s.id = ls.script_id "
+            "WHERE ls.language_code = :language"
+        ),
+        {"language": language},
+    ).fetchall()
+    script_ids = {code: int(script_id) for code, script_id, _ in scripts}
+    default_id = next((int(script_id) for _, script_id, is_default in scripts if is_default), None)
+    if default_id is None:
+        return 0, [f"{language} has no default script: no corrections"]
+    changed, notes = 0, []
+    for row in rows:
+        concept_id, old, new = int(row["concept_id"]), row["old_text"].strip(), row["text"].strip()
+        lemmas = bind.execute(
+            sa.text(
+                "SELECT l.id, ls.text FROM lemma l JOIN lemma_script ls ON ls.lemma_id = l.id "
+                "AND ls.script_id = :script WHERE l.concept_id = :concept AND l.language_code = :language"
+            ),
+            {"script": default_id, "concept": concept_id, "language": language},
+        ).fetchall()
+        targets = [int(lemma_id) for lemma_id, text in lemmas if (text or "").strip() == old]
+        if not targets:
+            if not any((text or "").strip() == new for _, text in lemmas):
+                shown = ", ".join((text or "").strip() for _, text in lemmas) or "no lemma"
+                notes.append(f"card {concept_id}: expected {old}, found {shown}: left alone")
+            continue
+        texts = {default_id: new}
+        for code, script_id in script_ids.items():
+            if script_id != default_id and (row.get(code) or "").strip():
+                texts[script_id] = row[code].strip()
+        for lemma_id in targets:
+            for script_id, text in texts.items():
+                updated = bind.execute(
+                    sa.text("UPDATE lemma_script SET text = :text WHERE lemma_id = :lemma AND script_id = :script"),
+                    {"text": text, "lemma": lemma_id, "script": script_id},
+                ).rowcount
+                if not updated:
+                    bind.execute(
+                        sa.text("INSERT INTO lemma_script (lemma_id, script_id, text) VALUES (:lemma, :script, :text)"),
+                        {"text": text, "lemma": lemma_id, "script": script_id},
+                    )
+            fields = {key: row[key].strip() for key in ("ipa", "description") if (row.get(key) or "").strip()}
+            sets = "".join(f", {key} = :{key}" for key in fields)
+            bind.execute(
+                sa.text(f"UPDATE lemma SET updated_at = :now{sets} WHERE id = :lemma"),
+                {"now": datetime.utcnow(), "lemma": lemma_id, **fields},
+            )
+            example = (row.get("example_sentence") or "").strip()
+            if example:
+                bind.execute(
+                    sa.text("UPDATE lemma_word SET example_sentence = :example WHERE lemma_id = :lemma"),
+                    {"example": example, "lemma": lemma_id},
+                )
+            bind.execute(sa.text("DELETE FROM grammar_breakdown WHERE lemma_id = :lemma"), {"lemma": lemma_id})
+            changed += 1
+    return changed, notes

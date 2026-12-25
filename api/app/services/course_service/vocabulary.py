@@ -6,8 +6,8 @@ from app.models.enums import TopicVisibility
 from app.models.models import Lemma
 from app.models.topic import Topic
 from app.services.concept_service.cefr_topics import pack_number, parse_cefr_vocab_topic_name
-from app.services.pack_view import pack_links
 from app.services.lemma_service.script import build_default_script_text_subquery
+from app.services.pack_view import pack_links
 
 __all__ = ["level_words"]
 

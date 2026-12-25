@@ -12,13 +12,13 @@ from app.schemas.concept import PairedDictionaryItem
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.schemas.lemma import LemmaWithUserDataResponse
 from app.services.concept_service.pack_order import pack_sort_key_subquery
-from app.services.pack_view import pack_links
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.response import (
     build_lemma_response as build_base_lemma_response,
 )
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.lemma_service.versions import apply_versions
+from app.services.pack_view import pack_links
 
 # ============================================================================
 # Request Validation Helpers

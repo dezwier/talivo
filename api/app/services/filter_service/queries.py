@@ -6,7 +6,6 @@ from sqlmodel import func, or_, select
 
 from app.models.enums import LemmaEntryKind, TopicWordType
 from app.models.models import Concept, ConceptTopic, Lemma, Topic
-from app.services.pack_view import pack_links
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.learning import (
     apply_learning_status_filter,
@@ -23,6 +22,7 @@ from app.services.filter_service.visibility import (
 from app.services.image_service.service import get_concept_ids_with_images
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.object_storage import object_storage_enabled
+from app.services.pack_view import pack_links
 
 # ============================================================================
 # Query Filter Building Helpers

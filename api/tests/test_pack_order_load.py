@@ -1,0 +1,149 @@
+"""Loading a language's pack order and its word corrections (migration 235, Japanese A1)."""
+
+import json
+
+from factories import ensure_japanese_scripts, ensure_script
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.models.enums import TopicVisibility, TopicWordType
+from app.models.models import (
+    Concept,
+    ConceptTopic,
+    GrammarBreakdown,
+    Lemma,
+    LemmaScript,
+    LemmaVersion,
+    LemmaWord,
+    PackLanguageOrder,
+    Topic,
+)
+from app.services.concept_service.pack_order import pack_positions
+from app.services.pack_order_load import apply_corrections, apply_order, read_csv
+from app.services.pack_view import pack_links
+
+KANJI, ROMAJI, HIRAGANA = 12, 2, 10
+
+
+def _pack(session: Session, name: str) -> int:
+    topic = Topic(name=name, visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.WORDS)
+    session.add(topic)
+    session.commit()
+    return int(topic.id)
+
+
+def _card(session: Session, user_id: int, topic_id: int, position: int, word: str | None) -> int:
+    concept = Concept(user_id=user_id, term=f"card{position}-{topic_id}")
+    session.add(concept)
+    session.flush()
+    session.add(ConceptTopic(concept_id=concept.id, topic_id=topic_id, position=position))
+    if word is not None:
+        lemma = Lemma(concept_id=concept.id, language_code="jp", ipa="old", description="old", status="active", source="test")
+        session.add(lemma)
+        session.flush()
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=KANJI, text=word))
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=ROMAJI, text="Old"))
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=HIRAGANA, text="ふるい"))
+        session.add(LemmaWord(lemma_id=lemma.id, pos="noun", example_sentence="古い文。"))
+    session.commit()
+    return int(concept.id)
+
+
+def _load(function, *args):
+    with engine.begin() as bind:
+        return function(bind, *args)
+
+
+def _world(session: Session, user_id: int):
+    ensure_script(session, "en", script_id=1)
+    ensure_japanese_scripts(session, romaji=True)
+    first, second = _pack(session, "A1.1 Vocab"), _pack(session, "A1.2 Vocab")
+    a = _card(session, user_id, first, 1, "列車")
+    b = _card(session, user_id, second, 1, "水")
+    return first, second, a, b
+
+
+def test_order_gives_places_and_lists_the_packs(test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        first, second, a, b = _world(session, user.id)
+        no_lemma = _card(session, user.id, first, 2, None)
+    rows = [
+        {"concept_id": str(a), "place": "101"},
+        {"concept_id": str(b), "place": "1"},
+        {"concept_id": str(no_lemma), "place": "2"},
+    ]
+    placed, notes = _load(apply_order, "jp", "A1", rows)
+    assert placed == 2
+    assert notes == [f"card {no_lemma} has no jp lemma: no place"]
+    with Session(engine) as session:
+        packs = session.exec(select(PackLanguageOrder).order_by(PackLanguageOrder.first_place)).all()
+        assert [(p.topic_id, p.band, p.first_place, p.is_last) for p in packs] == [
+            (first, "A1", 1, False),
+            (second, "A1", 101, True),
+        ]
+        view = pack_links("jp")
+        seen = {tuple(r) for r in session.exec(select(view.c.concept_id, view.c.topic_id, view.c.position)).all()}
+        assert seen == {(a, second, 1), (b, first, 1), (no_lemma, second, 101)}
+
+    # A new order replaces the one before it.
+    _load(apply_order, "jp", "A1", [{"concept_id": str(a), "place": "5"}])
+    with Session(engine) as session:
+        assert pack_positions(session, [a, b], "jp") == {a: 5, b: 101}
+        assert len(session.exec(select(PackLanguageOrder)).all()) == 2
+
+
+def test_order_without_packs_writes_nothing(test_user):
+    placed, notes = _load(apply_order, "jp", "A1", [{"concept_id": "1", "place": "1"}])
+    assert (placed, notes) == (0, ["no A1 packs: order of jp not loaded"])
+
+
+def test_correction_changes_the_lemma_and_keeps_its_versions(test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        _, _, a, b = _world(session, user.id)
+        lemma = session.exec(select(Lemma).where(Lemma.concept_id == a)).one()
+        lemma_id = int(lemma.id)
+        content = json.dumps({"ipa": "old", "description": "old", "scripts": {str(KANJI): "列車"}})
+        session.add(LemmaVersion(lemma_id=lemma_id, model="gpt-test", content=content))
+        session.add(GrammarBreakdown(lemma_id=lemma_id, explanation_language_code="en", explanation="{}", model="gpt-test"))
+        session.commit()
+    row = {
+        "concept_id": str(a), "old_text": "列車", "text": "電車", "latin_translit": "Densha", "hiragana": "でんしゃ",
+        "ipa": "deɴɕa", "description": "人を運ぶ乗り物。", "example_sentence": "電車が来ました。",
+    }
+    wrong = {"concept_id": str(b), "old_text": "お湯", "text": "水道水"}
+
+    assert _load(apply_corrections, "jp", [row, wrong]) == (1, [f"card {b}: expected お湯, found 水: left alone"])
+    with Session(engine) as session:
+        lemma = session.get(Lemma, lemma_id)
+        texts = dict(session.exec(select(LemmaScript.script_id, LemmaScript.text).where(LemmaScript.lemma_id == lemma_id)).all())
+        assert texts == {KANJI: "電車", ROMAJI: "Densha", HIRAGANA: "でんしゃ"}
+        assert (lemma.ipa, lemma.description) == ("deɴɕa", "人を運ぶ乗り物。")
+        assert lemma.updated_at is not None
+        assert session.get(LemmaWord, lemma_id).example_sentence == "電車が来ました。"
+        assert session.exec(select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)).all() == []
+        version = session.exec(select(LemmaVersion).where(LemmaVersion.lemma_id == lemma_id)).one()
+        assert (version.model, version.content) == ("gpt-test", content)
+        other = session.exec(select(LemmaScript).join(Lemma).where(Lemma.concept_id == b, LemmaScript.script_id == KANJI)).one()
+        assert other.text == "水"
+
+    # Again: already corrected, so nothing changes and nothing is reported for it.
+    assert _load(apply_corrections, "jp", [row]) == (0, [])
+
+
+def test_shipped_japanese_a1_files_agree():
+    order = read_csv("pack_orders/jp_A1.csv")
+    corrections = read_csv("lemma_corrections/jp_A1.csv")
+    assert len(order) == 1000
+    assert len({row["concept_id"] for row in order}) == 1000
+    assert sorted(int(row["place"]) for row in order) == list(range(1, 1001))
+    judged = {row["concept_id"]: row for row in order}
+    assert len(corrections) == 32
+    for row in corrections:
+        placed = judged[row["concept_id"]]
+        # The order was made for the corrected word.
+        assert (placed["japanese"], placed["corrected_from"]) == (row["text"], row["old_text"])
+        assert placed["reading"] == row["latin_translit"]
+        assert all(row[key].strip() for key in ("hiragana", "ipa", "description", "example_sentence"))
+    assert sum(1 for row in order if row["corrected_from"]) == 32
