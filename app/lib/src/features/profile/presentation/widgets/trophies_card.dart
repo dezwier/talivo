@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_in_place_placeholder.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/trophy_art.dart';
+import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Inner content for trophies: title + loading/empty/wrap of chips.
+/// Inner content for trophies: loading, empty, or one row of cups per subject the user has
+/// trophies in (Symbols, Words, Rules), each row under the subject's name.
 /// Used inside [TrophiesCard] or inside the summary card.
-/// When [trophyOwner] and [onTrophyGroupTap] are set, tapping a chip opens the trophy detail drawer.
+/// When [trophyOwner] and [onTrophyGroupTap] are set, tapping a cup opens the trophy detail drawer.
 class TrophiesContent extends StatelessWidget {
   final List<Trophy> trophies;
   final bool isLoading;
@@ -42,19 +44,14 @@ class TrophiesContent extends StatelessWidget {
     return languageIndexes[code] ?? 9999;
   }
 
+  /// The cups of one subject: a group per language, category and period, in the user's language
+  /// order and then from the largest cup down.
   static List<List<Trophy>> _groupTrophies(
-      List<Trophy> list, List<String> languageOrder) {
-    final map = <String, List<Trophy>>{};
-    for (final t in list) {
-      if (t.category == 'write') continue;
-      final lang = t.languageCode ?? '';
-      final key = '${lang}_${t.category}_${t.periodType}';
-      map.putIfAbsent(key, () => []).add(t);
-    }
+      Iterable<Trophy> list, List<String> languageOrder) {
     final languageIndexes = <String, int>{
       for (int i = 0; i < languageOrder.length; i++) languageOrder[i]: i,
     };
-    final groups = map.values.toList();
+    final groups = Trophy.grouped(list);
     groups.sort((a, b) {
       final languageCmp = _languageSortKey(a, languageIndexes).compareTo(
         _languageSortKey(b, languageIndexes),
@@ -71,27 +68,46 @@ class TrophiesContent extends StatelessWidget {
     return groups;
   }
 
-  static String _assetName(String category, String periodType) =>
-      'assets/images/trophies/${category}_$periodType.png';
-
-  /// Height needed for the scroll area based on largest trophy present.
-  static double _heightForTrophies(
-      List<Trophy> trophies, List<String> languageOrder) {
-    if (trophies.isEmpty) return 0;
-    const sizeWeek = 60.0, sizeMonth = 75.0, sizeYear = 100.0;
-    double maxSize = 0;
-    for (final group in _groupTrophies(trophies, languageOrder)) {
-      final p = group.first.periodType;
-      final s = p == 'year' ? sizeYear : (p == 'month' ? sizeMonth : sizeWeek);
-      if (s > maxSize) maxSize = s;
+  /// Height of a row of cups: its largest cup, the gap and the count under it.
+  static double _heightForGroups(List<List<Trophy>> groups) {
+    double maxHeight = 0;
+    for (final group in groups) {
+      final h = _TrophyGroupChip.heightForPeriod(group.first.periodType);
+      if (h > maxHeight) maxHeight = h;
     }
-    return maxSize + 4 + 20; // image + spacing + label row
+    return maxHeight + 2 + _TrophyGroupChip.labelHeight;
   }
+
+  static String _subjectLabel(AppLocalizations l10n, StudyMode mode) =>
+      switch (mode) {
+        StudyMode.symbols => l10n.studyModeSymbols,
+        StudyMode.vocabulary => l10n.studyModeVocabulary,
+        StudyMode.theory => l10n.studyModeTheory,
+      };
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final visibleTrophies =
         trophies.where((t) => t.category != 'write').toList();
+    final rows = <Widget>[];
+    for (final mode in StudyMode.values) {
+      final groups = _groupTrophies(
+          visibleTrophies.where((t) => StudyMode.fromSubject(t.subject) == mode),
+          languageOrder);
+      if (groups.isEmpty) continue;
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
+      rows.add(Text(
+        _subjectLabel(l10n, mode),
+        key: ValueKey<String>('trophies-${mode.subject}'),
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+      ));
+      rows.add(const SizedBox(height: 4));
+      rows.add(_buildRow(context, groups));
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -101,68 +117,65 @@ class TrophiesContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
             child: Text(
-              AppLocalizations.of(context)!.profileTrophiesEmpty,
+              l10n.profileTrophiesEmpty,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
             ),
           )
         else
-          SizedBox(
-            height: _heightForTrophies(visibleTrophies, languageOrder),
-            width: double.infinity,
-            child: Stack(
+          ...rows,
+      ],
+    );
+  }
+
+  /// One subject's cups, side by side and scrolling sideways, fading out at the right edge.
+  Widget _buildRow(BuildContext context, List<List<Trophy>> groups) {
+    return SizedBox(
+      height: _heightForGroups(groups),
+      width: double.infinity,
+      child: Stack(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.hardEdge,
+            padding: const EdgeInsets.only(right: 24),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.hardEdge,
-                  padding: const EdgeInsets.only(right: 24),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: _groupTrophies(visibleTrophies, languageOrder)
-                        .map((group) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 0.0),
-                        child: _TrophyGroupChip(
-                          group: group,
-                          assetNameFor: _assetName,
-                          owner: trophyOwner,
-                          onTap: trophyOwner != null && onTrophyGroupTap != null
-                              ? () => onTrophyGroupTap!(
-                                  context, group, trophyOwner!)
-                              : null,
-                        ),
-                      );
-                    }).toList(),
+                for (final group in groups)
+                  _TrophyGroupChip(
+                    group: group,
+                    onTap: trophyOwner != null && onTrophyGroupTap != null
+                        ? () => onTrophyGroupTap!(context, group, trophyOwner!)
+                        : null,
                   ),
-                ),
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  bottom: 0,
-                  width: 16,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [
-                            Theme.of(context)
-                                .colorScheme
-                                .surface
-                                .withValues(alpha: 0),
-                            Theme.of(context).colorScheme.surface,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
-      ],
+          Positioned(
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: 16,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+                      Theme.of(context).colorScheme.surface,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -244,108 +257,65 @@ class TrophiesCard extends StatelessWidget {
   }
 }
 
+/// One cup for a group of like trophies: the cup itself (its subject's emblem and its language's
+/// flag are on it) and, for two or more, how many.
 class _TrophyGroupChip extends StatelessWidget {
   final List<Trophy> group;
-  final String Function(String category, String periodType) assetNameFor;
-  final User? owner;
   final VoidCallback? onTap;
 
-  const _TrophyGroupChip({
-    required this.group,
-    required this.assetNameFor,
-    this.owner,
-    this.onTap,
-  });
+  const _TrophyGroupChip({required this.group, this.onTap});
 
-  static const double _sizeWeek = 60;
-  static const double _sizeMonth = 75;
-  static const double _sizeYear = 100;
+  static const double labelHeight = 16;
 
-  static double _sizeForPeriod(String periodType) {
+  /// A longer period has a taller cup.
+  static double heightForPeriod(String periodType) {
     switch (periodType) {
       case 'year':
-        return _sizeYear;
+        return 120;
       case 'month':
-        return _sizeMonth;
+        return 92;
       case 'week':
       default:
-        return _sizeWeek;
+        return 74;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final first = group.first;
-    final size = _sizeForPeriod(first.periodType);
-    final langCode = first.languageCode;
+    final height = heightForPeriod(first.periodType);
     final count = group.length;
-    final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontWeight: FontWeight.w400,
-          color: Theme.of(context)
-              .colorScheme
-              .onSurfaceVariant
-              .withValues(alpha: 0.6),
-          fontSize: (size * 0.14).clamp(10.0, 12.0),
-        );
-    final label = Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (count >= 2) ...[
-          Text('$count', style: labelStyle),
-          const SizedBox(width: 4),
-        ],
-        if (langCode != null && langCode.isNotEmpty)
-          LanguageFlagWidget(languageCode: langCode, size: 14)
-        else
-          Icon(Icons.public,
-              size: 14,
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurfaceVariant
-                  .withValues(alpha: 0.6)),
-      ],
-    );
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          constraints: BoxConstraints(maxWidth: size, maxHeight: size),
-          decoration: BoxDecoration(
-            color: Theme.of(context)
-                .colorScheme
-                .surfaceContainerHighest
-                .withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(size * 0.2),
-          ),
-          child: Image.asset(
-            assetNameFor(first.category, first.periodType),
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Icon(Icons.emoji_events_outlined,
-                size: size, color: Theme.of(context).colorScheme.primary),
-          ),
+        TrophyArt.of(first, height: height),
+        const SizedBox(height: 2),
+        SizedBox(
+          height: labelHeight,
+          child: count >= 2
+              ? Text(
+                  '×$count',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant
+                            .withValues(alpha: 0.75),
+                      ),
+                )
+              : null,
         ),
-        const SizedBox(height: 4),
-        label,
       ],
     );
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: size),
-      child: onTap != null
-          ? Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(size * 0.2),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-                  child: content,
-                ),
-              ),
-            )
-          : content,
+    if (onTap == null) return content;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: content,
+      ),
     );
   }
 }

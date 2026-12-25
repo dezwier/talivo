@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/trophy_art.dart';
+import 'package:archipelago/src/features/shared/domain/study_mode.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
@@ -9,12 +12,12 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/constants/app_colors.dart';
 
-/// Shows a bottom sheet with trophy in full size, language (with flag), owner, count, and achieved dates.
+/// Shows a bottom sheet with trophy in full size, what it was won in (learning or graduating, in
+/// which subject and language), owner, count, and achieved dates.
 void showTrophyDetailDrawer(
   BuildContext context, {
   required List<Trophy> group,
   required User owner,
-  required String Function(String category, String periodType) assetNameFor,
 }) {
   showModalBottomSheet(
     context: context,
@@ -26,7 +29,6 @@ void showTrophyDetailDrawer(
       childBuilder: (scrollController) => TrophyDetailDrawer(
         group: group,
         owner: owner,
-        assetNameFor: assetNameFor,
         scrollController: scrollController,
       ),
     ),
@@ -36,14 +38,12 @@ void showTrophyDetailDrawer(
 class TrophyDetailDrawer extends StatelessWidget {
   final List<Trophy> group;
   final User owner;
-  final String Function(String category, String periodType) assetNameFor;
   final ScrollController scrollController;
 
   const TrophyDetailDrawer({
     super.key,
     required this.group,
     required this.owner,
-    required this.assetNameFor,
     required this.scrollController,
   });
 
@@ -98,9 +98,19 @@ class TrophyDetailDrawer extends StatelessWidget {
     final count = group.length;
     final sortedByDate = List<Trophy>.from(group)
       ..sort((a, b) => b.periodStart.compareTo(a.periodStart));
-    final assetName = assetNameFor(category, periodType);
     final imageSize = _imageSizeForPeriod(periodType);
-    final categoryTitle = '${category[0].toUpperCase()}${category.substring(1)} Trophy';
+    final l10n = AppLocalizations.of(context)!;
+    final categoryLabel = switch (category) {
+      'learn' => l10n.leaderboardLeaderboardLearning,
+      'graduate' => l10n.leaderboardLeaderboardGraduated,
+      _ => '${category[0].toUpperCase()}${category.substring(1)}',
+    };
+    final subjectLabel = switch (StudyMode.fromSubject(first.subject)) {
+      StudyMode.symbols => l10n.studyModeSymbols,
+      StudyMode.vocabulary => l10n.studyModeVocabulary,
+      StudyMode.theory => l10n.studyModeTheory,
+    };
+    final categoryTitle = TrophyArt.isLayered(category) ? '$categoryLabel · $subjectLabel' : categoryLabel;
 
     return Container(
       decoration: BoxDecoration(
@@ -145,17 +155,7 @@ class TrophyDetailDrawer extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
               children: [
                 Center(
-                  child: Image.asset(
-                    assetName,
-                    width: imageSize,
-                    height: imageSize,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Icon(
-                      Icons.emoji_events_outlined,
-                      size: imageSize,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
+                  child: TrophyArt.of(first, height: imageSize),
                 ),
                 const SizedBox(height: 20),
                 Row(

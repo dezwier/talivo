@@ -5,6 +5,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/domain/user_notification.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
@@ -165,7 +166,7 @@ class NotificationBell extends StatelessWidget {
         : l10n.settingsNotificationsCardsDueMessage(languageLabel);
   }
 
-  /// "Category · period · language. Tap to view"
+  /// "Category · subject · period · language. Tap to view"
   static String _trophySubtitle(BuildContext context, UserNotificationItem item, AppLocalizations l10n) {
     final cat = item.trophyCategory;
     final categoryLabel = cat == null || cat.isEmpty
@@ -175,6 +176,13 @@ class NotificationBell extends StatelessWidget {
             'learn' => l10n.leaderboardLeaderboardLearning,
             'graduate' => l10n.leaderboardLeaderboardGraduated,
             _ => cat,
+          };
+    final subjectLabel = item.trophySubject == null || cat == 'write'
+        ? null
+        : switch (StudyMode.fromSubject(item.trophySubject)) {
+            StudyMode.symbols => l10n.studyModeSymbols,
+            StudyMode.vocabulary => l10n.studyModeVocabulary,
+            StudyMode.theory => l10n.studyModeTheory,
           };
     final period = item.trophyPeriodType;
     final periodLabel = period == null || period.isEmpty
@@ -192,7 +200,12 @@ class NotificationBell extends StatelessWidget {
             context,
             Language(code: langCode, name: langCode, hasGender: false, hasMultipleArticles: false, hasTts: false),
           );
-    final detail = [if (categoryLabel != null) categoryLabel, if (periodLabel != null) periodLabel, langLabel].join(' · ');
+    final detail = [
+      if (categoryLabel != null) categoryLabel,
+      if (subjectLabel != null) subjectLabel,
+      if (periodLabel != null) periodLabel,
+      langLabel,
+    ].join(' · ');
     return '$detail. ${l10n.notificationTapToView}';
   }
 }

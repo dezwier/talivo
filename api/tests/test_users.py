@@ -2,14 +2,19 @@
 import uuid
 from datetime import datetime, timedelta
 
-from factories import ensure_script, make_card
+from factories import ensure_lang, ensure_script, make_card
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import (
+    Exercise,
+    Lesson,
+    TheoryCard,
     Trophy,
     User,
+    UserSymbolCard,
+    UserTheoryCard,
 )
 from app.services.user_service import award_trophies_for_period
 
@@ -182,3 +187,98 @@ def test_award_trophies_uses_ranking_language_bucket_not_user_learning_language(
     assert len(lt_trophies) == 1
     assert lt_trophies[0].user_id == u5_id
     assert lt_trophies[0].language_code == "lt"
+
+
+def _practice(session: Session, user_id: int, language: str, when: datetime, **card) -> None:
+    """One exercise of a symbol or theory card (``user_symbol_card_id`` / ``user_theory_card_id``)."""
+    lesson = Lesson(user_id=user_id, learning_language=language, kind="new", start_time=when, end_time=when)
+    session.add(lesson)
+    session.flush()
+    session.add(Exercise(lesson_id=lesson.id, exercise_type="flashcard", result="success",
+                         start_time=when, end_time=when, **card))
+
+
+def _symbol_cards(session: Session, user_id: int, count: int, when: datetime, *, graduated: bool = False) -> None:
+    for i in range(count):
+        card = UserSymbolCard(user_id=user_id, language_code="jp", symbol_key=f"hiragana.{user_id}.{int(graduated)}{i}",
+                              leitner_bin=8 if graduated else 1, graduated_at=when if graduated else None)
+        session.add(card)
+        session.flush()
+        _practice(session, user_id, "jp", when, user_symbol_card_id=card.id)
+
+
+def _theory_cards(session: Session, user_id: int, cards: list, when: datetime, *, graduated: bool = False) -> None:
+    for theory in cards:
+        card = UserTheoryCard(user_id=user_id, theory_card_id=theory.id,
+                              leitner_bin=8 if graduated else 1, graduated_at=when if graduated else None)
+        session.add(card)
+        session.flush()
+        _practice(session, user_id, theory.learning_language_code, when, user_theory_card_id=card.id)
+
+
+def _subject_fixture(session: Session, when: datetime) -> tuple[int, int]:
+    """Two learners: ann practiced 3 symbols (2 more graduated) and 1 rule, ben 1 symbol and 2 rules (graduated)."""
+    for code in ("en", "jp", "es"):
+        ensure_lang(session, code)
+    ann, ben = _create_user(session, "jp"), _create_user(session, "es")
+    rules = [
+        TheoryCard(native_language_code="en", learning_language_code="es", generation=1, step=i, name=f"rule {i}",
+                   cefr="A1", scope="s", example="e", catalog_llm_model="test")
+        for i in range(2)
+    ]
+    session.add_all(rules)
+    session.flush()
+    _symbol_cards(session, ann.id, 3, when)
+    _symbol_cards(session, ann.id, 2, when, graduated=True)
+    _symbol_cards(session, ben.id, 1, when)
+    _theory_cards(session, ann.id, rules[:1], when)
+    _theory_cards(session, ben.id, rules, when, graduated=True)
+    session.commit()
+    return ann.id, ben.id
+
+
+def test_leaderboards_rank_symbols_and_rules_by_cards(client: TestClient):
+    now = datetime.utcnow()
+    with Session(engine) as session:
+        ann, ben = _subject_fixture(session, now)
+
+    def ranking(kind: str, subject: str, **params) -> list[tuple[int, int]]:
+        response = client.get(f"/api/v1/users/leaderboard/{kind}", params={"time_frame": "year", "subject": subject, **params})
+        assert response.status_code == 200
+        return [(e["user"]["id"], e["count"]) for e in response.json()["entries"]]
+
+    assert ranking("learning-words", "symbols") == [(ann, 5), (ben, 1)]
+    assert ranking("graduated-words", "symbols") == [(ann, 2)]
+    assert ranking("learning-words", "rules") == [(ben, 2), (ann, 1)]
+    assert ranking("graduated-words", "rules") == [(ben, 2)]
+    assert ranking("learning-words", "rules", language_codes="jp") == []
+    assert ranking("learning-words", "symbols", language_codes="jp") == [(ann, 5), (ben, 1)]
+    # Words stay their own ranking: nobody has a word card here.
+    assert ranking("learning-words", "words") == []
+    assert client.get("/api/v1/users/leaderboard/learning-words", params={"subject": "grammar"}).status_code == 422
+
+
+def test_award_trophies_per_subject(client: TestClient):
+    period_start = datetime(2030, 1, 7, 0, 0, 0)
+    with Session(engine) as session:
+        ann, ben = _subject_fixture(session, period_start + timedelta(hours=1))
+        award_trophies_for_period(session, "week", period_start, send_notifications=False, send_push=False)
+        # A second run awards nothing twice.
+        award_trophies_for_period(session, "week", period_start, send_notifications=False, send_push=False)
+        won = {
+            (t.user_id, t.subject, t.category, t.language_code, t.rank)
+            for t in session.exec(select(Trophy)).all()
+        }
+        assert session.get(User, ann).trophy_learn_count == 2
+        assert session.get(User, ben).trophy_graduate_count == 1
+
+    assert won == {
+        (ann, "symbols", "learn", "jp", 1),
+        (ben, "symbols", "learn", "jp", 2),
+        (ann, "symbols", "graduate", "jp", 1),
+        (ben, "rules", "learn", "es", 1),
+        (ann, "rules", "learn", "es", 2),
+        (ben, "rules", "graduate", "es", 1),
+    }
+    subjects = {t["subject"] for t in client.get(f"/api/v1/users/{ann}/trophies").json()["trophies"]}
+    assert subjects == {"symbols", "rules"}

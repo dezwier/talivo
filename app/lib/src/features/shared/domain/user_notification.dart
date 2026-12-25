@@ -16,6 +16,7 @@ class UserNotificationItem implements InboxEntry {
   final int? batchCount;  // For batch_ready
   final int? trophyId;  // For trophy_awarded
   final String? trophyCategory;  // write | learn | graduate
+  final String? trophySubject;  // symbols | words | rules
   final String? trophyPeriodType;  // week | month | year
   final String? trophyLanguageCode;  // null = all languages
   final String? trophyPeriodStart;  // ISO date
@@ -38,6 +39,7 @@ class UserNotificationItem implements InboxEntry {
     this.batchCount,
     this.trophyId,
     this.trophyCategory,
+    this.trophySubject,
     this.trophyPeriodType,
     this.trophyLanguageCode,
     this.trophyPeriodStart,
@@ -91,6 +93,7 @@ class UserNotificationItem implements InboxEntry {
       'batch_count': batchCount,
       'trophy_id': trophyId,
       'trophy_category': trophyCategory,
+      'trophy_subject': trophySubject,
       'trophy_period_type': trophyPeriodType,
       'trophy_language_code': trophyLanguageCode,
       'trophy_period_start': trophyPeriodStart,
@@ -116,6 +119,7 @@ class UserNotificationItem implements InboxEntry {
       batchCount: json['batch_count'] as int?,
       trophyId: json['trophy_id'] as int?,
       trophyCategory: json['trophy_category'] as String?,
+      trophySubject: json['trophy_subject'] as String?,
       trophyPeriodType: json['trophy_period_type'] as String?,
       trophyLanguageCode: json['trophy_language_code'] as String?,
       trophyPeriodStart: json['trophy_period_start'] as String?,

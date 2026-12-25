@@ -16,10 +16,17 @@ class TimeFrame(str, Enum):
     YEAR = "year"
 
 
+class Subject(str, Enum):
+    """What a ranking or a trophy counts: the script's symbols, vocabulary words or the course's rules."""
+    SYMBOLS = "symbols"
+    WORDS = "words"
+    RULES = "rules"
+
+
 class LeaderboardEntry(BaseModel):
     """A single entry in the leaderboard."""
     user: PublicUserResponse
-    count: int  # Number of cards made or words learned
+    count: int  # Words, symbols or rules learned or graduated in the period
     rank: int  # Rank in the leaderboard (1-based)
 
 

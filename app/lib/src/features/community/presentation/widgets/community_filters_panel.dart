@@ -1,6 +1,6 @@
 part of 'language_learners_tab.dart';
 
-/// Filter row (timeframe + language picker + ranking selector), period
+/// Subject switch, filter row (timeframe + language picker + ranking selector), period
 /// navigation and shared section/search helpers used by both the
 /// leaderboards and friends tabs.
 extension _CommunityFiltersPanel on _CommunityDrawerTabState {
@@ -83,6 +83,23 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
                       .withValues(alpha: 0.6),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// "Symbols | Words | Rules": what the rankings count. Hidden when the picked language has
+  /// Words alone.
+  Widget _buildSubjectSwitch() {
+    final subjects = _subjects;
+    if (subjects.length < 2) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Center(
+        child: StudyModeSwitch(
+          mode: _subject,
+          modes: subjects,
+          onChanged: _onSubjectChanged,
         ),
       ),
     );

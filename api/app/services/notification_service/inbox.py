@@ -42,6 +42,7 @@ def describe(session: Session, rows: list) -> list[dict]:
             "batch_count": n.batch_count,
             "trophy_id": n.trophy_id,
             "trophy_category": trophy.category if trophy else None,
+            "trophy_subject": trophy.subject if trophy else None,
             "trophy_period_type": trophy.period_type if trophy else None,
             "trophy_language_code": trophy.language_code if trophy else None,
             "trophy_period_start": trophy.period_start.isoformat() if trophy and trophy.period_start else None,

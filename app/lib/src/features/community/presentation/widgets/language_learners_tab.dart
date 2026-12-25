@@ -6,12 +6,17 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/section_card.dart';
+import 'package:archipelago/src/common_widgets/study_mode_switch.dart';
 import 'package:archipelago/src/common_widgets/time_frame_selector.dart';
 import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_leaderboard_item.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/domain/study_mode.dart';
+import 'package:archipelago/src/features/shared/providers/study_mode_provider.dart';
+import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/compact_search_field.dart';
@@ -25,11 +30,30 @@ part 'community_leaderboards_tab.dart';
 part 'community_friends_tab.dart';
 part 'community_decks_tab.dart';
 
+/// Which of Symbols and Rules [learning] has beside Words, for a learner whose native language
+/// is [native] (a course belongs to a language pair).
+typedef RankingSubjectsCheck = Future<Set<StudyMode>> Function(String? native, String learning);
+
+Future<Set<StudyMode>> _rankingSubjectsOf(String? native, String learning) async {
+  final answers = await Future.wait([
+    const SymbolsService().hasSymbols(learningLanguage: learning),
+    if (native != null && native.isNotEmpty)
+      const CourseService().hasCourse(nativeLanguage: native, learningLanguage: learning),
+  ]);
+  return {
+    if (answers[0]) StudyMode.symbols,
+    if (answers.length > 1 && answers[1]) StudyMode.theory,
+  };
+}
+
 class CommunityDrawerTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
 
-  const CommunityDrawerTab({super.key, this.scrollController});
+  /// What a language has to rank beside Words; the app's own checks unless a test gives one.
+  final RankingSubjectsCheck subjectsOf;
+
+  const CommunityDrawerTab({super.key, this.scrollController, this.subjectsOf = _rankingSubjectsOf});
 
   @override
   State<CommunityDrawerTab> createState() => _CommunityDrawerTabState();
@@ -47,7 +71,13 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   static const int _initialPageSize = 5;
   static const int _loadMorePageSize = 5;
 
-  // The two rankings: learning words and graduated words.
+  /// What the rankings count: Symbols, Words or Rules. Starts as the app's mode.
+  late StudyMode _subject;
+
+  /// What each language picked in the filter has beside Words, once the server answered.
+  final Map<String, Set<StudyMode>> _languageSubjects = {};
+
+  // The two rankings of the subject: learning and graduated.
   final RankingPages _learningWords = RankingPages('learning words');
   final RankingPages _graduated = RankingPages('graduated');
 
@@ -98,6 +128,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
           setState(() {});
         }
       });
+    _subject = context.read<StudyModeProvider>().mode;
     _loadLearningWords(showLoading: true);
     _loadGraduated(showLoading: true);
     _loadLanguageLearners(showLoading: true);
@@ -136,6 +167,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
           {required int offset, required int limit}) =>
       UserService.getLearningWordsLeaderboard(_timeFrame, 1,
           languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+          subject: _subject,
           periodOffset: _effectivePeriodOffset,
           offset: offset,
           limit: limit);
@@ -144,6 +176,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
           {required int offset, required int limit}) =>
       UserService.getGraduatedWordsLeaderboard(_timeFrame, 1,
           languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+          subject: _subject,
           periodOffset: _effectivePeriodOffset,
           offset: offset,
           limit: limit);
@@ -182,8 +215,55 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   void _onLanguageSelectionChanged(List<String> selectedLanguages) {
     setState(() {
       _selectedLanguages = selectedLanguages;
+      // A subject the language is known not to have: back to Words, which every language has.
+      if (!_subjects.contains(_subject)) _subject = StudyMode.vocabulary;
     });
     _reloadRankings();
+    if (selectedLanguages.length == 1) _askSubjects(selectedLanguages.first);
+  }
+
+  /// The subjects to pick from: all three across all languages; for one language Words and what
+  /// that language has (until the server answers, what the learner's own pair is known to have).
+  List<StudyMode> get _subjects {
+    if (_selectedLanguages.length != 1) return StudyMode.values;
+    final language = _selectedLanguages.first;
+    final known = _languageSubjects[language];
+    if (known != null) {
+      return [for (final mode in StudyMode.values) if (mode == StudyMode.vocabulary || known.contains(mode)) mode];
+    }
+    // Read without listening (this runs while building too): the answer for the language follows.
+    final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+    if (user != null && user.langLearning?.toLowerCase() == language.toLowerCase()) {
+      return Provider.of<StudyModeProvider>(context, listen: false).modes;
+    }
+    return const [StudyMode.vocabulary];
+  }
+
+  /// Asks once what [language] has beside Words; a failed ask leaves it unknown.
+  Future<void> _askSubjects(String language) async {
+    if (_languageSubjects.containsKey(language)) return;
+    final native = context.read<AuthProvider>().currentUser?.langNative;
+    try {
+      final has = await widget.subjectsOf(native, language);
+      if (!mounted) return;
+      var reload = false;
+      setState(() {
+        _languageSubjects[language] = has;
+        if (!_subjects.contains(_subject)) {
+          _subject = StudyMode.vocabulary;
+          reload = true;
+        }
+      });
+      if (reload) _reloadRankings();
+    } catch (_) {
+      // Unknown stays unknown: the switch keeps what it showed.
+    }
+  }
+
+  void _onSubjectChanged(StudyMode subject) {
+    if (subject == _subject) return;
+    setState(() => _subject = subject);
+    _reloadRankings(showLoading: true);
   }
 
   Future<void> _loadLanguageLearners({bool showLoading = false}) async {

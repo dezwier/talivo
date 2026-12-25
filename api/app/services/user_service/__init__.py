@@ -24,9 +24,13 @@ from .destructive import (
     delete_user_lemma_progress_for_language,
 )
 from .leaderboard import (
+    get_graduated_leaderboard_data,
+    get_graduated_leaderboard_data_by_language,
     get_graduated_words_in_period_leaderboard_data,
     get_graduated_words_in_period_leaderboard_data_by_language,
     get_graduated_words_leaderboard_data,
+    get_learning_leaderboard_data,
+    get_learning_leaderboard_data_by_language,
     get_learning_words_leaderboard_data,
     get_learning_words_leaderboard_data_by_language,
 )
@@ -51,6 +55,10 @@ __all__ = [
     "delete_user_account",
     "delete_user_lemma_progress_for_language",
     # leaderboard
+    "get_graduated_leaderboard_data",
+    "get_graduated_leaderboard_data_by_language",
+    "get_learning_leaderboard_data",
+    "get_learning_leaderboard_data_by_language",
     "get_graduated_words_in_period_leaderboard_data",
     "get_graduated_words_in_period_leaderboard_data_by_language",
     "get_graduated_words_leaderboard_data",

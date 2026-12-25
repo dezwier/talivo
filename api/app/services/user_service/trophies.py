@@ -22,14 +22,17 @@ from app.models.user_notification import UserNotificationType
 from app.services.notification_service.push import send_trophy_awarded_push
 
 from .leaderboard import (
-    get_graduated_words_in_period_leaderboard_data_by_language,
-    get_learning_words_leaderboard_data_by_language,
+    get_graduated_leaderboard_data_by_language,
+    get_learning_leaderboard_data_by_language,
 )
 
 logger = logging.getLogger(__name__)
 
 _PERIOD_ORDER = {"year": 0, "month": 1, "week": 2}
 _CATEGORY_ORDER = {"graduate": 0, "learn": 1}
+# The subjects a trophy is won in, in the order the app shows them.
+SUBJECTS = ("symbols", "words", "rules")
+_SUBJECT_ORDER = {subject: i for i, subject in enumerate(SUBJECTS)}
 
 
 @dataclass(frozen=True)
@@ -50,11 +53,12 @@ _DEFAULT_OPTIONS = TrophyAwardOptions()
 
 
 def get_trophies_for_user(session: Session, user_id: int) -> List[Trophy]:
-    """User's trophies, sorted by period (year/month/week), category, then date desc."""
+    """User's trophies, sorted by period (year/month/week), subject, category, then date desc."""
     rows = session.exec(select(Trophy).where(Trophy.user_id == user_id)).all()
     rows.sort(
         key=lambda t: (
             _PERIOD_ORDER.get(t.period_type, 99),
+            _SUBJECT_ORDER.get(t.subject, 99),
             _CATEGORY_ORDER.get(t.category, 99),
             -(
                 t.period_start.timestamp()
@@ -105,7 +109,7 @@ def award_trophies_for_period(
     *,
     options: TrophyAwardOptions | None = None,
 ) -> int:
-    """Award trophies (top 3 per category per language) for ``[period_start, ...)``.
+    """Award trophies (top 3 per subject, category and language) for ``[period_start, ...)``.
 
     All users (free and premium) can earn trophies. Idempotent: upsert-only.
     Returns the number of trophy rows written.
@@ -121,22 +125,20 @@ def award_trophies_for_period(
         )
 
     period_end = get_period_end(period_type, period_start)
-    categories = [
-        (
+    categories = []
+    for subject in SUBJECTS:
+        categories.append((
+            subject,
             "learn",
-            get_learning_words_leaderboard_data_by_language(
-                session, period_start, period_end
-            ),
-        ),
-        (
+            get_learning_leaderboard_data_by_language(session, subject, period_start, period_end),
+        ))
+        categories.append((
+            subject,
             "graduate",
-            get_graduated_words_in_period_leaderboard_data_by_language(
-                session, period_start, period_end
-            ),
-        ),
-    ]
+            get_graduated_leaderboard_data_by_language(session, subject, period_start, period_end),
+        ))
     user_ids: set[int] = set()
-    for _, data in categories:
+    for _, _, data in categories:
         for uid, _, count in data:
             if count > 0:
                 user_ids.add(uid)
@@ -147,7 +149,7 @@ def award_trophies_for_period(
         for u in session.exec(select(User).where(User.id.in_(user_ids))).all()
     }
     written = 0
-    for category, data in categories:
+    for subject, category, data in categories:
         rows = [
             (uid, lang_code, count)
             for uid, lang_code, count in data
@@ -165,6 +167,7 @@ def award_trophies_for_period(
             existing_rows = session.exec(
                 select(Trophy).where(
                     Trophy.user_id.in_(user_ids_in_lang),  # type: ignore[attr-defined]
+                    Trophy.subject == subject,
                     Trophy.category == category,
                     Trophy.period_type == period_type,
                     Trophy.period_start == period_start,
@@ -181,6 +184,7 @@ def award_trophies_for_period(
                 else:
                     trophy = Trophy(
                         user_id=user_id,
+                        subject=subject,
                         category=category,
                         period_type=period_type,
                         period_start=period_start,
@@ -211,7 +215,7 @@ def award_trophies_for_period(
                     session.add(user)
                     if notify_push:
                         send_trophy_awarded_push(
-                            session, user_id, trophy.id, category, period_type
+                            session, user_id, trophy.id, category, period_type, subject
                         )
                 written += 1
     session.commit()

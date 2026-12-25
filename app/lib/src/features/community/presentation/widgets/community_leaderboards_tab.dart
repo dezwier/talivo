@@ -3,9 +3,17 @@ part of 'language_learners_tab.dart';
 /// Minimum height for ranking card so it doesn't jump when showing 0–2 users (height of 3 user rows).
 const double _kRankingCardMinHeight = 225;
 
-/// Leaderboards tab body: filters → ranking section (learning / graduated
-/// words) → period nav.
+/// Leaderboards tab body: subject switch → filters → ranking section (learning /
+/// graduated, of the subject) → period nav.
 extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
+  /// What a ranking's number counts: words, or cards for symbols and rules.
+  String get _countLabel {
+    final l10n = AppLocalizations.of(context)!;
+    return _subject == StudyMode.vocabulary
+        ? l10n.leaderboardCountLabelWords
+        : l10n.leaderboardCountLabelCards;
+  }
+
   Widget _buildLearningWordsSection() {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _kRankingCardMinHeight),
@@ -23,8 +31,7 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
         itemBuilder: (context, entry, index) {
           return UserLeaderboardItem(
             entry: entry,
-            countLabel:
-                AppLocalizations.of(context)!.leaderboardCountLabelWords,
+            countLabel: _countLabel,
             onTap: () => _openUserProfile(entry),
           );
         },
@@ -49,8 +56,7 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
         itemBuilder: (context, entry, index) {
           return UserLeaderboardItem(
             entry: entry,
-            countLabel:
-                AppLocalizations.of(context)!.leaderboardCountLabelWords,
+            countLabel: _countLabel,
             onTap: () => _openUserProfile(entry),
           );
         },
@@ -65,6 +71,7 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
       padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
       children: [
         const SizedBox(height: 15),
+        _buildSubjectSwitch(),
         _buildFiltersSection(),
         const SizedBox(height: 5),
         if (_selectedRankingIndex == 0) _buildLearningWordsSection(),

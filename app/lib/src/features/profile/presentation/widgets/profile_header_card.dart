@@ -246,8 +246,6 @@ class ProfileHeaderCard extends StatelessWidget {
                   context,
                   group: group,
                   owner: owner,
-                  assetNameFor: (category, periodType) =>
-                      'assets/images/trophies/${category}_$periodType.png',
                 );
               },
             ),

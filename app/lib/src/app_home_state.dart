@@ -400,8 +400,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           context,
           group: group,
           owner: user,
-          assetNameFor: (category, periodType) =>
-              'assets/images/trophies/${category}_$periodType.png',
         );
       }
     } catch (_) {
@@ -485,16 +483,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     );
   }
 
-  /// Same grouping key as TrophiesContent: languageCode_category_periodType. Returns the group that contains trophy [id].
+  /// The group (as TrophiesContent groups them: [Trophy.groupKey]) that contains trophy [id].
   static List<Trophy>? _findTrophyGroupContaining(
       List<Trophy> trophies, int id) {
-    final map = <String, List<Trophy>>{};
-    for (final t in trophies) {
-      final lang = t.languageCode ?? '';
-      final key = '${lang}_${t.category}_${t.periodType}';
-      map.putIfAbsent(key, () => []).add(t);
-    }
-    for (final group in map.values) {
+    for (final group in Trophy.grouped(trophies)) {
       if (group.any((t) => t.id == id)) return group;
     }
     return null;

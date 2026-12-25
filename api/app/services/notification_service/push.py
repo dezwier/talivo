@@ -101,6 +101,7 @@ def send_trophy_awarded_push(
     trophy_id: int,
     category: str,
     period_type: str,
+    subject: str = "words",
 ) -> None:
     """Send push when user earns a trophy (if they have push_trophy_enabled)."""
     from app.models.user import User
@@ -110,6 +111,8 @@ def send_trophy_awarded_push(
     if not device_tokens.for_user(session, user_id):
         return
     category_label = category.capitalize() if category else "Trophy"
+    if category and subject:
+        category_label = f"{category_label} {subject}"  # "Learn symbols", "Graduate rules"
     period_label = period_type.capitalize() if period_type else ""
     body = f"You earned a trophy! ({category_label}, {period_label})" if period_label else f"You earned a trophy! ({category_label})"
     device_tokens.notify(

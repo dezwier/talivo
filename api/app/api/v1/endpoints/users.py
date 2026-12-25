@@ -11,14 +11,14 @@ from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import PublicUserResponse
 from app.schemas.language import FirstLearnerResponse
-from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame
+from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, Subject, TimeFrame
 from app.schemas.trophy import TrophiesResponse, TrophyResponse
 from app.services.first_learner_service import first_learner
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service import (
     count_users,
-    get_graduated_words_leaderboard_data,
-    get_learning_words_leaderboard_data,
+    get_graduated_leaderboard_data,
+    get_learning_leaderboard_data,
     get_time_frame_range,
     get_trophies_for_user,
     get_users_by_ids,
@@ -51,6 +51,18 @@ def get_my_first_learner(
     return FirstLearnerResponse(languages=languages, pair=pair)
 
 
+def _trophy_response(t) -> TrophyResponse:
+    return TrophyResponse(
+        id=t.id,
+        category=t.category,
+        subject=t.subject,
+        period_type=t.period_type,
+        period_start=t.period_start.date().isoformat(),
+        language_code=t.language_code,
+        rank=t.rank,
+    )
+
+
 @router.get("/me/trophies", response_model=TrophiesResponse)
 def get_my_trophies(
     current_user: User = Depends(get_current_user),
@@ -60,15 +72,7 @@ def get_my_trophies(
     trophies = get_trophies_for_user(session, current_user.id)
     return TrophiesResponse(
         trophies=[
-            TrophyResponse(
-                id=t.id,
-                category=t.category,
-                period_type=t.period_type,
-                period_start=t.period_start.date().isoformat(),
-                language_code=t.language_code,
-                rank=t.rank,
-            )
-            for t in trophies
+_trophy_response(t) for t in trophies
         ]
     )
 
@@ -82,15 +86,7 @@ def get_user_trophies(
     trophies = get_trophies_for_user(session, user_id)
     return TrophiesResponse(
         trophies=[
-            TrophyResponse(
-                id=t.id,
-                category=t.category,
-                period_type=t.period_type,
-                period_start=t.period_start.date().isoformat(),
-                language_code=t.language_code,
-                rank=t.rank,
-            )
-            for t in trophies
+_trophy_response(t) for t in trophies
         ]
     )
 
@@ -216,18 +212,21 @@ def get_learning_words_leaderboard(
         0, ge=-600, le=600, description="0=current period, -1=previous, -2=two ago, etc."
     ),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
+    subject: Subject = Query(Subject.WORDS, description="What is counted: words, symbols or rules (cards)"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
     offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
     limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset)"),
     session: Session = Depends(get_session),
 ):
-    """Leaderboard of unique words on learning and graduated cards practiced in the period."""
+    """Leaderboard of unique words on learning and graduated cards practiced in the period
+    (for symbols and rules: of the cards themselves)."""
     time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
     if time_frame_start is None:
         return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)
-    results = get_learning_words_leaderboard_data(
+    results = get_learning_leaderboard_data(
         session,
+        subject.value,
         time_frame_start,
         _parse_language_filter(language_codes),
         time_frame_end=time_frame_end,
@@ -242,18 +241,21 @@ def get_graduated_words_leaderboard(
         0, ge=-600, le=600, description="0=current period, -1=previous, -2=two ago, etc."
     ),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
+    subject: Subject = Query(Subject.WORDS, description="What is counted: words, symbols or rules (cards)"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
     offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
     limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset)"),
     session: Session = Depends(get_session),
 ):
-    """Leaderboard of unique words on cards that graduated in the period."""
+    """Leaderboard of unique words on cards that graduated in the period (for symbols and rules:
+    of the cards themselves)."""
     time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
     if time_frame_start is None:
         return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)
-    results = get_graduated_words_leaderboard_data(
+    results = get_graduated_leaderboard_data(
         session,
+        subject.value,
         time_frame_start,
         _parse_language_filter(language_codes),
         time_frame_end=time_frame_end,

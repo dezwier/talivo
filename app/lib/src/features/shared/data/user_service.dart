@@ -1,5 +1,6 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/domain/time_frame.dart';
 import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
@@ -65,11 +66,13 @@ class UserService {
     }
   }
 
-  /// Unique words on learning and graduated cards practiced in the period.
+  /// Unique words on learning and graduated cards practiced in the period; for [subject] Symbols
+  /// or Rules, the cards themselves.
   static Future<Map<String, dynamic>> getLearningWordsLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
+    StudyMode subject = StudyMode.vocabulary,
     int pageSize = 10,
     int periodOffset = 0,
     int? offset,
@@ -80,6 +83,7 @@ class UserService {
       timeFrame,
       page,
       languageCodes: languageCodes,
+      subject: subject,
       pageSize: pageSize,
       periodOffset: periodOffset,
       offset: offset,
@@ -87,11 +91,12 @@ class UserService {
     );
   }
 
-  /// Unique words on cards that graduated in the period.
+  /// Unique words on cards that graduated in the period; for [subject] Symbols or Rules, the cards.
   static Future<Map<String, dynamic>> getGraduatedWordsLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
+    StudyMode subject = StudyMode.vocabulary,
     int pageSize = 10,
     int periodOffset = 0,
     int? offset,
@@ -102,6 +107,7 @@ class UserService {
       timeFrame,
       page,
       languageCodes: languageCodes,
+      subject: subject,
       pageSize: pageSize,
       periodOffset: periodOffset,
       offset: offset,
@@ -114,6 +120,7 @@ class UserService {
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
+    StudyMode subject = StudyMode.vocabulary,
     int pageSize = 10,
     int periodOffset = 0,
     int? offset,
@@ -133,6 +140,8 @@ class UserService {
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
       }
+      // Words is the API's default: left out, so an older API ranks words as before.
+      if (subject != StudyMode.vocabulary) queryParams['subject'] = subject.subject;
 
       final data = await ApiClient().get(
         path,
