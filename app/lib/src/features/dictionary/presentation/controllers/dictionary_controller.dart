@@ -46,6 +46,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// The random sort's shuffle for the list loaded now ([_fetchDictionaryPage]).
   int _randomSeed = 0;
 
+  /// How far into the server's list the loaded pages reach: where the next request starts.
+  int _loadedThrough = 0;
+
+  /// After a failed next-page fetch, none starts before this: scrolling asks on every event.
+  DateTime? _loadMoreRetryAt;
+
   /// Set on an account change: page 1 of the new user loads once no
   /// initialization is running (the screen applies their topics and filters).
   bool _reloadAfterInitialization = false;
@@ -359,25 +365,35 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     if (_stateController.isLoadingMore || !_stateController.hasNextPage) {
       return;
     }
+    final retryAt = _loadMoreRetryAt;
+    if (retryAt != null && DateTime.now().isBefore(retryAt)) return;
+    _loadMoreRetryAt = null;
     final generation = _listGeneration;
-    _stateController.setLoadingMore(true);
-    notifyListeners();
+    // Silent: the list's footer already shows that more is coming.
+    _stateController.setLoadingMore(true, notify: false);
 
     try {
+      // Later pages are larger than the first, so they are counted in their own size from
+      // the list's start: the first of them repeats the first page's cards, which
+      // [DictionaryStateController.addItems] skips.
+      const size = DictionaryStateController.morePageSize;
+      final page = _loadedThrough ~/ size + 1;
       final result =
-          await _fetchDictionaryPage(_stateController.currentPage + 1);
+          await _fetchDictionaryPage(page, pageSize: size, startsList: false);
       if (generation != _listGeneration) return;
+      _loadedThrough = page * size;
       _stateController.addItems(_itemsOf(result));
       // Keep the first-page exact COUNT; later pages return a watermark total.
       final existingTotal = _stateController.totalItems;
       final pageTotal = result['total'] as int? ?? 0;
       _stateController.setPagination(
-        result['page'] as int,
+        _stateController.currentPage + 1,
         existingTotal > pageTotal ? existingTotal : pageTotal,
         result['has_next'] as bool,
       );
     } catch (error, stackTrace) {
       debugPrint('Error loading more dictionary: $error\n$stackTrace');
+      _loadMoreRetryAt = DateTime.now().add(const Duration(seconds: 2));
     } finally {
       _stateController.setLoadingMore(false);
       notifyListeners();

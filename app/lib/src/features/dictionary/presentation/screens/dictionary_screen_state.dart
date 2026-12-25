@@ -14,7 +14,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<VisibilityOptionsContentState> _visibilityContentKey =
       GlobalKey<VisibilityOptionsContentState>();
-  Timer? _scrollDebounceTimer;
   Timer? _topicsDebounceTimer;
 
   // Filter state
@@ -513,7 +512,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   void dispose() {
-    _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();
     _authProviderRef.removeListener(_onAuthChanged);
     _topicsProviderRef.removeListener(_onTopicsChanged);
@@ -576,6 +574,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     unawaited(
         FilterSheetResourceCache.instance.prefetchLanguageScripts(nativeCode));
     _syncFilteredCardCountNotifier();
+    // A list too short to scroll gets no scroll event: its next page is asked for here.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (_scrollController.position.maxScrollExtent <= 0) _onScroll();
+    });
   }
 
   void showExportDrawer(BuildContext context) {
@@ -622,18 +625,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
+  /// Asks for the next page while three screens of cards are still ahead, on every scroll
+  /// event: a fling never reaches the end before the fetch has started.
   void _onScroll() {
-    // Debounce scroll events to reduce CPU usage
-    _scrollDebounceTimer?.cancel();
-    _scrollDebounceTimer = Timer(const Duration(milliseconds: 200), () {
-      // The list may be gone by now (the error view replaces it).
-      if (!mounted || !_scrollController.hasClients) return;
-      if (!_hasPerformedConceptLoad) return;
-      if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent * 0.8) {
-        _controller.loadMoreDictionary();
-      }
-    });
+    if (!_hasPerformedConceptLoad || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.extentAfter < 3 * position.viewportDimension) {
+      _controller.loadMoreDictionary();
+    }
   }
 
   void _refreshFabOpacity() {

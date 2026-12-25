@@ -129,10 +129,12 @@ class DictionaryScreenBody extends StatelessWidget {
                           ? const DictionaryEmptySearchView()
                           : const DictionaryEmptyView(extraBottomSpacing: 90),
                     ),
-                  if (isLoggedIn && controller.isLoadingMore)
+                  // There for as long as more cards exist, so a page that starts or lands
+                  // never moves the list; pages are fetched ahead, so it is rarely reached.
+                  if (isLoggedIn && hasItems && !showCardPlaceholders && controller.hasNextPage)
                     const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(16.0),
+                      child: SizedBox(
+                        height: 68,
                         child: Center(child: CircularProgressIndicator()),
                       ),
                     ),

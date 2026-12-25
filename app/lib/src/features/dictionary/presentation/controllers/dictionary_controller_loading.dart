@@ -3,17 +3,21 @@ part of 'dictionary_controller.dart';
 /// The dictionary request, payload decoding, the cold-start cache and the
 /// first-page load.
 extension DictionaryControllerLoading on DictionaryController {
-  /// One page for the current user, sort, search and filters. The first page
-  /// also asks for the exact total.
-  Future<Map<String, dynamic>> _fetchDictionaryPage(int page) {
+  /// One page for the current user, sort, search and filters. The request that
+  /// starts a list ([startsList]) also asks for the exact total.
+  Future<Map<String, dynamic>> _fetchDictionaryPage(
+    int page, {
+    int? pageSize,
+    bool startsList = true,
+  }) {
     final search = _searchController.searchQuery.trim();
-    // A random list is reshuffled when it loads again from page 1; its next pages keep the
+    // A random list is reshuffled when it loads again from its start; its next pages keep the
     // shuffle, so they neither repeat nor skip cards.
-    if (page == 1) _randomSeed = Random().nextInt(1 << 30);
+    if (startsList) _randomSeed = Random().nextInt(1 << 30);
     return _dictionaryService.getDictionary(
       userId: _authProvider.currentUser?.id,
       page: page,
-      pageSize: DictionaryStateController.pageSize,
+      pageSize: pageSize ?? DictionaryStateController.pageSize,
       sortBy: _stateController.getSortByParameter(),
       alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
       randomSeed: _randomSeed,
@@ -29,7 +33,7 @@ extension DictionaryControllerLoading on DictionaryController {
       learningStatus: _filterController.getEffectiveLearningStatus(),
       cardKinds: _filterController.getEffectiveCardKinds(),
       wordTypes: _filterController.getEffectiveWordTypes(),
-      includeTotalCount: page == 1,
+      includeTotalCount: startsList,
     );
   }
 
@@ -76,6 +80,7 @@ extension DictionaryControllerLoading on DictionaryController {
     if (payload != null) {
       _isShowingCachedPage = fromCache;
       final items = _itemsOf(payload);
+      _loadedThrough = DictionaryStateController.pageSize;
       _stateController.setItems(items);
       _stateController.setPagination(
         payload['page'] as int? ?? 1,
