@@ -171,12 +171,15 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
               ],
             ),
           ),
-          if (_controller.groups.isNotEmpty) const CardsFloatingButtons(children: [CardsViewButton()]),
-          if (_open != null && _controller.course.board != null) _fullCards(),
+          if (_controller.groups.isNotEmpty)
+            CardsFloatingButtons(covered: _fullCardsOpen, children: const [CardsViewButton()]),
+          if (_fullCardsOpen) _fullCards(),
         ],
       ),
     );
   }
+
+  bool get _fullCardsOpen => _open != null && _controller.course.board != null;
 
   /// Every learned card in the grid's order, the folded chapters' too.
   Widget _fullCards() {

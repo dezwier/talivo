@@ -159,7 +159,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
                 ],
               ),
             ),
-            const CardsFloatingButtons(children: [SymbolsViewButton()]),
+            CardsFloatingButtons(covered: _open != null, children: const [SymbolsViewButton()]),
             if (_open != null) _fullCards(board),
           ],
         );

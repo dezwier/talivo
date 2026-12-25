@@ -192,6 +192,7 @@ class DictionaryScreenBody extends StatelessWidget {
               ),
             ),
             CardsFloatingButtons(
+              covered: fullCards != null,
               children: [
                 ValueListenableBuilder<double>(
                   valueListenable: fabOpacityListenable,

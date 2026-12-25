@@ -65,7 +65,7 @@ class _HomeState extends State<_Home> {
                 ),
               ],
             ),
-            const CardsFloatingButtons(children: [CardsViewButton()]),
+            CardsFloatingButtons(covered: open != null, children: const [CardsViewButton()]),
             if (open != null)
               CardStackView(
                 itemCount: 3,
@@ -107,5 +107,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsNothing);
+  });
+
+  testWidgets('a full card turning shows the full cards\' buttons only, not the grid\'s', (tester) async {
+    await pumpLocalizedApp(tester, const _Home(), scaffold: false, size: const Size(390, 844));
+    final viewButton = find.byKey(const ValueKey<String>(CardsViewButton.buttonKey));
+    await tester.tap(find.byKey(const ValueKey<String>('tile-0')));
+    await tester.pumpAndSettle();
+    expect(viewButton, findsOneWidget);
+
+    await tester.tap(find.text('front 0'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(viewButton, findsOneWidget, reason: 'frame $i of the turn');
+    }
+    await tester.pumpAndSettle();
+    expect(viewButton, findsOneWidget);
   });
 }

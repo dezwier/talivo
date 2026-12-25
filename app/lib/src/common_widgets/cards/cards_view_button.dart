@@ -67,25 +67,34 @@ class SymbolsViewButton extends StatelessWidget {
 
 /// Round buttons floating at the bottom right of a Cards screen (a child of its Stack), in line
 /// with the edge of Apple's floating bar and in front of a turning card.
+///
+/// [covered] while the full cards lie over the screen: its buttons are hidden, so a full card
+/// that turns does not bring them in front of the full cards' own buttons.
 class CardsFloatingButtons extends StatelessWidget {
-  const CardsFloatingButtons({super.key, required this.children});
+  const CardsFloatingButtons({super.key, required this.children, this.covered = false});
 
   final List<Widget> children;
+  final bool covered;
 
   @override
   Widget build(BuildContext context) {
     return Positioned(
       right: 20,
       bottom: MediaQuery.paddingOf(context).bottom + 12,
-      child: AboveTurningCards(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (index, child) in children.indexed) ...[
-              if (index > 0) const SizedBox(height: 10),
-              child,
+      // The buttons keep their state (and their keys) while hidden.
+      child: Visibility(
+        visible: !covered,
+        maintainState: true,
+        child: AboveTurningCards(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (index, child) in children.indexed) ...[
+                if (index > 0) const SizedBox(height: 10),
+                child,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
