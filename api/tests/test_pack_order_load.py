@@ -251,3 +251,16 @@ def test_shipped_japanese_a1_order_after_the_merge():
     words = {row["concept_id"]: row["japanese"] for row in order}
     for fix in read_csv("lemma_corrections/jp_A1_after_merge.csv"):
         assert words[fix["concept_id"]] == (fix["text"] or fix["old_text"])
+
+
+def test_shipped_italian_a1_files_agree():
+    order = read_csv("pack_orders/it_A1.csv")
+    assert sorted(int(row["place"]) for row in order) == list(range(1, 1001))
+    assert len({row["concept_id"] for row in order}) == 1000
+    words = {row["concept_id"]: row["word"] for row in order}
+    fixes = read_csv("lemma_corrections/it_A1.csv")
+    assert len({fix["concept_id"] for fix in fixes}) == len(fixes) == 70
+    for fix in fixes:
+        assert words[fix["concept_id"]] == (fix["text"] or fix["old_text"])
+        if fix["text"]:
+            assert fix["ipa"] and fix["example_sentence"]
