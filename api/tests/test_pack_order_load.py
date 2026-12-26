@@ -240,3 +240,14 @@ def test_shipped_lithuanian_a1_order_after_the_merge():
     assert words["51144"] == "Geresnis"
     for fix in read_csv("lemma_corrections/lt_A1_new_cards.csv"):
         assert words[fix["concept_id"]] == fix["old_text"]
+
+
+def test_shipped_japanese_a1_order_after_the_merge():
+    order = read_csv("pack_orders/jp_A1_v2.csv")
+    assert sorted(int(row["place"]) for row in order) == list(range(1, 1001))
+    ids = {row["concept_id"] for row in order}
+    merged = {row["drop_id"] for row in read_csv("concept_merges/catalogue_2026_12_26.csv")}
+    assert len(ids) == 1000 and not ids & merged
+    words = {row["concept_id"]: row["japanese"] for row in order}
+    for fix in read_csv("lemma_corrections/jp_A1_after_merge.csv"):
+        assert words[fix["concept_id"]] == (fix["text"] or fix["old_text"])

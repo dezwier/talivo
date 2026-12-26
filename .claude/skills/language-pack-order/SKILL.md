@@ -127,5 +127,6 @@ when the new cards should get a considered place.
 
 Lithuanian A1 was redone that way (migration 241, `lt_A1_v2.csv`): the earlier ratings were
 kept for every card whose word had not changed, and only the new cards and changed words were
-checked (quality control) and rated twice. Japanese A1 waits: six of its new cards have no
-Japanese word yet.
+checked (quality control) and rated twice. Japanese A1 followed (migration 242, `jp_A1_v2.csv`)
+once its new cards had a word. Compare the fresh fetch with the corrections file first: a
+regeneration of cards in the app had undone two earlier corrections, which 242 applies again.
