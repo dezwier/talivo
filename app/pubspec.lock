@@ -783,8 +783,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/ui/flutter"
-      ref: "634f02447cdd262063ed0a49504bb4a94e407d3a"
-      resolved-ref: "634f02447cdd262063ed0a49504bb4a94e407d3a"
+      ref: "82755eeac734477d1eb19842bfa32f7949f1ab97"
+      resolved-ref: "82755eeac734477d1eb19842bfa32f7949f1ab97"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"

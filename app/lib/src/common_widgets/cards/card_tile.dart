@@ -39,6 +39,8 @@ class CardTile extends StatelessWidget {
         thickness: flat ? 0 : 2,
         // In its place while it turns: the full cards may open over it meanwhile.
         liftWhileTurning: false,
+        // One drag across the grid turns every card it touches.
+        sharesDrag: true,
         decoration: (context, angle) => flat
             ? const BoxDecoration()
             : BoxDecoration(
