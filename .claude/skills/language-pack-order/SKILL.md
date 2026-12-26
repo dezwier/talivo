@@ -115,3 +115,12 @@ in the shared order. A second re-order can break that for some cards: say so bef
 Other languages, other levels, the shared order, admin screens (they show the shared order), and
 the Flutter app. A lemma made after the order has no place and sits at the end of the level's last
 pack until the order is redone.
+
+## After a catalogue merge
+
+Migration 240 (26 December 2026) merged 41 duplicate concepts and refilled every pack to 100
+(`api/app/services/concept_merge.py`). A level then holds a few cards the order files do not
+list, and no longer holds the merged ones: `renumber_language_orders` closed the gaps and put
+the new cards last. So `api/app/data/pack_orders/jp_A1.csv` and `lt_A1.csv` describe the order
+as loaded, not the places after the merge; redo a level's order from a fresh `cards.py fetch`
+when the new cards should get a considered place.
