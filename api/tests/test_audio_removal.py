@@ -49,3 +49,8 @@ def test_shipped_removal_list():
     assert len(rows) == 37
     assert {row["language"] for row in rows} == {"jp", "lt"}
     assert all(row["concept_id"].isdigit() for row in rows)
+
+
+def test_shipped_italian_removal_list():
+    rows = read_csv("audio_removals/it_a1_2026_12_26.csv")
+    assert [(row["language"], row["concept_id"]) for row in rows] == [("it", "50729"), ("it", "50852")]
