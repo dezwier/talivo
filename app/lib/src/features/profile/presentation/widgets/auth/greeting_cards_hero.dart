@@ -7,8 +7,8 @@ import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Above the sign-in tabs: three tilted flashcards that say hello, each in a language of its
 /// own, and turn over to another greeting one after the other. They rise into place when the
-/// screen opens, stand still when the device asks for less motion, and make room for the
-/// keyboard while it is up.
+/// screen opens and stand still when the device asks for less motion. They scroll with the
+/// form under them.
 class GreetingCardsHero extends StatefulWidget {
   const GreetingCardsHero({super.key});
 
@@ -75,37 +75,29 @@ class _GreetingCardsHeroState extends State<GreetingCardsHero> {
 
   @override
   Widget build(BuildContext context) {
-    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
-      alignment: Alignment.topCenter,
-      child: keyboardUp
-          ? const SizedBox(width: double.infinity)
-          : Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _shown.length; i++)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        left: i == 0 ? 0 : 10,
-                        // The middle card stands a little higher.
-                        top: i == 1 ? 0 : 10,
-                        bottom: i == 1 ? 10 : 0,
-                      ),
-                      child: _Rising(
-                        delay: Duration(milliseconds: 90 * i),
-                        child: _GreetingCard(
-                          greeting: GreetingCardsHero.greetings[_shown[i]],
-                          angle: _angles[i],
-                        ),
-                      ),
-                    ),
-                ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < _shown.length; i++)
+            Padding(
+              padding: EdgeInsets.only(
+                left: i == 0 ? 0 : 10,
+                // The middle card stands a little higher.
+                top: i == 1 ? 0 : 10,
+                bottom: i == 1 ? 10 : 0,
+              ),
+              child: _Rising(
+                delay: Duration(milliseconds: 90 * i),
+                child: _GreetingCard(
+                  greeting: GreetingCardsHero.greetings[_shown[i]],
+                  angle: _angles[i],
+                ),
               ),
             ),
+        ],
+      ),
     );
   }
 }

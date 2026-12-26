@@ -26,15 +26,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ciao'), findsOneWidget);
   });
-
-  testWidgets('the cards make room for the keyboard', (tester) async {
-    await tester.pumpWidget(localizedApp(
-      const MediaQuery(
-        data: MediaQueryData(viewInsets: EdgeInsets.only(bottom: 300)),
-        child: GreetingCardsHero(),
-      ),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.text('Ciao'), findsNothing);
-  });
 }
