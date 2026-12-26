@@ -227,3 +227,16 @@ def test_shipped_lithuanian_a1_files_agree():
     for row in corrections:
         if not row["text"].strip():
             assert placed[row["concept_id"]] == row["old_text"]
+
+
+def test_shipped_lithuanian_a1_order_after_the_merge():
+    order = read_csv("pack_orders/lt_A1_v2.csv")
+    assert sorted(int(row["place"]) for row in order) == list(range(1, 1001))
+    ids = {row["concept_id"] for row in order}
+    assert len(ids) == 1000
+    merged = {row["drop_id"] for row in read_csv("concept_merges/catalogue_2026_12_26.csv")}
+    assert not ids & merged
+    words = {row["concept_id"]: row["word"] for row in order}
+    assert words["51144"] == "Geresnis"
+    for fix in read_csv("lemma_corrections/lt_A1_new_cards.csv"):
+        assert words[fix["concept_id"]] == fix["old_text"]

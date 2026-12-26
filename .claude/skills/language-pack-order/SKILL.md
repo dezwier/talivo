@@ -124,3 +124,8 @@ list, and no longer holds the merged ones: `renumber_language_orders` closed the
 the new cards last. So `api/app/data/pack_orders/jp_A1.csv` and `lt_A1.csv` describe the order
 as loaded, not the places after the merge; redo a level's order from a fresh `cards.py fetch`
 when the new cards should get a considered place.
+
+Lithuanian A1 was redone that way (migration 241, `lt_A1_v2.csv`): the earlier ratings were
+kept for every card whose word had not changed, and only the new cards and changed words were
+checked (quality control) and rated twice. Japanese A1 waits: six of its new cards have no
+Japanese word yet.
