@@ -1,6 +1,6 @@
 ---
 name: lemma-quality-control
-description: Check and correct the existing lemmas of one language and CEFR level in Talivo (the word itself, its IPA, description and example sentence), and ship the corrections. Use when asked for quality control of a language's words, to "check the Lithuanian A1 lemmas", or before giving a language its own pack order.
+description: Check and correct the existing lemmas of one language and CEFR level in Talivo (the word itself, its IPA, description, example sentence and audio), and ship the corrections. Use when asked for quality control of a language's words, to "check the Lithuanian A1 lemmas", or before giving a language its own pack order.
 ---
 
 # Quality control of a level's lemmas
@@ -84,8 +84,28 @@ Rules:
    - Production only when the owner asks. After it, read every corrected card from production
      and compare each field with the file.
 
-8. **Report** to the owner: cards checked, lemmas changed, and of those how many got a new word,
-   IPA, description and example; the new words as old -> new; and what you saw but left alone.
+8. **Check the audio**, after the corrections are live on production (a corrected word gets a
+   new clip, so the old one no longer matters). The rule: a card's clip says the word on the
+   card, or the card has no clip yet.
+   - `python audio.py survey <work> <language> <band>`, then `download`, `listen` and `compare`
+     (the file's header says what they need; the media host must be allowed in the session's
+     network).
+   - Read every clip `compare` calls doubtful. The recogniser is rough on words under a second:
+     digits for a number word and a homophone are matches (五 heard as "5", 火 as 日). A synonym or
+     another word is a mismatch (好き heard as 好む: the clip of an older word).
+   - Japanese transcripts are reliable: remove every doubtful clip that is not such a match.
+     For a language Whisper hears badly (Lithuanian), most doubtful lines are the right word
+     misspelled; remove only the clips you cannot recognise as the word.
+   - Write the removals to `api/app/data/audio_removals/<name>.csv` (`language, concept_id, word,
+     heard`) and add a migration that calls `remove_clips` from
+     `api/app/services/audio_removal.py`, as `api/alembic/versions/239_a1_audio_removals.py`.
+     A removed clip is made again from the shown text on first play; removing a good clip costs
+     one text-to-speech call, keeping a wrong one teaches the wrong word.
+   - Japanese and Lithuanian A1 (26 December 2026): 1,077 clips heard, 37 removed.
+
+9. **Report** to the owner: cards checked, lemmas changed, and of those how many got a new word,
+   IPA, description and example; the new words as old -> new; clips heard and removed; and what
+   you saw but left alone.
 
 ## What does not change
 
