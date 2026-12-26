@@ -195,6 +195,13 @@ def apply_corrections(bind, language: str, rows: list[dict[str, Any]]) -> tuple[
                 ).scalar()
                 differs = differs or (shown or "").strip() != example
                 bind.execute(
+                    sa.text(
+                        "INSERT INTO lemma_word (lemma_id) SELECT :lemma "
+                        "WHERE NOT EXISTS (SELECT 1 FROM lemma_word WHERE lemma_id = :lemma)"
+                    ),
+                    {"lemma": lemma_id},
+                )  # a lemma made without word details has no row to hold the example
+                bind.execute(
                     sa.text("UPDATE lemma_word SET example_sentence = :example WHERE lemma_id = :lemma"),
                     {"example": example, "lemma": lemma_id},
                 )

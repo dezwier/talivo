@@ -264,3 +264,23 @@ def test_shipped_italian_a1_files_agree():
         assert words[fix["concept_id"]] == (fix["text"] or fix["old_text"])
         if fix["text"]:
             assert fix["ipa"] and fix["example_sentence"]
+
+
+def test_example_correction_reaches_a_lemma_without_word_details(test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        _, _, a, _ = _world(session, user.id)
+        lemma_id = int(session.exec(select(Lemma).where(Lemma.concept_id == a)).one().id)
+        session.delete(session.get(LemmaWord, lemma_id))
+        session.commit()
+    row = {"concept_id": str(a), "old_text": "列車", "text": "", "example_sentence": "列車が来ました。"}
+
+    assert _load(apply_corrections, "jp", [row]) == (1, [])
+    with Session(engine) as session:
+        assert session.get(LemmaWord, lemma_id).example_sentence == "列車が来ました。"
+
+
+def test_shipped_italian_a1_example_file():
+    rows = read_csv("lemma_corrections/it_A1_example.csv")
+    assert [(row["concept_id"], row["old_text"], row["text"]) for row in rows] == [("50956", "Stare in piedi", "")]
+    assert "stare in piedi" in rows[0]["example_sentence"]
