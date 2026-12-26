@@ -108,7 +108,7 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/ui/flutter
-      ref: 634f02447cdd262063ed0a49504bb4a94e407d3a
+      ref: 82755eeac734477d1eb19842bfa32f7949f1ab97
   # Right and wrong answer sounds; see learnfromdata/shared/sounds/SPEC.md.
   lfd_sounds:
     git:
