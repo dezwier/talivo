@@ -13,6 +13,7 @@ import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/premium_profile_card.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/auth/greeting_cards_hero.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_strings_l10n.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -339,6 +340,7 @@ class ProfileScreenState extends State<ProfileScreen> {
       onError: _showError,
       onNotice: _showSuccess,
       onSignedIn: _onSignedIn,
+      header: const GreetingCardsHero(),
     );
   }
 }

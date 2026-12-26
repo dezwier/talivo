@@ -6,6 +6,28 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
+/// Opens the menu of the [AuthLanguageDropdown] that has [key], as a tap on its field does.
+/// Nothing while it is disabled or not on screen.
+void openAuthLanguageDropdown(GlobalKey key) {
+  final root = key.currentContext;
+  if (root == null) return;
+  VoidCallback? open;
+  void visit(Element element) {
+    if (open != null) return;
+    final widget = element.widget;
+    if (widget is InkWell && widget.onTap != null) {
+      open = widget.onTap;
+    } else if (widget is GestureDetector && widget.onTap != null) {
+      open = widget.onTap;
+    } else {
+      element.visitChildren(visit);
+    }
+  }
+
+  root.visitChildElements(visit);
+  open?.call();
+}
+
 /// Language dropdown matching auth/sign-up styling.
 class AuthLanguageDropdown extends StatelessWidget {
   final String label;

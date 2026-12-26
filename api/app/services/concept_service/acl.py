@@ -2,7 +2,8 @@
 Authorization helpers for concepts and topics.
 
 Edit access for a topic = the user is a UserTopic owner whose share has either
-not been requested by another user, or has been ACCEPTED. Edit access for a
+not been requested by another user, or has been ACCEPTED; an admin can also edit
+every public topic. Edit access for a
 concept = ownership, admin, or edit access on at least one of its topics.
 """
 from __future__ import annotations
@@ -20,7 +21,13 @@ from app.services.filter_service.visibility import concept_dictionary_visible_fo
 
 
 def user_can_edit_topic(session: Session, topic_id: int, user_id: int) -> bool:
-    """True if user has UserTopic.owner for the topic (can edit / assign concepts)."""
+    """True if user has UserTopic.owner for the topic (can edit / assign concepts), or is an
+    admin and the topic is public."""
+    user = session.get(User, user_id)
+    if user is not None and getattr(user, "is_admin", False):
+        topic = session.get(Topic, topic_id)
+        if topic is not None and topic.visibility == TopicVisibility.PUBLIC:
+            return True
     return (
         session.exec(
             select(1).where(

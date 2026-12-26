@@ -244,3 +244,24 @@ def test_admin_edit_keeps_a_cards_place_in_its_pack(client: TestClient):
     with Session(engine) as session:
         link = session.exec(select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)).one()
         assert (link.position, link.group_name) == (7, "home")
+
+
+def test_admin_can_edit_public_topics_only():
+    """An admin may put cards in any public topic, owner or not; a private one stays its owner's."""
+    from factories import make_admin, make_user
+
+    from app.models.enums import TopicVisibility
+    from app.services.concept_service import user_can_edit_topic
+
+    with Session(engine) as session:
+        admin, _ = make_admin(session)
+        user = make_user(session)
+        public = Topic(name="Public deck", icon="🌍", visibility=TopicVisibility.PUBLIC)
+        private = Topic(name="Private deck", icon="🔒", visibility=TopicVisibility.PRIVATE)
+        session.add(public)
+        session.add(private)
+        session.commit()
+
+        assert user_can_edit_topic(session, public.id, admin.id)
+        assert not user_can_edit_topic(session, private.id, admin.id)
+        assert not user_can_edit_topic(session, public.id, user.id)

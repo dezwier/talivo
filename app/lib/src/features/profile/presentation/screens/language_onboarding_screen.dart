@@ -22,6 +22,8 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
   Language? _native;
   Language? _learning;
   LanguagesProvider? _languagesProvider;
+  final _nativeDropdownKey = GlobalKey();
+  final _learningDropdownKey = GlobalKey();
 
   @override
   void initState() {
@@ -151,9 +153,15 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                       ),
                     ),
                     const SizedBox(height: 28),
-                    LanguagePairHero(native: _native, learning: _learning),
+                    LanguagePairHero(
+                      native: _native,
+                      learning: _learning,
+                      onNativeTap: () => openAuthLanguageDropdown(_nativeDropdownKey),
+                      onLearningTap: () => openAuthLanguageDropdown(_learningDropdownKey),
+                    ),
                     const SizedBox(height: 32),
                     AuthLanguageDropdown(
+                      key: _nativeDropdownKey,
                       label: l10n.authLanguageOnboardingNativeQuestion,
                       hint: l10n.authSelectNativeLanguage,
                       value: _native,
@@ -172,6 +180,7 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                     ),
                     const SizedBox(height: 22),
                     AuthLanguageDropdown(
+                      key: _learningDropdownKey,
                       label: l10n.authLanguageOnboardingLearningQuestion,
                       hint: l10n.authSelectLearningLanguage,
                       value: _learning,

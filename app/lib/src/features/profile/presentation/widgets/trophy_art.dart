@@ -80,7 +80,9 @@ class TrophyArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trim = _trim;
-    if (trim == null) return _image(context, height);
+    // Scaled as one when there is less room than [height] asks for, so the emblem and the flag
+    // stay on the cup.
+    if (trim == null) return FittedBox(fit: BoxFit.contain, child: _image(context, height));
     final full = height / trim.height;
     final fullWidth = full * aspectRatio;
     return SizedBox(
