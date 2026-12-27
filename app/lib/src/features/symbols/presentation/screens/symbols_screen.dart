@@ -28,6 +28,7 @@ import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbol_lesson_controller.dart';
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_lesson_view.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_board_tile.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_overlay.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -229,15 +230,22 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     setState(() => _afterLesson = run);
   }
 
+  /// A bin of the chart: its symbols as the Cards tab's grid shows them.
   void _openBin(LeitnerBinData bin) {
     final board = _controller.picked;
     if (board == null) return;
+    final columns = SymbolBoardTile.columnsFor(board);
     unawaited(showLeitnerBinSheet<SymbolCard>(
       context,
       bin: bin,
       settings: board.leitner,
       items: symbolBinCards(board, bin.bin),
-      titleOf: (card) => '${card.symbol}   ${card.sound}',
+      tileOf: (context, card, onTap) => LayoutBuilder(
+        builder: (context, cell) => SymbolBoardTile(board: board, card: card, height: cell.maxHeight, onTap: onTap),
+      ),
+      columnsFor: (_) => columns,
+      heightFor: SymbolBoardTile.cellHeight,
+      spacing: SymbolBoardTile.gap,
       keyOf: (card) => ValueKey<String>(SymbolsScreen.binCardKey(card.key)),
       onOpen: (card) => setState(() => _reading = card),
     ));

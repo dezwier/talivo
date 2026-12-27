@@ -28,6 +28,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/board/cours
 import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/lesson/course_lesson_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/new_course_sheet.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/course/domain/course_bins.dart';
 import 'package:archipelago/src/features/course/domain/course_strip.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leave_lesson_dialog.dart';
@@ -341,7 +342,8 @@ class CourseScreenState extends State<CourseScreen> {
     unawaited(_start(CourseLessonKind.learn));
   }
 
-  /// A bin of the chart: its cards, a card on a stop the path keeps locked shown locked.
+  /// A bin of the chart: its cards as the Cards tab's grid shows them, a card on a stop the path
+  /// keeps locked shown locked.
   void _openBin(LeitnerBinData bin) {
     final board = _controller.board;
     if (board == null) return;
@@ -350,7 +352,8 @@ class CourseScreenState extends State<CourseScreen> {
       bin: bin,
       settings: board.leitner,
       items: courseBinCards(board, bin.bin, path: _controller.path),
-      titleOf: (step) => step.title,
+      tileOf: (context, step, onTap) => TheoryDeckTile(step: step, card: null, pending: false, onTap: onTap),
+      heightFor: (_) => TheoryDeckTile.height,
       keyOf: (step) => ValueKey<String>(CourseScreen.binCardKey(step.id)),
       isLocked: (step) => _controller.path.isCardLocked(step.id),
       onOpen: (step) => _open(step, back: () => _openBin(bin)),

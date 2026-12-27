@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_interval_format.dart';
@@ -17,16 +18,21 @@ String? leitnerBinReviewLabel(BuildContext context, int bin, LeitnerSettings set
     : AppLocalizations.of(context)!
         .learnReviewInTime(formatLeitnerInterval(context, settings.reviewIntervalHoursForBin(bin)));
 
-/// Shows the cards of one Leitner bin, for any kind of card: [titleOf] names one, [keyOf] keys
-/// its row. A card the path does not open yet ([isLocked]) is listed with a lock and does not
-/// open; any other closes the sheet and opens with [onOpen]. An empty bin opens nothing.
+/// Shows the cards of one Leitner bin as a grid of the subject's own small cards, the ones of
+/// its Cards tab ([tileOf]: a rule's, a symbol's), [columnsFor] across and [heightFor] high.
+/// [keyOf] keys a card's cell. A card the path does not open yet ([isLocked]) is faint under a
+/// lock and does not open; any other closes the sheet and opens with [onOpen]. An empty bin
+/// opens nothing.
 Future<void> showLeitnerBinSheet<T>(
   BuildContext context, {
   required LeitnerBinData bin,
   required LeitnerSettings settings,
   required List<T> items,
-  required String Function(T item) titleOf,
+  required Widget Function(BuildContext context, T item, VoidCallback onTap) tileOf,
   required Key Function(T item) keyOf,
+  int Function(double width) columnsFor = CardTileRow.columnsFor,
+  required double Function(double cellWidth) heightFor,
+  double spacing = CardTileRow.defaultSpacing,
   bool Function(T item)? isLocked,
   required ValueChanged<T> onOpen,
 }) async {
@@ -38,16 +44,18 @@ Future<void> showLeitnerBinSheet<T>(
     builder: (sheetContext) => LeitnerBinSheet(
       bin: bin.bin,
       settings: settings,
-      rows: [
+      columnsFor: columnsFor,
+      heightFor: heightFor,
+      spacing: spacing,
+      cells: [
         for (final item in items)
-          LeitnerBinSheetRow(
+          LeitnerBinSheetCell(
             key: keyOf(item),
-            title: titleOf(item),
             locked: isLocked?.call(item) ?? false,
-            onOpen: () {
+            builder: (context) => tileOf(context, item, () {
               Navigator.of(sheetContext).pop();
               onOpen(item);
-            },
+            }),
           ),
       ],
     ),
@@ -55,11 +63,28 @@ Future<void> showLeitnerBinSheet<T>(
 }
 
 class LeitnerBinSheet extends StatelessWidget {
-  const LeitnerBinSheet({super.key, required this.bin, required this.settings, required this.rows});
+  const LeitnerBinSheet({
+    super.key,
+    required this.bin,
+    required this.settings,
+    required this.cells,
+    required this.heightFor,
+    this.columnsFor = CardTileRow.columnsFor,
+    this.spacing = CardTileRow.defaultSpacing,
+  });
 
   final int bin;
   final LeitnerSettings settings;
-  final List<Widget> rows;
+
+  /// The bin's cards, in order: the cells of the grid.
+  final List<Widget> cells;
+
+  /// Cells across a grid [width] wide.
+  final int Function(double width) columnsFor;
+
+  /// A cell's height, from its width.
+  final double Function(double cellWidth) heightFor;
+  final double spacing;
 
   static const sheetKey = ValueKey<String>('leitner-bin-sheet');
 
@@ -108,12 +133,34 @@ class LeitnerBinSheet extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Text('${rows.length}', style: theme.textTheme.titleMedium),
+                    Text('${cells.length}', style: theme.textTheme.titleMedium),
                   ],
                 ),
               ),
               Flexible(
-                child: ListView(shrinkWrap: true, padding: const EdgeInsets.only(bottom: 12), children: rows),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = columnsFor(constraints.maxWidth);
+                      final height = heightFor(CardTileRow.cellWidth(constraints.maxWidth, columns, spacing: spacing));
+                      return ListView.builder(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.only(top: 4, bottom: 16),
+                        itemCount: (cells.length + columns - 1) ~/ columns,
+                        itemBuilder: (context, row) => Padding(
+                          padding: EdgeInsets.only(top: row == 0 ? 0 : spacing),
+                          child: CardTileRow(
+                            columns: columns,
+                            height: height,
+                            spacing: spacing,
+                            children: cells.skip(row * columns).take(columns).toList(),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
             ],
           ),
@@ -123,23 +170,32 @@ class LeitnerBinSheet extends StatelessWidget {
   }
 }
 
-/// One card of a bin: its title, and a lock when the path does not open it yet.
-class LeitnerBinSheetRow extends StatelessWidget {
-  const LeitnerBinSheetRow({super.key, required this.title, required this.locked, required this.onOpen});
+/// One card of a bin in the grid: the subject's small card, faint under a lock when the path
+/// does not open it yet (it then takes no tap).
+class LeitnerBinSheetCell extends StatelessWidget {
+  const LeitnerBinSheetCell({super.key, required this.builder, this.locked = false});
 
-  final String title;
+  final WidgetBuilder builder;
   final bool locked;
-  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return ListTile(
-      title: Text(title, style: locked ? TextStyle(color: muted) : null),
-      subtitle: locked ? Text(l10n.learnBinCardLocked) : null,
-      trailing: Icon(locked ? Icons.lock_rounded : Icons.chevron_right_rounded, color: muted),
-      onTap: locked ? null : onOpen,
+    final tile = builder(context);
+    if (!locked) return tile;
+    final scheme = Theme.of(context).colorScheme;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        IgnorePointer(child: Opacity(opacity: 0.45, child: tile)),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: Tooltip(
+            message: AppLocalizations.of(context)!.learnBinCardLocked,
+            child: Icon(Icons.lock_rounded, size: 16, color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ],
     );
   }
 }

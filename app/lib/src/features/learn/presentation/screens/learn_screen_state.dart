@@ -209,6 +209,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       canEditCards: false,
       emptyTitle: l10n.learnBinDrawerEmptyTitle,
       emptyHint: l10n.learnBinDrawerEmptyHint,
+      grid: true,
     );
   }
 

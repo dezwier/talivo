@@ -9,6 +9,8 @@ import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -190,6 +192,23 @@ void main() {
     expect(answers.where((a) => a['exercise_type'] == 'symbol_draw').every((a) => a['result'] == 'success'), isTrue);
   });
 
+  testWidgets('a bin of the chart opens its symbols as the grid\'s tiles, side by side; a tap opens the symbol',
+      (tester) async {
+    await pump(tester, SymbolsScreen(service: _FakeSymbols(board())));
+    await tester.tap(byKey(LeitnerDistributionCard.binKey(0).value));
+    await tester.pumpAndSettle();
+    expect(find.byKey(LeitnerBinSheet.sheetKey), findsOneWidget);
+    final a = byKey(SymbolsScreen.binCardKey('hiragana.a'));
+    final i = byKey(SymbolsScreen.binCardKey('hiragana.i'));
+    expect(find.descendant(of: a, matching: find.byType(SymbolTile)), findsOneWidget);
+    expect(tester.getTopLeft(i).dy, tester.getTopLeft(a).dy);
+    expect(tester.getTopLeft(i).dx, greaterThan(tester.getTopRight(a).dx));
+    await tester.tap(a);
+    await tester.pumpAndSettle();
+    expect(find.byKey(LeitnerBinSheet.sheetKey), findsNothing);
+    expect(find.byType(SymbolFlipCard), findsOneWidget);
+  });
+
   testWidgets('the cards screen lists every symbol by deck, and says how many are learned', (tester) async {
     await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board(learned: {'hiragana.a', 'hiragana.i'}))));
     expect(find.text('Hiragana'), findsOneWidget);
@@ -211,7 +230,8 @@ void main() {
     // Hiragana rows of five fill the width; the three katakana are as wide and end before the edge.
     expect(tester.getSize(tile('hiragana.a')).width, tester.getSize(tile('katakana.a')).width);
     expect(tester.getTopRight(tile('katakana.u')).dx, lessThan(tester.getTopRight(tile('hiragana.o')).dx));
-    SymbolTile face(String key) => tester.widget<SymbolTile>(tile(key));
+    SymbolTile face(String key) =>
+        tester.widget<SymbolTile>(find.descendant(of: tile(key), matching: find.byType(SymbolTile)));
     expect(face('hiragana.a').tint, isNotNull);
     expect(face('hiragana.i').tint, isNull); // not learned yet
 

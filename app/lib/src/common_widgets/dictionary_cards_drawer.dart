@@ -1,10 +1,13 @@
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:lfd_ui/lfd_ui.dart';
+import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/word_card_tile.dart';
+import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -32,6 +35,10 @@ class DictionaryCardsDrawer extends StatefulWidget {
   final String? emptyTitle;
   final String? emptyHint;
 
+  /// The cards as the Cards tab's grid of small cards ([WordCardTile]), a tap opening the full
+  /// cards over it at that one ([CardStackView]); false lists the full cards.
+  final bool grid;
+
   const DictionaryCardsDrawer({
     super.key,
     required this.title,
@@ -54,14 +61,21 @@ class DictionaryCardsDrawer extends StatefulWidget {
     this.scrollController,
     this.emptyTitle,
     this.emptyHint,
+    this.grid = false,
   });
+
+  static const gridKey = 'dictionary-cards-drawer-grid';
 
   @override
   State<DictionaryCardsDrawer> createState() => _DictionaryCardsDrawerState();
 }
 
 class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
-  static const int _pageSize = 20;
+  /// A page: full cards, or the small cards of a grid.
+  int get _pageSize => widget.grid ? 60 : 20;
+
+  /// The card whose full card is open over the grid.
+  int? _openConceptId;
 
   final List<PairedDictionaryItem> _items = <PairedDictionaryItem>[];
   bool _isLoading = true;
@@ -248,6 +262,87 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
     }
   }
 
+  Widget _content() {
+    final content = DictionaryItemsDrawerContent(
+      isLoading: _isLoading,
+      errorMessage: _errorMessage,
+      items: _items,
+      hasNextPage: _hasNextPage,
+      isLoadingMore: _isLoadingMore,
+      languageVisibility: _languageVisibility,
+      languagesToShow: _languagesToShow,
+      scrollController: widget.scrollController,
+      currentUser: widget.currentUser,
+      onRetry: _loadDictionaryItems,
+      onLoadMore: () => _loadDictionaryItems(loadMore: true),
+      onEdit: _handleEdit,
+      onDelete: _handleDelete,
+      onItemUpdated: _handleItemUpdated,
+      canEditCardsInTopic: widget.canEditCards,
+      showShareRequestActions: false,
+      emptyTitle: widget.emptyTitle,
+      emptyHint: widget.emptyHint,
+    );
+    // Loading, failed and empty read the same in both.
+    if (!widget.grid || _items.isEmpty) return content;
+    final open = _items.indexWhere((item) => item.conceptId == _openConceptId);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.metrics.axis == Axis.vertical && n.metrics.extentAfter < 600) {
+              _loadDictionaryItems(loadMore: true);
+            }
+            return false;
+          },
+          child: ListenableBuilder(
+            listenable: CardsView.instance,
+            builder: (context, _) => CustomScrollView(
+              key: const ValueKey<String>(DictionaryCardsDrawer.gridKey),
+              controller: widget.scrollController,
+              slivers: [
+                WordCardGridSliver(
+                  itemCount: _items.length,
+                  tileBuilder: (context, index) {
+                    final item = _items[index];
+                    return WordCardTile(
+                      item: item,
+                      nativeLanguage: widget.currentUser.langNative,
+                      learningLanguage: widget.currentUser.langLearning,
+                      test: CardsView.instance.test,
+                      onTap: () => setState(() => _openConceptId = item.conceptId),
+                    );
+                  },
+                ),
+                if (_hasNextPage)
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: 68, child: Center(child: CircularProgressIndicator())),
+                  ),
+                SliverToBoxAdapter(child: SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom)),
+              ],
+            ),
+          ),
+        ),
+        if (open >= 0)
+          CardStackView(
+            key: ValueKey<int>(_openConceptId!),
+            itemCount: _items.length,
+            initialIndex: open,
+            onClose: () => setState(() => _openConceptId = null),
+            onNearEnd: () => _loadDictionaryItems(loadMore: true),
+            // As wide as a phone's card on a wider screen.
+            itemBuilder: (context, index) => Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: content.buildItem(context, _items[index]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -345,28 +440,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
                 ),
               ),
               const Divider(height: 1),
-              Flexible(
-                child: DictionaryItemsDrawerContent(
-                  isLoading: _isLoading,
-                  errorMessage: _errorMessage,
-                  items: _items,
-                  hasNextPage: _hasNextPage,
-                  isLoadingMore: _isLoadingMore,
-                  languageVisibility: _languageVisibility,
-                  languagesToShow: _languagesToShow,
-                  scrollController: widget.scrollController,
-                  currentUser: widget.currentUser,
-                  onRetry: _loadDictionaryItems,
-                  onLoadMore: () => _loadDictionaryItems(loadMore: true),
-                  onEdit: _handleEdit,
-                  onDelete: _handleDelete,
-                  onItemUpdated: _handleItemUpdated,
-                  canEditCardsInTopic: widget.canEditCards,
-                  showShareRequestActions: false,
-                  emptyTitle: widget.emptyTitle,
-                  emptyHint: widget.emptyHint,
-                ),
-              ),
+              Flexible(child: _content()),
             ],
           ),
         );
@@ -396,6 +470,7 @@ void showDictionaryCardsDrawer({
   bool canEditCards = false,
   String? emptyTitle,
   String? emptyHint,
+  bool grid = false,
 }) {
   showModalBottomSheet(
     context: context,
@@ -425,6 +500,7 @@ void showDictionaryCardsDrawer({
         scrollController: scrollController,
         emptyTitle: emptyTitle,
         emptyHint: emptyHint,
+        grid: grid,
       ),
     ),
   );

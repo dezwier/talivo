@@ -71,6 +71,83 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
     this.emptyHint,
   });
 
+  /// The full card of [item], as the drawer's list shows it (a grid's full cards show it too).
+  Widget buildItem(BuildContext context, PairedDictionaryItem item) {
+    final l10n = AppLocalizations.of(context)!;
+    final languages = Provider.of<LanguagesProvider>(context, listen: false)
+        .languages;
+    final languagesWithGender = languages
+        .where((l) => l.hasGender)
+        .map((l) => l.code.toLowerCase())
+        .toSet();
+    final languagesWithMultipleArticles = languages
+        .where((l) => l.hasMultipleArticles)
+        .map((l) => l.code.toLowerCase())
+        .toSet();
+    final learnAvail = learnCardAvailability(
+      item: item,
+      currentUserId: currentUser.id,
+      learningLanguageCode: currentUser.langLearning,
+    );
+    final topicsForEdit = canEditCardsInTopic
+        ? Provider.of<TopicsProvider>(context, listen: false).topics
+        : const <Topic>[];
+    final editEnabled = canEditCardsInTopic &&
+        userCanEditConcept(
+          item,
+          currentUser.id,
+          topicsForEdit,
+          isAdmin: currentUser.isAdmin,
+        );
+    final reportEnabled = !showShareRequestActions;
+    return DictionaryItemWidget(
+      item: item,
+      sourceLanguageCode: currentUser.langNative,
+      targetLanguageCode: currentUser.langLearning,
+      languagesWithGender: languagesWithGender,
+      languagesWithMultipleArticles: languagesWithMultipleArticles,
+      languageVisibility: languageVisibility,
+      languagesToShow: languagesToShow,
+      showDescription: true,
+      showExtraInfo: true,
+      showImage: true,
+      showConceptInfo: true,
+      showTopicIconsInCenteredMetadata: true,
+      showActionButtons: true,
+      allItems: items,
+      onTap: null,
+      showLongPressActions: true,
+      editEnabled: editEnabled,
+      editDisabledMessage: editEnabled
+          ? ''
+          : l10n.dictionaryLongPressEditDisabled,
+      onEditPressed: () => onEdit(item, null),
+      learnEnabled: true,
+      learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
+      onLearnPressed: () => SingleConceptLessonNotifier().request(
+            item.conceptId,
+            context: context,
+          ),
+      onLearnBlockedMessage: () => learnBlockedMessageForNewCard(
+        context: context,
+        user: currentUser,
+        learningLanguageCode: currentUser.langLearning ?? '',
+        conceptId: item.conceptId,
+      ),
+      reportEnabled: reportEnabled,
+      reportDisabledMessage: reportEnabled
+          ? l10n.dictionaryLongPressReportDisabled
+          : '',
+      onReportPressed: () => showReportContentDrawer(context, item: item),
+      onDelete: () => onDelete(item),
+      onItemUpdated: onItemUpdated,
+      currentUserId: currentUser.id,
+      useHubScrollableFaces: true,
+      hubSnapCardHeight: false,
+      flashcardFacePair: DictionaryFlashcardFacePair.learning,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget main;
@@ -153,80 +230,7 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
           return const SizedBox.shrink();
         }
 
-        final item = items[index];
-        final l10n = AppLocalizations.of(context)!;
-        final languages = Provider.of<LanguagesProvider>(context, listen: false)
-            .languages;
-        final languagesWithGender = languages
-            .where((l) => l.hasGender)
-            .map((l) => l.code.toLowerCase())
-            .toSet();
-        final languagesWithMultipleArticles = languages
-            .where((l) => l.hasMultipleArticles)
-            .map((l) => l.code.toLowerCase())
-            .toSet();
-        final learnAvail = learnCardAvailability(
-          item: item,
-          currentUserId: currentUser.id,
-          learningLanguageCode: currentUser.langLearning,
-        );
-        final topicsForEdit = canEditCardsInTopic
-            ? Provider.of<TopicsProvider>(context, listen: false).topics
-            : const <Topic>[];
-        final editEnabled = canEditCardsInTopic &&
-            userCanEditConcept(
-              item,
-              currentUser.id,
-              topicsForEdit,
-              isAdmin: currentUser.isAdmin,
-            );
-        final reportEnabled = !showShareRequestActions;
-        return DictionaryItemWidget(
-          item: item,
-          sourceLanguageCode: currentUser.langNative,
-          targetLanguageCode: currentUser.langLearning,
-          languagesWithGender: languagesWithGender,
-          languagesWithMultipleArticles: languagesWithMultipleArticles,
-          languageVisibility: languageVisibility,
-          languagesToShow: languagesToShow,
-          showDescription: true,
-          showExtraInfo: true,
-          showImage: true,
-          showConceptInfo: true,
-          showTopicIconsInCenteredMetadata: true,
-          showActionButtons: true,
-          allItems: items,
-          onTap: null,
-          showLongPressActions: true,
-          editEnabled: editEnabled,
-          editDisabledMessage: editEnabled
-              ? ''
-              : l10n.dictionaryLongPressEditDisabled,
-          onEditPressed: () => onEdit(item, null),
-          learnEnabled: true,
-          learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
-          onLearnPressed: () => SingleConceptLessonNotifier().request(
-                item.conceptId,
-                context: context,
-              ),
-          onLearnBlockedMessage: () => learnBlockedMessageForNewCard(
-            context: context,
-            user: currentUser,
-            learningLanguageCode: currentUser.langLearning ?? '',
-            conceptId: item.conceptId,
-          ),
-          reportEnabled: reportEnabled,
-          reportDisabledMessage: reportEnabled
-              ? l10n.dictionaryLongPressReportDisabled
-              : '',
-          onReportPressed: () => showReportContentDrawer(context, item: item),
-          onDelete: () => onDelete(item),
-          onItemUpdated: onItemUpdated,
-          currentUserId: currentUser.id,
-          useHubScrollableFaces: true,
-          hubSnapCardHeight: false,
-          flashcardFacePair: DictionaryFlashcardFacePair.learning,
-        );
+        return buildItem(context, items[index]);
       },
     );
     }

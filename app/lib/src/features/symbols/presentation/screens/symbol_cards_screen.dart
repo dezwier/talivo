@@ -12,9 +12,8 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
-import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_flip_card.dart';
-import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_board_tile.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The Cards tab in Symbols mode: every symbol of the learning language, deck after deck in the
@@ -201,7 +200,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     final all = deck.symbols.toList();
     final learned = all.where((card) => card.inDeck).length;
     final kinds = _kinds(deck);
-    final columns = _columns(board);
+    final columns = SymbolBoardTile.columnsFor(board);
     return [
       Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 4),
@@ -222,17 +221,9 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
       for (final groups in kinds.values)
         Padding(
           padding: const EdgeInsets.only(top: 10),
-          child: _grid(context, board, deckIndex, _rows(groups, columns), columns),
+          child: _grid(context, board, _rows(groups, columns), columns),
         ),
     ];
-  }
-
-  /// How many symbols stand across, the same for every deck so every box is as wide: as many as
-  /// the first row taught (a, i, u, e, o: five; an Amharic letter's vowel orders: seven). A row
-  /// with fewer ends before the right edge.
-  static int _columns(SymbolBoard board) {
-    final first = board.decks.isEmpty || board.decks.first.groups.isEmpty ? 5 : board.decks.first.groups.first.symbols.length;
-    return first > 7 ? 5 : first.clamp(3, 7);
   }
 
   /// The rows of one kind: a row taught together on a row of its own (a longer one goes on).
@@ -252,21 +243,28 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     return rows;
   }
 
-  Widget _grid(BuildContext context, SymbolBoard board, int deckIndex, List<List<(int, SymbolCard)>> rows, int columns) {
+  Widget _grid(BuildContext context, SymbolBoard board, List<List<(int, SymbolCard)>> rows, int columns) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final height = CardTileRow.cellWidth(constraints.maxWidth, columns, spacing: _gap).clamp(56.0, 76.0);
+        final height = SymbolBoardTile.heightFor(constraints.maxWidth, columns);
         return Column(
           children: [
             for (final (index, cards) in rows.indexed)
               Padding(
-                padding: EdgeInsets.only(top: index == 0 ? 0 : _gap),
+                padding: EdgeInsets.only(top: index == 0 ? 0 : SymbolBoardTile.gap),
                 child: CardTileRow(
                   columns: columns,
                   height: height,
-                  spacing: _gap,
+                  spacing: SymbolBoardTile.gap,
                   children: [
-                    for (final (groupIndex, card) in cards) _tile(context, board, card, height, deckIndex, groupIndex),
+                    for (final (_, card) in cards)
+                      SymbolBoardTile(
+                        key: ValueKey<String>(SymbolCardsScreen.tileKey(card.key)),
+                        board: board,
+                        card: card,
+                        height: height,
+                        onTap: () => setState(() => _open = card.key),
+                      ),
                   ],
                 ),
               ),
@@ -276,46 +274,6 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     );
   }
 
-  static const _gap = 8.0;
-
-  /// How strongly a learned symbol's box takes its card's colour: faint in the first bin, more
-  /// with every bin, the full colour once mastered.
-  static double tintStrength(SymbolCard card, int graduationBin) {
-    if (!card.inDeck) return 0;
-    if (card.graduated) return 1;
-    final steps = (graduationBin - 1).clamp(1, 99);
-    return 0.10 + 0.45 * ((card.leitnerBin - 1).clamp(0, steps) / steps);
-  }
-
-  Widget _tile(BuildContext context, SymbolBoard board, SymbolCard card, double height, int deckIndex, int groupIndex) {
-    final strength = tintStrength(card, board.leitner.graduationBin);
-    final colour = SymbolCardArt(deckIndex: deckIndex, groupIndex: groupIndex).palette.background;
-    final view = SymbolsView.instance.value;
-    return SymbolTile(
-      key: ValueKey<String>(SymbolCardsScreen.tileKey(card.key)),
-      card: card,
-      size: height,
-      expand: true,
-      dimmed: !card.inDeck,
-      showSymbol: view != SymbolsViewMode.sound,
-      showSound: view != SymbolsViewMode.symbol,
-      tint: strength > 0 ? colour.withValues(alpha: strength) : null,
-      badge: _badge(context, card),
-      onTap: () => setState(() => _open = card.key),
-    );
-  }
-
-  Widget? _badge(BuildContext context, SymbolCard card) {
-    final scheme = Theme.of(context).colorScheme;
-    // On its full colour the check is drawn in the box's own ink ([SymbolTile]).
-    if (card.graduated) return const Icon(Icons.check_circle_rounded, size: 13);
-    if (card.inDeck && card.due) {
-      return Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(color: scheme.tertiary, shape: BoxShape.circle),
-      );
-    }
-    return null;
-  }
+  /// A learned symbol's colour strength ([SymbolBoardTile.tintStrength]).
+  static double tintStrength(SymbolCard card, int graduationBin) => SymbolBoardTile.tintStrength(card, graduationBin);
 }
