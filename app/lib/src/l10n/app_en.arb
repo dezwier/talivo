@@ -1518,10 +1518,6 @@
       }
     }
   },
-  "streakKeepToday": "Practice today to keep your streak.",
-  "@streakKeepToday": {
-    "description": "Profile: shown when the user has a day streak but has not practiced enough today yet."
-  },
   "streakLongest": "Longest",
   "@streakLongest": {
     "description": "Profile: label of the longest streak ever, shown right after the current streak it belongs to."

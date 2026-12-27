@@ -82,11 +82,9 @@ class _StreaksCardState extends State<StreaksCard> {
     final streaks = _streaks;
     if (streaks == null && _failed) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     // A streak that today has not been added to yet still stands, but ends tonight.
     final atRisk =
         streaks != null && streaks.dayStreak > 0 && !streaks.practicedToday;
-    final nudge = atRisk && !widget.public;
     // Two cards side by side, one per streak.
     return Padding(
       key: const ValueKey<String>(StreaksCard.cardKey),
@@ -132,15 +130,6 @@ class _StreaksCardState extends State<StreaksCard> {
               ],
             ),
           ),
-          if (nudge) ...[
-            const SizedBox(height: 8),
-            Text(
-              l10n.streakKeepToday,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall
-                  ?.copyWith(color: Colors.deepOrange.shade300),
-            ),
-          ],
         ],
       ),
     );

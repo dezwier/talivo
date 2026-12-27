@@ -40,16 +40,11 @@ void main() {
     expect(find.textContaining('minutes'), findsNothing);
   });
 
-  testWidgets('a streak that today has not been added to asks for practice, on the own profile only',
-      (tester) async {
+  testWidgets('a streak that today has not been added to shows its days, with no note under them', (tester) async {
     Future<Streaks> load() async => const Streaks(dayStreak: 3, dayStreakBest: 3);
     await tester.pumpWidget(localizedApp(StreaksCard(userId: 1, load: load)));
     await tester.pump();
-    expect(find.text('Practice today to keep your streak.'), findsOneWidget);
-
-    await tester.pumpWidget(localizedApp(StreaksCard(userId: 2, public: true, load: load)));
-    await tester.pump();
-    expect(find.text('Practice today to keep your streak.'), findsNothing);
+    expect(find.textContaining('Practice today'), findsNothing);
     expect(_text(tester, StreaksCard.dayCurrentKey), '3 days');
   });
 

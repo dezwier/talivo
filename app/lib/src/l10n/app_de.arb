@@ -1142,7 +1142,6 @@
   "symbolPlaySound": "Laut abspielen",
   "streakDayCurrent": "Tagesserie",
   "streakDays": "{count, plural, one{{count} Tag} other{{count} Tage}}",
-  "streakKeepToday": "Übe heute, um deine Serie zu halten.",
   "streakLongest": "Längste",
   "streakAnswerCurrent": "Richtig in Folge"
 }

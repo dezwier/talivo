@@ -1142,7 +1142,6 @@
   "symbolPlaySound": "Speel de klank af",
   "streakDayCurrent": "Dagenreeks",
   "streakDays": "{count, plural, one{{count} dag} other{{count} dagen}}",
-  "streakKeepToday": "Oefen vandaag om je reeks te houden.",
   "streakLongest": "Langste",
   "streakAnswerCurrent": "Goed op rij"
 }

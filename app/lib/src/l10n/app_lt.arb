@@ -1142,7 +1142,6 @@
   "symbolPlaySound": "Groti garsą",
   "streakDayCurrent": "Dienų serija",
   "streakDays": "{count, plural, one{{count} diena} few{{count} dienos} other{{count} dienų}}",
-  "streakKeepToday": "Pasimokykite šiandien, kad išlaikytumėte seriją.",
   "streakLongest": "Ilgiausia",
   "streakAnswerCurrent": "Teisingų iš eilės"
 }
