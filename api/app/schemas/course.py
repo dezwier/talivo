@@ -109,6 +109,8 @@ class CourseStep(BaseModel):
     graduated: bool
     due: bool
     practiced: bool = False
+    # How much reviewing the bit needs: "once" or "drill"; None when not judged yet.
+    repetition: Optional[str] = None
     # A new card of a level the user needs Premium for.
     locked: bool = False
 

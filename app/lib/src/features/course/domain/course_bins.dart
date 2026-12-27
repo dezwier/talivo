@@ -15,9 +15,15 @@ Iterable<CourseStep> _inBins(CourseBoard board, CoursePath? path) {
   );
 }
 
-/// The theory cards' Leitner bins, for the bins chart, with the board's settings.
-LeitnerDistribution courseLeitnerDistribution(CourseBoard board, {CoursePath? path}) => leitnerTally<CourseStep>(
-      _inBins(board, path),
+/// The theory cards' Leitner bins, for the bins chart, with the board's settings; with [where] (a
+/// filter) only the cards that pass it.
+LeitnerDistribution courseLeitnerDistribution(
+  CourseBoard board, {
+  CoursePath? path,
+  bool Function(CourseStep step)? where,
+}) =>
+    leitnerTally<CourseStep>(
+      where == null ? _inBins(board, path) : _inBins(board, path).where(where),
       binOf: (step) => step.leitnerBin,
       isDue: (step) => step.due,
       languageCode: board.learningLanguage,
@@ -25,6 +31,6 @@ LeitnerDistribution courseLeitnerDistribution(CourseBoard board, {CoursePath? pa
     );
 
 /// The cards of [bin] (as [courseLeitnerDistribution] counts them), in step order.
-List<CourseStep> courseBinCards(CourseBoard board, int bin, {CoursePath? path}) =>
-    [for (final step in _inBins(board, path)) if (step.leitnerBin == bin) step]
+List<CourseStep> courseBinCards(CourseBoard board, int bin, {CoursePath? path, bool Function(CourseStep step)? where}) =>
+    [for (final step in _inBins(board, path)) if (step.leitnerBin == bin && (where == null || where(step))) step]
       ..sort((a, b) => a.step != b.step ? a.step.compareTo(b.step) : a.id.compareTo(b.id));

@@ -74,7 +74,6 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
       isComplete: prefs.isComplete,
       isIncomplete: prefs.isIncomplete,
       leitnerBins: prefs.leitnerBins,
-      learningStatus: prefs.learningStatus,
       cardKinds: prefs.cardKinds,
       wordTypes: prefs.wordTypes,
       learningScriptCodes: scriptCodes,

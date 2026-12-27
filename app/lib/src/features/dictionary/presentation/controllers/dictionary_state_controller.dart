@@ -4,7 +4,6 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 enum SortOption {
   /// Vocab packs in their own order (level, pack, position); other cards after them.
   packOrder,
-  alphabetical,
   timeCreatedRecentFirst,
   timeCreatedOldFirst,
   random,
@@ -144,8 +143,6 @@ class DictionaryStateController extends ChangeNotifier {
     switch (_sortOption) {
       case SortOption.packOrder:
         return 'pack';
-      case SortOption.alphabetical:
-        return 'alphabetical';
       case SortOption.timeCreatedRecentFirst:
         return 'recent';
       case SortOption.timeCreatedOldFirst:

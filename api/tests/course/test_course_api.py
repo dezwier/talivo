@@ -27,10 +27,11 @@ def _setup(session: Session):
     return make_user(session)
 
 
-def _card(session, name, step, *, content=CONTENT, cefr="A1", generation=1):
+def _card(session, name, step, *, content=CONTENT, cefr="A1", generation=1, repetition=None):
     card = TheoryCard(
         native_language_code="en", learning_language_code="it", generation=generation, step=step,
         name=name, cefr=cefr, scope="s", example="e", catalog_llm_model="m", content=content,
+        repetition=repetition,
         card_llm_model="m" if content is not None else None,
     )
     session.add(card)
@@ -68,13 +69,14 @@ def test_board_states(client):
     with Session(engine) as session:
         user = _setup(session)
         _card(session, "verbs.present.regular", 1, content=None)
-        _card(session, "verbs.present.irregular", 2)
-        c3 = _card(session, "nouns.gender.basic", 3)
+        _card(session, "verbs.present.irregular", 2, repetition="drill")
+        c3 = _card(session, "nouns.gender.basic", 3, repetition="once")
         _deck(session, user.id, c3, bin_=3, graduated=True, practiced=True)
         headers = bearer(user)
     body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
     assert body["generation"] == 1
     a, b, c = body["steps"]
+    assert (a["repetition"], b["repetition"], c["repetition"]) == (None, "drill", "once")
     assert (a["practiced"], b["practiced"], c["practiced"]) == (False, False, True)
     assert (a["has_card"], a["title"], a["in_deck"]) == (False, "regular", False)
     assert (b["has_card"], b["title"], b["in_deck"], b["due"]) == (True, "Present tense", False, False)

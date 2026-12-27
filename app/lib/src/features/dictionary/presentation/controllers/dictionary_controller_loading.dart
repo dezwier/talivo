@@ -19,7 +19,6 @@ extension DictionaryControllerLoading on DictionaryController {
       page: page,
       pageSize: pageSize ?? DictionaryStateController.pageSize,
       sortBy: _stateController.getSortByParameter(),
-      alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
       randomSeed: _randomSeed,
       search: search.isEmpty ? null : search,
       visibleLanguageCodes: requestVisibleLanguageCodes,
@@ -30,7 +29,6 @@ extension DictionaryControllerLoading on DictionaryController {
       hasAudio: _filterController.getEffectiveHasAudio(),
       isComplete: _filterController.getEffectiveIsComplete(),
       leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
-      learningStatus: _filterController.getEffectiveLearningStatus(),
       cardKinds: _filterController.getEffectiveCardKinds(),
       wordTypes: _filterController.getEffectiveWordTypes(),
       includeTotalCount: startsList,
@@ -48,7 +46,6 @@ extension DictionaryControllerLoading on DictionaryController {
     return jsonEncode([
       _authProvider.currentUser?.id,
       _stateController.getSortByParameter(),
-      _alphabeticalSortLanguageForRequest(),
       _searchController.searchQuery.trim(),
       norm(requestVisibleLanguageCodes),
       norm(_filterController.topicIdsForApi()),
@@ -58,7 +55,6 @@ extension DictionaryControllerLoading on DictionaryController {
       norm(_filterController.getEffectiveHasAudio()),
       norm(_filterController.getEffectiveIsComplete()),
       norm(_filterController.getEffectiveLeitnerBinsForUser()),
-      norm(_filterController.getEffectiveLearningStatus()),
       norm(_filterController.getEffectiveCardKinds()),
       norm(_filterController.getEffectiveWordTypes()),
     ]);
@@ -227,18 +223,6 @@ extension DictionaryControllerLoading on DictionaryController {
       debugPrint('Cards cold-start revalidation failed: $error\n$stackTrace');
       if (generation == _listGeneration) _settleCachedPage();
     }
-  }
-
-  /// Lemma language the API should use for alphabetical lemma ordering (card front).
-  String? _alphabeticalSortLanguageForRequest() {
-    if (_stateController.sortOption != SortOption.alphabetical) {
-      return null;
-    }
-    return frontFaceLanguageForAlphabeticalSort(
-      visibleLanguageCodesInOrder: requestVisibleLanguageCodes,
-      sourceLanguageCode: _sourceLanguageCode,
-      targetLanguageCode: _targetLanguageCode,
-    );
   }
 
   /// Cold-start cache of the unsearched first page; search results are not it.

@@ -42,6 +42,9 @@ class LessonStartWidget extends StatefulWidget {
 
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
+
+  /// A search or a filter (the topic decks aside) narrows the lessons: the filter button shows a dot.
+  final bool filterActive;
   final ValueChanged<LeitnerBinData>? onLeitnerBinTap;
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
   final Future<void> Function(int cardsToLearn, String cardMode)?
@@ -75,6 +78,7 @@ class LessonStartWidget extends StatefulWidget {
     this.tutorialRunId,
     this.onCardsToLearnChanged,
     this.onFilterPressed,
+    this.filterActive = false,
     this.onLeitnerBinTap,
     this.onSettingsChanged,
     this.onGenerateAndStartLesson,

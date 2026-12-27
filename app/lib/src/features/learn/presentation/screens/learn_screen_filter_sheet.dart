@@ -37,7 +37,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
         isComplete: learn.isComplete,
         isIncomplete: learn.isIncomplete,
         leitnerBins: learn.selectedLeitnerBins,
-        learningStatus: learn.selectedLearningStatus,
         cardKinds: learn.selectedCardKinds,
         wordTypes: learn.selectedWordTypes,
         learningScriptCodes: learn.selectedLearningScriptCodes,
@@ -120,15 +119,12 @@ extension _LearnScreenFilterSheet on LearnScreenState {
       onApplyFilters: ({
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
-        Set<String>? learningStatus,
         Set<String>? cardKinds,
         Set<String>? wordTypes,
       }) async {
         final nextTopicIds = topicIds ?? learn.selectedTopicIds;
         final nextShowWithoutTopic =
             showLemmasWithoutTopic ?? learn.showLemmasWithoutTopic;
-        final nextLearningStatus =
-            learningStatus ?? learn.selectedLearningStatus;
         final nextCardKinds = cardKinds ?? learn.selectedCardKinds;
         final nextWordTypes = wordTypes ?? learn.selectedWordTypes;
         final scriptsForState = learningLang.isEmpty || allCodes.length <= 1
@@ -139,7 +135,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
             !setEquals(scriptsForState, learn.selectedLearningScriptCodes);
         final hasChanges = !setEquals(nextTopicIds, learn.selectedTopicIds) ||
             nextShowWithoutTopic != learn.showLemmasWithoutTopic ||
-            !setEquals(nextLearningStatus, learn.selectedLearningStatus) ||
             !setEquals(nextCardKinds, learn.selectedCardKinds) ||
             !setEquals(nextWordTypes, learn.selectedWordTypes) ||
             scriptChanged;
@@ -147,7 +142,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
         learn.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
-          learningStatus: learningStatus,
           cardKinds: cardKinds,
           wordTypes: wordTypes,
           learningScriptCodes: learningLang.isEmpty ? null : scriptsForState,
@@ -184,7 +178,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
             selectedTopicIds: pending.topicIds,
             allAvailableTopicIds: visibleTopicIds,
           );
-          final learningStatus = learningStatusParam(pending.learningStatus);
           final cardKinds = cardKindsParam(pending.cardKinds);
           final wordTypes = effectiveWordTypesParam(
             selectedWordTypes: pending.wordTypes,
@@ -223,7 +216,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
             includeWithUserLemma: includeLearnedCards,
             includeWithoutUserLemma: includeNewCards,
             leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
-            learningStatus: learningStatus,
             learningScriptCodes: learningScriptCodesForPreview,
             cardKinds: cardKinds,
             wordTypes: wordTypes,
@@ -268,7 +260,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
           topicIds: const <int>[],
           includeWithoutTopic: true,
           leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
-          learningStatus: learningStatusParam(pending.learningStatus),
           cardKinds: cardKindsParam(pending.cardKinds),
           wordTypes: effectiveWordTypesParam(
             selectedWordTypes: pending.wordTypes,

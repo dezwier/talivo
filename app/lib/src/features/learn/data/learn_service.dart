@@ -64,7 +64,6 @@ class LearnService {
     bool includeWithUserLemma = false,
     bool includeWithoutUserLemma = true,
     String? leitnerBins,
-    String? learningStatus,
     List<String>? learningScriptCodes,
     String? cardKinds,
     String? wordTypes,
@@ -88,7 +87,6 @@ class LearnService {
       isComplete: isComplete,
       search: search,
       leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
       cardKinds: cardKinds,
       wordTypes: wordTypes,
     );

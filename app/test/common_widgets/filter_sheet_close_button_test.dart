@@ -16,7 +16,6 @@ Widget _sheet({int? filtered, int? total}) => localizedApp(
             onApplyFilters: ({
               Set<int>? topicIds,
               bool? showLemmasWithoutTopic,
-              Set<String>? learningStatus,
               Set<String>? cardKinds,
               Set<String>? wordTypes,
             }) {},

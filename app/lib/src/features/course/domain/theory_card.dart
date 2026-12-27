@@ -201,6 +201,7 @@ class CourseStep {
     this.graduated = false,
     this.due = false,
     this.locked = false,
+    this.repetition,
   });
 
   final int id;
@@ -220,6 +221,9 @@ class CourseStep {
 
   /// A card not in the deck yet of a level the learner needs Premium for.
   final bool locked;
+
+  /// How much reviewing the rule needs: `once` or `drill`; null where the board does not say.
+  final String? repetition;
 
   /// The step of a [card] in hand (a lesson's), as learned as the card says.
   factory CourseStep.ofCard(TheoryCard card) => CourseStep(
@@ -250,6 +254,7 @@ class CourseStep {
         graduated: json['graduated'] == true,
         due: json['due'] == true,
         locked: json['locked'] == true,
+        repetition: _strOrNull(json['repetition'])?.toLowerCase(),
       );
 }
 

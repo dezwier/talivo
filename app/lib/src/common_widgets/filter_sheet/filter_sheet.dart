@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
-import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
@@ -124,7 +123,6 @@ class _FilterSheetState extends State<FilterSheet> {
   // Pending filter changes - only applied when drawer is closed
   Set<int>? _pendingTopicIds;
   bool? _pendingShowLemmasWithoutTopic;
-  Set<String>? _pendingLearningStatus;
   Set<String>? _pendingCardKinds;
   Set<String>? _pendingWordTypes;
   List<Topic>? _topicsOverride;
@@ -184,8 +182,6 @@ class _FilterSheetState extends State<FilterSheet> {
           _pendingTopicIds ?? widget.filterState.selectedTopicIds),
       showLemmasWithoutTopic: _pendingShowLemmasWithoutTopic ??
           widget.filterState.showLemmasWithoutTopic,
-      learningStatus: Set<String>.from(
-          _pendingLearningStatus ?? widget.filterState.selectedLearningStatus),
       cardKinds: Set<String>.from(
           _pendingCardKinds ?? widget.filterState.selectedCardKinds),
       wordTypes: Set<String>.from(
@@ -235,14 +231,6 @@ class _FilterSheetState extends State<FilterSheet> {
     _pendingTopicIds = currentSelected;
 
     _pendingShowLemmasWithoutTopic = widget.filterState.showLemmasWithoutTopic;
-
-    // Initialize learning status - default to all if empty
-    if (widget.filterState.selectedLearningStatus.isEmpty) {
-      _pendingLearningStatus = Set.of(kAllLearningStatuses);
-    } else {
-      _pendingLearningStatus =
-          Set<String>.from(widget.filterState.selectedLearningStatus);
-    }
 
     if (widget.filterState.selectedCardKinds.isEmpty) {
       _pendingCardKinds = Set.of(kAllCardKinds);
@@ -304,8 +292,6 @@ class _FilterSheetState extends State<FilterSheet> {
       topicIds: _pendingTopicIds ?? widget.filterState.selectedTopicIds,
       showLemmasWithoutTopic: _pendingShowLemmasWithoutTopic ??
           widget.filterState.showLemmasWithoutTopic,
-      learningStatus:
-          _pendingLearningStatus ?? widget.filterState.selectedLearningStatus,
       cardKinds: _pendingCardKinds ?? widget.filterState.selectedCardKinds,
       wordTypes: _pendingWordTypes ?? widget.filterState.selectedWordTypes,
     );
@@ -409,11 +395,12 @@ class _FilterSheetState extends State<FilterSheet> {
                     const Divider(height: 1),
                   ],
                   _buildCardKindFilter(),
+                  _buildTrailingSection(),
+                  // The topic decks come last, under every other filter.
                   if (!widget.hideTopicsSection) ...[
                     const Divider(height: 1),
                     _buildTopicsFilter(),
                   ],
-                  _buildAdvancedSection(),
                   SizedBox(height: scrollBottomPad),
                 ],
               ),

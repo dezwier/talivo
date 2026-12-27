@@ -119,6 +119,7 @@ def board(session: Session, *, user_id: int, native: str, learning: str, now: da
                     in_deck=_in_deck(deck), leitner_bin=deck.leitner_bin if deck else 0,
                     graduated=bool(deck and deck.graduated_at is not None), due=_due(deck, now),
                     practiced=bool(deck and deck.practiced_at is not None),
+                    repetition=card.repetition,
                     locked=_locked(card, deck, open_levels),
                 )
             )

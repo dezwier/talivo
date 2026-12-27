@@ -1,7 +1,6 @@
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
-import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// Mixin that provides common filter logic implementations.
 /// Controllers and filter state classes can use this mixin for consistent filter behavior.
@@ -14,9 +13,6 @@ mixin BaseFilterStateMixin implements FilterState {
 
   @override
   bool get showLemmasWithoutTopic;
-
-  @override
-  Set<String> get selectedLearningStatus;
 
   @override
   Set<String> get selectedCardKinds;
@@ -91,11 +87,6 @@ mixin BaseFilterStateMixin implements FilterState {
     return sortedBins.join(',');
   }
 
-  /// Get effective learning_status filter (comma-separated string, or null if all statuses selected)
-  /// Optimization: Returns null if all statuses are selected to skip backend joins
-  String? getEffectiveLearningStatus() =>
-      learningStatusParam(selectedLearningStatus);
-
   /// Get effective card_kinds filter (comma-separated string, or null if all kinds selected)
   String? getEffectiveCardKinds() => cardKindsParam(selectedCardKinds);
 
@@ -120,7 +111,6 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
   Set<int> _selectedTopicIds = {};
   bool _showLemmasWithoutTopic = true;
   Set<int> _selectedLeitnerBins = {};
-  Set<String> _selectedLearningStatus = Set.of(kAllLearningStatuses);
   Set<String> _selectedCardKinds = Set.of(kAllCardKinds);
   Set<String> _selectedWordTypes = Set.of(kAllConceptWordTypes);
 
@@ -128,8 +118,6 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
   Set<int> get selectedTopicIds => _selectedTopicIds;
   @override
   bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
-  @override
-  Set<String> get selectedLearningStatus => _selectedLearningStatus;
   @override
   Set<String> get selectedCardKinds => _selectedCardKinds;
   @override
@@ -161,7 +149,6 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? learningStatus,
     Set<String>? cardKinds,
     Set<String>? wordTypes,
   }) {
@@ -203,11 +190,6 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
       _selectedLeitnerBins = leitnerBins;
       changed = true;
     }
-    if (learningStatus != null &&
-        !sameStringSet(_selectedLearningStatus, learningStatus)) {
-      _selectedLearningStatus = Set<String>.from(learningStatus);
-      changed = true;
-    }
     if (cardKinds != null && !sameStringSet(_selectedCardKinds, cardKinds)) {
       _selectedCardKinds = Set<String>.from(cardKinds);
       changed = true;
@@ -231,7 +213,6 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
     _selectedTopicIds = topicIds;
     _showLemmasWithoutTopic = true;
     if (maxBins != null) _selectedLeitnerBins = allLeitnerBins(maxBins);
-    _selectedLearningStatus = Set.of(kAllLearningStatuses);
     _selectedCardKinds = Set.of(kAllCardKinds);
     _selectedWordTypes = Set.of(kAllConceptWordTypes);
   }

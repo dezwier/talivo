@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
 import 'package:archipelago/src/features/shared/services/user_language_transition.dart';
 
 void main() {
@@ -34,19 +33,6 @@ void main() {
           catalogCodes: const {},
         ),
         ['en'],
-      );
-    });
-  });
-
-  group('frontFaceLanguageForAlphabeticalSort', () {
-    test('prefers learning language when visible', () {
-      expect(
-        frontFaceLanguageForAlphabeticalSort(
-          visibleLanguageCodesInOrder: const ['lt', 'fr'],
-          sourceLanguageCode: 'lt',
-          targetLanguageCode: 'fr',
-        ),
-        'fr',
       );
     });
   });

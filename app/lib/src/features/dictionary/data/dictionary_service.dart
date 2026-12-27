@@ -34,8 +34,6 @@ class DictionaryService {
     int pageSize = 20,
     String sortBy =
         'alphabetical', // Options: 'alphabetical', 'recent', 'recent_asc', 'random'
-    /// When [sortBy] is alphabetical, lemma language to sort by (card front language).
-    String? alphabeticalSortLanguage,
     /// When [sortBy] is random: the shuffle, the same for every page of one list.
     int? randomSeed,
     String? search,
@@ -52,8 +50,6 @@ class DictionaryService {
         isComplete, // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
     String?
         leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
-    String?
-        learningStatus, // Comma-separated list, or null if all statuses selected
     String? cardKinds, // Comma-separated list, or null if all kinds selected
     String? wordTypes,
     bool includeTotalCount = false,
@@ -76,7 +72,6 @@ class DictionaryService {
       isComplete: isComplete,
       search: search,
       leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
       cardKinds: cardKinds,
       wordTypes: wordTypes,
     );
@@ -88,11 +83,6 @@ class DictionaryService {
       'page_size': pageSize,
       'sort_by': sortBy,
     };
-    if (alphabeticalSortLanguage != null &&
-        alphabeticalSortLanguage.trim().isNotEmpty) {
-      requestBody['alphabetical_sort_language'] =
-          alphabeticalSortLanguage.trim().toLowerCase();
-    }
     if (sortBy == 'random' && randomSeed != null) {
       requestBody['random_seed'] = randomSeed;
     }

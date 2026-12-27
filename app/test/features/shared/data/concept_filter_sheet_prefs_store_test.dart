@@ -6,7 +6,6 @@ import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs_store.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
-import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +29,6 @@ void main() {
       isComplete: true,
       isIncomplete: true,
       leitnerBins: {1, 2},
-      learningStatus: kAllLearningStatuses,
       cardKinds: kAllCardKinds,
       wordTypes: kAllConceptWordTypes,
       learningScriptCodes: {},
@@ -62,7 +60,6 @@ void main() {
       isComplete: true,
       isIncomplete: true,
       leitnerBins: {1},
-      learningStatus: kAllLearningStatuses,
       cardKinds: kAllCardKinds,
       wordTypes: kAllConceptWordTypes,
       learningScriptCodes: <String>{},
@@ -93,7 +90,6 @@ void main() {
       isComplete: true,
       isIncomplete: false,
       leitnerBins: {1},
-      learningStatus: kAllLearningStatuses,
       cardKinds: kAllCardKinds,
       wordTypes: kAllConceptWordTypes,
       learningScriptCodes: {},
@@ -131,7 +127,6 @@ void main() {
       'is_complete': true,
       'is_incomplete': true,
       'leitner_bins': [1],
-      'learning_status': ['new', 'due', 'practiced', 'graduated'],
       'learning_script_codes': <String>[],
     });
     expect(restored, isNotNull);
@@ -151,7 +146,6 @@ void main() {
       isComplete: true,
       isIncomplete: true,
       leitnerBins: {1},
-      learningStatus: kAllLearningStatuses,
       cardKinds: {'words'},
       wordTypes: kAllConceptWordTypes,
       learningScriptCodes: {},
@@ -173,7 +167,6 @@ void main() {
       isComplete: true,
       isIncomplete: true,
       leitnerBins: {1},
-      learningStatus: kAllLearningStatuses,
       cardKinds: kAllCardKinds,
       wordTypes: {'noun', 'verb'},
       learningScriptCodes: {},
@@ -193,7 +186,6 @@ void main() {
       'is_complete': true,
       'is_incomplete': true,
       'leitner_bins': [1],
-      'learning_status': ['new', 'due', 'practiced', 'graduated'],
       'card_kinds': ['words', 'sentences'],
       'learning_script_codes': <String>[],
     });

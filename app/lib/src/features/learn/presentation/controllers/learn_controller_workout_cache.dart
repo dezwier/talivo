@@ -25,7 +25,6 @@ extension LearnControllerWorkoutCache on LearnController {
       getEffectiveHasAudio()?.toString() ?? '',
       getEffectiveIsComplete()?.toString() ?? '',
       getEffectiveLeitnerBinsForUser() ?? '',
-      getEffectiveLearningStatus() ?? '',
       _sortedCsv(learningScripts),
     ].join('|');
   }
@@ -263,7 +262,6 @@ extension LearnControllerWorkoutCache on LearnController {
       includeWithUserLemma: includeLearnedCards,
       includeWithoutUserLemma: includeNewCards,
       leitnerBins: getEffectiveLeitnerBinsForUser(),
-      learningStatus: getEffectiveLearningStatus(),
       learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
       cardKinds: getEffectiveCardKinds(),
       wordTypes: getEffectiveWordTypes(),

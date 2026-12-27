@@ -24,8 +24,6 @@ class FilterConfig {
   final String?
       leitnerBins; // Comma-separated list of bin numbers (e.g., "0,1,2,3"), or null if all bins selected
   final String?
-      learningStatus; // Comma-separated list (e.g., "new,due,practiced,graduated"), or null if all statuses selected
-  final String?
       cardKinds; // Comma-separated list (e.g., "words,sentences"), or null if all kinds selected
   final String?
       wordTypes; // Comma-separated POS list (e.g., "noun,verb"), or null if all selected
@@ -45,7 +43,6 @@ class FilterConfig {
     this.isComplete,
     this.search,
     this.leitnerBins,
-    this.learningStatus,
     this.cardKinds,
     this.wordTypes,
     this.learningScriptCodes,
@@ -65,7 +62,6 @@ class FilterConfig {
       isComplete: json['is_complete'] as int?,
       search: json['search'] as String?,
       leitnerBins: json['leitner_bins'] as String?,
-      learningStatus: json['learning_status'] as String?,
       cardKinds: json['card_kinds'] as String?,
       wordTypes: json['word_types'] as String?,
       learningScriptCodes: (json['learning_script_codes'] as List<dynamic>?)
@@ -91,7 +87,6 @@ class FilterConfig {
     if (isComplete != null) json['is_complete'] = isComplete;
     if (search != null) json['search'] = search;
     if (leitnerBins != null) json['leitner_bins'] = leitnerBins;
-    if (learningStatus != null) json['learning_status'] = learningStatus;
     if (cardKinds != null) json['card_kinds'] = cardKinds;
     if (wordTypes != null) json['word_types'] = wordTypes;
     if (learningScriptCodes != null) {
@@ -113,7 +108,6 @@ class FilterConfig {
     int? isComplete,
     String? search,
     String? leitnerBins,
-    String? learningStatus,
     String? cardKinds,
     String? wordTypes,
     List<String>? learningScriptCodes,
@@ -130,7 +124,6 @@ class FilterConfig {
       isComplete: isComplete ?? this.isComplete,
       search: search ?? this.search,
       leitnerBins: leitnerBins ?? this.leitnerBins,
-      learningStatus: learningStatus ?? this.learningStatus,
       cardKinds: cardKinds ?? this.cardKinds,
       wordTypes: wordTypes ?? this.wordTypes,
       learningScriptCodes: learningScriptCodes ?? this.learningScriptCodes,

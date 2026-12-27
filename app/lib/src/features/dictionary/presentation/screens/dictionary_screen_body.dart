@@ -204,6 +204,7 @@ class DictionaryScreenBody extends StatelessWidget {
                     filterButtonKey: filterButtonKey,
                     createButtonKey: createButtonKey,
                     onFilteringPressed: isLoggedIn ? onFilterPressed : null,
+                    filterActive: controller.searchQuery.trim().isNotEmpty || controller.getEffectiveCardKinds() != null,
                     showViewButton: isLoggedIn,
                     onCreatePressed: onCreatePressed,
                     createFabTooltip: l10n.navCreate,

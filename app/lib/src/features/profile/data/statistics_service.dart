@@ -28,8 +28,6 @@ class StatisticsService {
     String? search,
     String?
         leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
-    String?
-        learningStatus, // Comma-separated list, or null if all statuses selected
   }) async {
     // Create FilterConfig from parameters
     final filterConfig = FilterConfig(
@@ -42,7 +40,6 @@ class StatisticsService {
       isComplete: isComplete,
       search: search,
       leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
     );
 
     // Create request body
@@ -82,8 +79,6 @@ class StatisticsService {
     String? search,
     String?
         leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
-    String?
-        learningStatus, // Comma-separated list, or null if all statuses selected
     List<String>?
         learningScriptCodes, // Optional script-code list for lesson/script-level filtering
     String? cardKinds, // Comma-separated list, or null if all kinds selected
@@ -103,7 +98,6 @@ class StatisticsService {
       isComplete: isComplete,
       search: search,
       leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
       learningScriptCodes: learningScriptCodes,
       cardKinds: cardKinds,
       wordTypes: wordTypes,
@@ -159,8 +153,6 @@ class StatisticsService {
     String? search,
     String?
         leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
-    String?
-        learningStatus, // Comma-separated list, or null if all statuses selected
   }) async {
     // Create FilterConfig from parameters
     final filterConfig = FilterConfig(
@@ -173,7 +165,6 @@ class StatisticsService {
       isComplete: isComplete,
       search: search,
       leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
     );
 
     // Create request body (days_back limits query/response size for long-time users)

@@ -18,6 +18,9 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/rules_filter.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/filter/rules_filter_sheet.dart';
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_restart_helper.dart';
 import 'package:archipelago/src/common_widgets/in_place_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_board_view.dart';
@@ -73,6 +76,7 @@ class CourseScreen extends StatefulWidget {
   static const failedKey = 'course-failed';
   static const noPairKey = 'course-no-pair';
   static const lessonKey = 'course-lesson';
+  static const filterButtonKey = ValueKey<String>('course-filter');
 
   static String binCardKey(int id) => 'course-bin-card-$id';
 
@@ -91,6 +95,9 @@ class CourseScreenState extends State<CourseScreen> {
   late final CourseController _controller = CourseController(service: widget.service);
   late final AuthProvider _auth;
   late final CourseLessonController _lesson = CourseLessonController(auth: _auth, service: widget.service);
+
+  /// Which cards the lessons take and the bins count.
+  final RulesFilter _filter = RulesFilter();
 
   /// Whose lesson is on screen: `user|native|learning`. Another user or pair ends it.
   String? _lessonOwner;
@@ -182,6 +189,7 @@ class CourseScreenState extends State<CourseScreen> {
     CourseResetSignal.instance.removeListener(_onCourseReset);
     _controller.removeListener(_dropPagesWithoutBoard);
     _lesson.dispose();
+    _filter.dispose();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -351,7 +359,7 @@ class CourseScreenState extends State<CourseScreen> {
       context,
       bin: bin,
       settings: board.leitner,
-      items: courseBinCards(board, bin.bin, path: _controller.path),
+      items: courseBinCards(board, bin.bin, path: _controller.path, where: _where),
       tileOf: (context, step, onTap) => TheoryDeckTile(step: step, card: null, pending: false, onTap: onTap),
       heightFor: (_) => TheoryDeckTile.height,
       keyOf: (step) => ValueKey<String>(CourseScreen.binCardKey(step.id)),
@@ -363,7 +371,21 @@ class CourseScreenState extends State<CourseScreen> {
   /// A lesson of the start card.
   void _startFromCard(CourseLessonKind kind) => unawaited(_start(kind));
 
-  CourseLessonCounts get _counts => CourseLessonCounts.of(_controller.levels, path: _controller.path);
+  /// The filter, while it narrows the cards; null otherwise (the lessons then take every card).
+  bool Function(CourseStep step)? get _where => _filter.isActive ? _filter.matches : null;
+
+  CourseLessonCounts get _counts =>
+      CourseLessonCounts.of(_controller.levels, path: _controller.path, where: _where);
+
+  /// The filters of the lessons: every made card of the board to pick from.
+  void _openFilter() => unawaited(showRulesFilterSheet(
+        context,
+        filter: _filter,
+        steps: () => [
+          for (final step in _controller.board?.steps ?? const <CourseStep>[])
+            if (step.hasCard) step,
+        ],
+      ));
 
   Future<void> _start(CourseLessonKind kind) async {
     _startsPending++;
@@ -400,6 +422,7 @@ class CourseScreenState extends State<CourseScreen> {
             switch (kind) {
               CourseLessonKind.learn => switch (counts.newBlocked) {
                   CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
+                  CourseNewBlocked.filtered => l10n.rulesFilterNoMatch,
                   _ => l10n.courseLessonNewAllInDeck,
                 },
               CourseLessonKind.review => l10n.courseReviewNothingDue,
@@ -487,7 +510,7 @@ class CourseScreenState extends State<CourseScreen> {
         Expanded(
           child: AppSnackbarHost(
             child: ListenableBuilder(
-              listenable: Listenable.merge([_controller, _auth, _lesson]),
+              listenable: Listenable.merge([_controller, _auth, _lesson, _filter]),
               builder: (context, _) => Stack(
                 fit: StackFit.expand,
                 children: [
@@ -632,10 +655,18 @@ class CourseScreenState extends State<CourseScreen> {
         onTap: () => unawaited(_showPremium('theory_next', ahead?.next)),
       ),
       chart: LeitnerDistributionCard(
-        distribution: courseLeitnerDistribution(board, path: _controller.path),
+        distribution: courseLeitnerDistribution(board, path: _controller.path, where: _where),
         userId: _user?.id ?? 0,
         onBinTap: idle ? _openBin : null,
         countsRefreshing: _afterLesson != null,
+      ),
+      chartAction: HeaderChipButton(
+        key: CourseScreen.filterButtonKey,
+        icon: Icons.filter_list,
+        tooltip: l10n.filterFiltersTitle,
+        onPressed: idle ? _openFilter : null,
+        size: 30,
+        badge: _filter.isActive,
       ),
       footer: const [SizedBox(height: LearnHubLayout.bottomGap)],
     );

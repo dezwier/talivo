@@ -132,15 +132,6 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       },
                     ),
                     _buildSquareTextButton(
-                      label: l10n.dictionarySortAlphabetical,
-                      isSelected: currentSortOption == SortOption.alphabetical,
-                      onTap: () {
-                        setMenuState(() {
-                          _pendingSortOption = SortOption.alphabetical;
-                        });
-                      },
-                    ),
-                    _buildSquareTextButton(
                       label: l10n.dictionarySortRecent,
                       isSelected: currentSortOption ==
                           SortOption.timeCreatedRecentFirst,

@@ -3,7 +3,7 @@ part of 'learn_controller.dart';
 /// Filter-related mutation and effective-value methods for [LearnController].
 ///
 /// The four [FilterState] interface getters (`selectedTopicIds`,
-/// `showLemmasWithoutTopic`, `selectedLearningStatus`, `selectedCardKinds`) stay on the class
+/// `showLemmasWithoutTopic`, `selectedCardKinds`) stay on the class
 /// because they implement an interface; everything else delegates to
 /// [LearnFilterController] and lives here so the controller body can focus on
 /// lesson/workout orchestration.
@@ -57,7 +57,6 @@ extension LearnControllerFilters on LearnController {
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? learningStatus,
     Set<String>? cardKinds,
     Set<String>? wordTypes,
     Set<String>? learningScriptCodes,
@@ -73,7 +72,6 @@ extension LearnControllerFilters on LearnController {
       isComplete: isComplete,
       isIncomplete: isIncomplete,
       leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
       cardKinds: cardKinds,
       wordTypes: wordTypes,
       learningScriptCodes: learningScriptCodes,
@@ -95,8 +93,6 @@ extension LearnControllerFilters on LearnController {
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
-  String? getEffectiveLearningStatus() =>
-      _filterController.getEffectiveLearningStatus();
   String? getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
   String? getEffectiveWordTypes() => _filterController.getEffectiveWordTypes();
   List<String>? getEffectiveLearningScriptCodes() =>

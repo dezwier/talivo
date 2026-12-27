@@ -98,7 +98,6 @@ abstract class ConceptFilterController extends ChangeNotifier
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? learningStatus,
     Set<String>? cardKinds,
     Set<String>? wordTypes,
     Set<String>? learningScriptCodes,
@@ -113,7 +112,6 @@ abstract class ConceptFilterController extends ChangeNotifier
       isComplete: isComplete,
       isIncomplete: isIncomplete,
       leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
       cardKinds: cardKinds,
       wordTypes: wordTypes,
     );

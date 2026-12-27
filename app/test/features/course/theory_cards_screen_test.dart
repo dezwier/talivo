@@ -9,6 +9,10 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
+import 'package:archipelago/src/common_widgets/floating_round_button.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/rules_filter.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/filter/rules_filter_sheet.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
@@ -98,6 +102,64 @@ void main() {
     expect(service.reviewCalls.single['card_ids'], [1, 2, 4]);
     // The count of learned cards in the title bar.
     expect(find.text('3 flashcards'), findsOneWidget);
+  });
+
+  testWidgets('the filter button opens the filters: a search on the title, the subjects and the types narrow the grid, and the button shows a dot', (tester) async {
+    final typed = courseBoard([
+      courseStep(1, category: 'introduction', inDeck: true, bin: 2, title: 'Hello', repetition: 'once'),
+      courseStep(2, category: 'introduction', graduated: true, bin: 8, title: 'Alphabet', repetition: 'drill'),
+      courseStep(4, category: 'phonology', inDeck: true, bin: 1, title: 'Vowels', repetition: 'drill'),
+    ]);
+    await pumpScreen(tester, FakeCourseService(boards: {'en-it': typed}));
+    List<int> shown() => [for (final t in tester.widgetList<TheoryDeckTile>(find.byType(TheoryDeckTile))) t.step.id];
+    final dot = find.descendant(
+      of: find.byKey(TheoryCardsScreen.filterButtonKey),
+      matching: find.byKey(FloatingRoundButton.badgeKey),
+    );
+    expect(dot, findsNothing);
+
+    await tester.tap(find.byKey(TheoryCardsScreen.filterButtonKey));
+    await tester.pumpAndSettle();
+    expect(find.text('2 from 3'), findsNothing);
+    expect(find.text('3 from 3'), findsOneWidget);
+
+    // A subject off.
+    await tester.tap(find.byKey(RulesFilterSheet.subjectKey(TheoryCardTopic.phonology)));
+    await tester.pumpAndSettle();
+    expect(shown(), [1, 2]);
+    expect(find.text('2 from 3'), findsOneWidget);
+    expect(find.text('2 flashcards'), findsOneWidget, reason: 'the title bar counts what shows');
+    await tester.tap(find.byKey(RulesFilterSheet.subjectKey(TheoryCardTopic.phonology)));
+    await tester.pumpAndSettle();
+
+    // A type off.
+    await tester.tap(find.byKey(RulesFilterSheet.typeKey(RuleType.once)));
+    await tester.pumpAndSettle();
+    expect(shown(), [2, 4]);
+    await tester.tap(find.byKey(RulesFilterSheet.typeKey(RuleType.once)));
+    await tester.pumpAndSettle();
+
+    // The search, on the title.
+    await tester.enterText(find.byKey(RulesFilterSheet.searchKey), 'vow');
+    await tester.pumpAndSettle();
+    expect(shown(), [4]);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(shown(), [4]);
+    expect(dot, findsOneWidget);
+  });
+
+  testWidgets('a filter that leaves no card says so', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {'en-it': board}));
+    await tester.tap(find.byKey(TheoryCardsScreen.filterButtonKey));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(RulesFilterSheet.searchKey), 'zzz');
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(TheoryDeckTile), findsNothing);
+    expect(find.byKey(const ValueKey<String>(TheoryCardsScreen.noMatchKey)), findsOneWidget);
+    expect(find.byKey(TheoryCardsScreen.filterButtonKey), findsOneWidget);
   });
 
   testWidgets('a small card turns when dragged sideways: the same topic, its key where the title was, no rule', (tester) async {

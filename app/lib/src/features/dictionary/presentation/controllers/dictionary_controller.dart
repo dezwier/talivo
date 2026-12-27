@@ -10,7 +10,6 @@ import 'package:archipelago/src/features/dictionary/data/words_first_open_store.
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_first_page.dart';
-import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -206,9 +205,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   @override
   bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
   @override
-  Set<String> get selectedLearningStatus =>
-      _filterController.selectedLearningStatus;
-  @override
   Set<String> get selectedCardKinds => _filterController.selectedCardKinds;
   @override
   Set<String> get selectedWordTypes => _filterController.selectedWordTypes;
@@ -292,7 +288,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? learningStatus,
     Set<String>? cardKinds,
     Set<String>? wordTypes,
     Set<String>? learningScriptCodes,
@@ -307,7 +302,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         isComplete: isComplete,
         isIncomplete: isIncomplete,
         leitnerBins: leitnerBins,
-        learningStatus: learningStatus,
         cardKinds: cardKinds,
         wordTypes: wordTypes,
         learningScriptCodes: learningScriptCodes,
@@ -344,16 +338,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
-  String? getEffectiveLearningStatus() =>
-      _filterController.getEffectiveLearningStatus();
   String? getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
   String? getEffectiveWordTypes() => _filterController.getEffectiveWordTypes();
   List<String>? getEffectiveLearningScriptCodes() =>
       _filterController.getEffectiveLearningScriptCodes();
-
-  /// Lemma language for alphabetical ordering on the API (same as card front).
-  String? get sortLemmaLanguageForApiRequest =>
-      _alphabeticalSortLanguageForRequest();
 
   // ============================================================================
   // Dictionary loading methods

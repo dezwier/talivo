@@ -388,3 +388,53 @@ class FilterSheetCreateTopicRow extends StatelessWidget {
     );
   }
 }
+
+/// A filter sheet's search field: what is typed narrows the cards; the cross clears it.
+class FilterSheetSearchField extends StatefulWidget {
+  const FilterSheetSearchField({super.key, required this.controller, required this.onChanged});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<FilterSheetSearchField> createState() => _FilterSheetSearchFieldState();
+}
+
+class _FilterSheetSearchFieldState extends State<FilterSheetSearchField> {
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final iconColor = scheme.onSurface.withValues(alpha: 0.6);
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: TextField(
+        controller: widget.controller,
+        textCapitalization: TextCapitalization.sentences,
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        onChanged: (value) {
+          widget.onChanged(value);
+          setState(() {});
+        },
+        decoration: InputDecoration(
+          hintText: AppLocalizations.of(context)!.filterSearchHint,
+          prefixIcon: Icon(Icons.search, color: iconColor),
+          suffixIcon: widget.controller.text.isNotEmpty
+              ? IconButton(
+                  icon: Icon(Icons.clear, color: iconColor),
+                  onPressed: () {
+                    widget.controller.clear();
+                    widget.onChanged('');
+                    setState(() {});
+                  },
+                )
+              : null,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+      ),
+    );
+  }
+}

@@ -205,9 +205,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   @override
   bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
   @override
-  Set<String> get selectedLearningStatus =>
-      _filterController.selectedLearningStatus;
-  @override
   Set<String> get selectedCardKinds => _filterController.selectedCardKinds;
   @override
   Set<String> get selectedWordTypes => _filterController.selectedWordTypes;

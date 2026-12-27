@@ -18,7 +18,6 @@ import 'package:archipelago/src/features/dictionary/presentation/helpers/concept
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
-import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
@@ -68,15 +67,12 @@ class DictionaryScreenActionHelper {
       onApplyFilters: ({
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
-        Set<String>? learningStatus,
         Set<String>? cardKinds,
         Set<String>? wordTypes,
       }) {
         final nextTopicIds = topicIds ?? controller.selectedTopicIds;
         final nextShowWithoutTopic =
             showLemmasWithoutTopic ?? controller.showLemmasWithoutTopic;
-        final nextLearningStatus =
-            learningStatus ?? controller.selectedLearningStatus;
         final nextCardKinds = cardKinds ?? controller.selectedCardKinds;
         final nextWordTypes = wordTypes ?? controller.selectedWordTypes;
         final pendingScripts = pendingScriptCodes?.codes;
@@ -88,7 +84,6 @@ class DictionaryScreenActionHelper {
         final hasChanges = !setEquals(
                 nextTopicIds, controller.selectedTopicIds) ||
             nextShowWithoutTopic != controller.showLemmasWithoutTopic ||
-            !setEquals(nextLearningStatus, controller.selectedLearningStatus) ||
             !setEquals(nextCardKinds, controller.selectedCardKinds) ||
             !setEquals(nextWordTypes, controller.selectedWordTypes) ||
             scriptChanged;
@@ -96,7 +91,6 @@ class DictionaryScreenActionHelper {
         controller.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
-          learningStatus: learningStatus,
           cardKinds: cardKinds,
           wordTypes: wordTypes,
           learningScriptCodes:
@@ -135,7 +129,6 @@ class DictionaryScreenActionHelper {
             page: 1,
             pageSize: 1,
             sortBy: controller.getSortByParameter(),
-            alphabeticalSortLanguage: controller.sortLemmaLanguageForApiRequest,
             search: controller.searchQuery.trim().isNotEmpty
                 ? controller.searchQuery.trim()
                 : null,
@@ -154,7 +147,6 @@ class DictionaryScreenActionHelper {
             hasAudio: controller.getEffectiveHasAudio(),
             isComplete: controller.getEffectiveIsComplete(),
             leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
-            learningStatus: learningStatusParam(pending.learningStatus),
             cardKinds: cardKindsParam(pending.cardKinds),
             wordTypes: effectiveWordTypesParam(
               selectedWordTypes: pending.wordTypes,
@@ -188,7 +180,6 @@ class DictionaryScreenActionHelper {
           topicIds: const <int>[],
           includeWithoutTopic: true,
           leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
-          learningStatus: learningStatusParam(pending.learningStatus),
           cardKinds: cardKindsParam(pending.cardKinds),
           wordTypes: effectiveWordTypesParam(
             selectedWordTypes: pending.wordTypes,

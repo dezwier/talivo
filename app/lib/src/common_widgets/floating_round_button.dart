@@ -18,6 +18,7 @@ class FloatingRoundButton extends StatelessWidget {
     this.tooltip,
     this.prominent = false,
     this.busy = false,
+    this.badge = false,
   });
 
   /// Across, in logical pixels.
@@ -35,13 +36,27 @@ class FloatingRoundButton extends StatelessWidget {
   /// Working: a spinner where the app draws the button, disabled on Apple's.
   final bool busy;
 
+  /// A small dot at its top right: something is on behind it (a filter narrows the cards).
+  final bool badge;
+
+  static const badgeKey = ValueKey<String>('floating-round-button-badge');
+
   @override
   Widget build(BuildContext context) {
     const across = size;
+    final button = AppleGlass.isUsed ? _glass(context, across) : _drawn(context, across);
     return SizedBox.square(
       dimension: across,
-      child:
-          AppleGlass.isUsed ? _glass(context, across) : _drawn(context, across),
+      child: badge
+          ? Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
+              children: [
+                button,
+                const Positioned(top: 1, right: 1, child: IgnorePointer(child: FilterDot(key: badgeKey))),
+              ],
+            )
+          : button,
     );
   }
 
@@ -93,5 +108,26 @@ class FloatingRoundButton extends StatelessWidget {
     return message == null || message.isEmpty
         ? button
         : Tooltip(message: message, child: button);
+  }
+}
+
+/// The small dot on a filter button while a filter narrows the cards.
+class FilterDot extends StatelessWidget {
+  const FilterDot({super.key, this.size = 10});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        shape: BoxShape.circle,
+        border: Border.all(color: scheme.surface, width: 1.5),
+      ),
+    );
   }
 }

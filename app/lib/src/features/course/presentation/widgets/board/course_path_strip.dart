@@ -88,6 +88,7 @@ class CoursePathStrip extends StatelessWidget {
       CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
       CourseNewBlocked.allInDeck => l10n.courseLessonNewAllInDeck,
       CourseNewBlocked.premium => l10n.premiumUnlock(counts.premiumLevel!),
+      CourseNewBlocked.filtered => l10n.rulesFilterNoMatch,
       null => l10n.learnHubStartLearn,
     };
     final reviewSubtitle = counts.dueCount > 0

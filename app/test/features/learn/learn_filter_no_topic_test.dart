@@ -6,7 +6,6 @@ import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
-import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 void main() {
@@ -53,7 +52,6 @@ void main() {
         isComplete: true,
         isIncomplete: true,
         leitnerBins: const {1, 2},
-        learningStatus: Set<String>.from(kAllLearningStatuses),
         cardKinds: Set<String>.from(kAllCardKinds),
         wordTypes: Set<String>.from(kAllConceptWordTypes),
         learningScriptCodes: const <String>{},
@@ -76,7 +74,6 @@ void main() {
         isComplete: true,
         isIncomplete: true,
         leitnerBins: const {1},
-        learningStatus: const {'new'},
         cardKinds: const {'words'},
         wordTypes: Set<String>.from(kAllConceptWordTypes),
         learningScriptCodes: const <String>{},
@@ -104,7 +101,6 @@ void main() {
         isComplete: true,
         isIncomplete: true,
         leitnerBins: {1},
-        learningStatus: {'new'},
         cardKinds: {'sentences'},
         wordTypes: {'noun'},
         learningScriptCodes: <String>{},

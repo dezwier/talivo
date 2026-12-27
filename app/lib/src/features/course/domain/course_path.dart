@@ -204,11 +204,15 @@ class CoursePath {
 
   /// The cards of the next New lesson: the first lesson of [courseLessonSizes] over the new cards
   /// left in [current], so the stop is learned in lessons of 3 or 4.
-  List<int> get newCardIds {
+  List<int> get newCardIds => newCardIdsWhere(null);
+
+  /// [newCardIds] among the new cards of [current] that pass [test] (a filter); all of them
+  /// without one.
+  List<int> newCardIdsWhere(bool Function(CourseStep step)? test) {
     final here = current;
     if (here == null) return const [];
-    final fresh = here.freshCards;
-    if (fresh.isEmpty) return const []; // the rest takes Premium
+    final fresh = test == null ? here.freshCards : here.freshCards.where(test).toList();
+    if (fresh.isEmpty) return const []; // the rest takes Premium, or the filter leaves none
     return [for (final step in fresh.take(courseLessonSizes(fresh.length).first)) step.id];
   }
 }

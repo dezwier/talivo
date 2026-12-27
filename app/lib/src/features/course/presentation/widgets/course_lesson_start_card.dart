@@ -39,6 +39,7 @@ class CourseLessonStartCard extends StatelessWidget {
       CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
       CourseNewBlocked.allInDeck => l10n.courseLessonNewAllInDeck,
       CourseNewBlocked.premium => l10n.premiumUnlock(counts.premiumLevel!),
+      CourseNewBlocked.filtered => l10n.rulesFilterNoMatch,
       null => null,
     };
     final deck = counts.deckCardIds.length;

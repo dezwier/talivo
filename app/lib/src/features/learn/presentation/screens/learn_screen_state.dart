@@ -197,7 +197,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       topicIds: _controller.getEffectiveTopicIds(),
       includeWithoutTopic: _controller.showLemmasWithoutTopic,
       leitnerBins: '${binData.bin}',
-      learningStatus: _controller.getEffectiveLearningStatus(),
       cardKinds: _controller.getEffectiveCardKinds(),
       wordTypes: _controller.getEffectiveWordTypes(),
       search: _controller.searchQuery.trim().isEmpty
@@ -376,6 +375,9 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             onFilterPressed: !effectiveIsLoggedOut && !freezeUi
                 ? () => unawaited(_showLearnFilterSheet())
                 : null,
+            // The topic decks aside: a search, or only words or only sentences.
+            filterActive: _controller.searchQuery.trim().isNotEmpty ||
+                _controller.getEffectiveCardKinds() != null,
             onLeitnerBinTap: !effectiveIsLoggedOut && !freezeUi
                 ? _openLeitnerBinDrawer
                 : null,

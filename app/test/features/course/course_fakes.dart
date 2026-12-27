@@ -127,6 +127,7 @@ CourseStep courseStep(
   bool graduated = false,
   bool locked = false,
   String? title,
+  String? repetition,
 }) =>
     CourseStep(
       id: id,
@@ -141,6 +142,7 @@ CourseStep courseStep(
       due: due,
       graduated: graduated,
       locked: locked,
+      repetition: repetition,
     );
 
 CourseBoard courseBoard(List<CourseStep> steps,

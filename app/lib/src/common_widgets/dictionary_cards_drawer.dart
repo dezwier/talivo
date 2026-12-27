@@ -24,7 +24,6 @@ class DictionaryCardsDrawer extends StatefulWidget {
   final List<int> topicIds;
   final bool includeWithoutTopic;
   final String? leitnerBins;
-  final String? learningStatus;
   final String? cardKinds;
   final String? wordTypes;
   final String? search;
@@ -51,7 +50,6 @@ class DictionaryCardsDrawer extends StatefulWidget {
     this.topicIds = const <int>[],
     this.includeWithoutTopic = false,
     this.leitnerBins,
-    this.learningStatus,
     this.cardKinds,
     this.wordTypes,
     this.search,
@@ -145,7 +143,6 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         topicIds: widget.topicIds,
         includeWithoutTopic: widget.includeWithoutTopic,
         leitnerBins: widget.leitnerBins,
-        learningStatus: widget.learningStatus,
         cardKinds: widget.cardKinds,
         wordTypes: widget.wordTypes,
         search: widget.search,
@@ -472,7 +469,6 @@ void showDictionaryCardsDrawer({
   List<int> topicIds = const <int>[],
   bool includeWithoutTopic = false,
   String? leitnerBins,
-  String? learningStatus,
   String? cardKinds,
   String? wordTypes,
   String? search,
@@ -501,7 +497,6 @@ void showDictionaryCardsDrawer({
         topicIds: topicIds,
         includeWithoutTopic: includeWithoutTopic,
         leitnerBins: leitnerBins,
-        learningStatus: learningStatus,
         cardKinds: cardKinds,
         wordTypes: wordTypes,
         search: search,

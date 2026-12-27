@@ -98,7 +98,7 @@ class CourseLessonController extends ChangeNotifier {
     if (_starting != null || onScreen) return CourseLessonStart.busy;
     final ids = switch (kind) {
       CourseLessonKind.learn => counts.newCardIds,
-      CourseLessonKind.review => null,
+      CourseLessonKind.review => counts.reviewCardIds, // null: whatever is due
       CourseLessonKind.practice => coursePracticeCardIds(counts.practiceCardIds, random: _random),
     };
     if (ids != null && ids.isEmpty) return CourseLessonStart.nothingToAsk;

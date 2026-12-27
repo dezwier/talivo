@@ -18,6 +18,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               icon: Icons.filter_list,
               tooltip: l10n.filterFiltersTitle,
               onPressed: widget.onFilterPressed,
+              badge: widget.filterActive,
               size: 30,
             )
           : null,

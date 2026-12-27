@@ -8,6 +8,9 @@ import 'package:archipelago/src/common_widgets/floating_round_button.dart';
 class DictionaryFabButtons extends StatelessWidget {
   /// Null hides the filter button (logged out).
   final VoidCallback? onFilteringPressed;
+
+  /// A search or a filter (the topic decks aside) narrows the cards: the filter button shows a dot.
+  final bool filterActive;
   final bool showViewButton;
   final Key? filterButtonKey;
   final Key? createButtonKey;
@@ -17,6 +20,7 @@ class DictionaryFabButtons extends StatelessWidget {
   const DictionaryFabButtons({
     super.key,
     this.onFilteringPressed,
+    this.filterActive = false,
     this.showViewButton = false,
     this.filterButtonKey,
     this.createButtonKey,
@@ -33,6 +37,7 @@ class DictionaryFabButtons extends StatelessWidget {
           symbol: 'line.3.horizontal.decrease',
           icon: Icons.filter_list,
           tooltip: 'Filter',
+          badge: filterActive,
           onPressed: onFilteringPressed,
         ),
       if (showViewButton) const CardsViewButton(),

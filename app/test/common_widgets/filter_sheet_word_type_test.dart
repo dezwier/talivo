@@ -24,7 +24,6 @@ Widget _sheet({
           onApplyFilters: ({
             Set<int>? topicIds,
             bool? showLemmasWithoutTopic,
-            Set<String>? learningStatus,
             Set<String>? cardKinds,
             Set<String>? wordTypes,
           }) =>
@@ -48,14 +47,15 @@ Widget _sheet({
 }
 
 void main() {
-  testWidgets('the sheet has no POS row, also with Words on', (tester) async {
+  testWidgets('the sheet has no POS or status row, also with Words on', (tester) async {
     await tester.pumpWidget(_sheet(filterState: StubFilterState()));
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l10n.filterWordTypeSectionLabel), findsNothing);
     expect(find.byKey(const ValueKey('filter_word_type_noun')), findsNothing);
-    expect(find.text(l10n.filterStatusSectionLabel), findsOneWidget);
+    expect(find.byKey(const ValueKey('filter_status_new')), findsNothing);
+    expect(find.text(l10n.filterTypeSectionLabel), findsOneWidget);
   });
 
   testWidgets(

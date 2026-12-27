@@ -16,7 +16,6 @@ class ProfileFilter
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? learningStatus,
     Set<String>? cardKinds,
     Set<String>? wordTypes,
   }) {
@@ -30,7 +29,6 @@ class ProfileFilter
       isComplete: isComplete,
       isIncomplete: isIncomplete,
       leitnerBins: leitnerBins,
-      learningStatus: learningStatus,
       cardKinds: cardKinds,
       wordTypes: wordTypes,
     );
@@ -45,9 +43,6 @@ class ProfileFilter
 
   /// Get effective leitner_bins filter (comma-separated string, or null if all bins selected)
   String? getLeitnerBinsParam(int maxBins) => getEffectiveLeitnerBins(maxBins);
-
-  /// Get effective learning_status filter (comma-separated string, or null if all statuses selected)
-  String? getLearningStatusParam() => getEffectiveLearningStatus();
 
   /// Reset all filters to default values: all topics (empty set means all), bins 1..[maxBins].
   void resetFiltersToDefault(int maxBins) =>

@@ -58,7 +58,6 @@ class DictionaryScreenExportHelper {
         // Pack order: vocab packs print in their own order (level, pack, position),
         // other cards after them by id. Stable, so paging skips nothing.
         sortBy: 'pack',
-        alphabeticalSortLanguage: controller.sortLemmaLanguageForApiRequest,
         search: controller.searchQuery.trim().isNotEmpty
             ? controller.searchQuery.trim()
             : null,
@@ -70,7 +69,6 @@ class DictionaryScreenExportHelper {
         hasAudio: controller.getEffectiveHasAudio(),
         isComplete: controller.getEffectiveIsComplete(),
         leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
-        learningStatus: controller.getEffectiveLearningStatus(),
         cardKinds: controller.getEffectiveCardKinds(),
         wordTypes: controller.getEffectiveWordTypes(),
         // The real count once, for "your filters match N cards" past the cap.

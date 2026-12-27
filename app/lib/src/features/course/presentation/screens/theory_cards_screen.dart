@@ -6,12 +6,15 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
 import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
+import 'package:archipelago/src/common_widgets/floating_round_button.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/rules_filter.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/theory_cards_controller.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/filter/rules_filter_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
@@ -22,7 +25,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// The Cards tab in Theory mode: every theory card the learner has learned in one grid, in path
 /// order (a topic at a level after the other, [theoryDeckGroups]), each a small card that turns
 /// and names its topic ([TheoryDeckTile]); a tap opens the full cards over the tab at that card
-/// ([CardStackView]), the view button picks what their fronts show ([CardsView]).
+/// ([CardStackView]), the view button picks what their fronts show ([CardsView]), the filter
+/// button which of them show ([RulesFilter]: a search on the title, the subject, the type).
 class TheoryCardsScreen extends StatefulWidget {
   const TheoryCardsScreen({
     super.key,
@@ -42,6 +46,8 @@ class TheoryCardsScreen extends StatefulWidget {
   static const emptyKey = 'theory-cards-empty';
   static const failedKey = 'theory-cards-failed';
   static const noPairKey = 'theory-cards-no-pair';
+  static const noMatchKey = 'theory-cards-no-match';
+  static const filterButtonKey = ValueKey<String>('theory-cards-filter');
 
   @override
   State<TheoryCardsScreen> createState() => TheoryCardsScreenState();
@@ -51,6 +57,9 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   final ScrollController _scrollController = ScrollController();
   late final TheoryCardsController _controller = TheoryCardsController(service: widget.service);
   final ValueNotifier<int?> _count = ValueNotifier<int?>(null);
+
+  /// Which of the learned cards show.
+  final RulesFilter _filter = RulesFilter();
   late final AuthProvider _auth;
 
   @override
@@ -59,6 +68,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
     _controller.addListener(_syncCount);
+    _filter.addListener(_syncCount);
     CourseResetSignal.instance.addListener(_resume);
     scheduleMicrotask(_syncPair);
   }
@@ -77,6 +87,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
     CourseResetSignal.instance.removeListener(_resume);
     _controller.removeListener(_syncCount);
     _controller.dispose();
+    _filter.dispose();
     _count.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -112,7 +123,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
 
   void _syncCount() {
     final board = _controller.course.board;
-    _count.value = board == null ? null : _controller.count;
+    _count.value = board == null ? null : _steps.length;
     if (board == null) _open = null; // signed out or another pair: the cards go with the board
   }
 
@@ -127,13 +138,18 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   final CardGridAnchors<int> _tileAnchors = CardGridAnchors<int>();
 
   /// Every learned card, in the grid's order.
-  List<CourseStep> get _steps => [for (final group in _controller.groups) ...group.cards];
+  List<CourseStep> get _learned => [for (final group in _controller.groups) ...group.cards];
+
+  /// The learned cards the filter lets through, in the grid's order.
+  List<CourseStep> get _steps => _learned.where(_filter.matches).toList();
+
+  void _openFilter() => unawaited(showRulesFilterSheet(context, filter: _filter, steps: () => _learned));
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return ListenableBuilder(
-      listenable: Listenable.merge([_controller, _auth, CardsView.instance]),
+      listenable: Listenable.merge([_controller, _auth, CardsView.instance, _filter]),
       builder: (context, _) => Stack(
         fit: StackFit.expand,
         children: [
@@ -152,7 +168,20 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
             ),
           ),
           if (_controller.groups.isNotEmpty)
-            CardsFloatingButtons(covered: _fullCardsOpen, children: const [CardsViewButton()]),
+            CardsFloatingButtons(
+              covered: _fullCardsOpen,
+              children: [
+                FloatingRoundButton(
+                  key: TheoryCardsScreen.filterButtonKey,
+                  symbol: 'line.3.horizontal.decrease',
+                  icon: Icons.filter_list,
+                  tooltip: l10n.filterFiltersTitle,
+                  badge: _filter.isActive,
+                  onPressed: _openFilter,
+                ),
+                const CardsViewButton(),
+              ],
+            ),
           if (_fullCardsOpen) _fullCards(),
         ],
       ),
@@ -226,6 +255,9 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
       ];
     }
     final steps = _steps;
+    if (steps.isEmpty) {
+      return [_note(TheoryCardsScreen.noMatchKey, Icons.filter_list_off_rounded, l10n.rulesFilterNoMatch)];
+    }
     return [
       SliverPadding(
         padding: gridPadding,

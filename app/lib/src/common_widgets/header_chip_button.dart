@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/floating_round_button.dart';
+
 /// Compact outlined header chip: stadium shape, 1px grey border, no shadow.
 ///
 /// Used for top-row actions (Tips, Filters, Manage, Catalog, dismiss, back).
@@ -19,6 +21,9 @@ class HeaderChipButton extends StatelessWidget {
   /// icon-only dismiss/back actions.
   final double? size;
 
+  /// A small dot at its top right: something is on behind it (a filter narrows the cards).
+  final bool badge;
+
   const HeaderChipButton({
     super.key,
     required this.icon,
@@ -28,6 +33,7 @@ class HeaderChipButton extends StatelessWidget {
     this.iconColor,
     this.muted = false,
     this.size,
+    this.badge = false,
   });
 
   @override
@@ -97,6 +103,15 @@ class HeaderChipButton extends StatelessWidget {
     Widget result = chip;
     if (tooltipMessage != null && tooltipMessage.isNotEmpty) {
       result = Tooltip(message: tooltipMessage, child: result);
+    }
+    if (badge) {
+      result = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          result,
+          const Positioned(top: -1, right: -1, child: IgnorePointer(child: FilterDot(size: 9))),
+        ],
+      );
     }
     // Shrink-wrap in both axes so tight parent constraints (Scaffold body,
     // overlay positioning via GlobalKey) do not stretch the chip.

@@ -388,7 +388,6 @@ class ProfileController extends ChangeNotifier {
           hasAudio: _filterState.hasAudioParam,
           isComplete: _filterState.isCompleteParam,
           leitnerBins: _filterState.getLeitnerBinsParam(maxBins),
-          learningStatus: _filterState.getLearningStatusParam(),
         );
         if (leitnerResult['success'] == true) {
           _leitnerDistribution = leitnerResult['data'] as LeitnerDistribution;
@@ -438,7 +437,6 @@ class ProfileController extends ChangeNotifier {
           hasAudio: _filterState.hasAudioParam,
           isComplete: _filterState.isCompleteParam,
           leitnerBins: _filterState.getLeitnerBinsParam(maxBins),
-          learningStatus: _filterState.getLearningStatusParam(),
         );
         if (leitnerResult['success'] == true) {
           _leitnerDistribution = leitnerResult['data'] as LeitnerDistribution;
