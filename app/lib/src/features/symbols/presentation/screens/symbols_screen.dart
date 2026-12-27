@@ -378,6 +378,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
                       ))
                   : null,
               size: 30,
+              badge: _controller.isFiltered,
             )
           : null,
       chart: LeitnerDistributionCard(

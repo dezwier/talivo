@@ -46,6 +46,9 @@ class SymbolsController extends ChangeNotifier {
     return picked.isEmpty ? all : picked;
   }
 
+  /// The filter leaves a deck out: the filter button shows its dot.
+  bool get isFiltered => deckKeys.length < (_board?.decks.length ?? 0);
+
   /// The board of the picked decks: what the lessons and the bins are about.
   SymbolBoard? get picked => _board?.only(_deckKeys);
 

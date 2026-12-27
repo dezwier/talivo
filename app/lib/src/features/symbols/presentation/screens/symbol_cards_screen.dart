@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,8 @@ import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
 import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
+import 'package:archipelago/src/common_widgets/floating_round_button.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
@@ -21,6 +24,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// mastered), one not learned yet faintly. The view button goes round what every tile shows
 /// ([SymbolsView]): the symbol with its sound, the symbol alone, the sound alone. A tap opens the
 /// symbols' full cards at that one ([CardStackView] of [SymbolFlipCard]s), which follow the view.
+/// The filter button picks the decks shown, as the lessons' filter does, and their order
+/// ([SymbolsSort]): as taught, or each deck shuffled into one grid.
 /// In the two views that test (the symbol alone, the sound alone) the symbols of a kind stand in
 /// a new random order each time the view is picked, so their place gives nothing away.
 class SymbolCardsScreen extends StatefulWidget {
@@ -32,6 +37,7 @@ class SymbolCardsScreen extends StatefulWidget {
 
   static const listKey = 'symbol-cards-list';
   static const failedKey = 'symbol-cards-failed';
+  static const filterButtonKey = ValueKey<String>('symbol-cards-filter');
 
   static String tileKey(String key) => 'symbol-cards-tile-$key';
 
@@ -103,11 +109,37 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   String? _open;
   final CardGridAnchors<String> _tileAnchors = CardGridAnchors<String>();
 
-  /// The board's symbols in the order the grid shows them: as taught, in every view.
+  /// The order of each deck's symbols.
+  SymbolsSort _sort = SymbolsSort.course;
+
+  /// The shuffle of [SymbolsSort.random]: a new one each time Random is picked.
+  int _seed = 0;
+
+  void _setSort(SymbolsSort sort) => setState(() {
+        _sort = sort;
+        if (sort == SymbolsSort.random) _seed = Random().nextInt(1 << 31);
+      });
+
+  /// A deck's symbols shuffled, the same way until Random is picked again.
+  List<SymbolCard> _shuffled(SymbolDeck deck) => deck.symbols.toList()..shuffle(Random(_seed ^ deck.key.hashCode));
+
+  void _openFilter(SymbolBoard all) => unawaited(showSymbolFilterSheet(
+        context,
+        decks: all.decks,
+        selected: _controller.deckKeys,
+        onChanged: _controller.selectDecks,
+        sort: _sort,
+        onSortChanged: _setSort,
+      ));
+
+  /// The board's symbols in the order the grid shows them: as taught, or each deck shuffled.
   List<SymbolCard> _inOrder(SymbolBoard board) => [
         for (final deck in board.decks)
-          for (final groups in _kinds(deck).values)
-            for (final (_, group) in groups) ...group.symbols,
+          if (_sort == SymbolsSort.random)
+            ..._shuffled(deck)
+          else
+            for (final groups in _kinds(deck).values)
+              for (final (_, group) in groups) ...group.symbols,
       ];
 
   /// A deck's rows kind after kind (the basic ones, the voiced ones, the combinations), each
@@ -127,7 +159,8 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, SymbolsView.instance]),
       builder: (context, _) {
-        final board = _controller.board;
+        final all = _controller.board;
+        final board = _controller.picked;
         if (board == null && _controller.failed) {
           return Center(
             key: const ValueKey<String>(SymbolCardsScreen.failedKey),
@@ -143,7 +176,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
             ),
           );
         }
-        if (board == null) return const Center(child: CircularProgressIndicator());
+        if (board == null || all == null) return const Center(child: CircularProgressIndicator());
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -155,20 +188,34 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
                 children: [
-                  for (final (index, deck) in board.decks.indexed) ..._deck(context, l10n, board, index, deck),
+                  // The tiles keep their deck's colours of the whole board, whatever the filter leaves out.
+                  for (final (index, deck) in board.decks.indexed) ..._deck(context, l10n, all, index, deck),
                 ],
               ),
             ),
-            CardsFloatingButtons(covered: _open != null, children: const [SymbolsViewButton()]),
-            if (_open != null) _fullCards(board),
+            CardsFloatingButtons(
+              covered: _open != null,
+              children: [
+                FloatingRoundButton(
+                  key: SymbolCardsScreen.filterButtonKey,
+                  symbol: 'line.3.horizontal.decrease',
+                  icon: Icons.filter_list,
+                  tooltip: l10n.filterFiltersTitle,
+                  badge: _controller.isFiltered,
+                  onPressed: () => _openFilter(all),
+                ),
+                const SymbolsViewButton(),
+              ],
+            ),
+            if (_open != null) _fullCards(all, _inOrder(board)),
           ],
         );
       },
     );
   }
 
-  Widget _fullCards(SymbolBoard board) {
-    final cards = _inOrder(board);
+  /// The full cards of [cards] (the grid's, in its order); [board] is the whole board.
+  Widget _fullCards(SymbolBoard board, List<SymbolCard> cards) {
     final view = SymbolsView.instance.value;
     return CardStackView(
       viewButton: const SymbolsViewButton(),
@@ -233,11 +280,18 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
           ],
         ),
       ),
-      for (final groups in kinds.values)
+      if (_sort == SymbolsSort.random)
+        // One grid of the deck's symbols, shuffled: no rows taught together to tell them by.
         Padding(
           padding: const EdgeInsets.only(top: 10),
-          child: _grid(context, board, _rows(groups, columns), columns),
-        ),
+          child: _grid(context, board, _rows([(0, SymbolGroup(key: '', kind: '', symbols: _shuffled(deck)))], columns), columns),
+        )
+      else
+        for (final groups in kinds.values)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _grid(context, board, _rows(groups, columns), columns),
+          ),
     ];
   }
 

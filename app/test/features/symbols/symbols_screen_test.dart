@@ -24,6 +24,7 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/drawing_pa
 import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
+import 'package:archipelago/src/common_widgets/floating_round_button.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_widgets.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
@@ -133,6 +134,58 @@ void main() {
     await tester.tap(byKey(SymbolFilterSheet.deckKey('katakana')));
     await tester.pumpAndSettle();
     expect(chip('katakana').isSelected, isTrue);
+  });
+
+  testWidgets('the Cards grid has the filter too: a deck off leaves the grid, the button shows a dot; Random shuffles a deck into one grid', (tester) async {
+    await pump(tester, SymbolCardsScreen(service: _FakeSymbols(board())));
+    List<String> shown() => [for (final t in tester.widgetList<SymbolBoardTile>(find.byType(SymbolBoardTile))) t.card.key];
+    final dot = find.descendant(
+      of: find.byKey(SymbolCardsScreen.filterButtonKey),
+      matching: find.byKey(FloatingRoundButton.badgeKey),
+    );
+    final course = shown();
+    expect(course.where((key) => key.startsWith('katakana.')), isNotEmpty);
+    expect(dot, findsNothing);
+    expect(find.byKey(const ValueKey<String>(SymbolsScreen.filterKey)), findsNothing);
+
+    await tester.tap(find.byKey(SymbolCardsScreen.filterButtonKey));
+    await tester.pumpAndSettle();
+    FilterSheetChip chip(String key) => tester.widget<FilterSheetChip>(byKey(key));
+    expect(chip(SymbolFilterSheet.sortKey(SymbolsSort.course)).isSelected, isTrue);
+    await tester.tap(byKey(SymbolFilterSheet.deckKey('katakana')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(shown(), course.where((key) => key.startsWith('hiragana.')).toList());
+    expect(find.text('Katakana'), findsNothing);
+    expect(dot, findsOneWidget);
+
+    // Random: the same symbols, in one grid (no row of its own for the k row).
+    await tester.tap(find.byKey(SymbolCardsScreen.filterButtonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(byKey(SymbolFilterSheet.sortKey(SymbolsSort.random)));
+    await tester.pumpAndSettle();
+    expect(chip(SymbolFilterSheet.sortKey(SymbolsSort.random)).isSelected, isTrue);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(shown().toSet(), course.where((key) => key.startsWith('hiragana.')).toSet());
+    final tiles = tester.widgetList<SymbolBoardTile>(find.byType(SymbolBoardTile)).toList();
+    final tops = {for (final tile in tiles) tester.getTopLeft(find.byWidget(tile)).dy};
+    final columns = SymbolBoardTile.columnsFor(board());
+    expect(tops.length, (tiles.length / columns).ceil(), reason: 'full rows, however the symbols were taught');
+  });
+
+  testWidgets('the lessons\' filter has no sort, and shows a dot on its button with a deck off', (tester) async {
+    await pump(tester, SymbolsScreen(service: _FakeSymbols(board())));
+    final dot = find.descendant(of: byKey(SymbolsScreen.filterKey), matching: find.byType(FilterDot));
+    expect(dot, findsNothing);
+    await tester.tap(byKey(SymbolsScreen.filterKey));
+    await tester.pumpAndSettle();
+    expect(byKey(SymbolFilterSheet.sortKey(SymbolsSort.random)), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await filterOut(tester, 'hiragana');
+    expect(dot, findsOneWidget);
   });
 
   testWidgets('a New lesson of the picked deck, start to report: its answers go out once', (tester) async {
