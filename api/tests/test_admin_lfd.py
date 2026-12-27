@@ -1,7 +1,7 @@
 """The shared admin pages (lfd-admin): Users and Ops, through the admin gateway key."""
 
 import pytest
-from factories import ensure_lang, make_user
+from factories import ensure_lang, ensure_script, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -141,7 +141,7 @@ def test_users_overview_counts_cards_learned_lessons_and_exercises(client: TestC
     idle = make_user(created_at=datetime.utcnow() - timedelta(days=60))
     now = datetime.utcnow()
     with Session(engine) as session:
-        ensure_lang(session, "en")
+        ensure_script(session, "en", script_id=1)
         cards = [make_card(session, user_id=learner.id, term=f"word {n}") for n in range(3)]
         # Learned long ago: not in the last week.
         make_card(session, user_id=idle.id, term="old", created_time=now - timedelta(days=40))
