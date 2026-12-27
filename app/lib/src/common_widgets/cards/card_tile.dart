@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:lfd_ui/lfd_ui.dart' show TurnableCard;
 
 /// A small card of a Cards grid (a symbol, a word, a rule): a sideways drag turns it between
-/// [front] and [back], a tap opens it ([onTap]: the full cards, at this one). It fills its cell
+/// [front] and [back], a tap opens it ([onTap]: the full cards, at this one). As thick as a full
+/// card ([TurnableCard]'s own thickness). It fills its cell
 /// (a [CardTileRow]'s). When [identity] changes (another card, another view) it shows its front
 /// again.
 class CardTile extends StatelessWidget {
@@ -15,7 +16,6 @@ class CardTile extends StatelessWidget {
     required this.onTap,
     this.identity,
     this.radius = 12,
-    this.flat = false,
   });
 
   final Widget front;
@@ -23,9 +23,6 @@ class CardTile extends StatelessWidget {
   final VoidCallback? onTap;
   final Object? identity;
   final double radius;
-
-  /// No surface or shadow of its own: the faces draw their box (a symbol's tile).
-  final bool flat;
 
   @override
   Widget build(BuildContext context) {
@@ -36,20 +33,17 @@ class CardTile extends StatelessWidget {
         borderRadius: radius,
         outerPadding: EdgeInsets.zero,
         fixedFaceHeight: constraints.maxHeight,
-        thickness: flat ? 0 : 2,
         // In its place while it turns: the full cards may open over it meanwhile.
         liftWhileTurning: false,
         // One drag across the grid turns every card it touches.
         sharesDrag: true,
-        decoration: (context, angle) => flat
-            ? const BoxDecoration()
-            : BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(radius),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 8, offset: const Offset(0, 2)),
-                ],
-              ),
+        decoration: (context, angle) => BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 8, offset: const Offset(0, 2)),
+          ],
+        ),
         front: front,
         back: back,
         onTap: onTap,
