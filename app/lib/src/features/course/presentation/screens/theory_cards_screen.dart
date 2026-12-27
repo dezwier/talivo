@@ -124,6 +124,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
 
   /// The step whose full card was opened: the full cards show over the grid.
   int? _open;
+  final CardGridAnchors<int> _tileAnchors = CardGridAnchors<int>();
 
   /// Every learned card, in the grid's order.
   List<CourseStep> get _steps => [for (final group in _controller.groups) ...group.cards];
@@ -168,6 +169,10 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
       itemCount: steps.length,
       initialIndex: steps.indexWhere((step) => step.id == _open),
       onClose: () => setState(() => _open = null),
+      tileRectOf: (index) => _tileAnchors.rectOf(index < steps.length ? steps[index].id : null),
+      onReveal: (index) {
+        if (index < steps.length) _tileAnchors.reveal(steps[index].id, order: [for (final step in steps) step.id]);
+      },
       itemBuilder: (context, index) {
         final step = steps[index];
         final card = _controller.cardOf(step.id);
@@ -235,12 +240,15 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
                     height: TheoryDeckTile.height,
                     children: [
                       for (final step in steps.skip(row * columns).take(columns))
-                        TheoryDeckTile(
-                          step: step,
-                          card: _controller.cardOf(step.id),
-                          pending: _controller.keyPending(step.id),
-                          test: CardsView.instance.test,
-                          onTap: () => setState(() => _open = step.id),
+                        _tileAnchors.anchor(
+                          step.id,
+                          TheoryDeckTile(
+                            step: step,
+                            card: _controller.cardOf(step.id),
+                            pending: _controller.keyPending(step.id),
+                            test: CardsView.instance.test,
+                            onTap: () => setState(() => _open = step.id),
+                          ),
                         ),
                     ],
                   ),

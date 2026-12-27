@@ -50,6 +50,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   /// The word whose full card was opened from the grid: the full cards show over it.
   int? _openConceptId;
+
+  /// Where the grid's small cards are: the full cards open out of them and close into them.
+  final CardGridAnchors<int> _tileAnchors = CardGridAnchors<int>();
   final GlobalKey _filterButtonKey = GlobalKey();
   final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
   final ConceptFilterSheetPrefsStore _cardsFilterPrefsStore =

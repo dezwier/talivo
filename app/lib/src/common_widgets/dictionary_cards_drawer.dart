@@ -1,6 +1,7 @@
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
+import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -76,6 +77,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
 
   /// The card whose full card is open over the grid.
   int? _openConceptId;
+  final CardGridAnchors<int> _tileAnchors = CardGridAnchors<int>();
 
   final List<PairedDictionaryItem> _items = <PairedDictionaryItem>[];
   bool _isLoading = true;
@@ -306,12 +308,15 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
                   itemCount: _items.length,
                   tileBuilder: (context, index) {
                     final item = _items[index];
-                    return WordCardTile(
-                      item: item,
-                      nativeLanguage: widget.currentUser.langNative,
-                      learningLanguage: widget.currentUser.langLearning,
-                      test: CardsView.instance.test,
-                      onTap: () => setState(() => _openConceptId = item.conceptId),
+                    return _tileAnchors.anchor(
+                      item.conceptId,
+                      WordCardTile(
+                        item: item,
+                        nativeLanguage: widget.currentUser.langNative,
+                        learningLanguage: widget.currentUser.langLearning,
+                        test: CardsView.instance.test,
+                        onTap: () => setState(() => _openConceptId = item.conceptId),
+                      ),
                     );
                   },
                 ),
@@ -331,6 +336,12 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
             initialIndex: open,
             onClose: () => setState(() => _openConceptId = null),
             onNearEnd: () => _loadDictionaryItems(loadMore: true),
+            tileRectOf: (index) => _tileAnchors.rectOf(index < _items.length ? _items[index].conceptId : null),
+            onReveal: (index) {
+              if (index < _items.length) {
+                _tileAnchors.reveal(_items[index].conceptId, order: [for (final item in _items) item.conceptId]);
+              }
+            },
             // As wide as a phone's card on a wider screen.
             itemBuilder: (context, index) => Center(
               child: ConstrainedBox(

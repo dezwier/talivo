@@ -79,13 +79,16 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           onCreatePressed: widget.onCreatePressed,
           tileBuilder: (context, index) {
             final item = items[index];
-            return WordCardTile(
-              item: item,
-              // The logged-out dummy card is English and Italian.
-              nativeLanguage: item.conceptId == 0 ? 'en' : _controller.sourceLanguageCode,
-              learningLanguage: item.conceptId == 0 ? 'it' : _controller.targetLanguageCode,
-              test: test && item.conceptId != 0,
-              onTap: () => _updateDictionaryScreenState(() => _openConceptId = item.conceptId),
+            return _tileAnchors.anchor(
+              item.conceptId,
+              WordCardTile(
+                item: item,
+                // The logged-out dummy card is English and Italian.
+                nativeLanguage: item.conceptId == 0 ? 'en' : _controller.sourceLanguageCode,
+                learningLanguage: item.conceptId == 0 ? 'it' : _controller.targetLanguageCode,
+                test: test && item.conceptId != 0,
+                onTap: () => _updateDictionaryScreenState(() => _openConceptId = item.conceptId),
+              ),
             );
           },
           fullCards: _openConceptId == null || items.isEmpty
@@ -96,6 +99,12 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
                   initialIndex: items.indexWhere((item) => item.conceptId == _openConceptId),
                   onClose: () => _updateDictionaryScreenState(() => _openConceptId = null),
                   onNearEnd: _controller.loadMoreDictionary,
+                  tileRectOf: (index) => _tileAnchors.rectOf(index < items.length ? items[index].conceptId : null),
+                  onReveal: (index) {
+                    if (index < items.length) {
+                      _tileAnchors.reveal(items[index].conceptId, order: [for (final item in items) item.conceptId]);
+                    }
+                  },
                   // As wide as a phone's card on a wider screen.
                   itemBuilder: (context, index) => Center(
                     child: ConstrainedBox(

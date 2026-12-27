@@ -71,13 +71,25 @@ class SymbolsViewButton extends StatelessWidget {
 /// [covered] while the full cards lie over the screen: its buttons are hidden, so a full card
 /// that turns does not bring them in front of the full cards' own buttons.
 class CardsFloatingButtons extends StatelessWidget {
-  const CardsFloatingButtons({super.key, required this.children, this.covered = false});
+  const CardsFloatingButtons({super.key, required this.children, this.covered = false, this.opacity});
 
   final List<Widget> children;
   final bool covered;
 
+  /// The buttons come and go with it (the full cards opening and closing); null: there.
+  final Animation<double>? opacity;
+
   @override
   Widget build(BuildContext context) {
+    final buttons = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (index, child) in children.indexed) ...[
+          if (index > 0) const SizedBox(height: 10),
+          child,
+        ],
+      ],
+    );
     return Positioned(
       right: 20,
       bottom: MediaQuery.paddingOf(context).bottom + 12,
@@ -85,17 +97,7 @@ class CardsFloatingButtons extends StatelessWidget {
       child: Visibility(
         visible: !covered,
         maintainState: true,
-        child: AboveTurningCards(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (index, child) in children.indexed) ...[
-                if (index > 0) const SizedBox(height: 10),
-                child,
-              ],
-            ],
-          ),
-        ),
+        child: AboveTurningCards(child: opacity == null ? buttons : FadeTransition(opacity: opacity!, child: buttons)),
       ),
     );
   }

@@ -101,6 +101,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
 
   /// The symbol whose full card was opened ([SymbolCard.key]): the full cards show over the grid.
   String? _open;
+  final CardGridAnchors<String> _tileAnchors = CardGridAnchors<String>();
 
   /// The board's symbols in the order the grid shows them: as taught, in every view.
   List<SymbolCard> _inOrder(SymbolBoard board) => [
@@ -174,6 +175,11 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
       itemCount: cards.length,
       initialIndex: cards.indexWhere((card) => card.key == _open),
       onClose: () => setState(() => _open = null),
+      tileRectOf: (index) => _tileAnchors.rectOf(index < cards.length ? cards[index].key : null),
+      // The decks' rows are not all as long: a symbol the grid has not built is not reached.
+      onReveal: (index) {
+        if (index < cards.length) _tileAnchors.reveal(cards[index].key);
+      },
       itemBuilder: (context, index) {
         final card = cards[index];
         return CardStackItem(
@@ -258,12 +264,15 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
                   spacing: SymbolBoardTile.gap,
                   children: [
                     for (final (_, card) in cards)
-                      SymbolBoardTile(
-                        key: ValueKey<String>(SymbolCardsScreen.tileKey(card.key)),
-                        board: board,
-                        card: card,
-                        height: height,
-                        onTap: () => setState(() => _open = card.key),
+                      _tileAnchors.anchor(
+                        card.key,
+                        SymbolBoardTile(
+                          key: ValueKey<String>(SymbolCardsScreen.tileKey(card.key)),
+                          board: board,
+                          card: card,
+                          height: height,
+                          onTap: () => setState(() => _open = card.key),
+                        ),
                       ),
                   ],
                 ),

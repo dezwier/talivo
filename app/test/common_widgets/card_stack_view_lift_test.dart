@@ -20,6 +20,7 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> {
   final lock = ScaffoldDrawerDragLockController();
+  final anchors = CardGridAnchors<int>();
   int? open;
 
   @override
@@ -55,11 +56,14 @@ class _HomeState extends State<_Home> {
                   height: 120,
                   children: [
                     for (var i = 0; i < 3; i++)
-                      CardTile(
-                        key: ValueKey<String>('tile-$i'),
-                        front: Text('tile $i'),
-                        back: Text('tile back $i'),
-                        onTap: () => setState(() => open = i),
+                      anchors.anchor(
+                        i,
+                        CardTile(
+                          key: ValueKey<String>('tile-$i'),
+                          front: Text('tile $i'),
+                          back: Text('tile back $i'),
+                          onTap: () => setState(() => open = i),
+                        ),
                       ),
                   ],
                 ),
@@ -71,7 +75,9 @@ class _HomeState extends State<_Home> {
                 itemCount: 3,
                 initialIndex: open!,
                 onClose: () => setState(() => open = null),
-                itemBuilder: (context, i) => CardStackItem(child: _card('$i')),
+                tileRectOf: anchors.rectOf,
+                onReveal: anchors.reveal,
+                itemBuilder: (context, i) => CardStackItem(key: ValueKey<String>('full-$i'), child: _card('$i')),
               ),
           ],
         ),
@@ -128,6 +134,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsNothing);
+  });
+
+  testWidgets('the tapped card grows out of its small card, and closing shrinks it back into it', (tester) async {
+    await pumpLocalizedApp(tester, const _Home(), scaffold: false, size: const Size(390, 844));
+    final tile = tester.getRect(find.byKey(const ValueKey<String>('tile-1')));
+    // Where the card is drawn: its first face, through the morph's transform.
+    Rect shown() => tester.getRect(find.text('front 1'));
+    double opacityOf(String text) => tester
+        .widgetList<Opacity>(find.ancestor(of: find.text(text), matching: find.byType(Opacity)))
+        .map((o) => o.opacity)
+        .reduce((a, b) => a * b);
+
+    await tester.tap(find.byKey(const ValueKey<String>('tile-1')));
+    await tester.pump(); // built, unseen
+    await tester.pump(); // measured: the morph starts at the small card
+    await tester.pump(const Duration(milliseconds: 20));
+    final early = shown();
+    expect(tile.inflate(40).contains(early.center), isTrue, reason: 'still about where its small card is');
+    await tester.pump(const Duration(milliseconds: 120));
+    final midway = shown();
+    expect(midway.width, greaterThan(early.width), reason: 'growing');
+    expect(opacityOf('front 2'), inExclusiveRange(0, 1), reason: 'the next card fades in');
+    await tester.pumpAndSettle();
+    final full = shown();
+    expect(full.width, greaterThan(midway.width));
+    expect(opacityOf('front 2'), 1);
+    expect(tester.takeException(), isNull);
+
+    // Closing: back to its small card, then gone.
+    await tester.tap(find.byKey(const ValueKey<String>(CardStackView.closeKey)));
+    // Its small card is brought on screen over two frames, then the way back starts.
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 240));
+    expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsOneWidget, reason: 'still closing');
+    final late = shown();
+    expect(late.width, lessThan(full.width));
+    expect(tile.inflate(60).contains(late.center), isTrue, reason: 'nearly back in its small card');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a full card turning shows the full cards\' buttons only, not the grid\'s', (tester) async {
