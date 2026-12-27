@@ -17,7 +17,7 @@ from app.services.filter_service.parsing import (
 from app.services.filter_service.visibility import (
     apply_user_id_filter,
     concept_dictionary_visible_for_user,  # noqa: F401 (re-exported for the prefill crons)
-    started_concept_ids,
+    started_outside_followed_packs,
 )
 from app.services.image_service.service import get_concept_ids_with_images
 from app.services.lemma_service.script import build_default_script_text_subquery
@@ -46,8 +46,8 @@ def apply_topic_filter(
     - available_topic_id_list: when set with a non-empty topic_id_list, also include
       concepts that are not in any of those available decks (unknown/orphaned topics).
     - learning_language: the vocab packs hold the cards of that language's own order
-      (pack_view.py). A card the user already learns in it also stays in the pack it has in
-      the shared order, so a card that moved to a pack they do not follow keeps its reviews.
+      (pack_view.py). A card the user already learns in it that moved to a pack they do not
+      follow stays in the pack it has in the shared order, so it keeps its reviews.
     """
     learning_language = pack_language(learning_language)
     links = pack_links(learning_language)
@@ -55,7 +55,7 @@ def apply_topic_filter(
 
     def in_topics(topic_ids):
         """In one of the topics as the language orders them, or, for a card the user already
-        learns, in the shared order."""
+        learns that none of their decks holds that way, in the shared order."""
         condition = Concept.id.in_(select(links.c.concept_id).where(links.c.topic_id.in_(topic_ids)))
         if not started_here:
             return condition
@@ -63,7 +63,7 @@ def apply_topic_filter(
             condition,
             and_(
                 Concept.id.in_(select(ConceptTopic.concept_id).where(ConceptTopic.topic_id.in_(topic_ids))),
-                Concept.id.in_(started_concept_ids(user_id, learning_language)),
+                Concept.id.in_(started_outside_followed_packs(user_id, learning_language, links)),
             ),
         )
 
@@ -437,11 +437,12 @@ def count_concepts_per_topic(
         return counts
     in_topic = select(links.c.topic_id, links.c.concept_id).where(links.c.topic_id.in_(unique_topic_ids))
     if learning_language is not None and user_id is not None:
-        # As the list shows them: a card the user already learns also counts in its shared pack.
+        # As the list shows them: a card the user already learns whose pack in this language they
+        # do not follow counts in its shared pack. Any other counts once, in its own pack.
         in_topic = in_topic.union(
             select(ConceptTopic.topic_id, ConceptTopic.concept_id).where(
                 ConceptTopic.topic_id.in_(unique_topic_ids),
-                ConceptTopic.concept_id.in_(started_concept_ids(user_id, learning_language)),
+                ConceptTopic.concept_id.in_(started_outside_followed_packs(user_id, learning_language, links)),
             )
         )
     in_topic = in_topic.subquery("in_topic")

@@ -220,6 +220,29 @@ def test_topic_counts_match_the_list(client: TestClient, test_user):
     assert response.json()["counts"][str(first)] == len(listed) == 2
 
 
+def test_started_card_of_a_followed_pack_counts_once(client: TestClient, test_user):
+    """Both packs followed: a card the learner studies is in its French pack only, not also in
+    the pack the shared order gives it, so a pack lists and counts its own cards."""
+    user, headers = test_user
+    with Session(engine) as session:
+        tag, first, second, a, b = _world(session, user.id, "fr", follow=2)
+        _start(session, user.id, a)
+        _start(session, user.id, b)
+
+    assert [i["concept_term"] for i in _dictionary(client, headers, user.id, tag, "fr", [first])] == [f"{tag}b"]
+    assert [i["concept_term"] for i in _dictionary(client, headers, user.id, tag, "fr", [second])] == [f"{tag}a"]
+    response = client.post(
+        "/api/v1/dictionary/topic-counts",
+        json={
+            "visible_language_codes": ["en", "fr"],
+            "items": [{"topic_id": first, "user_id": user.id}, {"topic_id": second, "user_id": user.id}],
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["counts"] == {str(first): 1, str(second): 1}
+
+
 def test_due_count_for_all_users_follows_the_language(test_user):
     """A due card of the French A1.1 that the shared order has in a pack the learner does not follow."""
     from datetime import datetime, timedelta

@@ -33,6 +33,26 @@ def started_concept_ids(user_id, language: str):
     )
 
 
+def started_outside_followed_packs(user_id, language: str, links):
+    """The cards ``user_id`` is learning in ``language`` that no deck they follow holds as the
+    language orders them (``links``: ``pack_links(language)``). Only these fall back on the pack
+    they have in the shared order; a card in a followed pack of the language is that pack's alone,
+    so it lists and counts once."""
+    followed = (
+        select(links.c.concept_id)
+        .select_from(links)
+        .join(
+            UserTopic,
+            and_(
+                UserTopic.topic_id == links.c.topic_id,
+                UserTopic.user_id == user_id,
+                UserTopic.subscribed == True,  # type: ignore  # noqa: E712
+            ),
+        )
+    )
+    return started_concept_ids(user_id, language).where(Lemma.concept_id.not_in(followed))
+
+
 def concept_dictionary_visible_for_user(user_id_column, learning_language: Optional[str] = None):
     """SQL condition: the concept is in this user's dictionary. Their own (unless it is on a public
     topic: then that topic decides, so unfollowing a word deck takes its cards away even from the
