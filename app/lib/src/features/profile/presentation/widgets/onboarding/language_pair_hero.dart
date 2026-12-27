@@ -8,15 +8,20 @@ import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// Two tilted flashcards on the language onboarding screen: the language the
 /// user speaks, an arrow, and the one they will learn (a "?" until chosen).
+/// A tap on a card is the screen's to answer ([onNativeTap], [onLearningTap]).
 class LanguagePairHero extends StatelessWidget {
   const LanguagePairHero({
     super.key,
     required this.native,
     required this.learning,
+    this.onNativeTap,
+    this.onLearningTap,
   });
 
   final Language? native;
   final Language? learning;
+  final VoidCallback? onNativeTap;
+  final VoidCallback? onLearningTap;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +31,7 @@ class LanguagePairHero extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _LanguageCard(language: native, angle: -0.07),
+          _LanguageCard(language: native, angle: -0.07, onTap: onNativeTap),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Icon(
@@ -35,7 +40,7 @@ class LanguagePairHero extends StatelessWidget {
               color: scheme.onSurface.withValues(alpha: 0.45),
             ),
           ),
-          _LanguageCard(language: learning, angle: 0.07),
+          _LanguageCard(language: learning, angle: 0.07, onTap: onLearningTap),
         ],
       ),
     );
@@ -43,10 +48,12 @@ class LanguagePairHero extends StatelessWidget {
 }
 
 class _LanguageCard extends StatelessWidget {
-  const _LanguageCard({required this.language, required this.angle});
+  const _LanguageCard(
+      {required this.language, required this.angle, this.onTap});
 
   final Language? language;
   final double angle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -56,69 +63,76 @@ class _LanguageCard extends StatelessWidget {
     final lang = language;
     return Transform.rotate(
       angle: angle,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 380),
-        switchInCurve: Curves.easeOutBack,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) => AnimatedBuilder(
-          animation: animation,
-          child: child,
-          builder: (context, child) => Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0015)
-              ..rotateY((1 - animation.value) * math.pi / 2),
-            child: Opacity(
-              opacity: animation.value.clamp(0.0, 1.0),
-              child: child,
-            ),
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: _card(context, theme, scheme, isLight, lang),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, ThemeData theme, ColorScheme scheme,
+      bool isLight, Language? lang) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 380),
+      switchInCurve: Curves.easeOutBack,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) => AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (context, child) => Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0015)
+            ..rotateY((1 - animation.value) * math.pi / 2),
+          child: Opacity(
+            opacity: animation.value.clamp(0.0, 1.0),
+            child: child,
           ),
         ),
-        child: Container(
-          key: ValueKey(lang?.code),
-          width: 112,
-          height: 150,
-          decoration: BoxDecoration(
-            color: lang == null
-                ? scheme.surface.withValues(alpha: isLight ? 0.6 : 0.3)
-                : scheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color:
-                  scheme.outline.withValues(alpha: lang == null ? 0.35 : 0.15),
-            ),
-            boxShadow: lang == null
-                ? null
-                : [
-                    BoxShadow(
-                      color:
-                          Colors.black.withValues(alpha: isLight ? 0.08 : 0.3),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+      ),
+      child: Container(
+        key: ValueKey(lang?.code),
+        width: 112,
+        height: 150,
+        decoration: BoxDecoration(
+          color: lang == null
+              ? scheme.surface.withValues(alpha: isLight ? 0.6 : 0.3)
+              : scheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: scheme.outline.withValues(alpha: lang == null ? 0.35 : 0.15),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-          child: lang == null
-              ? Center(
-                  child: Text(
-                    '?',
-                    style: TextStyle(
-                      fontFamily: AppTypography.wordFontFamily,
-                      fontSize: 52,
-                      color: scheme.onSurface.withValues(alpha: 0.3),
-                    ),
+          boxShadow: lang == null
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isLight ? 0.08 : 0.3),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
                   ),
-                )
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    LanguageFlagWidget(languageCode: lang.code, size: 56),
-                    const SizedBox(height: 12),
-                    _LanguageName(name: getLanguageDisplayName(context, lang)),
-                  ],
-                ),
+                ],
         ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+        child: lang == null
+            ? Center(
+                child: Text(
+                  '?',
+                  style: TextStyle(
+                    fontFamily: AppTypography.wordFontFamily,
+                    fontSize: 52,
+                    color: scheme.onSurface.withValues(alpha: 0.3),
+                  ),
+                ),
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  LanguageFlagWidget(languageCode: lang.code, size: 56),
+                  const SizedBox(height: 12),
+                  _LanguageName(name: getLanguageDisplayName(context, lang)),
+                ],
+              ),
       ),
     );
   }
