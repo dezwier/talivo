@@ -75,8 +75,11 @@ class _HomeState extends State<_Home> {
                 itemCount: 3,
                 initialIndex: open!,
                 onClose: () => setState(() => open = null),
-                tileRectOf: anchors.rectOf,
-                onReveal: anchors.reveal,
+                tiles: anchors.tiles(
+                  const [0, 1, 2],
+                  build: (context, i) =>
+                      CardTile(front: Text('tile $i'), back: Text('tile back $i'), onTap: null),
+                ),
                 itemBuilder: (context, i) => CardStackItem(key: ValueKey<String>('full-$i'), child: _card('$i')),
               ),
           ],
@@ -144,20 +147,31 @@ void main() {
     double opacityOf(String text) => tester
         .widgetList<Opacity>(find.ancestor(of: find.text(text), matching: find.byType(Opacity)))
         .map((o) => o.opacity)
-        .reduce((a, b) => a * b);
+        .fold(1.0, (a, b) => a * b);
 
     await tester.tap(find.byKey(const ValueKey<String>('tile-1')));
     await tester.pump(); // built, unseen
     await tester.pump(); // measured: the morph starts at the small card
     await tester.pump(const Duration(milliseconds: 20));
+    // The small card's own face travels on the shape; the grid's one is not drawn meanwhile.
+    final face = find.byKey(const ValueKey<String>(CardStackView.morphTileKey));
+    expect(face, findsOneWidget);
+    expect(find.descendant(of: face, matching: find.text('tile 1')), findsOneWidget);
+    bool inGrid() => tester
+        .widget<Visibility>(
+            find.ancestor(of: find.byKey(const ValueKey<String>('tile-1')), matching: find.byType(Visibility)).first)
+        .visible;
+    expect(inGrid(), isFalse, reason: 'the grid\'s own is not drawn');
+    expect(tile.inflate(12).contains(tester.getRect(face).center), isTrue);
     final early = shown();
     expect(tile.inflate(40).contains(early.center), isTrue, reason: 'still about where its small card is');
-    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump(const Duration(milliseconds: 220));
     final midway = shown();
     expect(midway.width, greaterThan(early.width), reason: 'growing');
     expect(opacityOf('front 2'), inExclusiveRange(0, 1), reason: 'the next card fades in');
     await tester.pumpAndSettle();
     final full = shown();
+    expect(face, findsNothing, reason: 'the full card stands alone');
     expect(full.width, greaterThan(midway.width));
     expect(opacityOf('front 2'), 1);
     expect(tester.takeException(), isNull);
@@ -175,6 +189,7 @@ void main() {
     expect(tile.inflate(60).contains(late.center), isTrue, reason: 'nearly back in its small card');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsNothing);
+    expect(inGrid(), isTrue, reason: 'its small card is back in the grid');
     expect(tester.takeException(), isNull);
   });
 

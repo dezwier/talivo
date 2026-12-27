@@ -264,6 +264,15 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
     }
   }
 
+  /// A word's small card.
+  Widget _tile(PairedDictionaryItem item, {required VoidCallback? onTap}) => WordCardTile(
+        item: item,
+        nativeLanguage: widget.currentUser.langNative,
+        learningLanguage: widget.currentUser.langLearning,
+        test: CardsView.instance.test,
+        onTap: onTap,
+      );
+
   Widget _content() {
     final content = DictionaryItemsDrawerContent(
       isLoading: _isLoading,
@@ -310,13 +319,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
                     final item = _items[index];
                     return _tileAnchors.anchor(
                       item.conceptId,
-                      WordCardTile(
-                        item: item,
-                        nativeLanguage: widget.currentUser.langNative,
-                        learningLanguage: widget.currentUser.langLearning,
-                        test: CardsView.instance.test,
-                        onTap: () => setState(() => _openConceptId = item.conceptId),
-                      ),
+                      _tile(item, onTap: () => setState(() => _openConceptId = item.conceptId)),
                     );
                   },
                 ),
@@ -336,12 +339,10 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
             initialIndex: open,
             onClose: () => setState(() => _openConceptId = null),
             onNearEnd: () => _loadDictionaryItems(loadMore: true),
-            tileRectOf: (index) => _tileAnchors.rectOf(index < _items.length ? _items[index].conceptId : null),
-            onReveal: (index) {
-              if (index < _items.length) {
-                _tileAnchors.reveal(_items[index].conceptId, order: [for (final item in _items) item.conceptId]);
-              }
-            },
+            tiles: _tileAnchors.tiles(
+              [for (final item in _items) item.conceptId],
+              build: (context, id) => _tile(_items.firstWhere((item) => item.conceptId == id), onTap: null),
+            ),
             // As wide as a phone's card on a wider screen.
             itemBuilder: (context, index) => Center(
               child: ConstrainedBox(

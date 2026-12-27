@@ -175,11 +175,20 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
       itemCount: cards.length,
       initialIndex: cards.indexWhere((card) => card.key == _open),
       onClose: () => setState(() => _open = null),
-      tileRectOf: (index) => _tileAnchors.rectOf(index < cards.length ? cards[index].key : null),
       // The decks' rows are not all as long: a symbol the grid has not built is not reached.
-      onReveal: (index) {
-        if (index < cards.length) _tileAnchors.reveal(cards[index].key);
-      },
+      tiles: _tileAnchors.tiles(
+        [for (final card in cards) card.key],
+        rows: false,
+        radius: 14,
+        build: (context, key) => LayoutBuilder(
+          builder: (context, box) => SymbolBoardTile(
+            board: board,
+            card: cards.firstWhere((card) => card.key == key),
+            height: box.maxHeight,
+            onTap: null,
+          ),
+        ),
+      ),
       itemBuilder: (context, index) {
         final card = cards[index];
         return CardStackItem(

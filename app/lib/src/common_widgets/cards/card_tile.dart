@@ -96,16 +96,77 @@ class CardTileRow extends StatelessWidget {
   }
 }
 
+/// A grid's small cards as its full cards see them ([CardStackView.tiles]), by the index both
+/// know a card by: where one is on screen ([rectOf], global; null when the grid has not built
+/// it), bringing one on screen ([reveal]), hiding the one that is becoming its full card
+/// ([hide]; null: none), and a small card's face to draw on the way ([build], in a box as large
+/// as the small card). [radius] is a small card's corners.
+class CardStackTiles {
+  const CardStackTiles({
+    required this.rectOf,
+    required this.reveal,
+    required this.hide,
+    required this.build,
+    this.radius = 12,
+  });
+
+  final Rect? Function(int index) rectOf;
+  final void Function(int index) reveal;
+  final void Function(int? index) hide;
+  final Widget Function(BuildContext context, int index) build;
+  final double radius;
+}
+
 /// Where the small cards of a Cards grid are, by what each shows ([T]: a concept's id, a symbol's
-/// key, a step's id): the full cards open out of them and close back into them
-/// ([CardStackView.tileRectOf], [CardStackView.onReveal]). A grid wraps each small card in
-/// [anchor].
+/// key, a step's id). A grid wraps each small card in [anchor] and hands its full cards
+/// [tiles].
 class CardGridAnchors<T extends Object> {
   final _keys = <T, GlobalKey>{};
 
+  /// The small card that is becoming its full card: not drawn in the grid meanwhile.
+  final ValueNotifier<T?> _hidden = ValueNotifier<T?>(null);
+
   /// [tile], findable as [id]'s small card.
-  Widget anchor(T id, Widget tile) =>
-      KeyedSubtree(key: _keys.putIfAbsent(id, () => GlobalKey(debugLabel: 'card-tile-$id')), child: tile);
+  Widget anchor(T id, Widget tile) => KeyedSubtree(
+        key: _keys.putIfAbsent(id, () => GlobalKey(debugLabel: 'card-tile-$id')),
+        child: ValueListenableBuilder<T?>(
+          valueListenable: _hidden,
+          child: tile,
+          builder: (context, hidden, tile) => Visibility(
+            visible: hidden != id,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: tile!,
+          ),
+        ),
+      );
+
+  /// The grid's small cards for its full cards: [order] is what the cards show, in the full
+  /// cards' order, and [build] the small card of one. [rows] false: the rows are not as high as
+  /// each other, so a small card the grid has not built is not brought on screen.
+  CardStackTiles tiles(
+    List<T> order, {
+    required Widget Function(BuildContext context, T id) build,
+    bool rows = true,
+    double radius = 12,
+    double spacing = CardTileRow.defaultSpacing,
+  }) {
+    T? at(int? index) => index != null && index >= 0 && index < order.length ? order[index] : null;
+    return CardStackTiles(
+      rectOf: (index) => rectOf(at(index)),
+      reveal: (index) {
+        final id = at(index);
+        if (id != null) reveal(id, order: rows ? order : null, spacing: spacing);
+      },
+      hide: (index) => _hidden.value = at(index),
+      build: (context, index) {
+        final id = at(index);
+        return id == null ? const SizedBox.shrink() : build(context, id);
+      },
+      radius: radius,
+    );
+  }
 
   RenderBox? _box(T? id) {
     final box = id == null ? null : _keys[id]?.currentContext?.findRenderObject();

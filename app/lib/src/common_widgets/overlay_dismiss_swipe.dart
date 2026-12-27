@@ -13,6 +13,7 @@ Widget overlayDismissScope({
   required Widget child,
   Widget? underlay,
   Key? edgeKey,
+  bool opaque = true,
 }) {
   if (!enabled) return child;
   return LockScaffoldDrawerDrag(
@@ -20,6 +21,7 @@ Widget overlayDismissScope({
       onDismiss: onDismiss,
       underlay: underlay,
       edgeKey: edgeKey,
+      opaque: opaque,
       child: child,
     ),
   );
@@ -38,7 +40,12 @@ class OverlayDismissSwipe extends StatefulWidget {
     this.underlay,
     this.enabled = true,
     this.edgeKey,
+    this.opaque = true,
   });
+
+  /// False: the overlay paints its own ground, and what lies under it may show through
+  /// (full cards opening out of their grid).
+  final bool opaque;
 
   final VoidCallback onDismiss;
   final Widget child;
@@ -52,8 +59,7 @@ class OverlayDismissSwipe extends StatefulWidget {
   State<OverlayDismissSwipe> createState() => _OverlayDismissSwipeState();
 }
 
-class _OverlayDismissSwipeState extends State<OverlayDismissSwipe>
-    with SingleTickerProviderStateMixin {
+class _OverlayDismissSwipeState extends State<OverlayDismissSwipe> with SingleTickerProviderStateMixin {
   static const _distanceFraction = 0.22;
   static const _velocityThreshold = 400.0;
 
@@ -179,11 +185,13 @@ class _OverlayDismissSwipeState extends State<OverlayDismissSwipe>
           ),
         Transform.translate(
           offset: Offset(sign * _visualDx, 0),
-          child: Material(
-            elevation: _visualDx > 0 ? 8 : 0,
-            color: scheme.surface,
-            child: widget.child,
-          ),
+          child: widget.opaque
+              ? Material(
+                  elevation: _visualDx > 0 ? 8 : 0,
+                  color: scheme.surface,
+                  child: widget.child,
+                )
+              : widget.child,
         ),
         Positioned(
           left: _rtl ? null : 0,
@@ -192,8 +200,7 @@ class _OverlayDismissSwipeState extends State<OverlayDismissSwipe>
           bottom: 0,
           width: OverlayDismissSwipe.edgeWidth,
           child: GestureDetector(
-            key: widget.edgeKey ??
-                const ValueKey<String>('overlay-dismiss-edge-back'),
+            key: widget.edgeKey ?? const ValueKey<String>('overlay-dismiss-edge-back'),
             dragStartBehavior: DragStartBehavior.start,
             behavior: HitTestBehavior.translucent,
             onHorizontalDragStart: (_) {

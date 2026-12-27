@@ -169,10 +169,11 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
       itemCount: steps.length,
       initialIndex: steps.indexWhere((step) => step.id == _open),
       onClose: () => setState(() => _open = null),
-      tileRectOf: (index) => _tileAnchors.rectOf(index < steps.length ? steps[index].id : null),
-      onReveal: (index) {
-        if (index < steps.length) _tileAnchors.reveal(steps[index].id, order: [for (final step in steps) step.id]);
-      },
+      tiles: _tileAnchors.tiles(
+        [for (final step in steps) step.id],
+        build: (context, id) => _tile(steps.firstWhere((step) => step.id == id), onTap: null),
+        radius: TheoryDeckTile.radius,
+      ),
       itemBuilder: (context, index) {
         final step = steps[index];
         final card = _controller.cardOf(step.id);
@@ -240,16 +241,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
                     height: TheoryDeckTile.height,
                     children: [
                       for (final step in steps.skip(row * columns).take(columns))
-                        _tileAnchors.anchor(
-                          step.id,
-                          TheoryDeckTile(
-                            step: step,
-                            card: _controller.cardOf(step.id),
-                            pending: _controller.keyPending(step.id),
-                            test: CardsView.instance.test,
-                            onTap: () => setState(() => _open = step.id),
-                          ),
-                        ),
+                        _tileAnchors.anchor(step.id, _tile(step, onTap: () => setState(() => _open = step.id))),
                     ],
                   ),
                 ),
@@ -261,6 +253,15 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
       ),
     ];
   }
+
+  /// A rule's small card.
+  Widget _tile(CourseStep step, {required VoidCallback? onTap}) => TheoryDeckTile(
+        step: step,
+        card: _controller.cardOf(step.id),
+        pending: _controller.keyPending(step.id),
+        test: CardsView.instance.test,
+        onTap: onTap,
+      );
 
   /// Around the grid.
   static const gridPadding = EdgeInsets.fromLTRB(16, 8, 16, 0);

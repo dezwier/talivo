@@ -54,6 +54,16 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
         });
         final items = _hubDisplayItems();
         final test = CardsView.instance.test;
+        // A word's small card.
+        Widget wordTile(PairedDictionaryItem item, VoidCallback? onTap) => WordCardTile(
+              item: item,
+              // The logged-out dummy card is English and Italian.
+              nativeLanguage: item.conceptId == 0 ? 'en' : _controller.sourceLanguageCode,
+              learningLanguage: item.conceptId == 0 ? 'it' : _controller.targetLanguageCode,
+              test: test && item.conceptId != 0,
+              onTap: onTap,
+            );
+
         return DictionaryScreenBody(
           scrollController: _scrollController,
           scaffoldKey: _scaffoldKey,
@@ -81,14 +91,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
             final item = items[index];
             return _tileAnchors.anchor(
               item.conceptId,
-              WordCardTile(
-                item: item,
-                // The logged-out dummy card is English and Italian.
-                nativeLanguage: item.conceptId == 0 ? 'en' : _controller.sourceLanguageCode,
-                learningLanguage: item.conceptId == 0 ? 'it' : _controller.targetLanguageCode,
-                test: test && item.conceptId != 0,
-                onTap: () => _updateDictionaryScreenState(() => _openConceptId = item.conceptId),
-              ),
+              wordTile(item, () => _updateDictionaryScreenState(() => _openConceptId = item.conceptId)),
             );
           },
           fullCards: _openConceptId == null || items.isEmpty
@@ -99,12 +102,10 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
                   initialIndex: items.indexWhere((item) => item.conceptId == _openConceptId),
                   onClose: () => _updateDictionaryScreenState(() => _openConceptId = null),
                   onNearEnd: _controller.loadMoreDictionary,
-                  tileRectOf: (index) => _tileAnchors.rectOf(index < items.length ? items[index].conceptId : null),
-                  onReveal: (index) {
-                    if (index < items.length) {
-                      _tileAnchors.reveal(items[index].conceptId, order: [for (final item in items) item.conceptId]);
-                    }
-                  },
+                  tiles: _tileAnchors.tiles(
+                    [for (final item in items) item.conceptId],
+                    build: (context, id) => wordTile(items.firstWhere((item) => item.conceptId == id), null),
+                  ),
                   // As wide as a phone's card on a wider screen.
                   itemBuilder: (context, index) => Center(
                     child: ConstrainedBox(
