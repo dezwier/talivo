@@ -38,6 +38,7 @@ class SymbolLessonController extends ChangeNotifier {
   SymbolLessonKind? _kind;
   String? _native;
   String? _learning;
+  SymbolBoard? _board;
   List<Exercise> _exercises = const [];
   int _index = 0;
   bool _active = false;
@@ -56,6 +57,9 @@ class SymbolLessonController extends ChangeNotifier {
   bool get onScreen => _active || _showReport;
   String? get nativeLanguage => _native;
   String? get learningLanguage => _learning;
+
+  /// The board the lesson on screen was built from: its report dresses the symbols as it does.
+  SymbolBoard? get board => _board;
   List<SymbolAnswer> get symbolAnswers => _tracking.symbolAnswers;
   bool get hasAnswers => _tracking.hasAnswers;
 
@@ -86,11 +90,11 @@ class SymbolLessonController extends ChangeNotifier {
     _kind = kind;
     _native = nativeLanguage;
     _learning = board.learningLanguage;
+    _board = board;
     _exercises = exercises;
     _index = 0;
     _showReport = false;
     _active = true;
-    // The handwriting model is fetched while the first exercises are read.
     // The handwriting model is fetched while the first exercises are read.
     unawaited(MlKitHandwritingReader.instance.prepare(board.learningLanguage));
     _notify();

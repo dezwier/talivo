@@ -28,6 +28,7 @@ class SymbolLessonView extends StatelessWidget {
         performances: const [],
         exercises: controller.exercises,
         symbolAnswers: controller.symbolAnswers,
+        symbolBoard: controller.board,
         nativeLanguageCode: controller.nativeLanguage,
         learningLanguageCode: controller.learningLanguage,
         onDone: onReportDone,

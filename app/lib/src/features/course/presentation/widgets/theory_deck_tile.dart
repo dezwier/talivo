@@ -31,7 +31,7 @@ class TheoryDeckTile extends StatelessWidget {
 
   /// The card is on its way: a pulse where its key goes.
   final bool pending;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   /// The Cards view (the full cards open on their question): a change shows the front again.
   final bool test;

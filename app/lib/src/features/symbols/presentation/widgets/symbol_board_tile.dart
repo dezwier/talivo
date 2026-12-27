@@ -1,22 +1,34 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
+import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_card_art.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
 
-/// A symbol of a [board] as a cell of a grid (the Cards tab's, a bin's): its [SymbolTile] in its
-/// card's colour, as strong as it is learned ([tintStrength]), faint when not learned yet, with
-/// a dot when it is due and a check when mastered. It shows what the view picks ([SymbolsView]):
-/// the symbol with its sound, the symbol alone, the sound alone.
+/// A symbol of a [board] as a cell of a grid (the Cards tab's, a bin's, a lesson report's): its
+/// [SymbolTile] in its card's colour, as strong as it is learned ([tintStrength]), faint when not
+/// learned yet, with a dot when it is due and a check when mastered. It shows what the view
+/// picks ([SymbolsView]): the symbol with its sound, the symbol alone, the sound alone. Without
+/// a [board] (none in hand) it is dressed as the first deck's first row.
 class SymbolBoardTile extends StatelessWidget {
-  const SymbolBoardTile({super.key, required this.board, required this.card, required this.height, required this.onTap});
+  const SymbolBoardTile({
+    super.key,
+    required this.board,
+    required this.card,
+    required this.height,
+    required this.onTap,
+    this.dimmed,
+  });
 
-  final SymbolBoard board;
+  final SymbolBoard? board;
   final SymbolCard card;
   final double height;
   final VoidCallback? onTap;
+
+  /// Faint; null: when the symbol is not learned yet.
+  final bool? dimmed;
 
   /// Between the cells of a symbols grid, and between its rows.
   static const gap = 8.0;
@@ -24,8 +36,8 @@ class SymbolBoardTile extends StatelessWidget {
   /// How many symbols stand across, the same for every deck so every box is as wide: as many as
   /// the first row taught (a, i, u, e, o: five; an Amharic letter's vowel orders: seven). A row
   /// with fewer ends before the right edge.
-  static int columnsFor(SymbolBoard board) {
-    final first = board.decks.isEmpty || board.decks.first.groups.isEmpty ? 5 : board.decks.first.groups.first.symbols.length;
+  static int columnsFor(SymbolBoard? board) {
+    final first = board == null || board.decks.isEmpty || board.decks.first.groups.isEmpty ? 5 : board.decks.first.groups.first.symbols.length;
     return first > 7 ? 5 : first.clamp(3, 7);
   }
 
@@ -47,8 +59,9 @@ class SymbolBoardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strength = tintStrength(card, board.leitner.graduationBin);
-    final look = SymbolCardLook.of(board, card) ?? const SymbolCardLook();
+    final board = this.board;
+    final strength = tintStrength(card, board?.leitner.graduationBin ?? LeitnerSettings.defaultGraduationBin);
+    final look = (board == null ? null : SymbolCardLook.of(board, card)) ?? const SymbolCardLook();
     final colour = SymbolCardArt(deckIndex: look.deckIndex, groupIndex: look.groupIndex).palette.background;
     return ValueListenableBuilder<SymbolsViewMode>(
       valueListenable: SymbolsView.instance,
@@ -56,7 +69,7 @@ class SymbolBoardTile extends StatelessWidget {
         card: card,
         size: height,
         expand: true,
-        dimmed: !card.inDeck,
+        dimmed: dimmed ?? !card.inDeck,
         showSymbol: view != SymbolsViewMode.sound,
         showSound: view != SymbolsViewMode.symbol,
         tint: strength > 0 ? colour.withValues(alpha: strength) : null,

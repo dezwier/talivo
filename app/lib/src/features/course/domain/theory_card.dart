@@ -221,6 +221,21 @@ class CourseStep {
   /// A card not in the deck yet of a level the learner needs Premium for.
   final bool locked;
 
+  /// The step of a [card] in hand (a lesson's), as learned as the card says.
+  factory CourseStep.ofCard(TheoryCard card) => CourseStep(
+        id: card.id,
+        name: card.name,
+        topic: card.topic,
+        category: card.category,
+        cefr: card.cefr,
+        step: card.step,
+        title: card.content.title.isNotEmpty ? card.content.title : card.name,
+        hasCard: true,
+        inDeck: true,
+        leitnerBin: card.leitnerBin,
+        graduated: card.graduated,
+      );
+
   factory CourseStep.fromJson(Map<String, dynamic> json) => CourseStep(
         id: _int(json['id']),
         name: _str(json['name']),

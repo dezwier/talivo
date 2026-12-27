@@ -8,22 +8,18 @@ import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart'
 
 /// Two compact turnable tiles per row, all cells as tall as the tallest one.
 /// Not scrollable itself, so a turning tile shows whole within the page.
-/// Used by the discovery summary and the lesson report.
+/// Used by the discovery summary.
 class DiscoverySummaryTileGrid extends StatelessWidget {
   const DiscoverySummaryTileGrid({
     super.key,
     required this.items,
     this.nativeLanguage,
     this.learningLanguage,
-    this.nativeFirst = false,
   });
 
   final List<PairedDictionaryItem> items;
   final String? nativeLanguage;
   final String? learningLanguage;
-
-  /// Native word on the front of each tile (see [DiscoverySummaryFlipTile.nativeFirst]).
-  final bool nativeFirst;
 
   static const double crossAxisSpacing = 12.0;
   static const double mainAxisSpacing = 16.0;
@@ -110,7 +106,6 @@ class DiscoverySummaryTileGrid extends StatelessWidget {
       nativeLanguage: nativeLanguage,
       learningLanguage: learningLanguage,
       learningFontSizingContext: fontSizingContext,
-      nativeFirst: nativeFirst,
     );
   }
 }

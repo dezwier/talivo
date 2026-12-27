@@ -6,24 +6,30 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/common/discovery_summary_tile_grid.dart';
+import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/word_card_tile.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_answer.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
-import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_board_tile.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Report shown at the end of a lesson: the score (exercises correct out of
-/// exercises done), then the lesson's cards as compact turnable tiles, two per
-/// row, the native word in front so the learner can test themselves again. Cards with a mistake or a hint come first under "Review"; the cards
-/// answered right every time follow under "Others" (or under "Review" when no
-/// card had a mistake or hint). Theory cards of the lesson ([theoryAnswers]) are listed
-/// by their title in the same sections; their questions count in the score. So are the lesson's
-/// symbols ([symbolAnswers]), as tiles; every answer on one but its discovery counts.
+/// exercises done), then the lesson's cards as the small cards of their Cards tab's grid, as
+/// large as there ([WordCardTile], [TheoryDeckTile], [SymbolBoardTile]); a word has its native
+/// side in front so the learner can test themselves again. Cards with a mistake or a hint come
+/// first under "Review"; the cards answered right every time follow under "Others" (or under
+/// "Review" when no card had a mistake or hint). Theory cards of the lesson ([theoryAnswers])
+/// stand in the same sections; their questions count in the score. So do the lesson's symbols
+/// ([symbolAnswers]); every answer on one but its discovery counts.
 class LessonReportCardWidget extends StatelessWidget {
   final List<ExercisePerformance> performances;
   final List<Exercise> exercises;
   final List<TheoryAnswer> theoryAnswers;
   final List<SymbolAnswer> symbolAnswers;
+
+  /// The board a symbols lesson was built from: its symbols are dressed and sized as on it.
+  final SymbolBoard? symbolBoard;
   final String? nativeLanguageCode;
   final String? learningLanguageCode;
   final VoidCallback onDone;
@@ -34,6 +40,7 @@ class LessonReportCardWidget extends StatelessWidget {
     required this.exercises,
     this.theoryAnswers = const [],
     this.symbolAnswers = const [],
+    this.symbolBoard,
     required this.nativeLanguageCode,
     required this.learningLanguageCode,
     required this.onDone,
@@ -240,38 +247,87 @@ class LessonReportCardWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildGrid(List<PairedDictionaryItem> items) {
-    return DiscoverySummaryTileGrid(
-      items: items,
-      nativeLanguage: nativeLanguageCode,
-      learningLanguage: learningLanguageCode,
-      nativeFirst: true,
+  /// Rows of a Cards grid: [tiles] in rows of [columnsFor] across, [heightFor] high. Rows, not
+  /// a grid view: a turning tile is clipped to the nearest scroll view, which must be the page's.
+  static Widget _rows(
+    List<Widget> tiles, {
+    required int Function(double width) columnsFor,
+    required double Function(double cellWidth) heightFor,
+    double spacing = CardTileRow.defaultSpacing,
+  }) {
+    if (tiles.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: CardTileRow.defaultSpacing),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = columnsFor(constraints.maxWidth);
+          final height = heightFor(CardTileRow.cellWidth(constraints.maxWidth, columns, spacing: spacing));
+          return Column(
+            children: [
+              for (var start = 0; start < tiles.length; start += columns)
+                Padding(
+                  padding: EdgeInsets.only(top: start == 0 ? 0 : spacing),
+                  child: CardTileRow(
+                    columns: columns,
+                    height: height,
+                    spacing: spacing,
+                    children: tiles.skip(start).take(columns).toList(),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 
+  /// The words, as the Words grid shows them in its test view: the native word in front.
+  Widget _buildGrid(List<PairedDictionaryItem> items) => _rows(
+        [
+          for (final item in items)
+            WordCardTile(
+              item: item,
+              nativeLanguage: nativeLanguageCode,
+              learningLanguage: learningLanguageCode,
+              test: true,
+              onTap: null,
+            ),
+        ],
+        columnsFor: CardTileRow.columnsFor,
+        heightFor: WordCardTile.heightFor,
+      );
+
+  /// The symbols, as the Symbols grid shows them; one the lesson just taught is not faint.
   Widget _buildSymbolTiles(List<SymbolCard> cards) {
-    if (cards.isEmpty) return const SizedBox.shrink();
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [for (final card in cards) SymbolTile(card: card)],
-    );
-  }
-
-  Widget _buildTheoryList(List<TheoryCard> cards) {
-    if (cards.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    final columns = SymbolBoardTile.columnsFor(symbolBoard);
+    return _rows(
+      [
         for (final card in cards)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _TheoryReportTile(card: card),
+          LayoutBuilder(
+            builder: (context, cell) => SymbolBoardTile(
+              board: symbolBoard,
+              card: card,
+              height: cell.maxHeight,
+              dimmed: false,
+              onTap: null,
+            ),
           ),
       ],
+      columnsFor: (_) => columns,
+      heightFor: SymbolBoardTile.cellHeight,
+      spacing: SymbolBoardTile.gap,
     );
   }
+
+  /// The rules, as the Theory grid shows them.
+  Widget _buildTheoryList(List<TheoryCard> cards) => _rows(
+        [
+          for (final card in cards)
+            TheoryDeckTile(step: CourseStep.ofCard(card), card: card, pending: false, onTap: null),
+        ],
+        columnsFor: CardTileRow.columnsFor,
+        heightFor: (_) => TheoryDeckTile.height,
+      );
 
   Widget _buildSectionTitle(BuildContext context, String title) {
     return Padding(
@@ -339,54 +395,6 @@ class LessonReportCardWidget extends StatelessWidget {
               style: theme.textTheme.bodyMedium,
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// A theory card in the report: its image (or a book) and its title.
-class _TheoryReportTile extends StatelessWidget {
-  const _TheoryReportTile({required this.card});
-
-  final TheoryCard card;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final title =
-        card.content.title.isNotEmpty ? card.content.title : card.name;
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox.square(
-              dimension: 44,
-              child: ColoredBox(
-                color: scheme.primaryContainer.withValues(alpha: 0.7),
-                child: Icon(Icons.menu_book_rounded,
-                    size: 22, color: scheme.onPrimaryContainer),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
         ],
       ),
     );

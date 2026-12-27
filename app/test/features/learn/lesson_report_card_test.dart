@@ -8,8 +8,9 @@ import 'package:archipelago/src/features/course/domain/theory_lesson.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/common/discovery_summary_flip_tile.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/common/discovery_summary_tile_grid.dart';
+import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/word_card_tile.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
 
 import '../../support/exercise_fixtures.dart';
@@ -61,12 +62,9 @@ Future<void> _pump(
   );
 }
 
-List<int> _gridConceptIds(WidgetTester tester, int gridIndex) => tester
-    .widgetList<DiscoverySummaryTileGrid>(find.byType(DiscoverySummaryTileGrid))
-    .elementAt(gridIndex)
-    .items
-    .map((i) => i.conceptId)
-    .toList();
+/// The words of the report's tiles, in order.
+List<int> _conceptIds(WidgetTester tester) =>
+    tester.widgetList<WordCardTile>(find.byType(WordCardTile)).map((t) => t.item.conceptId).toList();
 
 void main() {
   final a1 = _exercise('a1', 1, 'perro');
@@ -93,31 +91,33 @@ void main() {
     expect(find.text('Others'), findsOneWidget);
 
     // A card with any mistake or hint is under Review, once, in lesson order.
-    expect(_gridConceptIds(tester, 0), [1, 2]);
-    expect(_gridConceptIds(tester, 1), [3, 4]);
-    expect(find.byType(DiscoverySummaryFlipTile), findsNWidgets(4));
+    expect(_conceptIds(tester), [1, 2, 3, 4]);
+    final others = tester.getTopLeft(find.text('Others')).dy;
+    expect(tester.getTopLeft(find.byType(WordCardTile).at(1)).dy, lessThan(others));
+    expect(tester.getTopLeft(find.byType(WordCardTile).at(2)).dy, greaterThan(others));
 
-    // Two tiles per row.
-    final first =
-        tester.getTopLeft(find.byType(DiscoverySummaryFlipTile).at(0));
-    final second =
-        tester.getTopLeft(find.byType(DiscoverySummaryFlipTile).at(1));
-    expect(first.dy, second.dy);
-    expect(second.dx, greaterThan(first.dx));
+    // The Words grid's small cards, as large as there: side by side, square.
+    final first = tester.getRect(find.byType(WordCardTile).at(0));
+    final second = tester.getRect(find.byType(WordCardTile).at(1));
+    expect(first.top, second.top);
+    expect(second.left, greaterThan(first.right));
+    final columns = CardTileRow.columnsFor(500 - 32);
+    expect(first.width, moreOrLessEquals(CardTileRow.cellWidth(500 - 32, columns)));
+    expect(first.height, moreOrLessEquals(first.width));
 
     // The native word is in front, to recall the word before turning the tile.
     final turnable = tester.widget<TurnableCard>(find.descendant(
-      of: find.byType(DiscoverySummaryFlipTile).first,
+      of: find.byType(WordCardTile).first,
       matching: find.byType(TurnableCard),
     ));
-    expect(turnable.front.key, DiscoverySummaryFlipTile.faceKey('en'));
-    expect(turnable.back.key, DiscoverySummaryFlipTile.faceKey('es'));
+    expect(turnable.front.key, WordCardTile.faceKey('en'));
+    expect(turnable.back.key, WordCardTile.faceKey('es'));
 
     // The page's scroll view is the only one around a tile: a turning tile is
-    // clipped to the nearest one, and the grid's would cut it off.
+    // clipped to the nearest one, and a grid's would cut it off.
     expect(
       find.ancestor(
-        of: find.byType(DiscoverySummaryFlipTile).first,
+        of: find.byType(WordCardTile).first,
         matching: find.byType(Scrollable),
       ),
       findsOneWidget,
@@ -134,8 +134,7 @@ void main() {
     expect(find.text('2/2'), findsOneWidget);
     expect(find.text('Review'), findsOneWidget);
     expect(find.text('Others'), findsNothing);
-    expect(find.byType(DiscoverySummaryTileGrid), findsOneWidget);
-    expect(_gridConceptIds(tester, 0), [1, 2]);
+    expect(_conceptIds(tester), [1, 2]);
   });
 
   group('theory cards', () {
@@ -160,7 +159,7 @@ void main() {
         );
 
     testWidgets(
-        'a theory lesson lists its cards by title; only questions count in the score',
+        'a theory lesson shows its cards as the Theory grid\'s tiles; only questions count in the score',
         (tester) async {
       await _pump(tester, theory, const [], theoryAnswers: [
         answer(lo, TheoryExerciseType.discovery, TheoryResult.success),
@@ -169,7 +168,9 @@ void main() {
         answer(gli, TheoryExerciseType.question, TheoryResult.hint),
       ]);
       expect(find.text('1/2'), findsOneWidget);
-      expect(find.byType(DiscoverySummaryTileGrid), findsNothing);
+      expect(find.byType(WordCardTile), findsNothing);
+      expect(find.byType(TheoryDeckTile), findsNWidgets(2));
+      expect(tester.getSize(find.byType(TheoryDeckTile).first).height, TheoryDeckTile.height);
       expect(find.text('Review'), findsOneWidget);
       expect(find.text('Others'), findsOneWidget);
       // The hinted card is under Review, the right one under Others.
@@ -193,7 +194,7 @@ void main() {
         ],
       );
       expect(find.text('2/2'), findsOneWidget);
-      expect(_gridConceptIds(tester, 0), [1]);
+      expect(_conceptIds(tester), [1]);
       expect(find.text('lo before z'), findsOneWidget);
       expect(find.text('Others'), findsNothing);
     });

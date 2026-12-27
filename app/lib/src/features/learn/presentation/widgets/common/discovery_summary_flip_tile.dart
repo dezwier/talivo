@@ -14,8 +14,7 @@ import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
 
 /// Compact turnable summary tile: learning (front) / native (back), image + flag + term
-/// [+ audio on the learning side]. With [nativeFirst] the native side is the front, so the
-/// learner can recall the word before turning it (the lesson report).
+/// [+ audio on the learning side].
 class DiscoverySummaryFlipTile extends StatelessWidget {
   const DiscoverySummaryFlipTile({
     super.key,
@@ -23,18 +22,12 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     this.nativeLanguage,
     this.learningLanguage,
     this.learningFontSizingContext,
-    this.nativeFirst = false,
   });
 
   final PairedDictionaryItem item;
   final String? nativeLanguage;
   final String? learningLanguage;
   final LearningFontSizingContext? learningFontSizingContext;
-  final bool nativeFirst;
-
-  /// The key of a face showing [card]'s language.
-  static ValueKey<String> faceKey(String languageCode) =>
-      ValueKey<String>('summary_face_${languageCode.toLowerCase()}');
 
   static const double _radius = 12;
 
@@ -329,7 +322,6 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
             ),
     );
     return DecoratedBox(
-      key: card == null ? null : faceKey(card.languageCode),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         border: Border.all(
@@ -387,8 +379,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
           decoration: talivoTurnableCardDecoration(_radius),
           outerPadding: EdgeInsets.zero,
           fixedFaceHeight: fill ? h : null,
-          front: nativeFirst ? nativeFace : learningFace,
-          back: nativeFirst ? learningFace : nativeFace,
+          front: learningFace,
+          back: nativeFace,
         );
         return fill ? SizedBox(width: w, height: h, child: turnable) : turnable;
       },

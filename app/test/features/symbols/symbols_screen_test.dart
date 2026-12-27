@@ -33,6 +33,7 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/sym
 
 import '../../support/pump_app.dart';
 import '../course/course_fakes.dart' show mockAudioPlayerChannels;
+import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_board_tile.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
 
 import 'symbol_fixtures.dart';
@@ -180,6 +181,11 @@ void main() {
     }
     expect(find.byType(LessonReportCardWidget), findsOneWidget);
     expect(find.byType(ExerciseCarouselWidget), findsNothing);
+    // Its symbols are the Symbols grid's tiles, as large as there.
+    final reported = find.descendant(of: find.byType(LessonReportCardWidget), matching: find.byType(SymbolBoardTile));
+    expect(reported, findsWidgets);
+    final cell = tester.getSize(reported.first);
+    expect(cell.height, SymbolBoardTile.heightFor(420 - 32, 5));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(sent, hasLength(1));
