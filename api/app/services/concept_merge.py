@@ -166,6 +166,33 @@ def refill_packs(bind) -> int:
     return moved
 
 
+def place_unplaced_cards(bind) -> int:
+    """A vocab pack's cards without a position (added to the pack by hand) take the free
+    positions of their level: the gaps in its packs, in learning order, so no card moves but
+    these. One without a free position in its level stays where it is. Returns how many got a
+    position."""
+    packs = vocab_packs(bind)
+    placed = 0
+    for band in dict.fromkeys(band for band, _, _ in packs):
+        topics = [topic_id for b, _, topic_id in packs if b == band]
+        rows = bind.execute(
+            sa.text("SELECT concept_id, topic_id, position FROM concept_topic WHERE topic_id IN :topics").bindparams(
+                sa.bindparam("topics", expanding=True)
+            ),
+            {"topics": topics},
+        ).fetchall()
+        taken = {(int(topic_id), int(position)) for _, topic_id, position in rows if position is not None}
+        free = [(topic_id, place) for topic_id in topics for place in range(1, PACK_SIZE + 1) if (topic_id, place) not in taken]
+        unplaced = sorted((topics.index(int(topic_id)), int(concept_id), int(topic_id)) for concept_id, topic_id, position in rows if position is None)
+        for (_, concept_id, topic_id), (target, place) in zip(unplaced, free):
+            bind.execute(
+                sa.text("UPDATE concept_topic SET topic_id = :target, position = :place WHERE concept_id = :concept AND topic_id = :topic"),
+                {"target": target, "place": place, "concept": concept_id, "topic": topic_id},
+            )
+            placed += 1
+    return placed
+
+
 def renumber_language_orders(bind) -> int:
     """For every language with an order of its own: the places of each level run 1..n again
     over the cards the level has now, in the order they had; cards without a place (new to the

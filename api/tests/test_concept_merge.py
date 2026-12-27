@@ -17,7 +17,7 @@ from app.models.models import (
     Topic,
     UserLemmaScript,
 )
-from app.services.concept_merge import merge_concepts, refill_packs, renumber_language_orders
+from app.services.concept_merge import merge_concepts, place_unplaced_cards, refill_packs, renumber_language_orders
 from app.services.pack_order_load import read_csv
 
 
@@ -112,6 +112,33 @@ def test_progress_moves_to_the_kept_card_and_the_packs_are_full_again(test_user)
     with engine.begin() as bind:
         assert merge_concepts(bind, rows) == 0
         assert refill_packs(bind) == 0
+
+
+def test_a_card_added_to_a_pack_by_hand_takes_the_free_position_of_its_level(test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        for code in ("en", "fr"):
+            ensure_lang(session, code)
+            ensure_script(session, code, script_id=1)
+        first, third, next_level = _pack(session, "A1.1 Vocab"), _pack(session, "A1.3 Vocab"), _pack(session, "A2.1 Vocab")
+        for n in range(1, 101):
+            _card(session, user.id, f"w{n}", first, n)
+            if n != 36:
+                _card(session, user.id, f"y{n}", third, n)
+        _card(session, user.id, "z1", next_level, 1)
+        extra = _card(session, user.id, "Good morning", first, None)
+        session.commit()
+
+    with engine.begin() as bind:
+        assert place_unplaced_cards(bind) == 1
+        assert place_unplaced_cards(bind) == 0
+
+    with Session(engine) as session:
+        link = session.exec(select(ConceptTopic).where(ConceptTopic.concept_id == extra)).one()
+        assert (link.topic_id, link.position) == (third, 36)
+        for pack in (first, third):
+            positions = session.exec(select(ConceptTopic.position).where(ConceptTopic.topic_id == pack)).all()
+            assert sorted(positions) == list(range(1, 101))
 
 
 def test_shipped_merge_list():
