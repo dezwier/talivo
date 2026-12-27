@@ -128,3 +128,43 @@ def test_analytics_events_reach_the_admin(client: TestClient, auth_headers: dict
     events = client.get("/api/v1/admin/lfd/analytics/events", params={"days": 7}).json()
     assert any(e["name"] == "app_open" for e in events["items"])
     assert analytics.forget("i:abc") == 1
+
+
+def test_users_overview_counts_cards_learned_lessons_and_exercises(client: TestClient, gateway):
+    from datetime import datetime, timedelta
+
+    from factories import make_card
+
+    from app.models.models import Exercise, Lesson
+
+    learner = make_user()
+    idle = make_user(created_at=datetime.utcnow() - timedelta(days=60))
+    now = datetime.utcnow()
+    with Session(engine) as session:
+        ensure_lang(session, "en")
+        cards = [make_card(session, user_id=learner.id, term=f"word {n}") for n in range(3)]
+        # Learned long ago: not in the last week.
+        make_card(session, user_id=idle.id, term="old", created_time=now - timedelta(days=40))
+        lesson = Lesson(user_id=learner.id, learning_language="en", kind="new", start_time=now, end_time=now)
+        session.add(lesson)
+        session.flush()
+        for card in cards[:2]:
+            session.add(Exercise(user_lemma_script_id=card.id, lesson_id=lesson.id, exercise_type="Discovery",
+                                 result="success", start_time=now, end_time=now))
+        session.commit()
+
+    body = client.get("/api/v1/admin/lfd/users/overview", params={"period": "7"}).json()
+    lines = {s["key"]: s for s in body["series"]}
+    assert list(lines) == ["users", "active", "signed_in", "new", "Cards learned", "Lessons", "Exercises"]
+    assert (lines["Cards learned"]["total"], lines["Lessons"]["total"], lines["Exercises"]["total"]) == (3, 1, 2)
+    assert lines["Cards learned"]["data"][-1] == 3 and len(body["labels"]) == 7
+    today = client.get("/api/v1/admin/lfd/users/overview", params={"period": "today"}).json()
+    assert {s["key"]: s["total"] for s in today["series"]}["Exercises"] == 2
+
+    people = client.get("/api/v1/admin/lfd/users/active", params={"period": "7", "sort": "Cards learned"}).json()
+    assert people["labels"] == ["Cards learned", "Lessons", "Exercises"]
+    first = people["items"][0]
+    assert first["id"] == learner.id and first["activity"] == {"Cards learned": 3, "Lessons": 1, "Exercises": 2}
+    assert idle.id not in [u["id"] for u in people["items"]]
+    assert idle.id in [u["id"] for u in client.get(
+        "/api/v1/admin/lfd/users/active", params={"period": "90", "limit": 200}).json()["items"]]

@@ -2,10 +2,12 @@
 
 Mounted at /api/v1/admin/lfd. Only the admin gateway (private.learnfromdata.ai) gets in.
 """
-from typing import Any
+from datetime import datetime
+from typing import Any, Callable
 
 from lfd_admin import AdminApp, admin_router
 from lfd_jobs.runlog import SqlRunLog
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.core.analytics import analytics
@@ -14,7 +16,16 @@ from app.core.database import engine, get_session
 from app.core.jobs import jobs
 from app.crons.config import cron_settings, load_cron_config, yaml_jobs
 from app.crons.topic_filter import topic_level_key
-from app.models.models import Language, Topic, User
+from app.models.models import (
+    Exercise,
+    Language,
+    Lesson,
+    Topic,
+    User,
+    UserLemmaScript,
+    UserSymbolCard,
+    UserTheoryCard,
+)
 from app.services.admin_cards.filters import language_names
 from app.services.generation_models import MODEL_JOBS, choices, default_model
 from app.services.language_availability_service import get_enabled_language_codes
@@ -40,6 +51,28 @@ def _columns(session: Session, users: list[User]) -> dict[int, dict[str, Any]]:
             "Time zone": u.timezone,
         }
         for u in users
+    }
+
+
+def _activity(session: Session, start: datetime, end: datetime, bucket: Callable[[Any], Any]) -> dict[str, list]:
+    """Analytics > Users: what each user did per day (or hour) of the period. A card is learned
+    when it enters the user's deck (a word, a rule or a symbol, at the end of its first lesson)."""
+
+    def counted(user_id: Any, at: Any, *joins: Any) -> list:
+        when = bucket(at)
+        query = select(user_id, when, func.count()).where(at >= start, at < end).group_by(user_id, when)
+        for join in joins:
+            query = query.join(join)
+        return list(session.exec(query).all())
+
+    return {
+        "Cards learned": [
+            *counted(UserLemmaScript.user_id, UserLemmaScript.created_time),
+            *counted(UserTheoryCard.user_id, UserTheoryCard.created_time),
+            *counted(UserSymbolCard.user_id, UserSymbolCard.created_time),
+        ],
+        "Lessons": counted(Lesson.user_id, Lesson.end_time),
+        "Exercises": counted(Lesson.user_id, Exercise.end_time, Exercise),
     }
 
 
@@ -77,6 +110,7 @@ router = admin_router(
         user_columns=_columns,
         user_filters={"Native": "lang_native", "Learning": "lang_learning"},
         user_filter_names=language_names,
+        user_activity=_activity,
         jobs=jobs,
         scheduled=lambda: load_cron_config().jobs,
         cron_defaults=yaml_jobs,
