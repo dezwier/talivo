@@ -165,7 +165,7 @@ void main() {
     expect(tile.inflate(12).contains(tester.getRect(face).center), isTrue);
     final early = shown();
     expect(tile.inflate(40).contains(early.center), isTrue, reason: 'still about where its small card is');
-    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pump(const Duration(milliseconds: 150));
     final midway = shown();
     expect(midway.width, greaterThan(early.width), reason: 'growing');
     expect(opacityOf('front 2'), inExclusiveRange(0, 1), reason: 'the next card fades in');
@@ -182,7 +182,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 240));
+    await tester.pump(const Duration(milliseconds: 190));
     expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsOneWidget, reason: 'still closing');
     final late = shown();
     expect(late.width, lessThan(full.width));

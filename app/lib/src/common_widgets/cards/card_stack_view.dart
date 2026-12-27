@@ -59,8 +59,8 @@ class CardStackView extends StatefulWidget {
   static const morphTileKey = 'card-stack-morph-tile';
 
   /// How long a small card takes to become its full card, and back.
-  static const openDuration = Duration(milliseconds: 440);
-  static const closeDuration = Duration(milliseconds: 360);
+  static const openDuration = Duration(milliseconds: 300);
+  static const closeDuration = Duration(milliseconds: 240);
 
   /// A full card's corners.
   static const cardRadius = 16.0;
