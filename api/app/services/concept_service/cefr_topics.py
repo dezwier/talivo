@@ -106,6 +106,22 @@ def _cefr_topic_ids_by_band(session: Session) -> dict[int, str]:
     return mapping
 
 
+def keep_stored_packs(session: Session, stored_topic_ids: set[int], sent_topic_ids: set[int]) -> set[int]:
+    """The decks a card save asks for, with its vocab packs as stored.
+
+    The dictionary shows a card in the pack its learning language puts it in (pack_view.py), and
+    a save sends that pack back. So a sent pack of a level the card is already in says "still in
+    this level", not "move it": the stored pack of that level stays and the sent one is dropped.
+    A level the save does not name is left (the card leaves its pack), and a pack of a level the
+    card is not in is a new pack, as before."""
+    band_by_topic_id = _cefr_topic_ids_by_band(session)
+    stored_bands = {band_by_topic_id[topic_id] for topic_id in stored_topic_ids if topic_id in band_by_topic_id}
+    sent_bands = {band_by_topic_id[topic_id] for topic_id in sent_topic_ids if topic_id in band_by_topic_id}
+    same_level = stored_bands & sent_bands
+    kept = {topic_id for topic_id in sent_topic_ids if band_by_topic_id.get(topic_id) not in same_level}
+    return kept | {topic_id for topic_id in stored_topic_ids if band_by_topic_id.get(topic_id) in same_level}
+
+
 def _on_sentences_topic(session: Session, topic_ids: list[int]) -> bool:
     if not topic_ids:
         return False

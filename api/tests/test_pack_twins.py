@@ -12,6 +12,7 @@ from app.models.lemma import Lemma
 from app.models.lemma_script import LemmaScript
 from app.models.topic import Topic
 from app.services.admin_concept_service import update_concept_admin
+from app.services.concept_service.crud import update_concept_logic
 from app.services.concept_service.pack_twins import PackTwinError, is_twin, term_key
 
 # Translations as production has them (part of each card's languages).
@@ -128,3 +129,30 @@ def test_a_pack_card_does_not_take_the_word_of_its_twin_but_other_edits_pass():
             _edit(session, admin.id, night, term="day")  # the old lemmas no longer count: same type
         session.expire_all()
         assert session.get(Concept, night.id).term == "night"
+
+
+def test_a_save_that_names_another_pack_of_the_level_leaves_the_card_in_its_pack():
+    """The dictionary shows a card in the pack its learning language puts it in, and a save sends
+    that pack back: it is not a move, also when the card has a twin in another level."""
+    with Session(engine) as session:
+        admin, _ = make_admin(session)
+        a1_3, a1_4, b1_5 = _pack(session, "A1.3 Vocab"), _pack(session, "A1.4 Vocab"), _pack(session, "B1.5 Vocab")
+        heavy = _card(session, "heavy", "adjective", {"lt": "sunkus"}, a1_4, position=45)
+        _card(session, "heavy", "adjective", {}, b1_5)  # an older twin in another level
+        deck = Topic(name="Mine", visibility=TopicVisibility.PUBLIC)
+        session.add(deck)
+        session.commit()
+
+        update_concept_logic(session, heavy.id, admin.id, term="heavy", topic_ids=[a1_3.id, deck.id])
+
+        session.expire_all()
+        assert _packs_of(session, heavy.id) == {a1_4.id, deck.id}
+        link = session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == heavy.id, ConceptTopic.topic_id == a1_4.id)
+        ).one()
+        assert link.position == 45
+        assert session.get(Concept, heavy.id).cefr == "A1"
+
+        update_concept_logic(session, heavy.id, admin.id, topic_ids=[deck.id])  # no pack named: it leaves
+        session.expire_all()
+        assert _packs_of(session, heavy.id) == {deck.id}

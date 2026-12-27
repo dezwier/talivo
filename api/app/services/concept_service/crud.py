@@ -24,7 +24,7 @@ from .acl import (
     user_can_edit_topic,
     validate_user_can_assign_to_topics,
 )
-from .cefr_topics import align_concept_cefr_and_topics
+from .cefr_topics import align_concept_cefr_and_topics, keep_stored_packs
 from .pack_twins import PackState, PackTwinError, check_pack_twin, pack_state
 
 logger = logging.getLogger(__name__)
@@ -150,7 +150,7 @@ def update_concept_logic(
             select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
         ).all()
         existing_topic_ids = {ct.topic_id for ct in existing_concept_topics}
-        requested_topic_ids = set(topic_ids)
+        requested_topic_ids = keep_stored_packs(session, existing_topic_ids, set(topic_ids))
         # Keep associations on topics the editor cannot manage (e.g. admin editing
         # a concept in another user's deck without that deck in the picker).
         preserved_topic_ids = {
