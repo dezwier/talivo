@@ -837,7 +837,7 @@ def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestCli
     # is the only A2 concept); with "only ... with users", only topics some user follows or owns.
     base = {k: v for k, v in SCOPE.items()}
     by_cefr = client.get(f"{BASE}/lemmas/stats", params={**base, "cefr": ["A2"]}, headers=world.headers).json()
-    assert {r["topic"] for r in by_cefr["by_language_topic"]} == {"A1.2 Vocab"} and by_cefr["packs_left_out"] == 0
+    assert {r["topic"] for r in by_cefr["by_language_topic"]} == {"A1.2 Vocab"} and by_cefr["packs_total"] == 1
     followed = client.get(
         f"{BASE}/lemmas/stats", params={**base, "cefr": ["A2"], "user_languages": True}, headers=world.headers,
     ).json()
@@ -993,9 +993,15 @@ def test_a_sentences_pack_gets_rows_like_a_words_pack(client: TestClient, world,
     monkeypatch.setattr(levels, "MAX_PACKS", 1)
     for level, rows in (("lemmas", "by_language_topic"), ("cards", "topic_pairs")):
         stats = client.get(f"{BASE}/{level}/stats", params=params, headers=world.headers).json()
-        assert stats["packs_left_out"] == 1
+        # The packs come a page at a time, in order (public packs by level, here by id), all of them.
+        assert (stats["packs_total"], stats["pack_skip"], stats["packs_per_page"]) == (2, 0, 1)
+        second = client.get(f"{BASE}/{level}/stats", params={**params, "pack_skip": 1}, headers=world.headers).json()
+        assert second["pack_skip"] == 1
+        past = client.get(f"{BASE}/{level}/stats", params={**params, "pack_skip": 9}, headers=world.headers).json()
+        assert past["pack_skip"] == 1  # past the end: the last page
         if level == "lemmas":
-            assert {r["topic"] for r in stats[rows]} == {"Easy Phrases"}
+            assert {r["topic"] for r in stats[rows]} | {r["topic"] for r in second[rows]} == {"A1.1 Vocab", "Easy Phrases"}
+            assert not {r["topic"] for r in stats[rows]} & {r["topic"] for r in second[rows]}
     # The nightly job's list takes the sentence first too: its pack has the most users.
     with Session(engine) as session:
         work = lemma_candidates(session, CardsFilter(languages=("nl",), user_languages=True))
