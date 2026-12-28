@@ -27,7 +27,7 @@ typedef LearningLanguageOrderedItem = Object;
 
 /// Sort keys for learning-language lists (profile cards, pickers).
 ///
-/// Descending priority: graduated unique words, then learning unique words.
+/// Descending priority: graduated, then learning; unique words and phrases together.
 class LanguageLearningSortMetrics {
   final int wordsLearned;
   final int learning;
@@ -41,8 +41,8 @@ class LanguageLearningSortMetrics {
 
   factory LanguageLearningSortMetrics.fromLanguageStat(LanguageStat stat) {
     return LanguageLearningSortMetrics(
-      wordsLearned: stat.uniqueWordsCount,
-      learning: stat.uniqueLearningWordsCount,
+      wordsLearned: stat.uniqueWordsCount + stat.phrasesGraduatedCount,
+      learning: stat.uniqueLearningWordsCount + stat.phrasesLearningCount,
     );
   }
 

@@ -153,6 +153,10 @@ class LearningLanguagesCard extends StatefulWidget {
     return columns > 3 && width < 400 ? 46 : 56;
   }
 
+  /// Kept free at the start of each count column, so a number or name that fills its column
+  /// does not touch its neighbour.
+  static const countColumnGap = 4.0;
+
   static const learningKey = 'languages-show-learning';
   static const graduatedKey = 'languages-show-graduated';
 
@@ -349,8 +353,9 @@ class _HeaderRow extends StatelessWidget {
       color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
       letterSpacing: 0.2,
     );
-    Widget column(String label) => SizedBox(
+    Widget column(String label) => Container(
           width: columnWidth,
+          padding: const EdgeInsetsDirectional.only(start: LearningLanguagesCard.countColumnGap),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
@@ -598,8 +603,9 @@ class _Count extends StatelessWidget {
             : NumberFormat.decimalPattern(locale).format(v);
     final muted = v == null || v == 0;
     // A number too long for its column shrinks to fit.
-    return SizedBox(
+    return Container(
       width: width,
+      padding: const EdgeInsetsDirectional.only(start: LearningLanguagesCard.countColumnGap),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: AlignmentDirectional.centerEnd,

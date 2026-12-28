@@ -91,6 +91,29 @@ void main() {
     });
   });
 
+  test('phrases count towards the order, as sentence cards did inside the word counts', () {
+    LanguageStat stat(String code, {int words = 0, int phrases = 0, int learning = 0, int learningPhrases = 0}) =>
+        LanguageStat(
+          languageCode: code,
+          lemmaCount: 0,
+          exerciseCount: 0,
+          lessonCount: 0,
+          uniqueWordsCount: words,
+          uniqueLearningWordsCount: learning,
+          phrasesGraduatedCount: phrases,
+          phrasesLearningCount: learningPhrases,
+        );
+    final codes = orderedProfileLanguageCodes(
+      sortMetrics: sortMetricsFromLanguageStats([
+        stat('es', words: 2),
+        stat('fr', words: 1, phrases: 500),
+        stat('de', learningPhrases: 3), // phrases only, none graduated
+        stat('it', learning: 2),
+      ]),
+    );
+    expect(codes, ['fr', 'es', 'de', 'it']);
+  });
+
   group('buildLearningLanguageOrderedItems', () {
     final languages = [
       _lang('de', 'German'),

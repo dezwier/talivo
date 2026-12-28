@@ -271,8 +271,8 @@ void main() {
             languageCode: 'jp',
             languageName: 'Japanese (Traditional Long Name)',
             symbols: SubjectCount(learning: 2136, graduated: 1200),
-            words: SubjectCount(learning: 12840, graduated: 4120),
-            phrases: SubjectCount(learning: 5400, graduated: 3100),
+            words: SubjectCount(learning: 12840, graduated: 12840),
+            phrases: SubjectCount(learning: 12840, graduated: 12840),
             rules: SubjectCount(learning: 310, graduated: 40),
             isCurrent: true,
           ),
@@ -280,7 +280,7 @@ void main() {
         locale: const Locale('de'),
       );
       expect(tester.takeException(), isNull);
-      expect(_count(tester, 'jp', 'phrases'), '3.100');
+      expect(_count(tester, 'jp', 'phrases'), '12.840');
       expect(tester.getSize(find.text('Japanese (Traditional Long Name)')).width, greaterThan(30));
       // Each number stays inside its column.
       for (final subject in ['symbols', 'words', 'phrases', 'rules']) {
@@ -290,6 +290,24 @@ void main() {
         expect(number.right, lessThanOrEqualTo(tester.getRect(column).right + 0.01));
         expect(number.height, lessThan(30), reason: 'one line');
       }
+      // Neighbouring numbers, and neighbouring headers, do not touch.
+      void expectGaps(List<Finder> texts) {
+        for (var i = 1; i < texts.length; i++) {
+          expect(tester.getRect(texts[i]).left - tester.getRect(texts[i - 1]).right, greaterThanOrEqualTo(3.9));
+        }
+      }
+
+      expectGaps([
+        for (final subject in ['symbols', 'words', 'phrases', 'rules'])
+          find.descendant(
+              of: find.byKey(ValueKey<String>(LearningLanguagesCard.countKey('jp', subject))),
+              matching: find.byType(Text)),
+      ]);
+      final de = lookupAppLocalizations(const Locale('de'));
+      expectGaps([
+        for (final label in [de.studyModeSymbols, de.studyModeVocabulary, de.studyModePhrases, de.studyModeTheory])
+          find.text(label),
+      ]);
     });
 
     testWidgets('shows the empty state without column headers', (tester) async {
