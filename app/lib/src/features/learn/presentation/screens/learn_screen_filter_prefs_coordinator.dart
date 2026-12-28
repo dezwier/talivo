@@ -18,19 +18,17 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
   }
 
   /// Restores Learn filter sheet prefs from local storage for the current user and learning language.
-  Future<void> _ensureLearnFilterSheetPrefsApplied(
-    List<Topic> topics, {
+  Future<void> _ensureLearnFilterSheetPrefsApplied({
     Set<String>? validScriptCodes,
   }) async {
     final sessionKey = _prefsSessionKey();
     if (sessionKey == null) return;
     if (_topicFilterPrefsAppliedKey == sessionKey) return;
 
+    final topics = _topics;
     final allTopicIds = topics.map((t) => t.id).toSet();
-    if (allTopicIds.isEmpty) {
-      _topicFilterPrefsAppliedKey = sessionKey;
-      return;
-    }
+    // No deck of this kind yet: the first one to come still starts the filter.
+    if (allTopicIds.isEmpty) return;
 
     final user = _controller.currentUser;
     final lang = _controller.learningLanguage;
@@ -42,15 +40,19 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
 
     if (prefs == null) {
       // A language not learned before on this device starts on A1.1 only.
-      _controller.batchUpdateFilters(topicIds: starterTopicIds(topics, allTopicIds));
+      _controller.batchUpdateFilters(topicIds: starterTopicIds(topics, allTopicIds, widget.kind));
       _topicFilterPrefsAppliedKey = sessionKey;
       if (mounted) _mutateState(() {});
       return;
     }
 
-    final topicIdsToApply = prefs.topicMode == ConceptTopicFilterMode.all
+    // A saved subset without decks is valid (no-topic-only filter). When none of its decks is
+    // here any more (saved before Phrases, on sentence decks only), every deck is on.
+    final subset = prefs.topicIds.intersection(allTopicIds);
+    final topicIdsToApply = prefs.topicMode == ConceptTopicFilterMode.all ||
+            (subset.isEmpty && prefs.topicIds.isNotEmpty)
         ? allTopicIds
-        : prefs.topicIds.intersection(allTopicIds);
+        : subset;
 
     var scriptCodes = Set<String>.from(prefs.learningScriptCodes);
     if (validScriptCodes != null && validScriptCodes.isNotEmpty) {

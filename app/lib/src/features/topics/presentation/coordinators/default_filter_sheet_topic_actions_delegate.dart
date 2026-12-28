@@ -13,10 +13,10 @@ import 'package:archipelago/src/features/membership/presentation/widgets/members
 
 class DefaultFilterSheetTopicActionsDelegate
     extends FilterSheetTopicActionsDelegate {
-  const DefaultFilterSheetTopicActionsDelegate({this.kind});
+  const DefaultFilterSheetTopicActionsDelegate({required this.kind});
 
-  /// The decks the sheet lists; null: both kinds.
-  final CardKind? kind;
+  /// The decks the sheet lists.
+  final CardKind kind;
 
   @override
   bool canHandleTopicAction({

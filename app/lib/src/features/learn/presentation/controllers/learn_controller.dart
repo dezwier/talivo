@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/loaded_workout.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_state_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_filter_controller.dart';
@@ -24,6 +25,7 @@ part 'learn_controller_workout_cache.dart';
 /// Main learn controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing LearnScreen.
 class LearnController extends ChangeNotifier implements FilterState {
+  final CardKind kind;
   final AuthProvider _authProvider;
   final LessonCompletionNotifier _lessonCompletionNotifier;
   final LearnStateController _stateController;
@@ -50,10 +52,11 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   LearnController(
     this._authProvider, {
+    required this.kind,
     required LessonCompletionNotifier lessonCompletionNotifier,
   })  : _lessonCompletionNotifier = lessonCompletionNotifier,
         _stateController = LearnStateController(),
-        _filterController = LearnFilterController(_authProvider),
+        _filterController = LearnFilterController(_authProvider, kind: kind),
         _lessonController = LearnLessonController() {
     // Listen to all sub-controllers
     _stateController.addListener(notifyListeners);
@@ -198,14 +201,12 @@ class LearnController extends ChangeNotifier implements FilterState {
   /// Anything answered in the running lesson.
   bool get hasLessonAnswers => _lessonController.hasAnswers;
 
-  // FilterState interface implementation — only the four interface members
+  // FilterState interface implementation — only the interface's members
   // live here; everything else is in `_LearnControllerFilters`.
   @override
   Set<int> get selectedTopicIds => _filterController.selectedTopicIds;
   @override
   bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
-  @override
-  Set<String> get selectedCardKinds => _filterController.selectedCardKinds;
   @override
   Set<String> get selectedWordTypes => _filterController.selectedWordTypes;
 
@@ -468,7 +469,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
   }
 
-  /// Total cards the user can open in My cards: created, subscribed, or shared.
+  /// Total cards of [kind] the user can open in My cards: created, subscribed, or shared.
   /// Not affected by Learn/dictionary filters.
   Future<void> loadAccessibleCardCount() async {
     final user = _authProvider.currentUser;
@@ -482,6 +483,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     try {
       final count = await DictionaryService.instance.getConceptCountTotal(
         userId: user.id,
+        kind: kind,
       );
       if (_accessibleCardCount == count) return;
       _accessibleCardCount = count;

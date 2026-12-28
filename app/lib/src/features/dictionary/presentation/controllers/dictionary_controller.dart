@@ -209,8 +209,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   @override
   bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
   @override
-  Set<String> get selectedCardKinds => _filterController.selectedCardKinds;
-  @override
   Set<String> get selectedWordTypes => _filterController.selectedWordTypes;
   // Used for API params (getEffective*), not in filter sheet UI
   bool get hasImages => _filterController.hasImages;
@@ -340,7 +338,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
-  String? getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
+  String getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
   String? getEffectiveWordTypes() => _filterController.getEffectiveWordTypes();
   List<String>? getEffectiveLearningScriptCodes() =>
       _filterController.getEffectiveLearningScriptCodes();

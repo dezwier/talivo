@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 
 /// Opens the filter sheet immediately, then hydrates topic counts in the modal.
+/// When [listenToTopicsProvider] changes the sheet lists [currentTopics] (its decks of one kind).
 void showHydratingFilterSheet({
   required BuildContext context,
   required FilterState filterState,
@@ -22,6 +23,7 @@ void showHydratingFilterSheet({
   required int? userId,
   required List<String> topicCountsLanguageCodes,
   TopicsProvider? listenToTopicsProvider,
+  List<Topic> Function()? currentTopics,
   String? searchQuery,
   ValueChanged<String>? onSearchQueryChanged,
   Widget? trailingContent,
@@ -49,6 +51,7 @@ void showHydratingFilterSheet({
         userId: userId,
         topicCountsLanguageCodes: topicCountsLanguageCodes,
         listenToTopicsProvider: listenToTopicsProvider,
+        currentTopics: currentTopics,
         searchQuery: searchQuery,
         onSearchQueryChanged: onSearchQueryChanged,
         trailingContent: trailingContent,
@@ -114,6 +117,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     required this.userId,
     required this.topicCountsLanguageCodes,
     this.listenToTopicsProvider,
+    this.currentTopics,
     this.searchQuery,
     this.onSearchQueryChanged,
     this.trailingContent,
@@ -137,6 +141,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
   final int? userId;
   final List<String> topicCountsLanguageCodes;
   final TopicsProvider? listenToTopicsProvider;
+  final List<Topic> Function()? currentTopics;
   final String? searchQuery;
   final ValueChanged<String>? onSearchQueryChanged;
   final Widget? trailingContent;
@@ -230,7 +235,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
     final p = widget.listenToTopicsProvider;
     if (p == null || !mounted) return;
     setState(() {
-      _topics = List<Topic>.from(p.topics);
+      _topics = List<Topic>.from(widget.currentTopics?.call() ?? p.topics);
     });
     unawaited(_hydrateTopicCounts(topicsListChanged: true));
   }

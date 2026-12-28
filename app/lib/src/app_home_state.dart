@@ -3,7 +3,7 @@ part of 'app_home.dart';
 class _TalivoAppHomeState extends State<TalivoAppHome> {
   final List<int> _navPulseTicks = List<int>.filled(AppHomeTabIndex.count, 0);
   int _currentIndex = AppHomeTabIndex.learn;
-  int? _pendingSingleConceptLessonId;
+  SingleConceptLessonRequest? _pendingSingleConceptLesson;
   int _pendingSingleConceptLessonKey = 0;
   bool _initialTabScheduled = false;
   bool _didRefreshNotificationsOnColdStart = false;
@@ -178,17 +178,25 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _onSingleConceptLessonRequested() {
-    final conceptId = SingleConceptLessonNotifier().requestedConceptId;
-    if (conceptId == null || !mounted) return;
+    final request = SingleConceptLessonNotifier().requested;
+    if (request == null || !mounted) return;
     _dismissShellOverlaysForSingleConceptLesson();
     // A vocabulary lesson: Learn in Vocabulary mode.
     unawaited(context.read<StudyModeProvider>().select(StudyMode.vocabulary));
     setState(() {
-      _pendingSingleConceptLessonId = conceptId;
+      _pendingSingleConceptLesson = request;
       _pendingSingleConceptLessonKey++;
       _currentIndex = AppHomeTabIndex.learn;
     });
     SingleConceptLessonNotifier().clear();
+  }
+
+  /// The card the Learn screen of [kind] is to give a lesson for, if any.
+  int? _singleConceptLessonFor(CardKind kind) {
+    // Until Phrases has a Learn screen of its own, Words gives the lessons of its cards too
+    // (then: the request's own kind).
+    const host = CardKind.words;
+    return kind == host ? _pendingSingleConceptLesson?.conceptId : null;
   }
 
   void _dismissShellOverlaysForSingleConceptLesson() {
@@ -200,7 +208,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _consumeSingleConceptLessonRequest() {
     if (!mounted) return;
     setState(() {
-      _pendingSingleConceptLessonId = null;
+      _pendingSingleConceptLesson = null;
     });
   }
 
@@ -308,10 +316,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         );
     Widget learn(BuildContext _) => LearnTabScreen(
           key: _learnScreenKey,
+          kind: CardKind.words,
           isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.vocabulary),
           forceInitialLoad: _forceInitialLearnLoad,
           onNavigateToProfile: onNavigateToProfile,
-          singleConceptLessonRequestId: _pendingSingleConceptLessonId,
+          singleConceptLessonRequestId: _singleConceptLessonFor(CardKind.words),
           singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
           onSingleConceptLessonRequestConsumed:
               _consumeSingleConceptLessonRequest,

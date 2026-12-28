@@ -39,7 +39,7 @@ class CardsScreenHarness {
     );
   }
 
-  /// The subject of the Cards tab.
+  /// The subject of the Cards or Learn tab.
   final CardKind kind;
 
   final GlobalKey<CardsScreenState> key = GlobalKey<CardsScreenState>();
@@ -69,21 +69,23 @@ class CardsScreenHarness {
     topicCountsRefresh.dispose();
   }
 
-  /// Pumps the Cards tab (or the Learn tab, with [learn]) at [size] and lets it settle.
+  /// Pumps the Cards tab (or the Learn tab, with [learn], or [home]) at [size] and lets it settle.
   Future<void> pump(
     WidgetTester tester, {
     Size size = const Size(400, 700),
     Locale? locale,
     bool learn = false,
     bool isCurrentTab = false,
+    Widget? home,
   }) async {
     setTestViewSize(tester, size);
 
     await pumpLocalizedApp(
       tester,
-      learn
-          ? LearnTabScreen(key: learnKey, isCurrentTab: false)
-          : CardsScreen(key: key, kind: kind, isCurrentTab: isCurrentTab),
+      home ??
+          (learn
+              ? LearnTabScreen(key: learnKey, kind: kind, isCurrentTab: isCurrentTab)
+              : CardsScreen(key: key, kind: kind, isCurrentTab: isCurrentTab)),
       scaffold: false,
       locale: locale,
       providers: [

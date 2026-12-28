@@ -24,7 +24,6 @@ Widget _sheet({
           onApplyFilters: ({
             Set<int>? topicIds,
             bool? showLemmasWithoutTopic,
-            Set<String>? cardKinds,
             Set<String>? wordTypes,
           }) =>
               onWordTypes?.call(wordTypes),

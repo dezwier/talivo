@@ -2,8 +2,8 @@ part of 'learn_controller.dart';
 
 /// Filter-related mutation and effective-value methods for [LearnController].
 ///
-/// The four [FilterState] interface getters (`selectedTopicIds`,
-/// `showLemmasWithoutTopic`, `selectedCardKinds`) stay on the class
+/// The [FilterState] interface getters (`selectedTopicIds`,
+/// `showLemmasWithoutTopic`, `selectedWordTypes`) stay on the class
 /// because they implement an interface; everything else delegates to
 /// [LearnFilterController] and lives here so the controller body can focus on
 /// lesson/workout orchestration.
@@ -40,6 +40,7 @@ extension LearnControllerFilters on LearnController {
       final count = await DictionaryService.instance.getFacetCounts(
         userId: user.id,
         visibleLanguageCodes: visible,
+        cardKinds: getEffectiveCardKinds(),
       );
       _filterController.setTotalConceptsWithoutTopic(count);
     } catch (_) {
@@ -91,7 +92,7 @@ extension LearnControllerFilters on LearnController {
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
-  String? getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
+  String getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
   String? getEffectiveWordTypes() => _filterController.getEffectiveWordTypes();
   List<String>? getEffectiveLearningScriptCodes() =>
       _filterController.getEffectiveLearningScriptCodes();

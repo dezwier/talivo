@@ -2,7 +2,6 @@
 abstract class FilterState {
   Set<int> get selectedTopicIds;
   bool get showLemmasWithoutTopic;
-  Set<String> get selectedCardKinds; // Values: "words", "sentences"
   Set<String> get selectedWordTypes; // POS values: "noun", "verb", …
 }
 
@@ -10,6 +9,5 @@ abstract class FilterState {
 typedef FilterUpdateCallback = void Function({
   Set<int>? topicIds,
   bool? showLemmasWithoutTopic,
-  Set<String>? cardKinds,
   Set<String>? wordTypes,
 });

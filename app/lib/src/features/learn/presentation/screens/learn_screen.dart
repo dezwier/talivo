@@ -59,6 +59,9 @@ part 'learn_screen_refresh_coordinator.dart';
 part 'learn_screen_workout_refresh_coordinator.dart';
 
 class LearnScreen extends StatefulWidget {
+  /// The cards it teaches: words or sentences.
+  final CardKind kind;
+
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
   final bool forceInitialLoad;
@@ -79,6 +82,7 @@ class LearnScreen extends StatefulWidget {
 
   const LearnScreen({
     super.key,
+    required this.kind,
     this.isCurrentTab = true,
     this.forceInitialLoad = false,
     this.onNavigateToProfile,

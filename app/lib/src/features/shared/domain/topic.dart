@@ -130,9 +130,9 @@ class Topic {
   }
 }
 
-/// The decks of [kind] among [topics], in their order; all of them without a kind.
-List<Topic> topicsOfKind(List<Topic> topics, CardKind? kind) =>
-    kind == null ? topics : [for (final topic in topics) if (topic.kind == kind) topic];
+/// The decks of [kind] among [topics], in their order.
+List<Topic> topicsOfKind(List<Topic> topics, CardKind kind) =>
+    [for (final topic in topics) if (topic.kind == kind) topic];
 
 bool _looksLikeWordsVocabTopicName(String name) {
   final trimmed = name.trim();

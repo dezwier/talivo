@@ -8,7 +8,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final userId = learn.currentUser?.id;
     if (userId != null &&
-        (topicsProvider.topics.isEmpty ||
+        (_topics.isEmpty ||
             FilterSheetResourceCache.instance
                 .shouldBackgroundRefreshTopicsForLearn(userId))) {
       unawaited(
@@ -22,7 +22,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
     Future<void> persistPrefs() async {
       final user = learn.currentUser;
       final lang = learn.learningLanguage;
-      final topics = topicsProvider.topics;
+      final topics = _topics;
       if (user == null || lang == null || lang.isEmpty || topics.isEmpty) {
         return;
       }
@@ -37,7 +37,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
         isComplete: learn.isComplete,
         isIncomplete: learn.isIncomplete,
         leitnerBins: learn.selectedLeitnerBins,
-        cardKinds: learn.selectedCardKinds,
         wordTypes: learn.selectedWordTypes,
         learningScriptCodes: learn.selectedLearningScriptCodes,
       );
@@ -119,7 +118,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
       onApplyFilters: ({
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
-        Set<String>? cardKinds,
         Set<String>? wordTypes,
       }) async {
         final nextTopicIds = topicIds ?? learn.selectedTopicIds;
@@ -146,10 +144,11 @@ extension _LearnScreenFilterSheet on LearnScreenState {
         await _afterShellSharedFilterApplyLearn();
         await persistPrefs();
       },
-      topics: topicsProvider.topics,
+      topics: _topics,
       userId: learn.currentUser?.id,
       topicCountsLanguageCodes: langs,
       listenToTopicsProvider: topicsProvider,
+      currentTopics: () => _topics,
       searchQuery: learn.searchQuery,
       onSearchQueryChanged: _handleSearchQueryChanged,
       appliedCountFiltered: learn.filteredConceptsCount,
@@ -162,7 +161,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
 
           const previewMaxN = 1;
           final visibleTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
-            topicsProvider.topics,
+            _topics,
             userId: user.id,
           );
           final topicList = ConceptFilterSheetPrefs.topicIdsForApi(
@@ -175,10 +174,9 @@ extension _LearnScreenFilterSheet on LearnScreenState {
             selectedTopicIds: pending.topicIds,
             allAvailableTopicIds: visibleTopicIds,
           );
-          final cardKinds = cardKindsParam(pending.cardKinds);
           final wordTypes = effectiveWordTypesParam(
             selectedWordTypes: pending.wordTypes,
-            selectedCardKinds: pending.cardKinds,
+            kind: learn.kind,
           );
           final List<String>? learningScriptCodesForPreview;
           if (learningLang.isEmpty || allCodes.length <= 1) {
@@ -214,7 +212,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
             includeWithoutUserLemma: includeNewCards,
             leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
             learningScriptCodes: learningScriptCodesForPreview,
-            cardKinds: cardKinds,
+            cardKinds: learn.getEffectiveCardKinds(),
             wordTypes: wordTypes,
             cardMode: cardMode,
           );
@@ -225,6 +223,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
           final total = learn.accessibleCardCount ??
               await DictionaryService.instance.getConceptCountTotal(
                 userId: user.id,
+                kind: learn.kind,
               );
           return (
             filtered: filtered,
@@ -243,7 +242,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
         return learn.totalConceptsWithoutTopic;
       },
       trailingContent: scriptTrailing,
-      topicActionsDelegate: const DefaultFilterSheetTopicActionsDelegate(),
+      topicActionsDelegate: DefaultFilterSheetTopicActionsDelegate(kind: learn.kind),
       onOpenCardsWithoutTopic: (sheetContext, pending) {
         final user = learn.currentUser;
         if (user == null) return;
@@ -257,10 +256,10 @@ extension _LearnScreenFilterSheet on LearnScreenState {
           topicIds: const <int>[],
           includeWithoutTopic: true,
           leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
-          cardKinds: cardKindsParam(pending.cardKinds),
+          cardKinds: learn.getEffectiveCardKinds(),
           wordTypes: effectiveWordTypesParam(
             selectedWordTypes: pending.wordTypes,
-            selectedCardKinds: pending.cardKinds,
+            kind: learn.kind,
           ),
           search: learn.searchQuery.trim().isEmpty
               ? null

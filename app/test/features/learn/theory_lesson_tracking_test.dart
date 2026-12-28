@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller_audio_helper.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,7 +130,7 @@ void main() {
 
   test('lemma audio and concept image backfills leave theory exercises as they are', () {
     final auth = AuthProvider();
-    final controller = LearnController(auth, lessonCompletionNotifier: LessonCompletionNotifier());
+    final controller = LearnController(auth, kind: CardKind.words, lessonCompletionNotifier: LessonCompletionNotifier());
     addTearDown(() {
       controller.dispose();
       auth.dispose();

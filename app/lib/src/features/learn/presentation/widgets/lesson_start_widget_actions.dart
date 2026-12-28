@@ -57,34 +57,39 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       );
     }
 
+    Widget cards({FreePackProgress? pack, VoidCallback? onUnlock}) =>
+        LearnHubSessionCards(
+          unlock: pack == null || onUnlock == null
+              ? null
+              : (
+                  title: AppLocalizations.of(context)!.packFinishedTitle(pack.pack),
+                  subtitle: '${pack.next} · ${AppLocalizations.of(context)!.premiumMember}',
+                  action: AppLocalizations.of(context)!.premiumUnlock(pack.next),
+                  onPressed: onUnlock,
+                ),
+          dueCount: dueCardsCount,
+          newAvailableCount: newCardsCount,
+          practiceEligibleCount: practiceCount,
+          masteredFraction: masteredFraction,
+          started: learningCount + graduatedCount > 0,
+          firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
+          canStart: canStartAnyScenario,
+          startingScenario: _startingScenario,
+          countsRefreshing: widget.sessionStatsRefreshing,
+          reviewTutorialKey: _tutorialDueKey,
+          learnTutorialKey: _tutorialStartKey,
+          practiceTutorialKey: _tutorialPracticeKey,
+          onReview: () => start(LessonScenario.reviewCards),
+          onLearn: () => start(LessonScenario.newCards),
+          onPractice: () => start(LessonScenario.practiceCards),
+        );
+
+    // The free pack and the one after it are vocab: Phrases has none.
+    if (widget.kind != CardKind.words) return cards();
     return FreePackBuilder(
       newCount: widget.leitnerDistribution?.newConceptsCount,
       refreshing: widget.sessionStatsRefreshing,
-      builder: (context, pack, onUnlock) => LearnHubSessionCards(
-        unlock: pack == null
-            ? null
-            : (
-                title: AppLocalizations.of(context)!.packFinishedTitle(pack.pack),
-                subtitle: '${pack.next} · ${AppLocalizations.of(context)!.premiumMember}',
-                action: AppLocalizations.of(context)!.premiumUnlock(pack.next),
-                onPressed: onUnlock,
-              ),
-        dueCount: dueCardsCount,
-        newAvailableCount: newCardsCount,
-        practiceEligibleCount: practiceCount,
-        masteredFraction: masteredFraction,
-        started: learningCount + graduatedCount > 0,
-        firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
-        canStart: canStartAnyScenario,
-        startingScenario: _startingScenario,
-        countsRefreshing: widget.sessionStatsRefreshing,
-        reviewTutorialKey: _tutorialDueKey,
-        learnTutorialKey: _tutorialStartKey,
-        practiceTutorialKey: _tutorialPracticeKey,
-        onReview: () => start(LessonScenario.reviewCards),
-        onLearn: () => start(LessonScenario.newCards),
-        onPractice: () => start(LessonScenario.practiceCards),
-      ),
+      builder: (_, pack, onUnlock) => cards(pack: pack, onUnlock: onUnlock),
     );
   }
 }

@@ -324,6 +324,7 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
         learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
         onLearnPressed: () => SingleConceptLessonNotifier().request(
           item.conceptId,
+          kind: item.kind,
           context: context,
         ),
         onLearnBlockedMessage: () => _learnBlockedMessage(item),

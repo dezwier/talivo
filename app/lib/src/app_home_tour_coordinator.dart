@@ -40,7 +40,7 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
     add(_tourTabKeys[AppHomeTabIndex.cards], l10n.appTourCards);
     add(_tourTabKeys[AppHomeTabIndex.learn], l10n.appTourLearn);
     add(
-      LearnHubTourKeys.startLearning,
+      LearnHubTourKeys.startLearning(CardKind.words),
       l10n.appTourStartLearning(LessonScenarioRegistry.newCards.cardsToLearn),
     );
     return TutorialStepConfig(
@@ -57,7 +57,7 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
     if (config.keys.isEmpty) return _endAppTour();
     _tourStep = _tourStep.clamp(0, config.stepCount - 1);
     final key = config.keys[_tourStep];
-    final tab = key == LearnHubTourKeys.startLearning
+    final tab = key == LearnHubTourKeys.startLearning(CardKind.words)
         ? AppHomeTabIndex.learn
         : _tourTabKeys.indexOf(key);
     // The language item is no tab: the screen behind it stays.

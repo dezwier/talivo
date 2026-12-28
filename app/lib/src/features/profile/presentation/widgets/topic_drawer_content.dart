@@ -126,6 +126,7 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
       learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
       onLearnPressed: () => SingleConceptLessonNotifier().request(
             item.conceptId,
+            kind: item.kind,
             context: context,
           ),
       onLearnBlockedMessage: () => learnBlockedMessageForNewCard(

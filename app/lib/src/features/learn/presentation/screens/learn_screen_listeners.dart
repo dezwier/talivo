@@ -127,7 +127,6 @@ extension _LearnScreenStateListeners on LearnScreenState {
 
       _topicFilterPrefsAppliedKey = null;
       await _ensureLearnFilterSheetPrefsApplied(
-        topicsProvider.topics,
         validScriptCodes: _scriptCodesForPrefsClamp(),
       );
       if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
@@ -180,10 +179,10 @@ extension _LearnScreenStateListeners on LearnScreenState {
 
   void _onTopicsChanged() {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    unawaited(_loadTopics(topicsProvider));
+    final loading = _loadTopics(topicsProvider);
     // Only refresh when the set of available topic IDs actually changed (e.g. new topic followed),
     // not on first sync (avoids duplicate load with initialize() on app start) or when unchanged.
-    final currentTopicIds = topicsProvider.topics.map((t) => t.id).toSet();
+    final currentTopicIds = _topics.map((t) => t.id).toSet();
     if (_previousTopicIds != null && _previousTopicIds == currentTopicIds) {
       return;
     }
@@ -195,7 +194,10 @@ extension _LearnScreenStateListeners on LearnScreenState {
     // Only refresh Learn when this tab is current (avoids lessons/generate when user refreshed Topics tab)
     if (!widget.isCurrentTab) return;
     if (_controller.currentUser != null && !_controller.isLoading) {
-      unawaited(_handleRefresh());
+      // Once the filter has the new decks.
+      unawaited(loading.then((_) {
+        if (mounted) unawaited(_handleRefresh());
+      }));
     }
   }
 
@@ -249,9 +251,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
     bool applyFilterPrefs = true,
   }) async {
     if (!mounted) return;
-    _mutateState(() {
-      _topics = topicsProvider.topics;
-    });
+    _mutateState(() {});
 
     // Only apply "all topics" when provider has finished loading. Otherwise on
     // logout→login we'd see the first notify (loading=true, topics=old public list)
@@ -261,7 +261,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
     if (_topics.isEmpty) return;
 
     final allTopicIds = _topics.map((t) => t.id).toSet();
-    // Every public deck is in [_topics]; the filter's decks are the own,
+    // Every public deck of the kind is in [_topics]; the filter's decks are the own,
     // followed and shared ones, so a deck just followed is new among those.
     final filterTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
       _topics,
@@ -276,7 +276,6 @@ extension _LearnScreenStateListeners on LearnScreenState {
           sessionKey != null &&
           _topicFilterPrefsAppliedKey != sessionKey) {
         await _ensureLearnFilterSheetPrefsApplied(
-          _topics,
           validScriptCodes: _scriptCodesForPrefsClamp(),
         );
         if (!mounted) return;
@@ -299,7 +298,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
     }
     // A deck new since the last load (just followed, created or shared) is on,
     // also when only some decks are: following one is asking for its cards.
-    if (previouslyKnown == null || previouslyKnown.isEmpty) return;
+    if (previouslyKnown == null) return;
     final newTopics = filterTopicIds.difference(previouslyKnown);
     final currentSelected = _controller.selectedTopicIds;
     if (newTopics.isNotEmpty && !currentSelected.containsAll(newTopics)) {

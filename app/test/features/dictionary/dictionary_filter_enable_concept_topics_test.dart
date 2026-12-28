@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_filter_controller.dart';
-import 'package:archipelago/src/features/learn/presentation/controllers/learn_filter_controller.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
@@ -112,16 +111,9 @@ void main() {
     test('is what the API is asked for, also after a reset', () {
       final controller = DictionaryFilterController(AuthProvider(), kind: CardKind.sentences);
       expect(controller.getEffectiveCardKinds(), 'sentences');
-      expect(controller.selectedCardKinds, {'sentences'});
 
       controller.resetFiltersToDefault();
       expect(controller.getEffectiveCardKinds(), 'sentences');
-    });
-
-    test('without one (Learn) both kinds are asked for', () {
-      final controller = LearnFilterController(AuthProvider());
-      expect(controller.getEffectiveCardKinds(), isNull);
-      expect(controller.selectedCardKinds, kAllCardKinds);
     });
   });
 }

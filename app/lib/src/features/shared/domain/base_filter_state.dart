@@ -1,5 +1,4 @@
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
-import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 
 /// Mixin that provides common filter logic implementations.
@@ -16,15 +15,6 @@ mixin BaseFilterStateMixin implements FilterState {
 
   @override
   Set<String> get selectedWordTypes;
-
-  /// The only kind this filter lists (a screen of Words or of Phrases); null: both kinds.
-  CardKind? get fixedCardKind => null;
-
-  @override
-  Set<String> get selectedCardKinds {
-    final kind = fixedCardKind;
-    return kind == null ? kAllCardKinds : {kind.apiValue};
-  }
 
   // Used by getEffective* methods for API params (not exposed in filter sheet)
   bool get hasImages;
@@ -92,15 +82,6 @@ mixin BaseFilterStateMixin implements FilterState {
     final sortedBins = selectedLeitnerBins.toList()..sort();
     return sortedBins.join(',');
   }
-
-  /// The card_kinds filter for the API: [fixedCardKind], or null for both kinds.
-  String? getEffectiveCardKinds() => fixedCardKind?.apiValue;
-
-  /// POS filter; omitted for a list of sentences only.
-  String? getEffectiveWordTypes() => effectiveWordTypesParam(
-        selectedWordTypes: selectedWordTypes,
-        selectedCardKinds: selectedCardKinds,
-      );
 }
 
 /// Stored filter values shared by every concept filter (Learn, Cards, Profile).

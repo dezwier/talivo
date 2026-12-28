@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_header.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The bottom-nav "Learn" tab: greeting and Tips above the Learn hub.
+/// The bottom-nav "Learn" tab of one [kind] of cards (Words or Phrases): greeting and Tips above
+/// the Learn hub.
 class LearnTabScreen extends StatefulWidget {
+  final CardKind kind;
+
   /// When false, the hub defers heavy loads until this tab is selected.
   final bool isCurrentTab;
   final bool forceInitialLoad;
@@ -15,6 +19,7 @@ class LearnTabScreen extends StatefulWidget {
 
   const LearnTabScreen({
     super.key,
+    required this.kind,
     this.isCurrentTab = true,
     this.forceInitialLoad = false,
     this.onNavigateToProfile,
@@ -38,6 +43,7 @@ class LearnTabScreenState extends State<LearnTabScreen> {
   Widget build(BuildContext context) {
     return LearnScreen(
       key: _learnKey,
+      kind: widget.kind,
       omitScreenHeader: true,
       hubHeader: LearnHubHeader(
         onTipsPressed: () => setState(() => _tutorialRunId++),

@@ -8,7 +8,10 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   late final AuthProvider _authProviderRef;
   late final TopicsProvider _topicsProviderRef;
   late final LanguagesProvider _languagesProviderRef;
-  List<Topic> _topics = [];
+
+  /// The decks of the screen's kind ([TopicsProvider] holds those of Words and of Phrases): every
+  /// place that lists decks or falls back to all of them reads these.
+  List<Topic> get _topics => topicsOfKind(_topicsProviderRef.topics, _controller.kind);
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
   Set<int>? _previousTopicIds;
 
@@ -52,8 +55,8 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   bool _leitnerWaitsForFilters = false;
   List<Map<String, dynamic>> _learningScriptOptions = [];
 
-  final ConceptFilterSheetPrefsStore _learnFilterSheetPrefsStore =
-      ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.learn, kind: CardKind.words);
+  late final ConceptFilterSheetPrefsStore _learnFilterSheetPrefsStore =
+      ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.learn, kind: widget.kind);
   final ScrollController _hubScrollController = ScrollController();
 
   /// `"$userId|$learningLanguageCode"` after local topic prefs were applied for this session.
@@ -93,6 +96,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     _languagesProviderRef = languagesProvider;
     _controller = LearnController(
       authProvider,
+      kind: widget.kind,
       lessonCompletionNotifier: lessonCompletionNotifier,
     );
     _userCardsDataRefreshNotifier =
@@ -350,6 +354,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           }
 
           final learnHub = LessonStartWidget(
+            kind: widget.kind,
             header: widget.hubHeader,
             tutorialRunId: widget.tutorialRunId,
             cardCount: effectiveStartSnapshot?.cardCount ??
@@ -375,9 +380,8 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             onFilterPressed: !effectiveIsLoggedOut && !freezeUi
                 ? () => unawaited(_showLearnFilterSheet())
                 : null,
-            // The topic decks aside: a search, or only words or only sentences.
-            filterActive: _controller.searchQuery.trim().isNotEmpty ||
-                _controller.getEffectiveCardKinds() != null,
+            // The topic decks aside: a search.
+            filterActive: _controller.searchQuery.trim().isNotEmpty,
             onLeitnerBinTap: !effectiveIsLoggedOut && !freezeUi
                 ? _openLeitnerBinDrawer
                 : null,

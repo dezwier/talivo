@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Filter state for a concept list (Learn, Cards): the shared filter values,
@@ -9,7 +10,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 abstract class ConceptFilterController extends ChangeNotifier
     with BaseFilterStateMixin, FilterValuesMixin
     implements FilterState {
-  ConceptFilterController(this.authProvider, {this.fixedCardKind}) {
+  ConceptFilterController(this.authProvider, {required this.fixedCardKind}) {
     authProvider.addListener(_onAuthChanged);
     updateUserDependentState();
   }
@@ -17,8 +18,8 @@ abstract class ConceptFilterController extends ChangeNotifier
   @protected
   final AuthProvider authProvider;
 
-  @override
-  final CardKind? fixedCardKind;
+  /// The only kind this filter lists: its screen is one of Words or of Phrases.
+  final CardKind fixedCardKind;
 
   /// Default max bins for filter UI when no distribution data (Fibonacci has no cap).
   static const int defaultMaxBinsForFilter = 20;
@@ -145,6 +146,15 @@ abstract class ConceptFilterController extends ChangeNotifier
   /// Selected topic ids for the API. Empty = no topic decks selected (the API
   /// then uses `include_without_topic` alone).
   List<int> getEffectiveTopicIds() => selectedTopicIds.toList();
+
+  /// The card_kinds filter for the API: exactly [fixedCardKind].
+  String getEffectiveCardKinds() => fixedCardKind.apiValue;
+
+  /// POS filter; omitted for sentences.
+  String? getEffectiveWordTypes() => effectiveWordTypesParam(
+        selectedWordTypes: selectedWordTypes,
+        kind: fixedCardKind,
+      );
 
   String? getEffectiveLeitnerBinsForUser() =>
       getEffectiveLeitnerBins(defaultMaxBinsForFilter);

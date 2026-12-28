@@ -24,6 +24,13 @@ class MockApi {
             (jsonDecode(request.body) as Map<String, dynamic>)['filter_config'] as Map<String, dynamic>,
       ];
 
+  /// The `filter_config` of each request to a path ending in [path], oldest first.
+  List<Map<String, dynamic>> filtersTo(String path) => [
+        for (final request in requests)
+          if (request.url.path.endsWith(path))
+            (jsonDecode(request.body) as Map<String, dynamic>)['filter_config'] as Map<String, dynamic>,
+      ];
+
   void reset() {
     requests.clear();
     dictionaryItems = [];
@@ -46,6 +53,12 @@ class MockApi {
       body = {'count': dictionaryItems.length};
     } else if (path.endsWith('/dictionary/facet-counts')) {
       body = {'total_concepts_without_topic': 3};
+    } else if (path.endsWith('/lessons/generate')) {
+      body = {'concepts': <Object>[], 'native_language': 'en', 'filtered_concepts_count': 0};
+    } else if (path.endsWith('/leitner-distribution')) {
+      body = {'language_code': 'it', 'distribution': <Object>[], 'new_concepts_count': 4};
+    } else if (path.endsWith('/scripts')) {
+      body = {'scripts': <Object>[]};
     } else if (path.endsWith('/languages')) {
       body = {'languages': <Object>[]};
     } else if (path.endsWith('/topics') || path.endsWith('/topics/your-islands')) {

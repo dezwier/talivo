@@ -179,7 +179,6 @@ class _FilterSheetState extends State<FilterSheet> {
           _pendingTopicIds ?? widget.filterState.selectedTopicIds),
       showLemmasWithoutTopic: _pendingShowLemmasWithoutTopic ??
           widget.filterState.showLemmasWithoutTopic,
-      cardKinds: widget.filterState.selectedCardKinds,
       wordTypes: Set<String>.from(
           _pendingWordTypes ?? widget.filterState.selectedWordTypes),
     );
@@ -281,7 +280,6 @@ class _FilterSheetState extends State<FilterSheet> {
       topicIds: _pendingTopicIds ?? widget.filterState.selectedTopicIds,
       showLemmasWithoutTopic: _pendingShowLemmasWithoutTopic ??
           widget.filterState.showLemmasWithoutTopic,
-      cardKinds: widget.filterState.selectedCardKinds,
       wordTypes: _pendingWordTypes ?? widget.filterState.selectedWordTypes,
     );
   }

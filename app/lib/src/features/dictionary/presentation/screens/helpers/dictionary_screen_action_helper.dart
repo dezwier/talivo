@@ -66,7 +66,6 @@ class DictionaryScreenActionHelper {
       onApplyFilters: ({
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
-        Set<String>? cardKinds,
         Set<String>? wordTypes,
       }) {
         final nextTopicIds = topicIds ?? controller.selectedTopicIds;
@@ -147,7 +146,7 @@ class DictionaryScreenActionHelper {
             cardKinds: controller.getEffectiveCardKinds(),
             wordTypes: effectiveWordTypesParam(
               selectedWordTypes: pending.wordTypes,
-              selectedCardKinds: pending.cardKinds,
+              kind: controller.kind,
             ),
             includeTotalCount: true,
           );
@@ -180,7 +179,7 @@ class DictionaryScreenActionHelper {
           cardKinds: controller.getEffectiveCardKinds(),
           wordTypes: effectiveWordTypesParam(
             selectedWordTypes: pending.wordTypes,
-            selectedCardKinds: pending.cardKinds,
+            kind: controller.kind,
           ),
           search: controller.searchQuery.trim().isEmpty
               ? null

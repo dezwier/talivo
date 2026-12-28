@@ -34,7 +34,6 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       isComplete: _controller.isComplete,
       isIncomplete: _controller.isIncomplete,
       leitnerBins: _controller.selectedLeitnerBins,
-      cardKinds: _controller.selectedCardKinds,
       wordTypes: _controller.selectedWordTypes,
       learningScriptCodes: _controller.selectedLearningScriptCodes,
     );
@@ -75,7 +74,7 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
 
     if (prefs == null) {
       // A language not learned before on this device starts on A1.1 only.
-      _controller.batchUpdateFilters(topicIds: starterTopicIds(_allTopics, allTopicIds));
+      _controller.batchUpdateFilters(topicIds: starterTopicIds(_allTopics, allTopicIds, widget.kind));
       _cardsFilterPrefsAppliedKey = sessionKey;
       _updateDictionaryScreenState(() {});
       return;

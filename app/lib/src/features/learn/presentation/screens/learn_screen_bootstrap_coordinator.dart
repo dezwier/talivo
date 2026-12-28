@@ -27,7 +27,6 @@ extension _LearnScreenStateBootstrapCoordinator on LearnScreenState {
     // now that [_learningScriptOptions] matches the learning language.
     _topicFilterPrefsAppliedKey = null;
     await _ensureLearnFilterSheetPrefsApplied(
-      topicsProvider.topics,
       validScriptCodes: _scriptCodesForPrefsClamp(),
     );
     if (!mounted) return;

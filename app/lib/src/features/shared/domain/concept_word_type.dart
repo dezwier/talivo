@@ -1,6 +1,8 @@
 /// Shared constants and helpers for the concept POS (word type) filter facet.
 library;
 
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+
 /// Canonical POS values stored on `concept.word_type`.
 const Set<String> kAllConceptWordTypes = {
   'noun',
@@ -79,11 +81,11 @@ String? wordTypesParam(Set<String> selected) {
   return (selected.toList()..sort()).join(',');
 }
 
-/// Omit POS filter unless the type facet includes words.
+/// The POS filter of a list of [kind]; sentences have none.
 String? effectiveWordTypesParam({
   required Set<String> selectedWordTypes,
-  required Set<String> selectedCardKinds,
+  required CardKind kind,
 }) {
-  if (!selectedCardKinds.contains('words')) return null;
+  if (kind != CardKind.words) return null;
   return wordTypesParam(selectedWordTypes);
 }

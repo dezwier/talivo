@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 
@@ -13,18 +14,18 @@ void main() {
     expect(wordTypesParam({'verb', 'noun'}), 'noun,verb');
   });
 
-  test('effectiveWordTypesParam omits POS unless Words is selected', () {
+  test('effectiveWordTypesParam omits POS for sentences', () {
     expect(
       effectiveWordTypesParam(
         selectedWordTypes: {'noun'},
-        selectedCardKinds: {'sentences'},
+        kind: CardKind.sentences,
       ),
       isNull,
     );
     expect(
       effectiveWordTypesParam(
         selectedWordTypes: {'noun'},
-        selectedCardKinds: {'words'},
+        kind: CardKind.words,
       ),
       'noun',
     );

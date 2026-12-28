@@ -5,8 +5,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
+import 'package:archipelago/src/features/membership/data/free_pack_service.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/free_pack_builder.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
@@ -65,8 +67,12 @@ class LessonStartWidget extends StatefulWidget {
   /// Shown above the hub, full width (the Learn tab's greeting).
   final Widget? header;
 
+  /// The hub's cards: words or sentences.
+  final CardKind kind;
+
   const LessonStartWidget({
     super.key,
+    required this.kind,
     required this.cardCount,
     required this.totalConceptsCount,
     required this.filteredConceptsCount,
@@ -103,7 +109,7 @@ class LessonStartWidget extends StatefulWidget {
 class _LessonStartWidgetState extends State<LessonStartWidget> {
   final _tutorialLeitnerKey = GlobalKey();
   final _tutorialFiltersKey = GlobalKey();
-  final _tutorialStartKey = LearnHubTourKeys.startLearning;
+  late final _tutorialStartKey = LearnHubTourKeys.startLearning(widget.kind);
   final _tutorialPracticeKey = GlobalKey();
   final _tutorialDueKey = GlobalKey();
   OverlayEntry? _tutorialOverlayEntry;

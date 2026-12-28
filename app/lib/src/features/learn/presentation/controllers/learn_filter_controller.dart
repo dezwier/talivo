@@ -1,8 +1,9 @@
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/concept_filter_controller.dart';
 
 /// Controller for managing learn filter state and logic.
 class LearnFilterController extends ConceptFilterController {
-  LearnFilterController(super.authProvider);
+  LearnFilterController(super.authProvider, {required CardKind kind}) : super(fixedCardKind: kind);
 
   /// Tracks the last user id so we can reset topic selection when user switches.
   int? _previousUserId;

@@ -28,15 +28,4 @@ void main() {
     expect(StudyMode.symbols.cardKind, isNull);
     expect(StudyMode.theory.cardKind, isNull);
   });
-
-  test('cardKindsParam returns null when all or none selected', () {
-    expect(cardKindsParam(<String>{}), isNull);
-    expect(cardKindsParam(Set<String>.from(kAllCardKinds)), isNull);
-  });
-
-  test('cardKindsParam serializes a subset', () {
-    expect(cardKindsParam({'words'}), 'words');
-    expect(cardKindsParam({'sentences', 'words'}), isNull);
-    expect(cardKindsParam({'sentences'}), 'sentences');
-  });
 }

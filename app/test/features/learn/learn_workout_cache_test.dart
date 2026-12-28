@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 
@@ -16,6 +17,7 @@ void main() {
     setUp(() {
       controller = LearnController(
         AuthProvider(),
+        kind: CardKind.words,
         lessonCompletionNotifier: LessonCompletionNotifier(),
       );
     });

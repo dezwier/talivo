@@ -13,7 +13,7 @@ void main() {
     late LearnFilterController controller;
 
     setUp(() {
-      controller = LearnFilterController(AuthProvider());
+      controller = LearnFilterController(AuthProvider(), kind: CardKind.words);
     });
 
     test('empty selectedTopicIds returns empty effective list (not all topics)',
@@ -52,7 +52,6 @@ void main() {
         isComplete: true,
         isIncomplete: true,
         leitnerBins: const {1, 2},
-        cardKinds: Set<String>.from(kAllCardKinds),
         wordTypes: Set<String>.from(kAllConceptWordTypes),
         learningScriptCodes: const <String>{},
       );
@@ -74,7 +73,6 @@ void main() {
         isComplete: true,
         isIncomplete: true,
         leitnerBins: const {1},
-        cardKinds: const {'words'},
         wordTypes: Set<String>.from(kAllConceptWordTypes),
         learningScriptCodes: const <String>{},
       );
@@ -101,7 +99,6 @@ void main() {
         isComplete: true,
         isIncomplete: true,
         leitnerBins: {1},
-        cardKinds: {'sentences'},
         wordTypes: {'noun'},
         learningScriptCodes: <String>{},
       );

@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_lo
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../../support/pump_app.dart';
 
@@ -20,6 +21,7 @@ void main() {
     await pumpLocalizedApp(
       tester,
       LessonStartWidget(
+        kind: CardKind.words,
         cardCount: 0,
         totalConceptsCount: 0,
         filteredConceptsCount: 0,
@@ -56,6 +58,7 @@ void main() {
     await pumpLocalizedApp(
       tester,
       LessonStartWidget(
+        kind: CardKind.words,
         cardCount: 0,
         totalConceptsCount: 0,
         filteredConceptsCount: 0,
@@ -76,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
     final l10n =
         AppLocalizations.of(tester.element(find.byType(LessonStartWidget)))!;
-    final card = find.byKey(LearnHubTourKeys.startLearning);
+    final card = find.byKey(LearnHubTourKeys.startLearning(CardKind.words));
     expect(card, findsOneWidget);
     expect(
         find.descendant(of: card, matching: find.text(l10n.learnHubStartLearn)),
@@ -97,6 +100,7 @@ void main() {
       await pumpLocalizedApp(
         tester,
         LessonStartWidget(
+          kind: CardKind.words,
           cardCount: 0,
           totalConceptsCount: 0,
           filteredConceptsCount: 0,
@@ -159,6 +163,7 @@ void main() {
       return localizedApp(
         SingleChildScrollView(
           child: LessonStartWidget(
+            kind: CardKind.words,
             tutorialRunId: tutorialRunId,
             cardCount: 0,
             totalConceptsCount: 0,
@@ -206,6 +211,7 @@ void main() {
       tester,
       const SingleChildScrollView(
         child: LessonStartWidget(
+          kind: CardKind.words,
           cardCount: 0,
           totalConceptsCount: 0,
           filteredConceptsCount: 0,
@@ -250,6 +256,7 @@ void main() {
           child: SizedBox(
             width: 600,
             child: LessonStartWidget(
+              kind: CardKind.words,
               cardCount: 7,
               totalConceptsCount: 11,
               filteredConceptsCount: 11,

@@ -27,7 +27,6 @@ void main() {
             onApplyFilters: ({
               Set<int>? topicIds,
               bool? showLemmasWithoutTopic,
-              Set<String>? cardKinds,
               Set<String>? wordTypes,
             }) {},
             topics: [
@@ -79,7 +78,6 @@ void main() {
               onApplyFilters: ({
                 Set<int>? topicIds,
                 bool? showLemmasWithoutTopic,
-                Set<String>? cardKinds,
                 Set<String>? wordTypes,
               }) {},
               topics: const [],
