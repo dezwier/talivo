@@ -1147,14 +1147,16 @@
   "kindSuggestionToWordsTitle": "{count, plural, =1{Dit lijkt op een woord} other{{count} hiervan lijken op woorden}}",
   "kindSuggestionMoveToPhrases": "Naar Zinnen verplaatsen",
   "kindSuggestionMoveToWords": "Naar Woorden verplaatsen",
+  "kindSuggestionWhenMoved": "Bij verplaatsen:",
   "kindSuggestionKeep": "Hier houden",
   "kindSuggestionAnswerFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
   "kindPickerLabel": "Staat bij",
   "kindMoveDeckTitle": "Dit deck naar {subject} verplaatsen?",
   "kindMoveCardTitle": "Deze kaart naar {subject} verplaatsen?",
   "kindMoveCardsMoved": "{count, plural, =1{1 kaart wordt verplaatst} other{{count} kaarten worden verplaatst}}",
-  "kindMoveCardsDropped": "{count, plural, =1{1 kaart is niet van jou om te verplaatsen en verlaat dit deck} other{{count} kaarten zijn niet van jou om te verplaatsen en verlaten dit deck}}",
+  "kindMoveCardsDropped": "{count, plural, =1{1 kaart wordt niet verplaatst en verlaat dit deck} other{{count} kaarten worden niet verplaatst en verlaten dit deck}}",
   "kindMoveLeavesDeck": "{count, plural, =1{1 kaart verlaat {deck}} other{{count} kaarten verlaten {deck}}}",
+  "kindMoveLeavesHiddenDecks": "{count, plural, =1{Verwijderd uit 1 deck dat je niet kunt zien} other{Verwijderd uit {count} decks die je niet kunt zien}}",
   "kindMoveConfirm": "Verplaatsen",
   "kindMoveFailed": "Verplaatsen is niet gelukt. Probeer het opnieuw."
 }

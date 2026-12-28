@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/kind_move_confirm_dialog.dart';
 import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
@@ -38,6 +39,8 @@ class KindSuggestionSheet extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final toPhrases = suggestions.first.suggestedKind == CardKind.sentences;
     final count = suggestions.length;
+    final left = decksLeftBy(suggestions);
+    final deckLines = leftDeckLines(l10n, left.decks, left.hidden);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: dark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -59,7 +62,7 @@ class KindSuggestionSheet extends StatelessWidget {
                 style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 16),
-              // Only the terms scroll: the buttons stay on screen.
+              // The terms scroll, and a long list of decks: the buttons stay on screen.
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
@@ -74,6 +77,25 @@ class KindSuggestionSheet extends StatelessWidget {
                   ),
                 ),
               ),
+              if (deckLines.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.25),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final line in [l10n.kindSuggestionWhenMoved, ...deckLines])
+                          Text(
+                            line,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),

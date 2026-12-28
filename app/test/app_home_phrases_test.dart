@@ -198,6 +198,20 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('cards due with only phrases due opens Learn on Phrases', (tester) async {
+    final studyMode = await pumpHome(tester);
+    await openTab(tester, AppHomeTabIndex.cards);
+
+    tester
+        .widget<NotificationBell>(find.byType(NotificationBell))
+        .onTapItem(HeavyTaskType.cardsDue, {'due_words_count': 0, 'due_sentences_count': 12});
+    await pumpHubFrames(tester);
+
+    expect(studyMode.mode, StudyMode.phrases);
+    expect(shownLearn(tester).kind, CardKind.sentences);
+    await close(tester);
+  });
+
   testWidgets('a question left over from a closed app is asked when the home shows', (tester) async {
     await pumpHome(tester, suggestions: const [
       KindSuggestion(conceptId: 1, term: 'how are you', kind: CardKind.words, suggestedKind: CardKind.sentences),

@@ -19,6 +19,22 @@ void main() {
     expect(target?.mode, StudyMode.vocabulary);
   });
 
+  test('cards due opens the subject that has due cards, Words when both or neither do', () {
+    for (final (words, sentences, mode) in [
+      ('0', '12', StudyMode.phrases),
+      (0, 12, StudyMode.phrases), // the bell's
+      ('3', '9', StudyMode.vocabulary),
+      ('12', '0', StudyMode.vocabulary),
+      ('0', '0', StudyMode.vocabulary),
+      (null, null, StudyMode.vocabulary), // an API from before the counts
+      ('x', '12', StudyMode.vocabulary),
+    ]) {
+      final target = appHomePushTarget('cards_due', {'due_words_count': words, 'due_sentences_count': sentences});
+      expect(target?.tab, AppHomeTabIndex.learn, reason: '$words $sentences');
+      expect(target?.mode, mode, reason: '$words $sentences');
+    }
+  });
+
   test('other notifications open no tab here', () {
     expect(appHomePushTarget('daily_reminder'), isNull);
     expect(appHomePushTarget('topic_share_request_new'), isNull);

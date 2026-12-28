@@ -1147,14 +1147,16 @@
   "kindSuggestionToWordsTitle": "{count, plural, =1{Isto parece uma palavra} other{{count} destes parecem palavras}}",
   "kindSuggestionMoveToPhrases": "Mover para Frases",
   "kindSuggestionMoveToWords": "Mover para Palavras",
+  "kindSuggestionWhenMoved": "Ao mover:",
   "kindSuggestionKeep": "Manter aqui",
   "kindSuggestionAnswerFailed": "Não foi possível salvar sua resposta. Tente novamente.",
   "kindPickerLabel": "Fica em",
   "kindMoveDeckTitle": "Mover este baralho para {subject}?",
   "kindMoveCardTitle": "Mover este cartão para {subject}?",
   "kindMoveCardsMoved": "{count, plural, =1{1 cartão é movido} other{{count} cartões são movidos}}",
-  "kindMoveCardsDropped": "{count, plural, =1{1 cartão não é seu para mover e sai deste baralho} other{{count} cartões não são seus para mover e saem deste baralho}}",
+  "kindMoveCardsDropped": "{count, plural, =1{1 cartão não é movido e sai deste baralho} other{{count} cartões não são movidos e saem deste baralho}}",
   "kindMoveLeavesDeck": "{count, plural, =1{1 cartão sai de {deck}} other{{count} cartões saem de {deck}}}",
+  "kindMoveLeavesHiddenDecks": "{count, plural, =1{Remoção de 1 baralho que você não pode ver} other{Remoção de {count} baralhos que você não pode ver}}",
   "kindMoveConfirm": "Mover",
   "kindMoveFailed": "Não foi possível mover. Tente novamente."
 }

@@ -58,8 +58,8 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       if (_isFlashcardExportPush(type)) {
         // The exports sheet: the PDF opens from there, a failed one is tried again there.
         showFlashcardExportsSheet(context);
-      } else if (appHomePushTarget(type) case final target?) {
-        // Cards due: Learn in Vocabulary mode; a Course notification: Learn in Theory mode.
+      } else if (appHomePushTarget(type, data) case final target?) {
+        // Cards due: Learn on Words or Phrases; a Course notification: Learn in Theory mode.
         _openTab(target.tab, mode: target.mode);
         if (type == 'cards_due') {
           Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)

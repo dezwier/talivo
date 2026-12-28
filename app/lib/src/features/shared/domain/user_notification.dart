@@ -21,6 +21,8 @@ class UserNotificationItem implements InboxEntry {
   final String? trophyLanguageCode;  // null = all languages
   final String? trophyPeriodStart;  // ISO date
   final String? flashcardExportId;  // For flashcard_export_ready/failed (batchCount: its cards)
+  final int? dueWordsCount;  // For cards_due: the word cards due when it was loaded
+  final int? dueSentencesCount;  // For cards_due: the sentence cards
   @override
   final bool read;
   final DateTime createdAt;
@@ -44,6 +46,8 @@ class UserNotificationItem implements InboxEntry {
     this.trophyLanguageCode,
     this.trophyPeriodStart,
     this.flashcardExportId,
+    this.dueWordsCount,
+    this.dueSentencesCount,
     required this.read,
     required this.createdAt,
   });
@@ -98,6 +102,8 @@ class UserNotificationItem implements InboxEntry {
       'trophy_language_code': trophyLanguageCode,
       'trophy_period_start': trophyPeriodStart,
       'flashcard_export_id': flashcardExportId,
+      'due_words_count': dueWordsCount,
+      'due_sentences_count': dueSentencesCount,
       'read': read,
       'created_at': createdAt.toUtc().toIso8601String(),
     };
@@ -124,6 +130,8 @@ class UserNotificationItem implements InboxEntry {
       trophyLanguageCode: json['trophy_language_code'] as String?,
       trophyPeriodStart: json['trophy_period_start'] as String?,
       flashcardExportId: json['flashcard_export_id'] as String?,
+      dueWordsCount: json['due_words_count'] as int?,
+      dueSentencesCount: json['due_sentences_count'] as int?,
       read: json['read'] as bool? ?? false,
       createdAt: createdAt,
     );

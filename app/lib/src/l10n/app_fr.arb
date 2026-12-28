@@ -876,14 +876,16 @@
   "kindSuggestionToWordsTitle": "{count, plural, =1{Cela ressemble à un mot} other{{count} d’entre elles ressemblent à des mots}}",
   "kindSuggestionMoveToPhrases": "Déplacer vers Phrases",
   "kindSuggestionMoveToWords": "Déplacer vers Mots",
+  "kindSuggestionWhenMoved": "En cas de déplacement :",
   "kindSuggestionKeep": "Garder ici",
   "kindSuggestionAnswerFailed": "Impossible d’enregistrer ta réponse. Réessaie.",
   "kindPickerLabel": "Rangé dans",
   "kindMoveDeckTitle": "Déplacer ce deck vers {subject} ?",
   "kindMoveCardTitle": "Déplacer cette carte vers {subject} ?",
   "kindMoveCardsMoved": "{count, plural, =1{1 carte est déplacée} other{{count} cartes sont déplacées}}",
-  "kindMoveCardsDropped": "{count, plural, =1{1 carte ne peut pas être déplacée par toi et quitte ce deck} other{{count} cartes ne peuvent pas être déplacées par toi et quittent ce deck}}",
+  "kindMoveCardsDropped": "{count, plural, =1{1 carte n’est pas déplacée et quitte ce deck} other{{count} cartes ne sont pas déplacées et quittent ce deck}}",
   "kindMoveLeavesDeck": "{count, plural, =1{1 carte quitte {deck}} other{{count} cartes quittent {deck}}}",
+  "kindMoveLeavesHiddenDecks": "{count, plural, =1{Retrait d’un deck que tu ne peux pas voir} other{Retrait de {count} decks que tu ne peux pas voir}}",
   "kindMoveConfirm": "Déplacer",
   "kindMoveFailed": "Le déplacement a échoué. Réessaie."
 }

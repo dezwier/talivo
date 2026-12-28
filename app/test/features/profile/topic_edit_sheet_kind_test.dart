@@ -152,7 +152,7 @@ void main() {
     await chooseSentencesAndSave(tester);
 
     expect(find.text('3 cards move'), findsOneWidget);
-    expect(find.text('1 card is not yours to move and leaves this deck'), findsOneWidget);
+    expect(find.text('1 card is not moved and leaves this deck'), findsOneWidget);
     expect(find.text('1 card leaves E'), findsOneWidget);
     expect(api.bodiesTo('/topics/1/move-kind'), [
       {'kind': 'sentences', 'dry_run': true},

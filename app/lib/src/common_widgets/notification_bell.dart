@@ -46,7 +46,10 @@ class NotificationBell extends StatelessWidget {
 
   void _route(UserNotificationItem item) {
     if (item.isCardsDue) {
-      onTapItem(HeavyTaskType.cardsDue, null);
+      onTapItem(HeavyTaskType.cardsDue, {
+        'due_words_count': item.dueWordsCount,
+        'due_sentences_count': item.dueSentencesCount,
+      });
     } else if (item.isBatchReady) {
       onTapItem(HeavyTaskType.generateLemmas, null);
     } else if (item.isTrophyAwarded) {

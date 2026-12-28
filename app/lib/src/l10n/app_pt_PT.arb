@@ -343,5 +343,6 @@
   "newCourseLaterHint": "Também podes começá-lo mais tarde nas definições.",
   "newCourseFailed": "Não foi possível começar o novo curso. Tenta novamente.",
   "newCourseSettingsDescription": "Ao começá-lo, o teu progresso de teoria é reiniciado.",
-  "premiumHeroContinue": "Continua onde ficaste"
+  "premiumHeroContinue": "Continua onde ficaste",
+  "kindMoveLeavesHiddenDecks": "{count, plural, =1{Remoção de 1 baralho que não podes ver} other{Remoção de {count} baralhos que não podes ver}}"
 }

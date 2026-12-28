@@ -1545,6 +1545,7 @@
   },
   "kindSuggestionMoveToPhrases": "Move to Phrases",
   "kindSuggestionMoveToWords": "Move to Words",
+  "kindSuggestionWhenMoved": "When moved:",
   "kindSuggestionKeep": "Keep here",
   "kindSuggestionAnswerFailed": "Could not save your answer. Please try again.",
   "kindPickerLabel": "Lives in",
@@ -1575,7 +1576,7 @@
       }
     }
   },
-  "kindMoveCardsDropped": "{count, plural, =1{1 card is not yours to move and leaves this deck} other{{count} cards are not yours to move and leave this deck}}",
+  "kindMoveCardsDropped": "{count, plural, =1{1 card is not moved and leaves this deck} other{{count} cards are not moved and leave this deck}}",
   "@kindMoveCardsDropped": {
     "placeholders": {
       "count": {
@@ -1592,6 +1593,14 @@
       },
       "deck": {
         "type": "String"
+      }
+    }
+  },
+  "kindMoveLeavesHiddenDecks": "{count, plural, =1{Removed from 1 deck you cannot see} other{Removed from {count} decks you cannot see}}",
+  "@kindMoveLeavesHiddenDecks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

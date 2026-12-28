@@ -116,6 +116,65 @@ void main() {
     expect(find.byType(KindSuggestionSheet), findsNothing);
   });
 
+  testWidgets('before the answer the sheet says which decks the cards leave', (tester) async {
+    KindSuggestion inDecks(int id, List<Map<String, dynamic>> decks) => KindSuggestion.fromJson({
+          'concept_id': id,
+          'term': 'sentence $id',
+          'kind': 'words',
+          'suggested_kind': 'sentences',
+          'decks': decks,
+        });
+    server = [
+      inDecks(1, [
+        {'topic_id': 5, 'name': 'Animals'},
+        {'topic_id': 8, 'name': null},
+      ]),
+      inDecks(2, [
+        {'topic_id': 5, 'name': 'Animals'},
+        {'topic_id': 6, 'name': 'Home'},
+        {'topic_id': 8, 'name': null},
+      ]),
+    ];
+    await pump(tester);
+
+    expect(find.text('When moved:').hitTestable(), findsOneWidget);
+    expect(find.text('2 cards leave Animals').hitTestable(), findsOneWidget);
+    expect(find.text('1 card leaves Home').hitTestable(), findsOneWidget);
+    expect(find.text('Removed from 1 deck you cannot see').hitTestable(), findsOneWidget);
+    expect(sent, isEmpty);
+    await tester.tap(find.text('Keep here'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('cards in no deck: the sheet says nothing of decks', (tester) async {
+    server = [_card(1, 'how are you', CardKind.sentences)];
+    await pump(tester);
+
+    expect(find.byType(KindSuggestionSheet), findsOneWidget);
+    expect(find.text('When moved:'), findsNothing);
+    expect(find.textContaining('leave'), findsNothing);
+  });
+
+  testWidgets('with many cards and decks the deck lines and both buttons stay on screen', (tester) async {
+    setTestViewSize(tester, const Size(360, 640));
+    server = [
+      for (var id = 1; id <= 40; id++)
+        KindSuggestion(
+          conceptId: id,
+          term: 'sentence $id',
+          kind: CardKind.words,
+          suggestedKind: CardKind.sentences,
+          decks: [SuggestionDeck(topicId: id, name: 'Deck $id')],
+        ),
+    ];
+    await pump(tester);
+
+    expect(find.text('1 card leaves Deck 1').hitTestable(), findsOneWidget);
+    expect(find.text('Move to Phrases').hitTestable(), findsOneWidget);
+    expect(find.text('Keep here').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('"Keep here" declines and reloads nothing', (tester) async {
     server = [_card(1, 'how are you', CardKind.sentences)];
     await pump(tester);

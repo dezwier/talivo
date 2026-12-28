@@ -367,7 +367,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _onNotificationTap(HeavyTaskType type, Map<String, dynamic>? payload,
       BuildContext scaffoldContext) {
     if (type == HeavyTaskType.cardsDue) {
-      _openTab(AppHomeTabIndex.learn, mode: StudyMode.vocabulary);
+      final target = appHomePushTarget('cards_due', payload)!;
+      _openTab(target.tab, mode: target.mode);
       Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
           .request();
       return;

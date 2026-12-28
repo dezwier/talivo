@@ -1147,14 +1147,16 @@
   "kindSuggestionToWordsTitle": "{count, plural, one{{count} kortelė panaši į žodį} few{{count} kortelės panašios į žodžius} other{{count} kortelių panašios į žodžius}}",
   "kindSuggestionMoveToPhrases": "Perkelti į „Frazės“",
   "kindSuggestionMoveToWords": "Perkelti į „Žodžiai“",
+  "kindSuggestionWhenMoved": "Perkėlus:",
   "kindSuggestionKeep": "Palikti čia",
   "kindSuggestionAnswerFailed": "Nepavyko išsaugoti atsakymo. Bandyk dar kartą.",
   "kindPickerLabel": "Vieta",
   "kindMoveDeckTitle": "Perkelti šią kaladę į „{subject}“?",
   "kindMoveCardTitle": "Perkelti šią kortelę į „{subject}“?",
   "kindMoveCardsMoved": "{count, plural, one{{count} kortelė perkeliama} few{{count} kortelės perkeliamos} other{{count} kortelių perkeliama}}",
-  "kindMoveCardsDropped": "{count, plural, one{{count} kortelė ne tavo, todėl neperkeliama ir pašalinama iš šios kaladės} few{{count} kortelės ne tavo, todėl neperkeliamos ir pašalinamos iš šios kaladės} other{{count} kortelių ne tavo, todėl jos neperkeliamos ir pašalinamos iš šios kaladės}}",
+  "kindMoveCardsDropped": "{count, plural, one{{count} kortelė neperkeliama ir pašalinama iš šios kaladės} few{{count} kortelės neperkeliamos ir pašalinamos iš šios kaladės} other{{count} kortelių neperkeliama ir pašalinama iš šios kaladės}}",
   "kindMoveLeavesDeck": "{count, plural, one{{count} kortelė pašalinama iš kaladės „{deck}“} few{{count} kortelės pašalinamos iš kaladės „{deck}“} other{{count} kortelių pašalinama iš kaladės „{deck}“}}",
+  "kindMoveLeavesHiddenDecks": "{count, plural, one{Pašalinama iš {count} kaladės, kurios nematai} few{Pašalinama iš {count} kaladžių, kurių nematai} other{Pašalinama iš {count} kaladžių, kurių nematai}}",
   "kindMoveConfirm": "Perkelti",
   "kindMoveFailed": "Nepavyko perkelti. Bandyk dar kartą."
 }

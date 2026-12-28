@@ -22,6 +22,7 @@ class KindMoveResult {
     this.movedCards = 0,
     this.droppedCards = 0,
     this.leftDecks = const [],
+    this.hiddenLeftDecks = 0,
   });
 
   final CardKind kind;
@@ -31,6 +32,9 @@ class KindMoveResult {
   final int droppedCards;
   final List<LeftDeck> leftDecks;
 
+  /// How many more decks moved cards are taken out of that the user cannot see.
+  final int hiddenLeftDecks;
+
   factory KindMoveResult.fromJson(Map<String, dynamic> json) => KindMoveResult(
         kind: CardKind.fromApi(json['kind'] as String?),
         movedCards: json['moved_cards'] as int? ?? 0,
@@ -39,5 +43,6 @@ class KindMoveResult {
           for (final deck in json['left_decks'] as List<dynamic>? ?? const [])
             LeftDeck.fromJson(deck as Map<String, dynamic>),
         ],
+        hiddenLeftDecks: json['hidden_left_decks'] as int? ?? 0,
       );
 }

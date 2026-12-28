@@ -33,14 +33,16 @@ void main() {
       'left_decks': [
         {'topic_id': 5, 'name': 'E', 'cards': 1},
       ],
+      'hidden_left_decks': 2,
     });
 
     final answers = await open(tester, plan, isDeck: true);
 
     expect(find.text('Move this deck to Phrases?'), findsOneWidget);
     expect(find.text('3 cards move'), findsOneWidget);
-    expect(find.text('1 card is not yours to move and leaves this deck'), findsOneWidget);
+    expect(find.text('1 card is not moved and leaves this deck'), findsOneWidget);
     expect(find.text('1 card leaves E'), findsOneWidget);
+    expect(find.text('Removed from 2 decks you cannot see'), findsOneWidget);
 
     await tester.tap(find.text('Move'));
     await tester.pumpAndSettle();
@@ -55,6 +57,7 @@ void main() {
     expect(find.text('Move this card to Words?'), findsOneWidget);
     expect(find.text('1 card moves'), findsOneWidget);
     expect(find.textContaining('leave'), findsNothing);
+    expect(find.textContaining('Removed'), findsNothing);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
