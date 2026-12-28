@@ -114,9 +114,6 @@ def test_phrases_trophy_is_awarded(monkeypatch):
         user_id = _word_and_sentence(session, period_start + timedelta(hours=1))
         user = session.get(User, user_id)
         user.push_trophy_enabled = True
-        # Won when sentences still counted as words: it stays as it is.
-        session.add(Trophy(user_id=user_id, subject="words", category="learn", period_type="week",
-                           period_start=period_start, rank=2, language_code="en"))
         session.commit()
 
         award_trophies_for_period(session, "week", period_start, send_notifications=False)
@@ -125,14 +122,40 @@ def test_phrases_trophy_is_awarded(monkeypatch):
             (t.subject, t.category, t.rank)
             for t in session.exec(select(Trophy).where(Trophy.user_id == user_id)).all()
         }
-        kept = session.exec(
-            select(Trophy).where(Trophy.user_id == user_id, Trophy.subject == "words", Trophy.category == "learn")
-        ).one()
 
     assert {("phrases", "learn", 1), ("phrases", "graduate", 1)} <= won
-    assert (kept.subject, kept.rank, kept.period_start) == ("words", 1, period_start)
     assert "You earned a trophy! (Learn phrases, Week)" in bodies
     assert "You earned a trophy! (Graduate phrases, Week)" in bodies
+
+
+def test_words_trophy_won_with_sentence_cards_stays():
+    period_start = datetime(2031, 6, 2)
+    when = period_start + timedelta(hours=1)
+    with Session(engine) as session:
+        ensure_script(session, "en", script_id=1)
+        phrases_only, word_learner = make_user(session), make_user(session)
+        _card(session, phrases_only.id, "the dog runs", "sentences", when, graduated=True)
+        # Someone else has word cards, so words trophies are awarded in this very bucket.
+        _card(session, word_learner.id, "dog", "words", when, graduated=True)
+        # Won when sentences still counted as words.
+        old = Trophy(user_id=phrases_only.id, subject="words", category="learn", period_type="week",
+                     period_start=period_start, rank=2, language_code="en")
+        session.add(old)
+        phrases_only.trophy_learn_count = 1
+        session.commit()
+        session.refresh(old)
+        before = old.model_dump()
+        user_id, other_id = phrases_only.id, word_learner.id
+
+        award_trophies_for_period(session, "week", period_start, send_notifications=False, send_push=False)
+
+    with Session(engine) as session:
+        words = session.exec(select(Trophy).where(Trophy.subject == "words", Trophy.period_start == period_start)).all()
+        assert [t.model_dump() for t in words if t.user_id == user_id] == [before]
+        assert {(t.user_id, t.category) for t in words if t.user_id != user_id} == {
+            (other_id, "learn"), (other_id, "graduate")}
+        # The old one, and the phrases one won now.
+        assert session.get(User, user_id).trophy_learn_count == 2
 
 
 def test_summary_has_phrases_counts(client, test_user):
