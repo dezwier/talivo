@@ -8,7 +8,7 @@ class TrophyResponse(BaseModel):
     """A single trophy (leaderboard award)."""
     id: int
     category: str  # "learn" | "graduate" (legacy "write" no longer awarded)
-    subject: str = "words"  # "symbols" | "words" | "rules"
+    subject: str = "words"  # "symbols" | "words" | "phrases" | "rules"
     period_type: str  # "week" | "month" | "year"
     period_start: str  # ISO date string
     language_code: Optional[str] = None  # None = all languages

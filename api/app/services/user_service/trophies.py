@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 _PERIOD_ORDER = {"year": 0, "month": 1, "week": 2}
 _CATEGORY_ORDER = {"graduate": 0, "learn": 1}
 # The subjects a trophy is won in, in the order the app shows them.
-SUBJECTS = ("symbols", "words", "rules")
+SUBJECTS = ("symbols", "words", "phrases", "rules")
 _SUBJECT_ORDER = {subject: i for i, subject in enumerate(SUBJECTS)}
 
 

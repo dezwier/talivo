@@ -5,12 +5,13 @@ Two public "running period" helpers (`get_*_leaderboard_data`) and two
 "by language for closed period" helpers (`*_by_language`) used by the
 trophy awarding flow. Both cover unique-word counts — learning words
 (practiced cards in learning or graduated bins) and graduated words
-(`graduated_at` in the window) — at different aggregation grains.
+(`graduated_at` in the window) — at different aggregation grains. Words are
+counted on word cards only (`Concept.kind`).
 
-Symbols and rules have the same two rankings (`get_learning_leaderboard_data`,
+Symbols, phrases and rules have the same two rankings (`get_learning_leaderboard_data`,
 `get_graduated_leaderboard_data` and their `*_by_language` forms take the
-subject): they count cards, a symbol card or a theory card being one thing to
-know. A symbol card is shared by the languages that write the symbol, so a
+subject): they count cards, a symbol card, a sentence card or a theory card being
+one thing to know. A sentence card written in several scripts counts once. A symbol card is shared by the languages that write the symbol, so a
 practiced symbol counts for the language of the lesson it was practiced in,
 and a graduated one for the language it was first learned in.
 """
@@ -23,7 +24,8 @@ from typing import Iterable, List, Optional, Tuple
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, select
 
-from app.models.models import Exercise, Lemma, Lesson, TheoryCard, User, UserSymbolCard, UserTheoryCard
+from app.models.enums import CardKind
+from app.models.models import Concept, Exercise, Lemma, Lesson, TheoryCard, User, UserSymbolCard, UserTheoryCard
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.utils.text_utils import iter_word_tokens
@@ -58,7 +60,7 @@ def _learning_word_term_rows(
     time_frame_end: Optional[datetime],
     language_filter: Optional[List[str]],
 ):
-    """Default texts of cards practiced in the window, in learning or graduated bins."""
+    """Default texts of word cards practiced in the window, in learning or graduated bins."""
     user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
     default_text_subquery = build_default_script_text_subquery(language_filter)
@@ -75,6 +77,7 @@ def _learning_word_term_rows(
             Exercise.user_lemma_script_id == user_lemma_alias.id,  # type: ignore[attr-defined]
         )
         .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .join(Concept, lemma_alias.concept_id == Concept.id)  # type: ignore[arg-type]
         .join(
             default_text_subquery,
             default_text_subquery.c.lemma_id == lemma_alias.id,
@@ -82,6 +85,7 @@ def _learning_word_term_rows(
         .join(User, user_lemma_alias.user_id == User.id)
         .where(
             user_lemma_alias.leitner_bin >= 1,
+            Concept.kind == CardKind.WORDS.value,
         )
     )
     if language_filter:
@@ -99,7 +103,7 @@ def _graduated_word_term_rows(
     period_end: datetime,
     language_filter: Optional[List[str]],
 ):
-    """Default texts of cards whose ``graduated_at`` is in ``[period_start, period_end)``."""
+    """Default texts of word cards whose ``graduated_at`` is in ``[period_start, period_end)``."""
     user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
     default_text_subquery = build_default_script_text_subquery(language_filter)
@@ -112,12 +116,14 @@ def _graduated_word_term_rows(
         )
         .select_from(user_lemma_alias)
         .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .join(Concept, lemma_alias.concept_id == Concept.id)  # type: ignore[arg-type]
         .join(
             default_text_subquery,
             default_text_subquery.c.lemma_id == lemma_alias.id,
         )
         .join(User, user_lemma_alias.user_id == User.id)
         .where(
+            Concept.kind == CardKind.WORDS.value,
             user_lemma_alias.graduated_at.isnot(None),
             user_lemma_alias.graduated_at >= period_start,
             user_lemma_alias.graduated_at < period_end,
@@ -190,7 +196,7 @@ def get_graduated_words_in_period_leaderboard_data_by_language(
 
 
 # ---------------------------------------------------------------------------
-# Symbols and rules: cards counted, per subject
+# Symbols, phrases and rules: cards counted, per subject
 # ---------------------------------------------------------------------------
 
 
@@ -207,6 +213,64 @@ def _count_cards(rows: Iterable, *, by_language: bool) -> List[Tuple]:
     return [(uid, len(cards)) for uid, cards in per_user.items()]
 
 
+def _learning_phrase_rows(
+    session: Session,
+    time_frame_start: Optional[datetime],
+    time_frame_end: Optional[datetime],
+    language_filter: Optional[List[str]],
+):
+    """``(user_id, language_code, lemma_id)`` of sentence cards practiced in the window, in
+    learning or graduated bins."""
+    query = (
+        select(UserLemmaScript.user_id, Lemma.language_code, Lemma.id)
+        .select_from(Exercise)
+        .join(UserLemmaScript, Exercise.user_lemma_script_id == UserLemmaScript.id)  # type: ignore[arg-type]
+        .join(Lemma, UserLemmaScript.lemma_id == Lemma.id)  # type: ignore[arg-type]
+        .join(Concept, Lemma.concept_id == Concept.id)  # type: ignore[arg-type]
+        .join(User, UserLemmaScript.user_id == User.id)  # type: ignore[arg-type]
+        .where(UserLemmaScript.leitner_bin >= 1, Concept.kind == CardKind.SENTENCES.value)
+    )
+    if language_filter:
+        query = query.where(Lemma.language_code.in_(language_filter))  # type: ignore[attr-defined]
+    if time_frame_start is not None:
+        query = query.where(Exercise.start_time >= time_frame_start)  # type: ignore[attr-defined]
+    if time_frame_end is not None:
+        query = query.where(Exercise.start_time < time_frame_end)  # type: ignore[attr-defined]
+    return session.exec(query.distinct()).all()
+
+
+def _graduated_phrase_rows(
+    session: Session,
+    period_start: datetime,
+    period_end: datetime,
+    language_filter: Optional[List[str]],
+):
+    """``(user_id, language_code, lemma_id)`` of sentence cards graduated in the window."""
+    query = (
+        select(UserLemmaScript.user_id, Lemma.language_code, Lemma.id)
+        .join(Lemma, UserLemmaScript.lemma_id == Lemma.id)  # type: ignore[arg-type]
+        .join(Concept, Lemma.concept_id == Concept.id)  # type: ignore[arg-type]
+        .join(User, UserLemmaScript.user_id == User.id)  # type: ignore[arg-type]
+        .where(
+            Concept.kind == CardKind.SENTENCES.value,
+            UserLemmaScript.graduated_at.isnot(None),  # type: ignore[union-attr]
+            UserLemmaScript.graduated_at >= period_start,  # type: ignore[operator]
+            UserLemmaScript.graduated_at < period_end,  # type: ignore[operator]
+        )
+    )
+    if language_filter:
+        query = query.where(Lemma.language_code.in_(language_filter))  # type: ignore[attr-defined]
+    return session.exec(query.distinct()).all()
+
+
+# The subjects ranked by cards; words are ranked by their unique tokens.
+_CARD_SUBJECTS = ("symbols", "phrases", "rules")
+
+
+def _unknown_subject(subject: str) -> ValueError:
+    return ValueError(f"Unknown subject: {subject}")
+
+
 def _learning_card_rows(
     session: Session,
     subject: str,
@@ -214,8 +278,10 @@ def _learning_card_rows(
     time_frame_end: Optional[datetime],
     language_filter: Optional[List[str]],
 ):
-    """``(user_id, language_code, card_id)`` of symbol or theory cards practiced in the window,
-    in learning or graduated bins."""
+    """``(user_id, language_code, card_id)`` of symbol, sentence or theory cards practiced in the
+    window, in learning or graduated bins."""
+    if subject == "phrases":
+        return _learning_phrase_rows(session, time_frame_start, time_frame_end, language_filter)
     if subject == "symbols":
         language = Lesson.learning_language
         query = (
@@ -226,7 +292,7 @@ def _learning_card_rows(
             .join(User, UserSymbolCard.user_id == User.id)  # type: ignore[arg-type]
             .where(UserSymbolCard.leitner_bin >= 1)
         )
-    else:
+    elif subject == "rules":
         language = TheoryCard.learning_language_code
         query = (
             select(UserTheoryCard.user_id, language, UserTheoryCard.id)
@@ -236,6 +302,8 @@ def _learning_card_rows(
             .join(User, UserTheoryCard.user_id == User.id)  # type: ignore[arg-type]
             .where(UserTheoryCard.leitner_bin >= 1)
         )
+    else:
+        raise _unknown_subject(subject)
     if language_filter:
         query = query.where(language.in_(language_filter))  # type: ignore[attr-defined]
     if time_frame_start is not None:
@@ -252,12 +320,15 @@ def _graduated_card_rows(
     period_end: datetime,
     language_filter: Optional[List[str]],
 ):
-    """``(user_id, language_code, card_id)`` of symbol or theory cards graduated in the window."""
+    """``(user_id, language_code, card_id)`` of symbol, sentence or theory cards graduated in the
+    window."""
+    if subject == "phrases":
+        return _graduated_phrase_rows(session, period_start, period_end, language_filter)
     if subject == "symbols":
         card = UserSymbolCard
         language = UserSymbolCard.language_code
         query = select(card.user_id, language, card.id).join(User, card.user_id == User.id)  # type: ignore[arg-type]
-    else:
+    elif subject == "rules":
         card = UserTheoryCard
         language = TheoryCard.learning_language_code
         query = (
@@ -265,6 +336,8 @@ def _graduated_card_rows(
             .join(TheoryCard, card.theory_card_id == TheoryCard.id)  # type: ignore[arg-type]
             .join(User, card.user_id == User.id)  # type: ignore[arg-type]
         )
+    else:
+        raise _unknown_subject(subject)
     query = query.where(
         card.graduated_at.isnot(None),  # type: ignore[union-attr]
         card.graduated_at >= period_start,  # type: ignore[operator]
@@ -299,6 +372,8 @@ def get_graduated_leaderboard_data(
     """What each user graduated of ``subject`` in ``[start, end or now)``: unique words, or cards."""
     if subject == "words":
         return get_graduated_words_leaderboard_data(session, time_frame_start, language_filter, time_frame_end)
+    if subject not in _CARD_SUBJECTS:
+        raise _unknown_subject(subject)
     if time_frame_start is None:
         return []
     end = time_frame_end if time_frame_end is not None else datetime.now(timezone.utc)

@@ -39,6 +39,9 @@ class LanguageStat(BaseModel):
     has_rules: bool = False
     rules_learning_count: int = 0
     rules_graduated_count: int = 0
+    # Phrases (sentence cards), counted like symbols and rules whatever kinds the request filters on.
+    phrases_learning_count: int = 0
+    phrases_graduated_count: int = 0
 
 
 class SummaryStatsResponse(BaseModel):

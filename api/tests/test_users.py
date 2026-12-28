@@ -8,7 +8,9 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import (
+    Concept,
     Exercise,
+    Lemma,
     Lesson,
     TheoryCard,
     Trophy,
@@ -119,7 +121,7 @@ def _create_graduated_words_for_language(
 ) -> None:
     graduated_at = period_start + timedelta(hours=1)
     for i in range(count):
-        make_card(
+        card = make_card(
             session,
             user_id=user_id,
             language_code=language_code,
@@ -128,6 +130,7 @@ def _create_graduated_words_for_language(
             leitner_bin=8,
             graduated_at=graduated_at,
         )
+        session.get(Concept, session.get(Lemma, card.lemma_id).concept_id).kind = "words"
 
 
 def test_award_trophies_uses_ranking_language_bucket_not_user_learning_language():

@@ -17,7 +17,7 @@ from app.services.user_lemma_stats_service.summary_queries import (
     query_lesson_counts_per_language,
     query_unique_words_per_language,
 )
-from app.services.user_lemma_stats_service.summary_subjects import add_symbols_and_rules
+from app.services.user_lemma_stats_service.summary_subjects import add_phrases, add_symbols_and_rules
 
 
 def build_summary_stats_response(
@@ -39,6 +39,10 @@ def build_summary_stats_response(
     visible_language_codes = get_visible_language_codes(request.filter_config)
 
     def _with_subjects(stats: list[LanguageStat]) -> list[LanguageStat]:
+        # Phrases first: a row added for them then gets its symbols and rules too.
+        stats = add_phrases(
+            session, user_id=user_id, stats=stats, visible_language_codes=visible_language_codes
+        )
         return add_symbols_and_rules(
             session, user_id=user_id, stats=stats, visible_language_codes=visible_language_codes
         )

@@ -254,7 +254,7 @@ def get_learning_words_leaderboard(
         0, ge=-600, le=600, description="0=current period, -1=previous, -2=two ago, etc."
     ),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
-    subject: Subject = Query(Subject.WORDS, description="What is counted: words, symbols or rules (cards)"),
+    subject: Subject = Query(Subject.WORDS, description="What is counted: words, or symbols, phrases or rules (cards)"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
     offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
@@ -262,7 +262,7 @@ def get_learning_words_leaderboard(
     session: Session = Depends(get_session),
 ):
     """Leaderboard of unique words on learning and graduated cards practiced in the period
-    (for symbols and rules: of the cards themselves)."""
+    (for symbols, phrases and rules: of the cards themselves)."""
     time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
     if time_frame_start is None:
         return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)
@@ -283,15 +283,15 @@ def get_graduated_words_leaderboard(
         0, ge=-600, le=600, description="0=current period, -1=previous, -2=two ago, etc."
     ),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
-    subject: Subject = Query(Subject.WORDS, description="What is counted: words, symbols or rules (cards)"),
+    subject: Subject = Query(Subject.WORDS, description="What is counted: words, or symbols, phrases or rules (cards)"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
     offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
     limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset)"),
     session: Session = Depends(get_session),
 ):
-    """Leaderboard of unique words on cards that graduated in the period (for symbols and rules:
-    of the cards themselves)."""
+    """Leaderboard of unique words on cards that graduated in the period (for symbols, phrases and
+    rules: of the cards themselves)."""
     time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
     if time_frame_start is None:
         return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)

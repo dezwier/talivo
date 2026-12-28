@@ -6,7 +6,9 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.models import (
+    Concept,
     Exercise,
+    Lemma,
     Lesson,
     UserLemmaScript,
 )
@@ -38,11 +40,18 @@ def _practice(session: Session, uls: UserLemmaScript, language_code: str, when: 
     )
 
 
+def _make_word_card(session: Session, **card) -> UserLemmaScript:
+    """``make_card`` for a word card."""
+    uls = make_card(session, **card)
+    session.get(Concept, session.get(Lemma, uls.lemma_id).concept_id).kind = "words"
+    return uls
+
+
 def test_summary_learning_vs_graduated_word_bins(client, test_user):
     user, headers = test_user
     with Session(engine) as session:
         script_id = ensure_script(session, "en")
-        make_card(
+        _make_word_card(
             session,
             user_id=user.id,
             language_code="en",
@@ -50,7 +59,7 @@ def test_summary_learning_vs_graduated_word_bins(client, test_user):
             script_id=script_id,
             leitner_bin=2,
         )
-        make_card(
+        _make_word_card(
             session,
             user_id=user.id,
             language_code="en",
@@ -80,7 +89,7 @@ def test_period_learning_words_includes_graduated_cards(client, test_user):
 
     with Session(engine) as session:
         script_id = ensure_script(session, "en")
-        learning = make_card(
+        learning = _make_word_card(
             session,
             user_id=user.id,
             language_code="en",
@@ -88,7 +97,7 @@ def test_period_learning_words_includes_graduated_cards(client, test_user):
             script_id=script_id,
             leitner_bin=3,
         )
-        graduated = make_card(
+        graduated = _make_word_card(
             session,
             user_id=user.id,
             language_code="en",

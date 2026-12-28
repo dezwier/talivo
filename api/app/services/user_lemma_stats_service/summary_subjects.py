@@ -1,11 +1,13 @@
-"""Symbols and rules in a user's per-language summary, beside the words."""
+"""Symbols, phrases and rules in a user's per-language summary, beside the words."""
 
 from typing import Iterable, Optional
 
 from sqlalchemy import case
 from sqlmodel import Session, func, select
 
-from app.models.models import Exercise, Lesson, TheoryCard, User, UserSymbolCard, UserTheoryCard
+from app.models.enums import CardKind
+from app.models.models import Concept, Exercise, Lemma, Lesson, TheoryCard, User, UserSymbolCard, UserTheoryCard
+from app.models.user_lemma_script import UserLemmaScript
 from app.schemas.user_lemma_script import LanguageStat
 from app.services.course_service.read import has_course
 from app.services.platform_config import get_leitner_graduation_bin
@@ -41,6 +43,49 @@ def _rule_counts(session: Session, user_id: int, graduation_bin: int) -> dict[st
         .group_by(TheoryCard.learning_language_code)
     ).all()
     return {language: (int(learning or 0), int(graduated or 0)) for language, learning, graduated in rows}
+
+
+def _phrase_counts(session: Session, user_id: int, graduation_bin: int) -> dict[str, tuple[int, int]]:
+    """Language -> (phrases in play, phrases graduated); a card in several scripts counts once."""
+    graduated = case((UserLemmaScript.leitner_bin >= graduation_bin, Lemma.id))
+    rows = session.exec(
+        select(
+            Lemma.language_code,
+            func.count(func.distinct(Lemma.id)),
+            func.count(func.distinct(graduated)),
+        )
+        .select_from(UserLemmaScript)
+        .join(Lemma, UserLemmaScript.lemma_id == Lemma.id)  # type: ignore[arg-type]
+        .join(Concept, Lemma.concept_id == Concept.id)  # type: ignore[arg-type]
+        .where(
+            UserLemmaScript.user_id == user_id,
+            UserLemmaScript.leitner_bin >= 1,
+            Concept.kind == CardKind.SENTENCES.value,
+        )
+        .group_by(Lemma.language_code)
+    ).all()
+    return {language: (int(learning), int(done)) for language, learning, done in rows}
+
+
+def add_phrases(
+    session: Session,
+    *,
+    user_id: int,
+    stats: Iterable[LanguageStat],
+    visible_language_codes: Optional[list[str]],
+) -> list[LanguageStat]:
+    """``stats`` with each language's phrases filled in, and a row added for a language the user
+    learns phrases in that has none yet."""
+    by_code = {stat.language_code: stat for stat in stats}
+    for code, (learning, graduated) in _phrase_counts(session, user_id, get_leitner_graduation_bin()).items():
+        stat = by_code.get(code)
+        if stat is None:
+            if visible_language_codes and code not in visible_language_codes:
+                continue
+            stat = by_code[code] = LanguageStat(language_code=code, lemma_count=0, exercise_count=0, lesson_count=0)
+        stat.phrases_learning_count = learning
+        stat.phrases_graduated_count = graduated
+    return [by_code[code] for code in sorted(by_code)]
 
 
 def add_symbols_and_rules(
