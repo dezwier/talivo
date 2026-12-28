@@ -2,7 +2,7 @@
 from datetime import datetime
 
 import pytest
-from factories import bearer, make_admin, make_card, make_concept, make_topic, make_user
+from factories import bearer, ensure_script, make_admin, make_card, make_concept, make_topic, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -105,6 +105,7 @@ def test_move_keeps_progress(client: TestClient):
     owner = _user()
     d = _deck(owner, "D")
     with Session(engine) as session:
+        ensure_script(session, "en", script_id=1)
         card = make_card(session, user_id=owner.id, term="hello", leitner_bin=4,
                          next_review_at=datetime(2030, 1, 2, 3, 4, 5))
         concept_id = session.exec(select(Lemma.concept_id).where(Lemma.id == card.lemma_id)).one()

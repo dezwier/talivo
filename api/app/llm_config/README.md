@@ -22,8 +22,8 @@ A card made in the app has no part of speech. Before its first lemma,
 [classification.py](../services/lemma_service/classification.py) asks once, for all its languages,
 whether it is a word (and which part of speech) or a sentence. A word then gets the lemma prompt a
 level word gets; the lemma prompts themselves do not know about this step. When the verdict is not
-the kind the user made the card as, the app asks whether to move it. A failed call makes a sentence
-and is not repeated. Level words, and cards whose part of speech an admin set, are never classified.
+the kind the user made the card as, the app asks whether to move it. An unusable answer makes a
+sentence and is not asked again; when the provider fails, the card's next generation job asks again. Level words, and cards whose part of speech an admin set, are never classified.
 
 ## How to change a rule
 

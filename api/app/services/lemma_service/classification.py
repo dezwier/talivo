@@ -11,6 +11,7 @@ import logging
 from contextlib import contextmanager
 from typing import Iterator, Optional
 
+from lfd_llm import LLMError
 from sqlalchemy import text
 from sqlmodel import Session, select
 
@@ -44,14 +45,19 @@ def build_classify_prompt(term: str, description: Optional[str]) -> str:
 
 def classify_card_text(term: str, description: Optional[str]) -> Optional[str]:
     """The English part of speech of a word, None for a sentence. Raises ValueError on an
-    unusable answer, and whatever the call itself raises."""
-    answer, _usage = call_llm_json(
-        build_classify_prompt(term, description),
-        feature="card_classify",
-        max_output_tokens=_MAX_OUTPUT_TOKENS,
-        reasoning=CARD_REASONING,
-        timeout_s=_TIMEOUT_S,
-    )
+    unusable answer, and whatever the call raises when there is none."""
+    try:
+        answer, _usage = call_llm_json(
+            build_classify_prompt(term, description),
+            feature="card_classify",
+            max_output_tokens=_MAX_OUTPUT_TOKENS,
+            reasoning=CARD_REASONING,
+            timeout_s=_TIMEOUT_S,
+        )
+    except LLMError as error:
+        if isinstance(error.__cause__, ValueError):  # it answered, but not in JSON
+            raise ValueError(str(error)) from error
+        raise
     kind = answer.get("kind") if isinstance(answer, dict) else None
     if kind == "sentence":
         return None
@@ -66,7 +72,8 @@ def classify_card_text(term: str, description: Optional[str]) -> Optional[str]:
 
 def ensure_card_classified(session: Session, concept_id: int) -> None:
     """Classify the card if it still has to be. Never raises for a failed classification: the card
-    is then made as a sentence, without a question, and is not asked about again.
+    is then made as a sentence, without a question. After an unusable answer it is not classified
+    again; when the model could not be reached, the next job of the card tries again.
 
     For a card to classify, commits ``session`` (also before the call, so that no transaction is
     open while the model answers): objects loaded from it are expired.
@@ -84,17 +91,20 @@ def ensure_card_classified(session: Session, concept_id: int) -> None:
         if card is None:
             return
         term, description, word_type = card
-        pos, answered = None, False
+        pos, usable = None, False
         if not _has_text(word_type):
             try:
                 pos = classify_card_text(term, description)
-                answered = True
+                usable = True
+            except ValueError:
+                logger.warning("No usable verdict on concept %s; it stays a sentence", concept_id, exc_info=True)
             except Exception:
-                logger.warning("Could not classify concept %s; it stays a sentence", concept_id, exc_info=True)
-        _store(session, concept_id, pos, answered=answered)
+                logger.warning("Could not classify concept %s now; its next job will", concept_id, exc_info=True)
+                return
+        _store(session, concept_id, pos, usable=usable)
 
 
-def _store(session: Session, concept_id: int, pos: Optional[str], *, answered: bool) -> None:
+def _store(session: Session, concept_id: int, pos: Optional[str], *, usable: bool) -> None:
     """Write the verdict on the card as it is now: it may have been moved, edited or deleted
     since. A part of speech an admin gave it stands, and leaves nothing to ask."""
     concept = session.get(Concept, concept_id, with_for_update=True, populate_existing=True)
@@ -102,7 +112,7 @@ def _store(session: Session, concept_id: int, pos: Optional[str], *, answered: b
         session.commit()
         return
     concept.needs_classification = False
-    if answered and not _has_text(concept.word_type):
+    if usable and not _has_text(concept.word_type):
         verdict = CardKind.WORDS if pos else CardKind.SENTENCES
         concept.word_type = pos
         concept.kind_suggestion = verdict.value if concept.kind != verdict else None

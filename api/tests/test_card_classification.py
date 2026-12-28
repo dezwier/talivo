@@ -14,6 +14,7 @@ from factories import (
     make_user,
 )
 from fastapi.testclient import TestClient
+from lfd_llm import LLMError
 from sqlmodel import Session, select
 
 from app.core.database import engine
@@ -205,10 +206,17 @@ def test_no_transaction_is_open_during_the_call():
     assert _concept(concept_id).word_type == "noun"  # not the failure path
 
 
+def _no_valid_json() -> LLMError:
+    """What lfd-llm raises when the reply could not be parsed, also the second time."""
+    error = LLMError("No valid JSON from the model")
+    error.__cause__ = ValueError("not JSON")
+    return error
+
+
 @pytest.mark.parametrize("failure", [
-    {"side_effect": RuntimeError("no answer")}, {"return_value": ({"kind": "word", "pos": "gerund"}, {})},
+    {"return_value": ({"kind": "word", "pos": "gerund"}, {})}, {"side_effect": _no_valid_json()},
 ])
-def test_classifier_failure_does_not_block_or_repeat(failure):
+def test_unusable_answer_does_not_block_or_repeat(failure):
     concept_id = _new_card("words")
     with patch(CALL_LLM, **failure) as llm:
         assert _context(concept_id).entry_kind == "sentence"
@@ -216,6 +224,20 @@ def test_classifier_failure_does_not_block_or_repeat(failure):
     assert llm.call_count == 1
     concept = _concept(concept_id)
     assert (concept.word_type, concept.kind_suggestion, concept.needs_classification) == (None, None, False)
+
+
+@pytest.mark.parametrize("error", [LLMError("Request timed out."), ConnectionError("no route")])
+def test_provider_error_leaves_the_card_for_the_next_job(error):
+    concept_id = _new_card("words")
+    with patch(CALL_LLM, side_effect=error):
+        assert _context(concept_id).entry_kind == "sentence"
+    concept = _concept(concept_id)
+    assert (concept.word_type, concept.kind_suggestion, concept.needs_classification) == (None, None, True)
+
+    with patch(CALL_LLM, return_value=({"kind": "word", "pos": "noun"}, {})), Session(engine) as session:
+        ensure_card_classified(session, concept_id)
+    concept = _concept(concept_id)
+    assert (concept.word_type, concept.kind_suggestion, concept.needs_classification) == ("noun", None, False)
 
 
 def test_card_deleted_meanwhile_does_not_fail():
