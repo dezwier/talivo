@@ -1144,5 +1144,10 @@
   "streakDayCurrent": "Dienų serija",
   "streakDays": "{count, plural, one{{count} diena} few{{count} dienos} other{{count} dienų}}",
   "streakLongest": "Ilgiausia",
-  "streakAnswerCurrent": "Teisingų iš eilės"
+  "streakAnswerCurrent": "Teisingų iš eilės",
+  "kindSuggestionToPhrasesTitle": "{count, plural, one{{count} kortelė panaši į sakinį} few{{count} kortelės panašios į sakinius} other{{count} kortelių panašios į sakinius}}",
+  "kindSuggestionToWordsTitle": "{count, plural, one{{count} kortelė panaši į žodį} few{{count} kortelės panašios į žodžius} other{{count} kortelių panašios į žodžius}}",
+  "kindSuggestionMoveToPhrases": "Perkelti į „Frazės“",
+  "kindSuggestionMoveToWords": "Perkelti į „Žodžiai“",
+  "kindSuggestionKeep": "Palikti čia"
 }

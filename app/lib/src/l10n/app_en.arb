@@ -1526,5 +1526,26 @@
   "streakAnswerCurrent": "Right in a row",
   "@streakAnswerCurrent": {
     "description": "Profile: label of the number of answers in a row the user got right, up to now, across lessons."
-  }
+  },
+  "kindSuggestionToPhrasesTitle": "{count, plural, =1{This looks like a sentence} other{{count} of these look like sentences}}",
+  "@kindSuggestionToPhrasesTitle": {
+    "description": "Sheet title: how many of the user's new cards look like sentences, offered to move to the other subject.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kindSuggestionToWordsTitle": "{count, plural, =1{This looks like a word} other{{count} of these look like words}}",
+  "@kindSuggestionToWordsTitle": {
+    "description": "Sheet title: how many of the user's new cards look like words, offered to move to the other subject.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kindSuggestionMoveToPhrases": "Move to Phrases",
+  "kindSuggestionMoveToWords": "Move to Words",
+  "kindSuggestionKeep": "Keep here"
 }

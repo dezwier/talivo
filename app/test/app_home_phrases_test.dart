@@ -10,7 +10,9 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/cards_s
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_tab_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_lesson_view.dart';
+import 'package:archipelago/src/common_widgets/kind_suggestion_sheet.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/kind_suggestion.dart';
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -54,8 +56,8 @@ void main() {
   });
 
   /// The whole home shell of a signed-in user, open on Learn in Words.
-  Future<StudyModeProvider> pumpHome(WidgetTester tester) async {
-    final harness = CardsScreenHarness(user: _user, decks: const []);
+  Future<StudyModeProvider> pumpHome(WidgetTester tester, {List<KindSuggestion> suggestions = const []}) async {
+    final harness = CardsScreenHarness(user: _user, decks: const [], suggestions: suggestions);
     final studyMode = StudyModeProvider(harness.auth, hasCourse: (_, __) async => false);
     final activity = LanguageActivityProvider(harness.auth);
     final notifications = UserNotificationStore();
@@ -193,6 +195,16 @@ void main() {
 
     expect(studyMode.mode, StudyMode.vocabulary);
     expect(shownLearn(tester).kind, CardKind.words);
+    await close(tester);
+  });
+
+  testWidgets('a question left over from a closed app is asked when the home shows', (tester) async {
+    await pumpHome(tester, suggestions: const [
+      KindSuggestion(conceptId: 1, term: 'how are you', kind: CardKind.words, suggestedKind: CardKind.sentences),
+    ]);
+
+    expect(find.byType(KindSuggestionSheet), findsOneWidget);
+    expect(find.text('This looks like a sentence'), findsOneWidget);
     await close(tester);
   });
 }

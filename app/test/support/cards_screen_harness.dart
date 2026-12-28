@@ -6,11 +6,13 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/cards_s
 import 'package:archipelago/src/features/learn/presentation/screens/learn_tab_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/kind_suggestion.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/features/shared/providers/kind_suggestion_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
@@ -24,6 +26,7 @@ class CardsScreenHarness {
     this.kind = CardKind.words,
     User? user,
     List<Topic>? decks,
+    List<KindSuggestion> suggestions = const [],
   })  : auth = AuthProvider(),
         languages = LanguagesProvider(),
         connectivity = ConnectivityProvider(),
@@ -32,6 +35,7 @@ class CardsScreenHarness {
         splashHold = SplashHoldProvider(),
         cardProcessing = CardProcessingStore() {
     if (user != null) auth.debugSetCurrentUserForTest(user);
+    kindSuggestions = KindSuggestionProvider(auth, fetch: () async => suggestions);
     topics = TopicsProvider(
       auth,
       fetchTopics: decks == null ? null : ({int? userId}) async => decks,
@@ -46,6 +50,7 @@ class CardsScreenHarness {
       GlobalKey<LearnTabScreenState>();
   final AuthProvider auth;
   late final TopicsProvider topics;
+  late final KindSuggestionProvider kindSuggestions;
   final LanguagesProvider languages;
   final ConnectivityProvider connectivity;
   final LessonCompletionNotifier lessonCompletion;
@@ -58,6 +63,7 @@ class CardsScreenHarness {
   void dispose() {
     auth.dispose();
     topics.dispose();
+    kindSuggestions.dispose();
     languages.dispose();
     connectivity.dispose();
     lessonCompletion.dispose();
@@ -90,6 +96,7 @@ class CardsScreenHarness {
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
         ChangeNotifierProvider<TopicsProvider>.value(value: topics),
+        ChangeNotifierProvider<KindSuggestionProvider>.value(value: kindSuggestions),
         ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
         ChangeNotifierProvider<ConnectivityProvider>.value(
           value: connectivity,

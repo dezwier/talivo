@@ -873,5 +873,10 @@
   "streakDayCurrent": "Série de jours",
   "streakDays": "{count, plural, one{{count} jour} other{{count} jours}}",
   "streakLongest": "Plus longue",
-  "streakAnswerCurrent": "Bonnes d'affilée"
+  "streakAnswerCurrent": "Bonnes d'affilée",
+  "kindSuggestionToPhrasesTitle": "{count, plural, =1{Cela ressemble à une phrase} other{{count} d’entre elles ressemblent à des phrases}}",
+  "kindSuggestionToWordsTitle": "{count, plural, =1{Cela ressemble à un mot} other{{count} d’entre elles ressemblent à des mots}}",
+  "kindSuggestionMoveToPhrases": "Déplacer vers Phrases",
+  "kindSuggestionMoveToWords": "Déplacer vers Mots",
+  "kindSuggestionKeep": "Garder ici"
 }

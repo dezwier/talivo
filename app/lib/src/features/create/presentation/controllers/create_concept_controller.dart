@@ -136,6 +136,9 @@ class CreateConceptController extends ChangeNotifier {
   /// Called after each card-setup step (per-language lemma or grammar breakdown).
   Future<void> Function(int conceptId)? onCardSetupPartialUpdate;
 
+  /// Card setup of a batch ended, finished or timed out.
+  VoidCallback? onCardSetupSettled;
+
   CreateConceptController(
     this._authProvider,
     this._topicsProvider,

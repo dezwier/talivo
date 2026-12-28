@@ -1144,5 +1144,10 @@
   "streakDayCurrent": "Tagesserie",
   "streakDays": "{count, plural, one{{count} Tag} other{{count} Tage}}",
   "streakLongest": "Längste",
-  "streakAnswerCurrent": "Richtig in Folge"
+  "streakAnswerCurrent": "Richtig in Folge",
+  "kindSuggestionToPhrasesTitle": "{count, plural, =1{Das sieht nach einem Satz aus} other{{count} davon sehen nach Sätzen aus}}",
+  "kindSuggestionToWordsTitle": "{count, plural, =1{Das sieht nach einem Wort aus} other{{count} davon sehen nach Wörtern aus}}",
+  "kindSuggestionMoveToPhrases": "Zu Sätze verschieben",
+  "kindSuggestionMoveToWords": "Zu Wörter verschieben",
+  "kindSuggestionKeep": "Hier behalten"
 }

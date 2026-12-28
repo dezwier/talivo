@@ -1144,5 +1144,10 @@
   "streakDayCurrent": "Racha de días",
   "streakDays": "{count, plural, one{{count} día} other{{count} días}}",
   "streakLongest": "Más larga",
-  "streakAnswerCurrent": "Aciertos seguidos"
+  "streakAnswerCurrent": "Aciertos seguidos",
+  "kindSuggestionToPhrasesTitle": "{count, plural, =1{Esto parece una frase} other{{count} de estas parecen frases}}",
+  "kindSuggestionToWordsTitle": "{count, plural, =1{Esto parece una palabra} other{{count} de estas parecen palabras}}",
+  "kindSuggestionMoveToPhrases": "Mover a Frases",
+  "kindSuggestionMoveToWords": "Mover a Palabras",
+  "kindSuggestionKeep": "Dejar aquí"
 }

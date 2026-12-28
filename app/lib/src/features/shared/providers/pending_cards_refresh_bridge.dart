@@ -9,11 +9,15 @@ class PendingCardsListCallbacks {
     required this.onConceptReady,
     required this.onConceptPartialUpdate,
     required this.onRegisterPendingChrome,
+    required this.onCardsMoved,
   });
 
   final Future<void> Function(int conceptId) onConceptReady;
   final Future<void> Function(int conceptId) onConceptPartialUpdate;
   final void Function(DictionaryConceptChrome chrome) onRegisterPendingChrome;
+
+  /// Cards went from one kind to the other: the list loads again.
+  final Future<void> Function() onCardsMoved;
 }
 
 /// Connects Create flow to Dictionary list for optimistic cards: the Words list hears of
@@ -40,6 +44,13 @@ class PendingCardsRefreshBridge extends ChangeNotifier {
 
   Future<void> notifyConceptPartialUpdate(CardKind kind, int conceptId) async =>
       _lists[kind]?.onConceptPartialUpdate(conceptId);
+
+  /// Cards moved between the kinds, which either list may hear of. The store forgets them: it
+  /// would keep them pinned or pending in the list they left.
+  Future<void> notifyCardsMoved(List<int> conceptIds) async {
+    conceptIds.forEach(_store.forgetConcept);
+    await Future.wait([for (final list in _lists.values) list.onCardsMoved()]);
+  }
 
   void notifyRegisterPendingChrome(DictionaryConceptChrome chrome) =>
       _lists[chrome.kind]?.onRegisterPendingChrome(chrome);

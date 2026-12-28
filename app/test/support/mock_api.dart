@@ -23,6 +23,12 @@ class MockApi {
   /// The decks every deck list request answers with.
   List<Map<String, dynamic>> decks = [];
 
+  /// What `GET /concepts/{id}/card-setup-status` says of the setup; null: the route is not mocked.
+  bool? setupComplete;
+
+  /// The kind suggestions `GET /concepts/kind-suggestions` answers with.
+  List<Map<String, dynamic>> kindSuggestions = [];
+
   /// The JSON bodies of the `POST` requests to a path ending in [path], oldest first.
   List<Map<String, dynamic>> bodiesTo(String path) => [
         for (final request in requests)
@@ -56,6 +62,8 @@ class MockApi {
     dictionaryItems = [];
     lessonConcept = null;
     decks = [];
+    kindSuggestions = [];
+    setupComplete = null;
   }
 
   Future<http.Response> _answer(http.Request request) async {
@@ -69,6 +77,12 @@ class MockApi {
     } else if (request.method == 'POST' && path.endsWith('/topics')) {
       final sent = jsonDecode(request.body) as Map<String, dynamic>;
       body = {'id': 50, 'name': sent['name'], 'created_by_user_id': sent['user_id'], 'word_type': sent['word_type']};
+    } else if (path.endsWith('/card-setup-status') && setupComplete != null) {
+      body = {'setup_complete': setupComplete, 'setup_succeeded': false};
+    } else if (path.endsWith('/concepts/kind-suggestions')) {
+      body = kindSuggestions;
+    } else if (path.endsWith('/concepts/kind-suggestions/answer')) {
+      body = {'moved': 0};
     } else if (path.endsWith('/dictionary')) {
       body = {
         'items': dictionaryItems,

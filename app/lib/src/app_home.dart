@@ -35,6 +35,7 @@ import 'package:archipelago/src/features/shared/providers/user_notification_stor
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/app_splash_screen.dart';
 import 'package:archipelago/src/common_widgets/info_drawer.dart';
+import 'package:archipelago/src/common_widgets/kind_suggestion_listener.dart';
 import 'package:archipelago/src/common_widgets/learning_language_app_bar_menu.dart';
 import 'package:archipelago/src/common_widgets/notification_bell.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';

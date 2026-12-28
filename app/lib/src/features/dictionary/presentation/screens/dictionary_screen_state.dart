@@ -203,6 +203,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onConceptPartialUpdate: (conceptId) =>
           refreshConceptFromServer(conceptId, finalizePending: false),
       onRegisterPendingChrome: registerPendingChrome,
+      onCardsMoved: () async {
+        if (mounted && _hasPerformedConceptLoad) await _controller.refresh();
+      },
     );
     _refreshBridgeRef.attach(widget.kind, _pendingCardsCallbacks);
   }

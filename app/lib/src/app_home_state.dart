@@ -720,6 +720,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             content,
             if (!splashHold.isInitialPageReady)
               const Positioned.fill(child: AppSplashScreen()),
+            // Asks about cards that may belong to the other subject, once the home shows.
+            if (splashHold.isInitialPageReady && !needsLanguageSetup)
+              const KindSuggestionListener(key: ValueKey('kind-suggestions')),
             // Covers the home at once on sign-in (the tabs behind it have no
             // language yet), and fades out once the languages are saved, over
             // Cards loading them.

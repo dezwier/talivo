@@ -55,6 +55,7 @@ void main() {
           onConceptReady: (_) async {},
           onConceptPartialUpdate: (_) async {},
           onRegisterPendingChrome: (chrome) => registered.add(chrome.kind),
+          onCardsMoved: () async {},
         ),
       );
 

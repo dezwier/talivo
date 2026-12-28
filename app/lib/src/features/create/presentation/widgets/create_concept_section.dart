@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/kind_suggestion_provider.dart';
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -273,6 +274,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         .map((t) => {'id': t.id, 'name': t.name, 'icon': t.icon})
         .toList();
     final kind = widget.kind;
+    _controller.onCardSetupSettled = context.read<KindSuggestionProvider>().refresh;
     _controller.onCardSetupPartialUpdate = (int conceptId) async {
       await refreshBridge.notifyConceptPartialUpdate(kind, conceptId);
     };

@@ -9,6 +9,7 @@ void main() {
         onConceptReady: (id) async => log.add('$name ready $id'),
         onConceptPartialUpdate: (id) async => log.add('$name partial $id'),
         onRegisterPendingChrome: (chrome) => log.add('$name chrome ${chrome.conceptId}'),
+        onCardsMoved: () async => log.add('$name moved'),
       );
 
   test('each list hears of the cards of its own kind only', () async {
@@ -63,5 +64,19 @@ void main() {
 
     expect(log, ['words ready 99']);
     expect(store.isBeingProcessed(99), isTrue, reason: 'the list finalizes after refreshing the row');
+  });
+
+  test('moved cards are forgotten and both lists load again', () async {
+    final log = <String>[];
+    final store = storeWithPendingWord();
+    final bridge = PendingCardsRefreshBridge(store)
+      ..attach(CardKind.words, callbacks(log, 'words'))
+      ..attach(CardKind.sentences, callbacks(log, 'sentences'));
+
+    await bridge.notifyCardsMoved([99]);
+
+    expect(store.pendingConceptIdsOf(CardKind.words), isEmpty);
+    expect(store.chromeFor(99), isNull, reason: 'the old list must not pin it');
+    expect(log, ['words moved', 'sentences moved']);
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
@@ -11,6 +12,8 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+
+import '../../support/mock_api.dart';
 
 class _FakeAuth extends ChangeNotifier implements AuthProvider {
   @override
@@ -65,6 +68,7 @@ const _inputs = [
 ];
 
 void main() {
+  final api = MockApi();
   late List<String> created;
 
   CreateConceptController controller({
@@ -87,7 +91,11 @@ void main() {
     return c;
   }
 
-  setUp(() => created = []);
+  setUp(() {
+    created = [];
+    api.reset();
+    SharedPreferences.setMockInitialValues({});
+  });
 
   test('a batch that fails partway keeps the failure and says how many were made',
       () async {
@@ -250,4 +258,33 @@ void main() {
     expect(c.selectedTopics.map((t) => t.id), [3]);
     expect(c.topics.map((t) => t.id), [3]);
   });
+
+  for (final finished in [true, false]) {
+    testWidgets('says that card setup ${finished ? 'finished' : 'timed out'}', (tester) async {
+        api.setupComplete = finished;
+        var settled = 0;
+        final c = controller(
+          createConcept: ({
+            required term,
+            description,
+            attribution,
+            topicIds,
+            userId,
+            photoCreatedAt,
+            required kind,
+          }) async =>
+              {
+            'success': true,
+            'data': {'concept': {'id': 1}},
+          },
+          generateCards: ({required conceptIds, required languages}) async => {'success': true},
+        )..onCardSetupSettled = () => settled++;
+
+        unawaited(c.createConcepts(const [CardCreateInput(term: 'one')]));
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(settled, finished ? 1 : 0);
+        await tester.pump(const Duration(minutes: 3));
+        expect(settled, 1);
+    });
+  }
 }

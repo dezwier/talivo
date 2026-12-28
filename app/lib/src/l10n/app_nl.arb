@@ -1144,5 +1144,10 @@
   "streakDayCurrent": "Dagenreeks",
   "streakDays": "{count, plural, one{{count} dag} other{{count} dagen}}",
   "streakLongest": "Langste",
-  "streakAnswerCurrent": "Goed op rij"
+  "streakAnswerCurrent": "Goed op rij",
+  "kindSuggestionToPhrasesTitle": "{count, plural, =1{Dit lijkt op een zin} other{{count} hiervan lijken op zinnen}}",
+  "kindSuggestionToWordsTitle": "{count, plural, =1{Dit lijkt op een woord} other{{count} hiervan lijken op woorden}}",
+  "kindSuggestionMoveToPhrases": "Naar Zinnen verplaatsen",
+  "kindSuggestionMoveToWords": "Naar Woorden verplaatsen",
+  "kindSuggestionKeep": "Hier houden"
 }

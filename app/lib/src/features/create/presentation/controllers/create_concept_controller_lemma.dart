@@ -49,6 +49,7 @@ extension CreateConceptControllerLemma on CreateConceptController {
         _isLemmaGenerationInProgress = false;
         _notifyCreateConceptListeners();
         _notifyLemmaGenerationCompleteForAll(conceptIds);
+        onCardSetupSettled?.call();
         return;
       }
 
@@ -103,6 +104,7 @@ extension CreateConceptControllerLemma on CreateConceptController {
           _notifyCreateConceptListeners();
           await refreshDailyQuotaFromApi();
           _notifyLemmaGenerationCompleteForAll(conceptIds);
+          onCardSetupSettled?.call();
           if (anySucceeded) {
             for (final id in conceptIds) {
               unawaited(LemmaAudioService.generateAudioForConcept(id));
