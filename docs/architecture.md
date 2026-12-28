@@ -31,6 +31,28 @@ flowchart LR
 
 Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`). FastAPI does not serve `/assets` when R2 is on; phones load `https://media.talivo.org`. See [media-r2.md](./media-r2.md). Heavy jobs are rows in the `lfd_jobs` table (the shared lfd-jobs queue): the API enqueues, the two workers claim them. No Redis. See [railway-heavy-jobs-setup.md](./railway-heavy-jobs-setup.md) and [scaling-railway.md](./scaling-railway.md).
 
+## Subjects
+
+There are four subjects: Symbols, Words, Phrases and Rules (`symbols`, `words`, `phrases`, `rules`
+in rankings, trophies and push). Symbols are `user_symbol_card` rows over content files, Rules are
+theory cards. Words and Phrases share one model: a concept (card) and a topic (deck), each with an
+explicit kind, `words` or `sentences` (`concept.kind`, `topic.word_type`).
+
+- **Kind and format are two things.** Kind is where the card lives: which subject shows it and
+  which ranking it counts for. Format is what its content looks like: word format when
+  `concept.word_type` holds a part of speech, sentence format otherwise (`lemma.entry_kind` follows
+  it per language).
+- **Decks** hold one kind; public or private is independent of it.
+- **Level decks** are public words decks with a level name (`A1 Vocab`, `A1.3 Vocab`; test:
+  `concept_service/cefr_topics.is_level_deck`). Only they give cards a level, a pack place and a
+  shop entry. A user's card never gets these.
+- **Classification.** Before the first lemma of a new card is made,
+  `lemma_service/classification.py` asks the model once whether it is a word or a sentence (and a
+  word's part of speech). This sets the format only; if it disagrees with the kind, the card gets
+  `kind_suggestion` and the user decides.
+- **Moves** (`kind_move_service.py`) change kind and deck links only: content and learning progress
+  stay.
+
 ## Repository Surfaces
 
 - `app/`: Flutter client app (iOS and Android)

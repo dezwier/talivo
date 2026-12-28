@@ -97,6 +97,11 @@ key. Users and Ops are the shared `lfd-admin` router (`/api/v1/admin/lfd`,
   `api/app/services/topic_service/`) over very large single-file services.
 - Models are barrel-re-exported via `api/app/models/models.py`; import from
   there in new code.
+- A card's kind (`concept.kind`, `words` or `sentences`: Words or Phrases) is where it lives, not
+  its format (`concept.word_type`, the part of speech; `lemma.entry_kind`). Never derive one from
+  the other; a deck's kind is `topic.word_type`.
+- A words deck is not a level deck: test with `is_level_deck` (`concept_service/cefr_topics.py`),
+  never by `word_type` alone. Users' cards never get a level, a pack place or a shop entry.
 
 ## LLM quality
 

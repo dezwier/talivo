@@ -132,6 +132,8 @@ A script's characters (Japanese hiragana and katakana first) as cards with Leitn
   - `id`: Primary key
   - `user_id`: Foreign key to User
   - `name`: Topic name
+  - `word_type`: The deck's kind, `words` or `sentences`; its cards are all of this kind
+  - `visibility`: Public or private. A public words deck with a level name is a level deck
   - `description`: Topic description
   - `icon`: Icon identifier
 - **Relationships**:

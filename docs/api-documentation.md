@@ -46,18 +46,30 @@ Authorization: Bearer <token>
 ### Languages
 - `GET /api/v1/languages` - Get all supported languages
 
+### Kinds (words and sentences)
+
+Every card and deck has a kind, `words` or `sentences`: the subject (Words or Phrases) it lives in.
+A deck holds cards of its kind only; saving a card into a deck of the other kind is a 400. Card
+and dictionary responses carry `kind`; a topic's kind is `word_type`. Requests without `kind`,
+`word_type` or `card_kinds` mean: a new deck is a sentences deck, card lists hold both kinds.
+`filter_config.card_kinds` (`words`, `sentences` or both) filters on the stored kind.
+
 ### Topics
-- `GET /api/v1/topics` - Get user's topics
-- `POST /api/v1/topics` - Create a topic
-- `PATCH /api/v1/topics/{id}` - Update a topic
+- `GET /api/v1/topics` - Get user's topics; `word_type=words|sentences` lists one kind (also on `/topics/your-islands` and `/topics/shared-with-me`)
+- `POST /api/v1/topics` - Create a topic (`word_type`, default `sentences`)
+- `PUT /api/v1/topics/{id}` - Update a topic (not its kind)
 - `DELETE /api/v1/topics/{id}` - Delete a topic
+- `POST /api/v1/topics/{id}/move-kind` - Move a deck (first owner or admin): `{kind, dry_run}` answers `{kind, moved_cards, dropped_cards, left_decks: [{topic_id, name, cards}]}`; `dry_run` writes nothing. The caller's own cards (every card, for an admin) move with it and leave their other decks of the old kind; the rest, and cards in a level deck, only leave the moved deck (`dropped_cards`). 400 for a level deck, or a move that would make one (a public words deck with a level name)
 
 ### Concepts
-- `POST /api/v1/concepts/generate-only` - Create a concept (card setup)
+- `POST /api/v1/concepts/generate-only` - Create a concept (card setup); `kind` (omitted: the kind of its topics, else `sentences`)
+- `POST /api/v1/concepts/{id}/move-kind` - Move a card (its creator or an admin): body and answer as for a topic; it leaves all its decks. 400 for a card in a level deck
+- `GET /api/v1/concepts/kind-suggestions` - The caller's cards the model judged to be of the other kind, unanswered: `[{concept_id, term, kind, suggested_kind}]`
+- `POST /api/v1/concepts/kind-suggestions/answer` - `{concept_ids, accept}`: move them or keep them, answers `{moved}`; they are not asked about again
 - `GET /api/v1/concepts/{id}` - A card the caller may see (their dictionary, a public topic, or a topic shared with them); else 404
 - `PUT /api/v1/concepts/{id}` - Update a concept
 - `DELETE /api/v1/concepts/{id}` - Delete a concept
-- `GET /api/v1/concepts/{id}/card-setup-status`, `GET /api/v1/concepts/daily-quota`, `GET /api/v1/concepts/count/total`
+- `GET /api/v1/concepts/{id}/card-setup-status`, `GET /api/v1/concepts/daily-quota`, `GET /api/v1/concepts/count/total` (`kind` counts one kind)
 
 ### Dictionary
 - `POST /api/v1/dictionary` - Dictionary page (concepts with lemmas); also `/topic-counts`, `/facet-counts`
@@ -107,9 +119,12 @@ Authorization: Bearer <token>
 - `POST /api/v1/exercises` - Create an exercise
 
 ### User Statistics
-- `GET /api/v1/user-lemma-stats/summary` - Get summary statistics
-- `GET /api/v1/user-lemma-stats/leitner-distribution` - Get Leitner distribution
-- `GET /api/v1/user-lemma-stats/practice-daily` - Get daily practice statistics
+- `POST /api/v1/user-lemma-stats/summary` - Summary statistics per language; the word fields follow `filter_config.card_kinds`, `phrases_learning_count` / `phrases_graduated_count` count sentence cards whatever it says
+- `POST /api/v1/user-lemma-stats/public/{user_id}/summary` - The same for another user; of `filter_config` only `visible_languages` and `card_kinds` count
+- `POST /api/v1/user-lemma-stats/leitner-distribution` - Get Leitner distribution
+- `POST /api/v1/user-lemma-stats/exercises-daily` - Get daily practice statistics
+- `GET /api/v1/users/leaderboard/learning-words`, `GET /api/v1/users/leaderboard/graduated-words` - Rankings; `subject=words|symbols|phrases|rules` (words: unique words on word cards; the others count cards)
+- `GET /api/v1/users/me/trophies`, `GET /api/v1/users/{id}/trophies` - Trophies, each with its `subject`
 
 ### Flashcard Export
 - `GET /api/v1/flashcard-export/export` - Export flashcards
