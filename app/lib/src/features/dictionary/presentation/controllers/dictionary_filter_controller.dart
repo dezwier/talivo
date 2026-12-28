@@ -1,10 +1,11 @@
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/concept_filter_controller.dart';
 import 'package:flutter/foundation.dart';
 
 /// Controller for managing dictionary filter state and logic.
 class DictionaryFilterController extends ConceptFilterController {
-  DictionaryFilterController(super.authProvider);
+  DictionaryFilterController(super.authProvider, {required CardKind kind}) : super(fixedCardKind: kind);
 
   // Language filter state - used only for limiting search (does not filter which concepts are shown)
   List<String> _languageCodes =

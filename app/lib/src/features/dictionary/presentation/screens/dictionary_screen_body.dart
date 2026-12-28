@@ -14,7 +14,7 @@ import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_loading_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
-/// Body of the Words Cards screen: the header, then the words as a grid of small cards
+/// Body of the Cards screen of Words or Phrases: the header, then the cards as a grid of small cards
 /// ([WordCardGridSliver], [tileBuilder]), the empty and loading states, and the floating
 /// buttons. [fullCards] (the full cards opened from a small one) lies over all of it.
 class DictionaryScreenBody extends StatelessWidget {
@@ -88,11 +88,14 @@ class DictionaryScreenBody extends StatelessWidget {
       languageSwitching: showLanguageSwitchIndicator,
       hasItems: hasItems,
     );
-    CardsListSettled.value = cardsListSettledFor(
-      isLoggedIn: isLoggedIn,
-      loadCompleted: conceptsLoadCompleted,
-      isLoading: controller.isLoading,
-      languageSwitching: showLanguageSwitchIndicator,
+    CardsListSettled.report(
+      controller.kind,
+      settled: cardsListSettledFor(
+        isLoggedIn: isLoggedIn,
+        loadCompleted: conceptsLoadCompleted,
+        isLoading: controller.isLoading,
+        languageSwitching: showLanguageSwitchIndicator,
+      ),
     );
     final showPublicIslandsTail = isLoggedIn &&
         !waitingForCards &&
@@ -204,7 +207,7 @@ class DictionaryScreenBody extends StatelessWidget {
                     filterButtonKey: filterButtonKey,
                     createButtonKey: createButtonKey,
                     onFilteringPressed: isLoggedIn ? onFilterPressed : null,
-                    filterActive: controller.searchQuery.trim().isNotEmpty || controller.getEffectiveCardKinds() != null,
+                    filterActive: controller.searchQuery.trim().isNotEmpty,
                     showViewButton: isLoggedIn,
                     onCreatePressed: onCreatePressed,
                     createFabTooltip: l10n.navCreate,

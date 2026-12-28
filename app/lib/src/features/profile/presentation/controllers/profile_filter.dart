@@ -16,7 +16,6 @@ class ProfileFilter
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? cardKinds,
     Set<String>? wordTypes,
   }) {
     applyFilterValues(
@@ -29,7 +28,6 @@ class ProfileFilter
       isComplete: isComplete,
       isIncomplete: isIncomplete,
       leitnerBins: leitnerBins,
-      cardKinds: cardKinds,
       wordTypes: wordTypes,
     );
   }

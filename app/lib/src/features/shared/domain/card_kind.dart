@@ -21,6 +21,12 @@ enum CardKind {
   /// The kind of an API value; sentences for anything unknown.
   static CardKind fromApi(String? value) => value == CardKind.words.apiValue ? CardKind.words : CardKind.sentences;
 
+  /// Ends a device key that Words and Phrases each have: Words keeps the keys from before Phrases.
+  String get storageSuffix => switch (this) {
+        CardKind.words => '',
+        CardKind.sentences => '_sentences',
+      };
+
   /// The study mode that shows cards of this kind.
   StudyMode get mode => switch (this) {
         CardKind.words => StudyMode.vocabulary,

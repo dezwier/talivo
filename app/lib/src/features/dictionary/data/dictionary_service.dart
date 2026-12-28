@@ -1,6 +1,7 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
@@ -110,11 +111,13 @@ class DictionaryService {
   Future<int?> getFacetCounts({
     required int userId,
     required List<String> visibleLanguageCodes,
+    String? cardKinds,
   }) async {
     if (visibleLanguageCodes.isEmpty) return null;
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: visibleLanguageCodes.join(','),
+      cardKinds: cardKinds,
     );
     try {
       final data = await _apiClient.post(
@@ -164,15 +167,17 @@ class DictionaryService {
     }
   }
 
-  /// Get the total count of concepts visible to the user.
+  /// Get the total count of concepts visible to the user, of [kind] only when given.
   ///
   /// Throws [ApiException] on error.
-  Future<int> getConceptCountTotal({int? userId}) async {
-    final path = userId != null
-        ? '/concepts/count/total?user_id=$userId'
-        : '/concepts/count/total';
-
-    final data = await _apiClient.get(path) as Map<String, dynamic>;
+  Future<int> getConceptCountTotal({int? userId, CardKind? kind}) async {
+    final data = await _apiClient.get(
+      '/concepts/count/total',
+      queryParameters: {
+        if (userId != null) 'user_id': '$userId',
+        if (kind != null) 'kind': kind.apiValue,
+      },
+    ) as Map<String, dynamic>;
     return data['count'] as int;
   }
 
@@ -475,6 +480,7 @@ class DictionaryService {
     final item = <String, dynamic>{
       'concept_id': conceptId,
       'user_id': ownerUserId,
+      'kind': conceptData['kind'],
       'lemmas': lemmasData,
       'concept_term': conceptData['term'],
       'concept_description': conceptData['description'],

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/cards_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_tab_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
@@ -16,8 +20,11 @@ import 'pump_app.dart';
 
 /// The Cards or Learn tab with every provider they read; dispose after the test.
 class CardsScreenHarness {
-  CardsScreenHarness()
-      : auth = AuthProvider(),
+  CardsScreenHarness({
+    this.kind = CardKind.words,
+    User? user,
+    List<Topic>? decks,
+  })  : auth = AuthProvider(),
         languages = LanguagesProvider(),
         connectivity = ConnectivityProvider(),
         lessonCompletion = LessonCompletionNotifier(),
@@ -25,8 +32,15 @@ class CardsScreenHarness {
         splashHold = SplashHoldProvider(),
         pendingCardsRefresh = PendingCardsRefreshBridge(),
         cardProcessing = CardProcessingStore() {
-    topics = TopicsProvider(auth);
+    if (user != null) auth.debugSetCurrentUserForTest(user);
+    topics = TopicsProvider(
+      auth,
+      fetchTopics: decks == null ? null : ({int? userId}) async => decks,
+    );
   }
+
+  /// The subject of the Cards tab.
+  final CardKind kind;
 
   final GlobalKey<CardsScreenState> key = GlobalKey<CardsScreenState>();
   final GlobalKey<LearnTabScreenState> learnKey =
@@ -40,6 +54,7 @@ class CardsScreenHarness {
   final SplashHoldProvider splashHold;
   final PendingCardsRefreshBridge pendingCardsRefresh;
   final CardProcessingStore cardProcessing;
+  final topicCountsRefresh = FilterSheetTopicCountsRefreshNotifier();
 
   void dispose() {
     auth.dispose();
@@ -51,6 +66,7 @@ class CardsScreenHarness {
     splashHold.dispose();
     pendingCardsRefresh.dispose();
     cardProcessing.dispose();
+    topicCountsRefresh.dispose();
   }
 
   /// Pumps the Cards tab (or the Learn tab, with [learn]) at [size] and lets it settle.
@@ -59,6 +75,7 @@ class CardsScreenHarness {
     Size size = const Size(400, 700),
     Locale? locale,
     bool learn = false,
+    bool isCurrentTab = false,
   }) async {
     setTestViewSize(tester, size);
 
@@ -66,7 +83,7 @@ class CardsScreenHarness {
       tester,
       learn
           ? LearnTabScreen(key: learnKey, isCurrentTab: false)
-          : CardsScreen(key: key, isCurrentTab: false),
+          : CardsScreen(key: key, kind: kind, isCurrentTab: isCurrentTab),
       scaffold: false,
       locale: locale,
       providers: [
@@ -88,7 +105,10 @@ class CardsScreenHarness {
         ),
         ChangeNotifierProvider<CardProcessingStore>.value(
           value: cardProcessing,
-        )
+        ),
+        ChangeNotifierProvider<FilterSheetTopicCountsRefreshNotifier>.value(
+          value: topicCountsRefresh,
+        ),
       ],
     );
     await pumpHubFrames(tester);

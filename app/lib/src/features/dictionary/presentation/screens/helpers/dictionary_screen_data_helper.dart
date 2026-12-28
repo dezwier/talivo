@@ -80,9 +80,12 @@ class DictionaryScreenDataHelper {
     });
   }
 
+  /// The decks of the screen's kind: [TopicsProvider] holds those of Words and of Phrases.
+  List<Topic> get _topics => topicsOfKind(topicsProvider.topics, controller.kind);
+
   /// Updates topic metadata without adjusting topic filters (used during language switch).
   void syncTopicsForLanguageSwitch() {
-    final topics = topicsProvider.topics;
+    final topics = _topics;
     setIsLoadingTopics(topicsProvider.isLoading);
     setAllTopics(topics);
     controller.setAllAvailableTopicIds(
@@ -95,7 +98,7 @@ class DictionaryScreenDataHelper {
 
   void loadTopics() {
     // Always get fresh data from provider (don't capture stale values)
-    final topics = topicsProvider.topics;
+    final topics = _topics;
     final isLoading = topicsProvider.isLoading;
 
     // Defer all state updates to avoid calling setState() during build

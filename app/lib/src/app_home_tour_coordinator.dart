@@ -10,7 +10,7 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
   /// the new language's cards are in), not over them arriving.
   void _scheduleAppTour(int userId) {
     Future<void>.delayed(const Duration(milliseconds: 400), () async {
-      await CardsListSettled.waitUntilSettled();
+      await CardsListSettled.waitUntilSettled(CardKind.words);
       if (!mounted) return;
       final store = AppTourStore();
       if (await store.hasSeen(userId)) return;

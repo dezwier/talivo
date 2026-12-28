@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/views/dictionary_error_view.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/sheets/visibility_options_sheet.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -54,6 +55,8 @@ part 'dictionary_screen_language_switch.dart';
 part 'dictionary_screen_cards_prefs.dart';
 
 class DictionaryScreen extends StatefulWidget {
+  /// The cards listed: those of Words or those of Phrases.
+  final CardKind kind;
   final int? topicId; // Optional topic ID to filter by
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
@@ -82,6 +85,7 @@ class DictionaryScreen extends StatefulWidget {
 
   const DictionaryScreen({
     super.key,
+    required this.kind,
     this.topicId,
     this.isCurrentTab = true,
     this.forceInitialLoad = false,

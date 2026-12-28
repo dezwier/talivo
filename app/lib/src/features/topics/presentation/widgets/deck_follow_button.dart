@@ -96,6 +96,7 @@ class _DeckFollowButtonState extends State<DeckFollowButton> {
             userId: user.id,
             learningLanguageCode: lang,
             topicId: updated.id,
+            kind: updated.kind,
           );
         }
         await topicsProvider.refresh();

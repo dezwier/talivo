@@ -192,4 +192,63 @@ void main() {
     expect(missing, isNotNull);
     expect(missing!.wordTypes, kAllConceptWordTypes);
   });
+
+  group('per kind', () {
+    ConceptFilterSheetPrefs subset(Set<int> topicIds) => ConceptFilterSheetPrefs.fromJson({
+          'v': 2,
+          'topic_mode': 'subset',
+          'topic_ids': topicIds.toList(),
+        })!;
+
+    test('Words keeps the keys there were, Phrases has its own', () async {
+      final sp = await SharedPreferences.getInstance();
+      const keys = {
+        ConceptFilterSheetPrefsScope.learn: 'learn_filter_sheet_v2_7_it',
+        ConceptFilterSheetPrefsScope.cards: 'cards_filter_sheet_v1_7_it',
+      };
+      for (final MapEntry(key: scope, value: key) in keys.entries) {
+        final words = ConceptFilterSheetPrefsStore.forScope(scope, kind: CardKind.words);
+        final sentences = ConceptFilterSheetPrefsStore.forScope(scope, kind: CardKind.sentences);
+        await sp.setString(key, jsonEncode(subset({1}).toJson()));
+        expect((await words.load(7, 'it'))!.topicIds, {1});
+        expect(await sentences.load(7, 'it'), isNull);
+
+        await sentences.save(userId: 7, learningLanguageCode: 'it', prefs: subset({3}));
+        expect(sp.getString('${key}_sentences'), isNotNull);
+        expect((await words.load(7, 'it'))!.topicIds, {1});
+        expect((await sentences.load(7, 'it'))!.topicIds, {3});
+      }
+    });
+
+    test('Phrases does not take over the oldest Learn filter', () async {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString('learn_topic_filter_v1_7_it', jsonEncode({'mode': 'subset', 'topic_ids': [1]}));
+      Future<ConceptFilterSheetPrefs?> load(CardKind kind) =>
+          ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.learn, kind: kind).load(7, 'it');
+      expect((await load(CardKind.words))!.topicIds, {1});
+      expect(await load(CardKind.sentences), isNull);
+    });
+
+    test('a followed deck is on in the filters of its own kind only', () async {
+      ConceptFilterSheetPrefsStore store(ConceptFilterSheetPrefsScope scope, CardKind kind) =>
+          ConceptFilterSheetPrefsStore.forScope(scope, kind: kind);
+      for (final scope in ConceptFilterSheetPrefsScope.values) {
+        for (final kind in CardKind.values) {
+          await store(scope, kind).save(userId: 7, learningLanguageCode: 'it', prefs: subset({1}));
+        }
+      }
+
+      await selectFollowedDeckInSavedFilters(
+        userId: 7,
+        learningLanguageCode: 'it',
+        topicId: 5,
+        kind: CardKind.sentences,
+      );
+
+      for (final scope in ConceptFilterSheetPrefsScope.values) {
+        expect((await store(scope, CardKind.words).load(7, 'it'))!.topicIds, {1});
+        expect((await store(scope, CardKind.sentences).load(7, 'it'))!.topicIds, {1, 5});
+      }
+    });
+  });
 }

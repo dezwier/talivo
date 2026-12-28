@@ -81,9 +81,13 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       return;
     }
 
-    final topicIdsToApply = prefs.topicMode == ConceptTopicFilterMode.all
-        ? allTopicIds
-        : prefs.topicIds.intersection(allTopicIds); // an empty subset is valid (no-topic-only filter)
+    // A saved subset without decks is valid (no-topic-only filter). When none of its decks is
+    // here any more (saved before Phrases, on sentence decks only), every deck is on.
+    final subset = prefs.topicIds.intersection(allTopicIds);
+    final topicIdsToApply =
+        prefs.topicMode == ConceptTopicFilterMode.all || (subset.isEmpty && prefs.topicIds.isNotEmpty)
+            ? allTopicIds
+            : subset;
 
     _controller.batchUpdateFilters(
       topicIds: topicIdsToApply,
@@ -95,7 +99,6 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       isComplete: prefs.isComplete,
       isIncomplete: prefs.isIncomplete,
       leitnerBins: prefs.leitnerBins,
-      cardKinds: Set<String>.from(prefs.cardKinds),
       wordTypes: Set<String>.from(prefs.wordTypes),
       learningScriptCodes: Set<String>.from(prefs.learningScriptCodes),
     );

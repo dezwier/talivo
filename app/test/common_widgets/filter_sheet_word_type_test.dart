@@ -47,7 +47,7 @@ Widget _sheet({
 }
 
 void main() {
-  testWidgets('the sheet has no POS or status row, also with Words on', (tester) async {
+  testWidgets('the sheet has no words/sentences, POS or status row', (tester) async {
     await tester.pumpWidget(_sheet(filterState: StubFilterState()));
     await tester.pumpAndSettle();
 
@@ -55,7 +55,9 @@ void main() {
     expect(find.text(l10n.filterWordTypeSectionLabel), findsNothing);
     expect(find.byKey(const ValueKey('filter_word_type_noun')), findsNothing);
     expect(find.byKey(const ValueKey('filter_status_new')), findsNothing);
-    expect(find.text(l10n.filterTypeSectionLabel), findsOneWidget);
+    expect(find.text(l10n.filterTypeSectionLabel), findsNothing);
+    expect(find.byKey(const ValueKey('filter_type_words')), findsNothing);
+    expect(find.byKey(const ValueKey('filter_type_sentences')), findsNothing);
   });
 
   testWidgets(

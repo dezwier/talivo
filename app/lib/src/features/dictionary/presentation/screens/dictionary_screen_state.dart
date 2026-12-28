@@ -9,6 +9,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   late final TopicsProvider _topicsProviderRef;
   late final LanguagesProvider _languagesProviderRef;
   late final PendingCardsRefreshBridge _refreshBridgeRef;
+  late final PendingCardsListHandlers _pendingCardsHandlers;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _createFabKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -55,8 +56,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   final CardGridAnchors<int> _tileAnchors = CardGridAnchors<int>();
   final GlobalKey _filterButtonKey = GlobalKey();
   final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
-  final ConceptFilterSheetPrefsStore _cardsFilterPrefsStore =
-      ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.cards);
+  late final ConceptFilterSheetPrefsStore _cardsFilterPrefsStore =
+      ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.cards, kind: widget.kind);
 
   /// `"$userId|$targetLanguageCode"` after cards filter prefs were applied for this session.
   String? _cardsFilterPrefsAppliedKey;
@@ -84,7 +85,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _authProviderRef = authProvider;
     _topicsProviderRef = topicsProvider;
     _languagesProviderRef = languagesProvider;
-    _controller = DictionaryController(authProvider);
+    _controller = DictionaryController(authProvider, kind: widget.kind);
     _languageVisibilityManager = LanguageVisibilityHelper();
 
     _dataHelper = DictionaryScreenDataHelper(
@@ -158,16 +159,16 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       _ensureFiltersForProcessingStoreCards();
     });
 
-    final refreshBridge =
+    _refreshBridgeRef =
         Provider.of<PendingCardsRefreshBridge>(context, listen: false);
-    _refreshBridgeRef = refreshBridge;
-    refreshBridge.onRegisterPendingChrome = (chrome) {
+    void registerPendingChrome(DictionaryConceptChrome chrome) {
       if (!mounted) return;
       _enableFiltersForConceptChrome(chrome);
       Provider.of<CardProcessingStore>(context, listen: false)
           .markRecentlyTouched(chrome.conceptId);
       _controller.insertConceptChromeAtTop(chrome);
-    };
+    }
+
     Future<void> refreshConceptFromServer(
       int conceptId, {
       required bool finalizePending,
@@ -196,10 +197,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       }
     }
 
-    refreshBridge.onConceptPartialUpdate = (conceptId) =>
-        refreshConceptFromServer(conceptId, finalizePending: false);
-    refreshBridge.onConceptReady = (conceptId) =>
-        refreshConceptFromServer(conceptId, finalizePending: true);
+    _pendingCardsHandlers = PendingCardsListHandlers(
+      onConceptReady: (conceptId) =>
+          refreshConceptFromServer(conceptId, finalizePending: true),
+      onConceptPartialUpdate: (conceptId) =>
+          refreshConceptFromServer(conceptId, finalizePending: false),
+      onRegisterPendingChrome: registerPendingChrome,
+    );
+    _refreshBridgeRef.attach(widget.kind, _pendingCardsHandlers);
   }
 
   void _enableFiltersForConceptChrome(DictionaryConceptChrome chrome) {
@@ -220,12 +225,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     var needsNoTopic = false;
     final seen = <int>{};
     for (final id in [
-      ...store.pendingConceptIds,
+      ...store.pendingConceptIdsOf(widget.kind),
       ...store.recentlyTouchedConceptIdsNewestFirst,
     ]) {
       if (!seen.add(id)) continue;
       final chrome = store.chromeFor(id);
-      if (chrome == null) continue;
+      if (chrome == null || chrome.kind != widget.kind) continue;
       final ids = topicIdsFromConceptTopicMaps(chrome.topics);
       if (ids.isEmpty) {
         needsNoTopic = true;
@@ -251,6 +256,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     return buildDictionaryDisplayItems(
       serverItems: base,
       processingStore: processingStore,
+      kind: widget.kind,
     );
   }
 
@@ -521,7 +527,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _languagesProviderRef.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
     CardsView.instance.removeListener(_onCardsViewChanged);
-    _refreshBridgeRef.onConceptReady = null;
+    _refreshBridgeRef.detach(widget.kind, _pendingCardsHandlers);
     _scrollController.dispose();
     _fabOpacity.dispose();
     _controller.dispose();

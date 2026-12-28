@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
 class PairedDictionaryItem {
@@ -20,6 +21,7 @@ class PairedDictionaryItem {
   final List<Map<String, dynamic>>
       topics; // List of all topics with id, name, icon
   final String? wordType; // Concept POS (noun, verb, …)
+  final CardKind kind; // Whether the card lives in Words or in Phrases
 
   PairedDictionaryItem({
     required this.conceptId,
@@ -39,6 +41,7 @@ class PairedDictionaryItem {
     this.topicIcon,
     List<Map<String, dynamic>>? topics,
     this.wordType,
+    this.kind = CardKind.sentences,
   })  : cards = cards ?? [],
         topics = topics ?? [];
 
@@ -73,6 +76,7 @@ class PairedDictionaryItem {
       topicIcon: topicIcon ?? server.topicIcon,
       topics: topics.isNotEmpty ? topics : server.topics,
       wordType: wordType ?? server.wordType,
+      kind: kind,
     );
   }
 
@@ -98,6 +102,7 @@ class PairedDictionaryItem {
       topicIcon: topicIcon ?? source.topicIcon,
       topics: source.topics.isNotEmpty ? source.topics : topics,
       wordType: source.wordType ?? wordType,
+      kind: source.kind,
     );
   }
 
@@ -229,6 +234,7 @@ class PairedDictionaryItem {
         topicIcon: concept['topic_icon'] as String?,
         topics: topics,
         wordType: (concept['word_type'] as String?)?.trim(),
+        kind: CardKind.fromApi(concept['kind'] as String?),
       );
     } catch (_) {
       return null;
@@ -291,6 +297,7 @@ class PairedDictionaryItem {
               .toList()
           : [],
       wordType: (json['word_type'] as String?)?.trim(),
+      kind: CardKind.fromApi(json['kind'] as String?),
     );
   }
 }

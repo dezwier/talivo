@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
@@ -24,6 +25,9 @@ part 'dictionary_controller_loading.dart';
 /// Maintains backward compatibility with existing DictionaryScreen.
 class DictionaryController extends ChangeNotifier implements FilterState {
   final AuthProvider _authProvider;
+
+  /// The cards listed: those of Words or those of Phrases.
+  final CardKind kind;
   late final DictionaryStateController _stateController;
   late final DictionaryFilterController _filterController;
   final DictionarySearchController _searchController;
@@ -55,12 +59,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// initialization is running (the screen applies their topics and filters).
   bool _reloadAfterInitialization = false;
 
-  DictionaryController(this._authProvider)
+  DictionaryController(this._authProvider, {required this.kind})
       : _searchController = DictionarySearchController(),
         _dictionaryService = DictionaryService.instance {
     _stateController = DictionaryStateController();
 
-    _filterController = DictionaryFilterController(_authProvider);
+    _filterController = DictionaryFilterController(_authProvider, kind: kind);
 
     _filterController.onFiltersChanged =
         () => _loadUserAndDictionary(reset: true, showLoading: false);
@@ -189,8 +193,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   String get _dictionaryCacheName {
     final learning = (_targetLanguageCode ?? '').trim().toLowerCase();
     final native = (_sourceLanguageCode ?? '').trim().toLowerCase();
-    if (learning.isEmpty && native.isEmpty) return 'dictionary';
-    return 'dictionary_${native}_$learning';
+    if (learning.isEmpty && native.isEmpty) return 'dictionary${kind.storageSuffix}';
+    return 'dictionary_${native}_$learning${kind.storageSuffix}';
   }
 
   int? get totalConceptCount => _filterController.totalConceptCount;
@@ -288,7 +292,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? cardKinds,
     Set<String>? wordTypes,
     Set<String>? learningScriptCodes,
   }) =>
@@ -302,7 +305,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         isComplete: isComplete,
         isIncomplete: isIncomplete,
         leitnerBins: leitnerBins,
-        cardKinds: cardKinds,
         wordTypes: wordTypes,
         learningScriptCodes: learningScriptCodes,
       );
@@ -400,6 +402,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final count = await _dictionaryService.getFacetCounts(
         userId: user.id,
         visibleLanguageCodes: visible,
+        cardKinds: getEffectiveCardKinds(),
       );
       _filterController.setTotalConceptsWithoutTopic(count);
       notifyListeners();
@@ -588,14 +591,15 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// first time they are opened ([WordsFirstOpenStore]), a random one any time after.
   Future<void> _applyDefaultSort() async {
     _updateUserDependentState();
-    final first = await const WordsFirstOpenStore().isFirstOpen(_authProvider.currentUser?.id, _targetLanguageCode);
+    final first = await const WordsFirstOpenStore()
+        .isFirstOpen(_authProvider.currentUser?.id, _targetLanguageCode, kind: kind);
     _stateController.setSortOption(first ? SortOption.packOrder : SortOption.random);
   }
 
   Future<void> _loadConceptCountTotal() async {
     try {
       final count = await _dictionaryService.getConceptCountTotal(
-          userId: _authProvider.currentUser?.id);
+          userId: _authProvider.currentUser?.id, kind: kind);
       _filterController.setTotalConceptCount(count);
     } catch (error, stackTrace) {
       debugPrint(

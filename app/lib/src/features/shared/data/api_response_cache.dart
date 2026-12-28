@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 /// Prefix for all API cache keys. Used for scoping and clear-on-logout.
 const String _keyPrefix = 'api_cache_';
@@ -119,7 +120,8 @@ class ApiResponseCache {
   }
 
   /// Cache names that store dictionary page-1 payloads for [userId]
-  /// (`dictionary` legacy + `dictionary_<native>_<learning>`).
+  /// (`dictionary` legacy + `dictionary_<native>_<learning>`, each also with the
+  /// [CardKind.storageSuffix] of Phrases).
   Future<List<String>> _dictionaryCacheNamesForUser(int? userId) async {
     final prefs = await SharedPreferences.getInstance();
     final id = userId ?? 0;
@@ -181,8 +183,8 @@ class ApiResponseCache {
 
   /// Replaces or inserts a concept in cached dictionary list payloads.
   ///
-  /// Updates every `dictionary*` entry for the user; when none exist, writes the
-  /// legacy `dictionary` key (callers that know the active pair should prefer
+  /// Updates every `dictionary*` entry of the concept's kind for the user; when none exist,
+  /// writes the legacy `dictionary` key (callers that know the active pair should prefer
   /// writing via DictionaryController cache).
   Future<void> upsertDictionaryConcept(
     int? userId,
@@ -193,8 +195,12 @@ class ApiResponseCache {
     final id = conceptId is int ? conceptId : conceptId.toInt();
     if (id <= 0) return;
     try {
-      final names = await _dictionaryCacheNamesForUser(userId);
-      final targets = names.isEmpty ? <String>['dictionary'] : names;
+      final kind = CardKind.fromApi(itemJson['kind'] as String?);
+      final names = [
+        for (final name in await _dictionaryCacheNamesForUser(userId))
+          if (name.endsWith(CardKind.sentences.storageSuffix) == (kind == CardKind.sentences)) name,
+      ];
+      final targets = names.isEmpty ? <String>['dictionary${kind.storageSuffix}'] : names;
       for (final name in targets) {
         Map<String, dynamic> decoded;
         final raw = await get(name, userId);

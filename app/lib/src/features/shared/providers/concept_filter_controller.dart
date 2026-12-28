@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Filter state for a concept list (Learn, Cards): the shared filter values,
@@ -8,13 +9,16 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 abstract class ConceptFilterController extends ChangeNotifier
     with BaseFilterStateMixin, FilterValuesMixin
     implements FilterState {
-  ConceptFilterController(this.authProvider) {
+  ConceptFilterController(this.authProvider, {this.fixedCardKind}) {
     authProvider.addListener(_onAuthChanged);
     updateUserDependentState();
   }
 
   @protected
   final AuthProvider authProvider;
+
+  @override
+  final CardKind? fixedCardKind;
 
   /// Default max bins for filter UI when no distribution data (Fibonacci has no cap).
   static const int defaultMaxBinsForFilter = 20;
@@ -98,7 +102,6 @@ abstract class ConceptFilterController extends ChangeNotifier
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? cardKinds,
     Set<String>? wordTypes,
     Set<String>? learningScriptCodes,
   }) {
@@ -112,7 +115,6 @@ abstract class ConceptFilterController extends ChangeNotifier
       isComplete: isComplete,
       isIncomplete: isIncomplete,
       leitnerBins: leitnerBins,
-      cardKinds: cardKinds,
       wordTypes: wordTypes,
     );
     var scriptChanged = false;

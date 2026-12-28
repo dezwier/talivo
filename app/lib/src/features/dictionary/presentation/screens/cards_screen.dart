@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
-/// The bottom-nav "Cards" tab: your cards, filtered on their own (not Learn's filters).
+/// The bottom-nav "Cards" tab of Words or Phrases: your cards of that [kind], filtered on
+/// their own (not Learn's filters).
 class CardsScreen extends StatefulWidget {
+  final CardKind kind;
+
   /// When false, the card list defers its first load until this tab is selected.
   final bool isCurrentTab;
   final bool forceInitialLoad;
@@ -12,6 +16,7 @@ class CardsScreen extends StatefulWidget {
 
   const CardsScreen({
     super.key,
+    required this.kind,
     this.isCurrentTab = true,
     this.forceInitialLoad = false,
     this.onNavigateToProfile,
@@ -58,6 +63,7 @@ class CardsScreenState extends State<CardsScreen> {
           offstage: _isCreateOpen,
           child: DictionaryScreen(
             key: _dictionaryKey,
+            kind: widget.kind,
             isCurrentTab: widget.isCurrentTab,
             forceInitialLoad: widget.forceInitialLoad,
             hubHeader: CardsTitleBar(cardCountListenable: _cardCount),

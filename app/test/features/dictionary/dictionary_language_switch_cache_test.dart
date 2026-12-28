@@ -55,5 +55,23 @@ void main() {
           await ApiResponseCache.instance.get('dictionary_lt_it', userId);
       expect(other, isNull);
     });
+
+    test('a refreshed card goes into the cached list of its own kind only', () async {
+      const userId = 7;
+      Future<List<Object?>> ids(String name) async {
+        final raw = await ApiResponseCache.instance.get(name, userId);
+        final items = (jsonDecode(raw!) as Map<String, dynamic>)['items'] as List;
+        return [for (final item in items) (item as Map)['concept_id']];
+      }
+
+      for (final name in ['dictionary_en_it', 'dictionary_en_it_sentences']) {
+        await ApiResponseCache.instance.set(name, userId, jsonEncode({'items': <dynamic>[], 'total': 0}));
+      }
+      await ApiResponseCache.instance.upsertDictionaryConcept(userId, {'concept_id': 1, 'kind': 'words'});
+      await ApiResponseCache.instance.upsertDictionaryConcept(userId, {'concept_id': 2, 'kind': 'sentences'});
+
+      expect(await ids('dictionary_en_it'), [1]);
+      expect(await ids('dictionary_en_it_sentences'), [2]);
+    });
   });
 }

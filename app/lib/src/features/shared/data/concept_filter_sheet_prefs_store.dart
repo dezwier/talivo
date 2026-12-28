@@ -2,26 +2,32 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 enum ConceptFilterSheetPrefsScope {
   learn,
   cards,
 }
 
-/// Local persistence for concept filter sheet state, keyed by user id and learning language.
+/// Local persistence for concept filter sheet state, keyed by user id and learning language,
+/// and apart for Words and Phrases ([CardKind.storageSuffix]).
 class ConceptFilterSheetPrefsStore {
   factory ConceptFilterSheetPrefsStore.forScope(
-    ConceptFilterSheetPrefsScope scope,
-  ) {
+    ConceptFilterSheetPrefsScope scope, {
+    required CardKind kind,
+  }) {
     switch (scope) {
       case ConceptFilterSheetPrefsScope.learn:
         return ConceptFilterSheetPrefsStore(
           storageKeyPrefix: 'learn_filter_sheet_v2_',
-          legacyStorageKeyPrefix: 'learn_topic_filter_v1_',
+          // From before Phrases: a filter of Words.
+          legacyStorageKeyPrefix: kind == CardKind.words ? 'learn_topic_filter_v1_' : null,
+          storageKeySuffix: kind.storageSuffix,
         );
       case ConceptFilterSheetPrefsScope.cards:
         return ConceptFilterSheetPrefsStore(
           storageKeyPrefix: 'cards_filter_sheet_v1_',
+          storageKeySuffix: kind.storageSuffix,
         );
     }
   }
@@ -29,14 +35,17 @@ class ConceptFilterSheetPrefsStore {
   ConceptFilterSheetPrefsStore({
     required String storageKeyPrefix,
     String? legacyStorageKeyPrefix,
+    String storageKeySuffix = '',
   })  : _storageKeyPrefix = storageKeyPrefix,
+        _storageKeySuffix = storageKeySuffix,
         _legacyStorageKeyPrefix = legacyStorageKeyPrefix;
 
   final String _storageKeyPrefix;
+  final String _storageKeySuffix;
   final String? _legacyStorageKeyPrefix;
 
   String _storageKey(int userId, String learningLanguageCode) =>
-      '$_storageKeyPrefix${userId}_$learningLanguageCode';
+      '$_storageKeyPrefix${userId}_$learningLanguageCode$_storageKeySuffix';
 
   String? _legacyKey(int userId, String learningLanguageCode) {
     final prefix = _legacyStorageKeyPrefix;
@@ -88,15 +97,16 @@ class ConceptFilterSheetPrefsStore {
   }
 }
 
-/// A deck the user just followed is on in their saved Cards and Learn filters
-/// for [learningLanguageCode] (a filter on every deck already has it).
+/// A deck of [kind] the user just followed is on in their saved Cards and Learn filters of
+/// that kind for [learningLanguageCode] (a filter on every deck already has it).
 Future<void> selectFollowedDeckInSavedFilters({
   required int userId,
   required String learningLanguageCode,
   required int topicId,
+  required CardKind kind,
 }) async {
   for (final scope in ConceptFilterSheetPrefsScope.values) {
-    final store = ConceptFilterSheetPrefsStore.forScope(scope);
+    final store = ConceptFilterSheetPrefsStore.forScope(scope, kind: kind);
     final prefs = await store.load(userId, learningLanguageCode);
     if (prefs == null ||
         prefs.topicMode == ConceptTopicFilterMode.all ||

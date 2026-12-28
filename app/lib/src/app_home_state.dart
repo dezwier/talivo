@@ -302,6 +302,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         ready && currentIndex == tab && mode == inMode;
     Widget cards(BuildContext _) => CardsScreen(
           key: _cardsScreenKey,
+          kind: CardKind.words,
           isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.vocabulary),
           onNavigateToProfile: onNavigateToProfile,
         );

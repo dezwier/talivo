@@ -1,10 +1,14 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 /// Input for optimistic create before lemmas exist.
 class PendingCardSnapshot {
   final int conceptId;
   final int? userId;
+
+  /// The list the card shows in; a sentence when not said, as the API takes it.
+  final CardKind kind;
   final String conceptTerm;
   final String? conceptDescription;
   final String? conceptAttribution;
@@ -16,6 +20,7 @@ class PendingCardSnapshot {
   PendingCardSnapshot({
     required this.conceptId,
     this.userId,
+    this.kind = CardKind.sentences,
     required this.conceptTerm,
     this.conceptDescription,
     this.conceptAttribution,
@@ -39,6 +44,7 @@ class DictionaryConceptChrome {
   final DateTime? photoCreatedAt;
   final List<Map<String, dynamic>> topics;
   final String? wordType;
+  final CardKind kind;
 
   const DictionaryConceptChrome({
     required this.conceptId,
@@ -50,6 +56,7 @@ class DictionaryConceptChrome {
     this.photoCreatedAt,
     List<Map<String, dynamic>>? topics,
     this.wordType,
+    this.kind = CardKind.sentences,
   }) : topics = topics ?? const [];
 
   factory DictionaryConceptChrome.fromSnapshot(
@@ -65,6 +72,7 @@ class DictionaryConceptChrome {
       conceptAttribution: snapshot.conceptAttribution,
       photoCreatedAt: snapshot.photoCreatedAt,
       topics: snapshot.topics,
+      kind: snapshot.kind,
     );
   }
 
@@ -81,6 +89,7 @@ class DictionaryConceptChrome {
       photoCreatedAt: item.photoCreatedAt,
       topics: item.topics,
       wordType: item.wordType,
+      kind: item.kind,
     );
   }
 
@@ -100,6 +109,7 @@ class DictionaryConceptChrome {
       photoCreatedAt: fresh.photoCreatedAt,
       topics: fresh.topics.isNotEmpty ? fresh.topics : topics,
       wordType: fresh.wordType ?? wordType,
+      kind: fresh.kind,
     );
   }
 
@@ -117,6 +127,7 @@ class DictionaryConceptChrome {
       photoCreatedAt: photoCreatedAt,
       topics: topics,
       wordType: wordType,
+      kind: kind,
     );
   }
 }

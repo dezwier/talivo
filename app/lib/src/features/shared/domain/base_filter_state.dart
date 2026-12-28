@@ -15,10 +15,16 @@ mixin BaseFilterStateMixin implements FilterState {
   bool get showLemmasWithoutTopic;
 
   @override
-  Set<String> get selectedCardKinds;
+  Set<String> get selectedWordTypes;
+
+  /// The only kind this filter lists (a screen of Words or of Phrases); null: both kinds.
+  CardKind? get fixedCardKind => null;
 
   @override
-  Set<String> get selectedWordTypes;
+  Set<String> get selectedCardKinds {
+    final kind = fixedCardKind;
+    return kind == null ? kAllCardKinds : {kind.apiValue};
+  }
 
   // Used by getEffective* methods for API params (not exposed in filter sheet)
   bool get hasImages;
@@ -87,10 +93,10 @@ mixin BaseFilterStateMixin implements FilterState {
     return sortedBins.join(',');
   }
 
-  /// Get effective card_kinds filter (comma-separated string, or null if all kinds selected)
-  String? getEffectiveCardKinds() => cardKindsParam(selectedCardKinds);
+  /// The card_kinds filter for the API: [fixedCardKind], or null for both kinds.
+  String? getEffectiveCardKinds() => fixedCardKind?.apiValue;
 
-  /// POS filter; omitted unless Words is selected in the type facet.
+  /// POS filter; omitted for a list of sentences only.
   String? getEffectiveWordTypes() => effectiveWordTypesParam(
         selectedWordTypes: selectedWordTypes,
         selectedCardKinds: selectedCardKinds,
@@ -100,7 +106,7 @@ mixin BaseFilterStateMixin implements FilterState {
 /// Stored filter values shared by every concept filter (Learn, Cards, Profile).
 ///
 /// Starts with everything included: all media/completeness options on, no
-/// topic decks, concepts without a topic shown, every status, kind and word type.
+/// topic decks, concepts without a topic shown, every status and word type.
 mixin FilterValuesMixin on BaseFilterStateMixin {
   bool _hasImages = true;
   bool _hasNoImages = true;
@@ -111,15 +117,12 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
   Set<int> _selectedTopicIds = {};
   bool _showLemmasWithoutTopic = true;
   Set<int> _selectedLeitnerBins = {};
-  Set<String> _selectedCardKinds = Set.of(kAllCardKinds);
   Set<String> _selectedWordTypes = Set.of(kAllConceptWordTypes);
 
   @override
   Set<int> get selectedTopicIds => _selectedTopicIds;
   @override
   bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
-  @override
-  Set<String> get selectedCardKinds => _selectedCardKinds;
   @override
   Set<String> get selectedWordTypes => _selectedWordTypes;
   @override
@@ -149,7 +152,6 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
     bool? isComplete,
     bool? isIncomplete,
     Set<int>? leitnerBins,
-    Set<String>? cardKinds,
     Set<String>? wordTypes,
   }) {
     var changed = false;
@@ -190,10 +192,6 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
       _selectedLeitnerBins = leitnerBins;
       changed = true;
     }
-    if (cardKinds != null && !sameStringSet(_selectedCardKinds, cardKinds)) {
-      _selectedCardKinds = Set<String>.from(cardKinds);
-      changed = true;
-    }
     if (wordTypes != null && !sameStringSet(_selectedWordTypes, wordTypes)) {
       _selectedWordTypes = Set<String>.from(wordTypes);
       changed = true;
@@ -213,7 +211,6 @@ mixin FilterValuesMixin on BaseFilterStateMixin {
     _selectedTopicIds = topicIds;
     _showLemmasWithoutTopic = true;
     if (maxBins != null) _selectedLeitnerBins = allLeitnerBins(maxBins);
-    _selectedCardKinds = Set.of(kAllCardKinds);
     _selectedWordTypes = Set.of(kAllConceptWordTypes);
   }
 

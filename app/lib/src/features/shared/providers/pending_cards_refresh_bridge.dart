@@ -1,25 +1,38 @@
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
-/// Connects Create flow to Dictionary list for optimistic cards.
+/// What one card list does when a card of its kind is being made.
+class PendingCardsListHandlers {
+  const PendingCardsListHandlers({
+    required this.onConceptReady,
+    required this.onConceptPartialUpdate,
+    required this.onRegisterPendingChrome,
+  });
+
+  final Future<void> Function(int conceptId) onConceptReady;
+  final Future<void> Function(int conceptId) onConceptPartialUpdate;
+  final void Function(DictionaryConceptChrome chrome) onRegisterPendingChrome;
+}
+
+/// Connects Create flow to Dictionary list for optimistic cards: the Words list hears of
+/// words, the Phrases list of sentences.
 class PendingCardsRefreshBridge extends ChangeNotifier {
-  Future<void> Function(int conceptId)? onConceptReady;
-  Future<void> Function(int conceptId)? onConceptPartialUpdate;
-  void Function(DictionaryConceptChrome chrome)? onRegisterPendingChrome;
+  final Map<CardKind, PendingCardsListHandlers> _lists = {};
 
-  Future<void> notifyConceptReady(int conceptId) async {
-    final handler = onConceptReady;
-    if (handler == null) return;
-    await handler(conceptId);
+  void attach(CardKind kind, PendingCardsListHandlers handlers) => _lists[kind] = handlers;
+
+  /// Ends [attach]; no-op when another list of [kind] has attached since.
+  void detach(CardKind kind, PendingCardsListHandlers handlers) {
+    if (identical(_lists[kind], handlers)) _lists.remove(kind);
   }
 
-  Future<void> notifyConceptPartialUpdate(int conceptId) async {
-    final handler = onConceptPartialUpdate;
-    if (handler == null) return;
-    await handler(conceptId);
-  }
+  Future<void> notifyConceptReady(CardKind kind, int conceptId) async =>
+      _lists[kind]?.onConceptReady(conceptId);
 
-  void notifyRegisterPendingChrome(DictionaryConceptChrome chrome) {
-    onRegisterPendingChrome?.call(chrome);
-  }
+  Future<void> notifyConceptPartialUpdate(CardKind kind, int conceptId) async =>
+      _lists[kind]?.onConceptPartialUpdate(conceptId);
+
+  void notifyRegisterPendingChrome(DictionaryConceptChrome chrome) =>
+      _lists[chrome.kind]?.onRegisterPendingChrome(chrome);
 }

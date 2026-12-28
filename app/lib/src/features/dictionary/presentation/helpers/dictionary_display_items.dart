@@ -1,11 +1,13 @@
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 
 /// Pins recently created/edited cards to the top and injects pending chrome rows
-/// not yet present in [serverItems].
+/// of [kind] not yet present in [serverItems].
 List<PairedDictionaryItem> buildDictionaryDisplayItems({
   required List<PairedDictionaryItem> serverItems,
   required CardProcessingStore processingStore,
+  required CardKind kind,
 }) {
   final serverById = {
     for (final item in serverItems) item.conceptId: item,
@@ -13,7 +15,7 @@ List<PairedDictionaryItem> buildDictionaryDisplayItems({
   final merged = <PairedDictionaryItem>[];
   final includedIds = <int>{};
 
-  for (final conceptId in processingStore.pendingConceptIds) {
+  for (final conceptId in processingStore.pendingConceptIdsOf(kind)) {
     merged.add(
       processingStore.pairedItemForDisplay(
         conceptId: conceptId,

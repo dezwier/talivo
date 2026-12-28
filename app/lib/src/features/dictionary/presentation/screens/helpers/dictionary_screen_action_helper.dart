@@ -16,7 +16,6 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
@@ -73,7 +72,6 @@ class DictionaryScreenActionHelper {
         final nextTopicIds = topicIds ?? controller.selectedTopicIds;
         final nextShowWithoutTopic =
             showLemmasWithoutTopic ?? controller.showLemmasWithoutTopic;
-        final nextCardKinds = cardKinds ?? controller.selectedCardKinds;
         final nextWordTypes = wordTypes ?? controller.selectedWordTypes;
         final pendingScripts = pendingScriptCodes?.codes;
         final scriptChanged = pendingScripts != null &&
@@ -84,14 +82,12 @@ class DictionaryScreenActionHelper {
         final hasChanges = !setEquals(
                 nextTopicIds, controller.selectedTopicIds) ||
             nextShowWithoutTopic != controller.showLemmasWithoutTopic ||
-            !setEquals(nextCardKinds, controller.selectedCardKinds) ||
             !setEquals(nextWordTypes, controller.selectedWordTypes) ||
             scriptChanged;
         if (!hasChanges) return;
         controller.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
-          cardKinds: cardKinds,
           wordTypes: wordTypes,
           learningScriptCodes:
               pendingScripts == null ? null : Set<String>.from(pendingScripts),
@@ -119,6 +115,7 @@ class DictionaryScreenActionHelper {
         try {
           final total = await DictionaryService.instance.getConceptCountTotal(
             userId: controller.currentUser?.id,
+            kind: controller.kind,
           );
           final visibleTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
             allTopics,
@@ -147,7 +144,7 @@ class DictionaryScreenActionHelper {
             hasAudio: controller.getEffectiveHasAudio(),
             isComplete: controller.getEffectiveIsComplete(),
             leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
-            cardKinds: cardKindsParam(pending.cardKinds),
+            cardKinds: controller.getEffectiveCardKinds(),
             wordTypes: effectiveWordTypesParam(
               selectedWordTypes: pending.wordTypes,
               selectedCardKinds: pending.cardKinds,
@@ -166,7 +163,7 @@ class DictionaryScreenActionHelper {
           return null;
         }
       },
-      topicActionsDelegate: const DefaultFilterSheetTopicActionsDelegate(),
+      topicActionsDelegate: DefaultFilterSheetTopicActionsDelegate(kind: controller.kind),
       onOpenCardsWithoutTopic: (sheetContext, pending) {
         final user = controller.currentUser;
         if (user == null) return;
@@ -180,7 +177,7 @@ class DictionaryScreenActionHelper {
           topicIds: const <int>[],
           includeWithoutTopic: true,
           leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
-          cardKinds: cardKindsParam(pending.cardKinds),
+          cardKinds: controller.getEffectiveCardKinds(),
           wordTypes: effectiveWordTypesParam(
             selectedWordTypes: pending.wordTypes,
             selectedCardKinds: pending.cardKinds,

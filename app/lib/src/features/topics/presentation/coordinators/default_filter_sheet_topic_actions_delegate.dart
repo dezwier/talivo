@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_order.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -12,7 +13,10 @@ import 'package:archipelago/src/features/membership/presentation/widgets/members
 
 class DefaultFilterSheetTopicActionsDelegate
     extends FilterSheetTopicActionsDelegate {
-  const DefaultFilterSheetTopicActionsDelegate();
+  const DefaultFilterSheetTopicActionsDelegate({this.kind});
+
+  /// The decks the sheet lists; null: both kinds.
+  final CardKind? kind;
 
   @override
   bool canHandleTopicAction({
@@ -149,10 +153,10 @@ class DefaultFilterSheetTopicActionsDelegate
     return nextSelected;
   }
 
-  static Future<List<Topic>?> _refreshTopics(BuildContext context) async {
+  Future<List<Topic>?> _refreshTopics(BuildContext context) async {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     await topicsProvider.refresh();
     if (!context.mounted) return null;
-    return List<Topic>.from(topicsProvider.topics);
+    return List<Topic>.from(topicsOfKind(topicsProvider.topics, kind));
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_display_items.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 
 void main() {
@@ -17,6 +18,7 @@ void main() {
     final display = buildDictionaryDisplayItems(
       serverItems: server,
       processingStore: store,
+      kind: CardKind.sentences,
     );
 
     expect(display.map((e) => e.conceptId).toList(), [3, 1, 2]);
@@ -40,6 +42,7 @@ void main() {
     final display = buildDictionaryDisplayItems(
       serverItems: server,
       processingStore: store,
+      kind: CardKind.sentences,
     );
 
     expect(display.first.conceptId, 99);
@@ -78,6 +81,7 @@ void main() {
         PairedDictionaryItem(conceptId: 1, conceptTerm: 'other'),
       ],
       processingStore: store,
+      kind: CardKind.sentences,
     );
 
     expect(display.map((e) => e.conceptId).toList(), [1]);
@@ -106,6 +110,7 @@ void main() {
     final display = buildDictionaryDisplayItems(
       serverItems: server,
       processingStore: store,
+      kind: CardKind.sentences,
     );
 
     expect(display.first.conceptId, 42);
@@ -145,6 +150,7 @@ void main() {
     final display = buildDictionaryDisplayItems(
       serverItems: server,
       processingStore: store,
+      kind: CardKind.sentences,
     );
 
     expect(display.first.conceptAttribution, 'new source');
@@ -163,6 +169,7 @@ void main() {
     var display = buildDictionaryDisplayItems(
       serverItems: server,
       processingStore: store,
+      kind: CardKind.sentences,
     );
     expect(display.map((e) => e.conceptId).toList(), [1, 2, 3]);
 
@@ -170,6 +177,7 @@ void main() {
     display = buildDictionaryDisplayItems(
       serverItems: server,
       processingStore: store,
+      kind: CardKind.sentences,
     );
     expect(display.map((e) => e.conceptId).toList(), [3, 1, 2]);
   });
@@ -191,7 +199,27 @@ void main() {
     final display = buildDictionaryDisplayItems(
       serverItems: const [],
       processingStore: store,
+      kind: CardKind.sentences,
     );
     expect(display, isEmpty);
+  });
+
+  test('a card being made shows in the list of its own kind only', () {
+    final store = CardProcessingStore();
+    store.registerPendingCreation(
+      PendingCardSnapshot(
+        conceptId: 99,
+        kind: CardKind.words,
+        conceptTerm: 'pending',
+        languagesToShow: const ['en'],
+      ),
+    );
+    List<int> shown(CardKind kind) => [
+          for (final item in buildDictionaryDisplayItems(serverItems: const [], processingStore: store, kind: kind))
+            item.conceptId,
+        ];
+
+    expect(shown(CardKind.words), [99]);
+    expect(shown(CardKind.sentences), isEmpty);
   });
 }

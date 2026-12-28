@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -19,7 +18,6 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_pack_le
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_widgets.dart';
 
 part 'filter_sheet_search.dart';
-part 'filter_sheet_learning.dart';
 part 'filter_sheet_topics.dart';
 
 /// Opens a drawer listing cards that have no topic island assigned.
@@ -123,7 +121,6 @@ class _FilterSheetState extends State<FilterSheet> {
   // Pending filter changes - only applied when drawer is closed
   Set<int>? _pendingTopicIds;
   bool? _pendingShowLemmasWithoutTopic;
-  Set<String>? _pendingCardKinds;
   Set<String>? _pendingWordTypes;
   List<Topic>? _topicsOverride;
   // Vocab levels (A1, B2, ...) whose packs are shown one by one.
@@ -182,8 +179,7 @@ class _FilterSheetState extends State<FilterSheet> {
           _pendingTopicIds ?? widget.filterState.selectedTopicIds),
       showLemmasWithoutTopic: _pendingShowLemmasWithoutTopic ??
           widget.filterState.showLemmasWithoutTopic,
-      cardKinds: Set<String>.from(
-          _pendingCardKinds ?? widget.filterState.selectedCardKinds),
+      cardKinds: widget.filterState.selectedCardKinds,
       wordTypes: Set<String>.from(
           _pendingWordTypes ?? widget.filterState.selectedWordTypes),
     );
@@ -231,13 +227,6 @@ class _FilterSheetState extends State<FilterSheet> {
     _pendingTopicIds = currentSelected;
 
     _pendingShowLemmasWithoutTopic = widget.filterState.showLemmasWithoutTopic;
-
-    if (widget.filterState.selectedCardKinds.isEmpty) {
-      _pendingCardKinds = Set.of(kAllCardKinds);
-    } else {
-      _pendingCardKinds =
-          Set<String>.from(widget.filterState.selectedCardKinds);
-    }
 
     // No word-type (POS) filter in the sheet: applying it always takes every word type.
     _pendingWordTypes = Set.of(kAllConceptWordTypes);
@@ -292,7 +281,7 @@ class _FilterSheetState extends State<FilterSheet> {
       topicIds: _pendingTopicIds ?? widget.filterState.selectedTopicIds,
       showLemmasWithoutTopic: _pendingShowLemmasWithoutTopic ??
           widget.filterState.showLemmasWithoutTopic,
-      cardKinds: _pendingCardKinds ?? widget.filterState.selectedCardKinds,
+      cardKinds: widget.filterState.selectedCardKinds,
       wordTypes: _pendingWordTypes ?? widget.filterState.selectedWordTypes,
     );
   }
@@ -394,8 +383,10 @@ class _FilterSheetState extends State<FilterSheet> {
                     _buildSearchSection(),
                     const Divider(height: 1),
                   ],
-                  _buildCardKindFilter(),
-                  _buildTrailingSection(),
+                  if (widget.trailingContent case final trailing?) ...[
+                    const Divider(height: 1),
+                    trailing,
+                  ],
                   // The topic decks come last, under every other filter.
                   if (!widget.hideTopicsSection) ...[
                     const Divider(height: 1),

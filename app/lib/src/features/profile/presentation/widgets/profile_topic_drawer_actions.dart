@@ -431,6 +431,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
             userId: widget.currentUser.id,
             learningLanguageCode: lang,
             topicId: updatedTopic.id,
+            kind: updatedTopic.kind,
           );
         }
         await topicsProvider.refresh();

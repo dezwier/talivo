@@ -1,5 +1,6 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 
 /// Whether [icon] is already used by another topic in [userTopics].
@@ -101,15 +102,19 @@ class TopicService {
   /// The API uses authentication headers to identify the user, not query parameters.
   ///
   /// [onlyOwn] If true, only returns topics created by the current user (requires authentication).
-  static Future<List<Topic>> getTopics({int? userId, bool onlyOwn = false}) {
-    final key = '${userId ?? 0}|${onlyOwn ? 1 : 0}';
+  /// [kind] Only decks of that kind; null: both.
+  static Future<List<Topic>> getTopics({int? userId, bool onlyOwn = false, CardKind? kind}) {
+    final key = '${userId ?? 0}|${onlyOwn ? 1 : 0}|${kind?.apiValue ?? ''}';
     final existing = _getTopicsInFlight[key];
     if (existing != null) return existing;
     final task = () async {
       try {
         final data = await ApiClient().get(
           '/topics',
-          queryParameters: onlyOwn ? {'only_own': 'true'} : {},
+          queryParameters: {
+            if (onlyOwn) 'only_own': 'true',
+            if (kind != null) 'word_type': kind.apiValue,
+          },
         ) as Map<String, dynamic>;
         final topicsList = data['topics'] as List<dynamic>;
         return topicsList
@@ -126,14 +131,17 @@ class TopicService {
 
   /// Get a page of "Your topic islands": merged ordered stream (own public, shared-with-me, own private).
   /// Requires authentication. Returns topics and total count for incremental loading.
+  /// [kind] Only decks of that kind; null: both.
   static Future<Map<String, dynamic>> getYourTopicIslandsPage({
     required int limit,
     required int offset,
+    CardKind? kind,
   }) async {
     try {
       final params = <String, String>{
         'limit': limit.toString(),
         if (offset > 0) 'offset': offset.toString(),
+        if (kind != null) 'word_type': kind.apiValue,
       };
       final data = await ApiClient().get('/topics/your-islands', queryParameters: params) as Map<String, dynamic>;
       final topicsList = data['topics'] as List<dynamic>;

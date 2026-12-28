@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/topics/presentation/widgets/create_topi
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
@@ -267,21 +268,19 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ? List<String>.from(_controller.selectedLanguages)
         : ['en'];
     final topics = _controller.selectedTopics
-        .map((t) => {
-              'id': t.id,
-              'name': t.name,
-              'icon': t.icon,
-            })
+        .map((t) => {'id': t.id, 'name': t.name, 'icon': t.icon})
         .toList();
+    // As the API decides it: the kind of the decks, a sentence without one.
+    final kind = _controller.selectedTopics.firstOrNull?.kind ?? CardKind.sentences;
     _controller.onCardSetupPartialUpdate = (int conceptId) async {
-      await refreshBridge.notifyConceptPartialUpdate(conceptId);
+      await refreshBridge.notifyConceptPartialUpdate(kind, conceptId);
     };
     _controller.onLemmaGenerationComplete = (
       int conceptId,
       Map<String, bool>? languageVisibility,
       List<String>? languagesToShow,
     ) async {
-      await refreshBridge.notifyConceptReady(conceptId);
+      await refreshBridge.notifyConceptReady(kind, conceptId);
       userCardsRefresh.request(userId: userId);
     };
 
@@ -293,6 +292,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           processingStore: processingStore,
           refreshBridge: refreshBridge,
           userId: userId,
+          kind: kind,
           topics: topics,
           languagesToShow: languagesToShow);
     } finally {
@@ -307,6 +307,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     required CardProcessingStore processingStore,
     required PendingCardsRefreshBridge refreshBridge,
     required int? userId,
+    required CardKind kind,
     required List<Map<String, dynamic>> topics,
     required List<String> languagesToShow,
   }) {
@@ -348,6 +349,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           PendingCardSnapshot(
             conceptId: conceptId,
             userId: userId,
+            kind: kind,
             conceptTerm: input.term.trim(),
             conceptDescription: input.description,
             conceptAttribution: input.attribution,

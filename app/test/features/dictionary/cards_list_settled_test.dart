@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/dictionary/presentation/cards_list_settled.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 bool placeholders({
@@ -53,7 +54,7 @@ void main() {
   });
 
   group('CardsListSettled', () {
-    tearDown(() => CardsListSettled.value = true);
+    tearDown(CardsListSettled.debugReset);
 
     test('settles only once loaded and not mid language switch', () {
       expect(
@@ -87,27 +88,41 @@ void main() {
     });
 
     test('waitUntilSettled returns once settled long enough', () async {
-      CardsListSettled.value = false;
+      CardsListSettled.report(CardKind.words, settled: false);
       var done = false;
       final wait = CardsListSettled.waitUntilSettled(
+        CardKind.words,
         poll: const Duration(milliseconds: 5),
         settleFor: const Duration(milliseconds: 20),
         timeout: const Duration(seconds: 5),
       ).then((_) => done = true);
       await Future<void>.delayed(const Duration(milliseconds: 40));
       expect(done, isFalse);
-      CardsListSettled.value = true;
+      CardsListSettled.report(CardKind.words, settled: true);
       await wait;
       expect(done, isTrue);
     });
 
     test('waitUntilSettled gives up after the timeout', () async {
-      CardsListSettled.value = false;
+      CardsListSettled.report(CardKind.words, settled: false);
       final sw = Stopwatch()..start();
       await CardsListSettled.waitUntilSettled(
+        CardKind.words,
         poll: const Duration(milliseconds: 5),
         settleFor: const Duration(milliseconds: 20),
         timeout: const Duration(milliseconds: 60),
+      );
+      expect(sw.elapsedMilliseconds, lessThan(1000));
+    });
+
+    test('the Words list does not wait for the Phrases one', () async {
+      CardsListSettled.report(CardKind.sentences, settled: false);
+      final sw = Stopwatch()..start();
+      await CardsListSettled.waitUntilSettled(
+        CardKind.words,
+        poll: const Duration(milliseconds: 5),
+        settleFor: const Duration(milliseconds: 20),
+        timeout: const Duration(seconds: 5),
       );
       expect(sw.elapsedMilliseconds, lessThan(1000));
     });

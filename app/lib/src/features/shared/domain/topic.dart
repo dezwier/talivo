@@ -1,3 +1,4 @@
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 
 class Topic {
@@ -51,7 +52,10 @@ class Topic {
     this.createdAt,
   });
 
-  bool get isWordsDeck => wordType == 'words';
+  /// Whether the deck is one of Words or of Phrases.
+  CardKind get kind => CardKind.fromApi(wordType);
+
+  bool get isWordsDeck => kind == CardKind.words;
 
   static final _packName = RegExp(r'^[ABC][12]\.\d+ Vocab$');
 
@@ -125,6 +129,10 @@ class Topic {
     };
   }
 }
+
+/// The decks of [kind] among [topics], in their order; all of them without a kind.
+List<Topic> topicsOfKind(List<Topic> topics, CardKind? kind) =>
+    kind == null ? topics : [for (final topic in topics) if (topic.kind == kind) topic];
 
 bool _looksLikeWordsVocabTopicName(String name) {
   final trimmed = name.trim();

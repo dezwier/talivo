@@ -53,7 +53,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _learningScriptOptions = [];
 
   final ConceptFilterSheetPrefsStore _learnFilterSheetPrefsStore =
-      ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.learn);
+      ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.learn, kind: CardKind.words);
   final ScrollController _hubScrollController = ScrollController();
 
   /// `"$userId|$learningLanguageCode"` after local topic prefs were applied for this session.

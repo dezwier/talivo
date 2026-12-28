@@ -125,7 +125,6 @@ extension _LearnScreenFilterSheet on LearnScreenState {
         final nextTopicIds = topicIds ?? learn.selectedTopicIds;
         final nextShowWithoutTopic =
             showLemmasWithoutTopic ?? learn.showLemmasWithoutTopic;
-        final nextCardKinds = cardKinds ?? learn.selectedCardKinds;
         final nextWordTypes = wordTypes ?? learn.selectedWordTypes;
         final scriptsForState = learningLang.isEmpty || allCodes.length <= 1
             ? <String>{}
@@ -135,14 +134,12 @@ extension _LearnScreenFilterSheet on LearnScreenState {
             !setEquals(scriptsForState, learn.selectedLearningScriptCodes);
         final hasChanges = !setEquals(nextTopicIds, learn.selectedTopicIds) ||
             nextShowWithoutTopic != learn.showLemmasWithoutTopic ||
-            !setEquals(nextCardKinds, learn.selectedCardKinds) ||
             !setEquals(nextWordTypes, learn.selectedWordTypes) ||
             scriptChanged;
         if (!hasChanges) return;
         learn.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
-          cardKinds: cardKinds,
           wordTypes: wordTypes,
           learningScriptCodes: learningLang.isEmpty ? null : scriptsForState,
         );

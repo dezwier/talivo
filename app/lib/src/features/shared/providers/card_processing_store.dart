@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 export 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart'
     show PendingCardSnapshot;
@@ -25,7 +26,11 @@ class CardProcessingStore extends ChangeNotifier {
   /// Edited/generated in place on the cards list; promoted to [_recentlyTouched] on pull-to-refresh.
   final Set<int> _awaitingRefreshPin = {};
 
-  List<int> get pendingConceptIds => List.unmodifiable(_pendingOrder);
+  /// The cards of [kind] being created, newest first.
+  List<int> pendingConceptIdsOf(CardKind kind) => [
+        for (final id in _pendingOrder)
+          if (_pendingSnapshots[id]?.kind == kind) id,
+      ];
 
   bool isBeingProcessed(int conceptId) {
     return _editInProgress.contains(conceptId) ||

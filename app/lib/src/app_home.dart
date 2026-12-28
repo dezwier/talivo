@@ -20,6 +20,7 @@ import 'package:archipelago/src/features/profile/presentation/screens/profile_sc
 import 'package:archipelago/src/features/profile/data/trophy_service.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophy_detail_drawer.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
