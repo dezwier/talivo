@@ -149,6 +149,8 @@ class TopicsProvider extends ChangeNotifier {
 
   /// Manually refresh topics (e.g., after creating a new topic). Always loads from API.
   Future<void> refresh() async {
+    // A deck was made, edited or moved: the pages the deck browsers kept are stale.
+    TopicDecksBrowserCache.clear();
     await _loadTopics(skipCache: true);
   }
 

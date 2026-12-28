@@ -16,6 +16,9 @@ extension _TopicDrawerActions on _TopicDrawerState {
     final canEditTopic = _canEditTopic(_currentTopic!);
     final canShareTopic = _canShareTopic(_currentTopic!);
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
+    final kindNotifier = canEditTopic && _canMoveTopic(_currentTopic!)
+        ? ValueNotifier<CardKind>(_currentTopic!.kind)
+        : null;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -26,9 +29,10 @@ extension _TopicDrawerActions on _TopicDrawerState {
         iconController: _editIconController,
         initialVisibility: _editVisibility,
         visibilityNotifier: visibilityNotifier,
+        kindNotifier: kindNotifier,
         isUpdating: _isUpdating,
         isDeleting: _isDeleting,
-        onSave: (ctx, newVisibility) => _saveSettingsSheet(ctx, newVisibility),
+        onSave: (ctx, newVisibility) => _saveSettingsSheet(ctx, newVisibility, kindNotifier?.value),
         onDelete: _handleDeleteTopic,
         onClose: () => Navigator.of(sheetContext).pop(),
         canSetPublic: widget.currentUser.isAdmin,
@@ -143,6 +147,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
   Future<void> _saveSettingsSheet(
     BuildContext sheetContext,
     String? newVisibility,
+    CardKind? newKind,
   ) async {
     final newVal = newVisibility ?? _editVisibility;
     final currentVisibility = _currentTopic?.visibility;
@@ -199,11 +204,17 @@ extension _TopicDrawerActions on _TopicDrawerState {
     }
 
     if (!proceed || !mounted || !sheetContext.mounted) return;
+    final moveTo = newKind == _currentTopic?.kind ? null : newKind;
+    if (moveTo != null) {
+      proceed = await confirmKindMove(sheetContext, _currentTopic!.id, moveTo, isDeck: true);
+      if (!proceed || !mounted || !sheetContext.mounted) return;
+    }
     _editVisibility = newVal;
     await _handleUpdateTopic(
       sheetContext,
       popOnSuccess: false,
       subtleSuccessFeedback: true,
+      moveTo: moveTo,
     );
   }
 
@@ -311,6 +322,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
     BuildContext dialogContext, {
     bool popOnSuccess = true,
     bool subtleSuccessFeedback = false,
+    CardKind? moveTo,
   }) async {
     final title = _editTitleController.text.trim();
     if (title.isEmpty) {
@@ -353,7 +365,13 @@ extension _TopicDrawerActions on _TopicDrawerState {
 
       if (!mounted) return;
       if (result['success'] == true) {
-        final updatedTopic = result['topic'] as Topic;
+        var updatedTopic = result['topic'] as Topic;
+        // Moved after the fields are saved; a failed move has said so already.
+        final moved = moveTo != null && await moveDeckToKind(context, updatedTopic, moveTo);
+        if (!mounted) return;
+        if (moved) {
+          updatedTopic = Topic.fromJson({...updatedTopic.toJson(), 'word_type': moveTo.apiValue});
+        }
         _mutateState(() {
           _currentTopic = updatedTopic;
           _editTitleController.text = updatedTopic.name;
@@ -371,6 +389,8 @@ extension _TopicDrawerActions on _TopicDrawerState {
         widget.onTopicUpdated?.call(updatedTopic);
 
         if (!mounted) return;
+        if (moved) unawaited(_loadDictionaryItems()); // cards that could not move left the deck
+        if (moveTo != null && !moved) return;
         if (subtleSuccessFeedback) {
           AppSnackbar.showSuccessShort(
             context,

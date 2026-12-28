@@ -1150,5 +1150,13 @@
   "kindSuggestionMoveToPhrases": "Naar Zinnen verplaatsen",
   "kindSuggestionMoveToWords": "Naar Woorden verplaatsen",
   "kindSuggestionKeep": "Hier houden",
-  "kindSuggestionAnswerFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw."
+  "kindSuggestionAnswerFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+  "kindPickerLabel": "Staat bij",
+  "kindMoveDeckTitle": "Dit deck naar {subject} verplaatsen?",
+  "kindMoveCardTitle": "Deze kaart naar {subject} verplaatsen?",
+  "kindMoveCardsMoved": "{count, plural, =1{1 kaart wordt verplaatst} other{{count} kaarten worden verplaatst}}",
+  "kindMoveCardsDropped": "{count, plural, =1{1 kaart is niet van jou om te verplaatsen en verlaat dit deck} other{{count} kaarten zijn niet van jou om te verplaatsen en verlaten dit deck}}",
+  "kindMoveLeavesDeck": "{count, plural, =1{1 kaart verlaat {deck}} other{{count} kaarten verlaten {deck}}}",
+  "kindMoveConfirm": "Verplaatsen",
+  "kindMoveFailed": "Verplaatsen is niet gelukt. Probeer het opnieuw."
 }

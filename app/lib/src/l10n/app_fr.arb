@@ -879,5 +879,13 @@
   "kindSuggestionMoveToPhrases": "Déplacer vers Phrases",
   "kindSuggestionMoveToWords": "Déplacer vers Mots",
   "kindSuggestionKeep": "Garder ici",
-  "kindSuggestionAnswerFailed": "Impossible d’enregistrer ta réponse. Réessaie."
+  "kindSuggestionAnswerFailed": "Impossible d’enregistrer ta réponse. Réessaie.",
+  "kindPickerLabel": "Rangé dans",
+  "kindMoveDeckTitle": "Déplacer ce deck vers {subject} ?",
+  "kindMoveCardTitle": "Déplacer cette carte vers {subject} ?",
+  "kindMoveCardsMoved": "{count, plural, =1{1 carte est déplacée} other{{count} cartes sont déplacées}}",
+  "kindMoveCardsDropped": "{count, plural, =1{1 carte ne peut pas être déplacée par toi et quitte ce deck} other{{count} cartes ne peuvent pas être déplacées par toi et quittent ce deck}}",
+  "kindMoveLeavesDeck": "{count, plural, =1{1 carte quitte {deck}} other{{count} cartes quittent {deck}}}",
+  "kindMoveConfirm": "Déplacer",
+  "kindMoveFailed": "Le déplacement a échoué. Réessaie."
 }

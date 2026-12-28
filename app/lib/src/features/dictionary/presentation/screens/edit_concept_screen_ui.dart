@@ -1,28 +1,5 @@
 part of 'edit_concept_screen.dart';
 
-OutlineInputBorder _editConceptInputBorder(BuildContext context) {
-  final light = Theme.of(context).brightness == Brightness.light;
-  final outline = Theme.of(context).colorScheme.outline;
-  return OutlineInputBorder(
-    borderRadius: BorderRadius.circular(8),
-    borderSide: BorderSide(
-      color: light
-          ? outline.withValues(alpha: 0.3)
-          : outline.withValues(alpha: 0.5),
-    ),
-  );
-}
-
-OutlineInputBorder _editConceptFocusedInputBorder(BuildContext context) {
-  return OutlineInputBorder(
-    borderRadius: BorderRadius.circular(8),
-    borderSide: BorderSide(
-      color: Theme.of(context).colorScheme.primary,
-      width: 2,
-    ),
-  );
-}
-
 extension _EditConceptScreenStateUi on _EditConceptScreenState {
   Widget _buildTopicButtons(BuildContext context) {
     if (_controller.isLoadingTopics) {
@@ -94,10 +71,10 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                 tooltip: AppLocalizations.of(context)!.commonClearTooltip,
               )
             : null,
-        border: _editConceptInputBorder(context),
-        enabledBorder: _editConceptInputBorder(context),
-        disabledBorder: _editConceptInputBorder(context),
-        focusedBorder: _editConceptFocusedInputBorder(context),
+        border: editConceptInputBorder(context),
+        enabledBorder: editConceptInputBorder(context),
+        disabledBorder: editConceptInputBorder(context),
+        focusedBorder: editConceptFocusedInputBorder(context),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
     );
@@ -335,11 +312,11 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                           hintText: scriptState.isDefault
                               ? 'Default script text'
                               : 'Script text',
-                          border: _editConceptInputBorder(context),
-                          enabledBorder: _editConceptInputBorder(context),
-                          disabledBorder: _editConceptInputBorder(context),
+                          border: editConceptInputBorder(context),
+                          enabledBorder: editConceptInputBorder(context),
+                          disabledBorder: editConceptInputBorder(context),
                           focusedBorder:
-                              _editConceptFocusedInputBorder(context),
+                              editConceptFocusedInputBorder(context),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
@@ -398,6 +375,10 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
           children: [
             _buildImageEditor(context),
             const SizedBox(height: 16),
+            if (_controller.canMoveKind) ...[
+              KindPickerRow(value: _controller.kind, onChanged: _controller.setKind, enabled: !_isBusy),
+              const SizedBox(height: 16),
+            ],
             // Term field (caption)
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: _controller.termController,
@@ -419,10 +400,10 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                         FormFieldInfoIcon(message: l10n.createConceptPhraseTooltip),
                     suffixIconConstraints:
                         FormFieldInfoIcon.kSuffixAlignConstraints,
-                    border: _editConceptInputBorder(context),
-                    enabledBorder: _editConceptInputBorder(context),
-                    disabledBorder: _editConceptInputBorder(context),
-                    focusedBorder: _editConceptFocusedInputBorder(context),
+                    border: editConceptInputBorder(context),
+                    enabledBorder: editConceptInputBorder(context),
+                    disabledBorder: editConceptInputBorder(context),
+                    focusedBorder: editConceptFocusedInputBorder(context),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 12,
@@ -598,11 +579,11 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                           ),
                           suffixIconConstraints:
                               FormFieldInfoIcon.kSuffixAlignConstraints,
-                          border: _editConceptInputBorder(context),
-                          enabledBorder: _editConceptInputBorder(context),
-                          disabledBorder: _editConceptInputBorder(context),
+                          border: editConceptInputBorder(context),
+                          enabledBorder: editConceptInputBorder(context),
+                          disabledBorder: editConceptInputBorder(context),
                           focusedBorder:
-                              _editConceptFocusedInputBorder(context),
+                              editConceptFocusedInputBorder(context),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,
@@ -640,11 +621,11 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                           ),
                           suffixIconConstraints:
                               FormFieldInfoIcon.kSuffixAlignConstraints,
-                          border: _editConceptInputBorder(context),
-                          enabledBorder: _editConceptInputBorder(context),
-                          disabledBorder: _editConceptInputBorder(context),
+                          border: editConceptInputBorder(context),
+                          enabledBorder: editConceptInputBorder(context),
+                          disabledBorder: editConceptInputBorder(context),
                           focusedBorder:
-                              _editConceptFocusedInputBorder(context),
+                              editConceptFocusedInputBorder(context),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 12,

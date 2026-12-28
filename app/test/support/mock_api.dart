@@ -29,6 +29,12 @@ class MockApi {
   /// The kind suggestions `GET /concepts/kind-suggestions` answers with.
   List<Map<String, dynamic>> kindSuggestions = [];
 
+  /// What `POST .../move-kind` answers, but for its `kind`; null: the route is not mocked.
+  Map<String, dynamic>? movePlan;
+
+  /// The card `GET /concepts/{id}` answers with, without lemmas; null: the route is not mocked.
+  Map<String, dynamic>? concept;
+
   /// The JSON bodies of the `POST` requests to a path ending in [path], oldest first.
   List<Map<String, dynamic>> bodiesTo(String path) => [
         for (final request in requests)
@@ -64,6 +70,8 @@ class MockApi {
     decks = [];
     kindSuggestions = [];
     setupComplete = null;
+    movePlan = null;
+    concept = null;
   }
 
   Future<http.Response> _answer(http.Request request) async {
@@ -77,6 +85,19 @@ class MockApi {
     } else if (request.method == 'POST' && path.endsWith('/topics')) {
       final sent = jsonDecode(request.body) as Map<String, dynamic>;
       body = {'id': 50, 'name': sent['name'], 'created_by_user_id': sent['user_id'], 'word_type': sent['word_type']};
+    } else if (path.endsWith('/move-kind') && movePlan != null) {
+      body = {'kind': (jsonDecode(request.body) as Map<String, dynamic>)['kind'], ...movePlan!};
+    } else if (request.method == 'PUT' && RegExp(r'/topics/\d+$').hasMatch(path)) {
+      body = {
+        ...decks.firstWhere((deck) => path.endsWith('/${deck['id']}')),
+        ...jsonDecode(request.body) as Map<String, dynamic>,
+      };
+    } else if (request.method == 'PUT' && RegExp(r'/concepts/\d+$').hasMatch(path)) {
+      body = concept ?? <String, dynamic>{};
+    } else if (request.method == 'GET' && RegExp(r'/concepts/\d+$').hasMatch(path) && concept != null) {
+      body = concept;
+    } else if (path.contains('/lemmas/concept/') && concept != null) {
+      body = <Object>[];
     } else if (path.endsWith('/card-setup-status') && setupComplete != null) {
       body = {'setup_complete': setupComplete, 'setup_succeeded': false};
     } else if (path.endsWith('/concepts/kind-suggestions')) {

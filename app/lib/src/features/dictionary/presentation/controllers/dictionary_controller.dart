@@ -529,6 +529,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         itemJson['topics'] = existingItem.topics;
       }
       var updated = PairedDictionaryItem.fromJson(itemJson);
+      // Moved to the other subject: it does not come back to this list.
+      if (updated.kind != kind) {
+        _stateController.removeItemByConceptId(conceptId);
+        notifyListeners();
+        return false;
+      }
       if (updated.cards.isEmpty) {
         return false;
       }

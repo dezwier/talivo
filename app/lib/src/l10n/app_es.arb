@@ -1150,5 +1150,13 @@
   "kindSuggestionMoveToPhrases": "Mover a Frases",
   "kindSuggestionMoveToWords": "Mover a Palabras",
   "kindSuggestionKeep": "Dejar aquí",
-  "kindSuggestionAnswerFailed": "No se pudo guardar tu respuesta. Inténtalo de nuevo."
+  "kindSuggestionAnswerFailed": "No se pudo guardar tu respuesta. Inténtalo de nuevo.",
+  "kindPickerLabel": "Está en",
+  "kindMoveDeckTitle": "¿Mover este mazo a {subject}?",
+  "kindMoveCardTitle": "¿Mover esta tarjeta a {subject}?",
+  "kindMoveCardsMoved": "{count, plural, =1{Se mueve 1 tarjeta} other{Se mueven {count} tarjetas}}",
+  "kindMoveCardsDropped": "{count, plural, =1{1 tarjeta no es tuya para moverla y sale de este mazo} other{{count} tarjetas no son tuyas para moverlas y salen de este mazo}}",
+  "kindMoveLeavesDeck": "{count, plural, =1{1 tarjeta sale de {deck}} other{{count} tarjetas salen de {deck}}}",
+  "kindMoveConfirm": "Mover",
+  "kindMoveFailed": "No se pudo mover. Inténtalo de nuevo."
 }

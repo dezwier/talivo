@@ -310,7 +310,12 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
       if (index == -1) continue;
       setState(() {
         final next = List<Topic>.from(bucket.topics);
-        next[index] = updatedTopic;
+        if (updatedTopic.kind == bucket.kind) {
+          next[index] = updatedTopic;
+        } else {
+          next.removeAt(index); // moved to the other subject
+          bucket.total--;
+        }
         bucket.topics = next;
       });
       updated = true;

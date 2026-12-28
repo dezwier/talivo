@@ -1150,5 +1150,13 @@
   "kindSuggestionMoveToPhrases": "Zu Sätze verschieben",
   "kindSuggestionMoveToWords": "Zu Wörter verschieben",
   "kindSuggestionKeep": "Hier behalten",
-  "kindSuggestionAnswerFailed": "Deine Antwort konnte nicht gespeichert werden. Bitte versuche es erneut."
+  "kindSuggestionAnswerFailed": "Deine Antwort konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  "kindPickerLabel": "Gehört zu",
+  "kindMoveDeckTitle": "Dieses Deck zu {subject} verschieben?",
+  "kindMoveCardTitle": "Diese Karte zu {subject} verschieben?",
+  "kindMoveCardsMoved": "{count, plural, =1{1 Karte wird verschoben} other{{count} Karten werden verschoben}}",
+  "kindMoveCardsDropped": "{count, plural, =1{1 Karte gehört nicht dir und wird aus diesem Deck entfernt} other{{count} Karten gehören nicht dir und werden aus diesem Deck entfernt}}",
+  "kindMoveLeavesDeck": "{count, plural, =1{1 Karte wird aus {deck} entfernt} other{{count} Karten werden aus {deck} entfernt}}",
+  "kindMoveConfirm": "Verschieben",
+  "kindMoveFailed": "Verschieben nicht möglich. Bitte versuche es erneut."
 }

@@ -7,6 +7,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_c
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -79,6 +80,10 @@ class EditConceptController extends ChangeNotifier {
   final TextEditingController descriptionController;
   final TextEditingController attributionController;
   List<Topic> selectedTopics = [];
+
+  /// Where the card lives: as picked, and as saved.
+  late CardKind _kind = item.kind;
+  late CardKind _savedKind = item.kind;
   DateTime? photoCreatedAt;
   PendingImageSelection? pendingImageSelection;
   bool isLoading = false;
@@ -209,12 +214,37 @@ class EditConceptController extends ChangeNotifier {
     _updateTopics();
   }
 
+  CardKind get kind => _kind;
+
+  /// The subject Save has to move the card to; null when it stays.
+  CardKind? get kindToMoveTo => _kind == _savedKind ? null : _kind;
+
+  /// Its creator or an admin moves a card between Words and Phrases; one in a vocab pack stays.
+  bool get canMoveKind {
+    final user = authProvider.currentUser;
+    if (user == null || !(user.isAdmin || item.userId == user.id)) return false;
+    final ids = {for (final topic in item.topics) topic['id']};
+    return !topicsProvider.topics.any((topic) => ids.contains(topic.id) && topic.isVocabPack);
+  }
+
+  /// Offers the decks of [kind]; the card's own are selected again when it is back.
+  void setKind(CardKind kind) {
+    if (kind == _kind) return;
+    _kind = kind;
+    _initializeSelectedTopics();
+    notifyListeners();
+  }
+
+  /// The card was moved to the picked subject; the move took it out of its decks.
+  void markMoved() => _savedKind = _kind;
+
+  /// The user's decks of the card's subject.
   List<Topic> _getUserTopics() {
     final userId = authProvider.currentUser?.id;
     if (userId == null) return [];
     return topicsProvider.topics
         .where((topic) =>
-            topic.userTopicOwner == true || topic.createdByUserId == userId)
+            topic.kind == _kind && (topic.userTopicOwner == true || topic.createdByUserId == userId))
         .toList();
   }
 
@@ -222,6 +252,8 @@ class EditConceptController extends ChangeNotifier {
   /// user's deck when editing as admin). These must be sent back on save so they
   /// are not dropped server-side.
   List<int> _preservedTopicIds() {
+    // A move drops every old deck.
+    if (_kind != item.kind) return [];
     final editableIds = _getUserTopics().map((topic) => topic.id).toSet();
     return item.topics
         .map((topicMap) => topicMap['id'])
@@ -229,6 +261,9 @@ class EditConceptController extends ChangeNotifier {
         .where((id) => !editableIds.contains(id))
         .toList();
   }
+
+  @visibleForTesting
+  List<int> get preservedTopicIds => _preservedTopicIds();
 
   List<int> _topicIdsForSave() {
     final ids = selectedTopics.map((topic) => topic.id).toSet();

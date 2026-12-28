@@ -1548,5 +1548,55 @@
   "kindSuggestionMoveToPhrases": "Move to Phrases",
   "kindSuggestionMoveToWords": "Move to Words",
   "kindSuggestionKeep": "Keep here",
-  "kindSuggestionAnswerFailed": "Could not save your answer. Please try again."
+  "kindSuggestionAnswerFailed": "Could not save your answer. Please try again.",
+  "kindPickerLabel": "Lives in",
+  "@kindPickerLabel": {
+    "description": "Deck and card editor: label of the Words / Phrases choice."
+  },
+  "kindMoveDeckTitle": "Move this deck to {subject}?",
+  "@kindMoveDeckTitle": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "kindMoveCardTitle": "Move this card to {subject}?",
+  "@kindMoveCardTitle": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "kindMoveCardsMoved": "{count, plural, =1{1 card moves} other{{count} cards move}}",
+  "@kindMoveCardsMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kindMoveCardsDropped": "{count, plural, =1{1 card is not yours to move and leaves this deck} other{{count} cards are not yours to move and leave this deck}}",
+  "@kindMoveCardsDropped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kindMoveLeavesDeck": "{count, plural, =1{1 card leaves {deck}} other{{count} cards leave {deck}}}",
+  "@kindMoveLeavesDeck": {
+    "description": "Move confirmation: how many moved cards are taken out of a deck.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "deck": {
+        "type": "String"
+      }
+    }
+  },
+  "kindMoveConfirm": "Move",
+  "kindMoveFailed": "Could not move it. Please try again."
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -16,6 +18,8 @@ import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'
     show TopicShareContent;
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/kind_move_coordinator.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart'
@@ -240,6 +244,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
         itemJson['topics'] = existingItem.topics;
       }
       final updated = PairedDictionaryItem.fromJson(itemJson);
+      // Moved to the other subject: it has left this deck.
+      if (updated.kind != _currentTopic!.kind) {
+        await _loadDictionaryItems();
+        return;
+      }
       final index = _items.indexWhere((e) => e.conceptId == conceptId);
       if (index < 0) {
         await _loadDictionaryItems();
@@ -288,6 +297,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
         widget.currentUser.isAdmin &&
         topic.createdByUserId == widget.currentUser.id;
   }
+
+  /// Its first owner or an admin moves a deck between Words and Phrases; a vocab pack stays.
+  bool _canMoveTopic(Topic topic) =>
+      !topic.isVocabPack &&
+      (widget.currentUser.isAdmin || (topic.userIsFirstTopicOwner ?? topic.createdByUserId == widget.currentUser.id));
 
   bool _canEditTopic(Topic topic) {
     final isViewerOnlySharedRecipient = topic.visibility == 'private' &&

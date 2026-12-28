@@ -405,7 +405,14 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
     if (index == -1) return;
     setState(() {
       final updated = List<Topic>.from(_topicDecks);
-      updated[index] = updatedTopic;
+      if (widget.kind == null || updatedTopic.kind == widget.kind) {
+        updated[index] = updatedTopic;
+      } else {
+        // Moved to the other subject: it left this list, here and in the API's pages.
+        updated.removeAt(index);
+        _privateTopicTotal--;
+        _privateOffset--;
+      }
       _topicDecks = updated;
     });
     _writePrivateListCache();

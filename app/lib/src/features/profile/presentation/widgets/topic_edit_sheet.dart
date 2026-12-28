@@ -1,8 +1,10 @@
+import 'package:archipelago/src/common_widgets/kind_picker_row.dart';
 import 'package:archipelago/src/common_widgets/outlined_field_decoration.dart';
 import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 /// Edit topic island bottom sheet: title, icon, description, visibility, delete/cancel/save.
 /// Controllers and loading state are owned by the caller; this widget only renders and invokes callbacks.
@@ -12,6 +14,9 @@ class TopicEditSheet extends StatelessWidget {
   final TextEditingController iconController;
   final String? initialVisibility;
   final ValueNotifier<String?> visibilityNotifier;
+
+  /// Words or Phrases; null when this user may not move the deck (no picker).
+  final ValueNotifier<CardKind>? kindNotifier;
   final bool isUpdating;
   final bool isDeleting;
   final Future<void> Function(BuildContext sheetContext, String? newVisibility)
@@ -45,6 +50,7 @@ class TopicEditSheet extends StatelessWidget {
     required this.onSave,
     required this.onDelete,
     required this.onClose,
+    this.kindNotifier,
     this.canSetPublic = true,
     this.canEditTopic = true,
     this.canShareTopic = false,
@@ -233,6 +239,17 @@ class TopicEditSheet extends StatelessWidget {
                         },
                       ),
                       const SizedBox(height: 12),
+                      if (kindNotifier != null) ...[
+                        ValueListenableBuilder<CardKind>(
+                          valueListenable: kindNotifier!,
+                          builder: (context, kind, _) => KindPickerRow(
+                            value: kind,
+                            onChanged: (value) => kindNotifier!.value = value,
+                            enabled: !isDeleting,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       if (canSetPublic) ...[
                         ValueListenableBuilder<String?>(
                           valueListenable: visibilityNotifier,

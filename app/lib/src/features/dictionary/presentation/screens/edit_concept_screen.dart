@@ -13,6 +13,9 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/kind_picker_row.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_kind_save_helper.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/edit_concept_borders.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -141,7 +144,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     setState(() => _isApplyingChanges = true);
     final autoGenerateLanguages = <String>[];
     final manualLemmaUpdates = <ManualLemmaUpdate>[];
-    final success = await _controller.updateConcept();
+    final success = await saveConceptWithKindMove(context, _controller);
     if (!success) {
       if (mounted) {
         setState(() => _isApplyingChanges = false);
