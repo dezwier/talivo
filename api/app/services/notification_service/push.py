@@ -8,6 +8,7 @@ from typing import Optional
 from lfd_notifications import DeviceTokens
 from sqlmodel import Session, select
 
+from app.models.enums import CardKind
 from app.models.user_device_token import UserDeviceToken
 
 logger = logging.getLogger(__name__)
@@ -40,20 +41,26 @@ def send_cards_due_push(session: Session, user_id: int, message: str | None = No
     """Send push to user for cards due (if they have the preference and tokens)."""
     from app.models.user import User
     from app.services.notification_service.cards_due import build_cards_due_push_message
-    from app.services.notification_service.due_cards_count import get_due_cards_count
+    from app.services.notification_service.due_cards_count import get_due_cards_by_kind
 
     user = session.get(User, user_id)
     if not user or not getattr(user, "push_cards_due_enabled", False):
         return
     if not device_tokens.for_user(session, user_id):
         return
-    due_count = get_due_cards_count(session, user_id)
+    due = get_due_cards_by_kind(session, user_id)
     device_tokens.notify(
         session,
         user_id,
         title="Talivo",
-        body=message or build_cards_due_push_message(session, user, due_count),
-        data={"type": "cards_due", "language_code": (user.lang_learning or "").lower()},
+        body=message or build_cards_due_push_message(session, user, sum(due.values())),
+        data={
+            "type": "cards_due",
+            "language_code": (user.lang_learning or "").lower(),
+            # The app opens the subject that has due cards.
+            "due_words_count": str(due[CardKind.WORDS]),
+            "due_sentences_count": str(due[CardKind.SENTENCES]),
+        },
         badge=_get_unread_notification_badge_count(session, user_id),
     )
 

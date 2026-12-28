@@ -23,11 +23,11 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import CardKind, TopicWordType
 from app.models.topic import Topic
 from app.models.user import User
-from app.schemas.concept import KindSuggestion
+from app.schemas.concept import KindSuggestion, SuggestionDeck
 from app.schemas.kind_move import LeftDeck, MoveKindResponse
 from app.services.concept_service.cefr_topics import is_level_deck, level_deck_ids
 from app.services.concept_service.topic_links import deck_kind
-from app.services.topic_service.shared import user_is_first_owner
+from app.services.topic_service.shared import user_can_view_topic, user_is_first_owner
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +106,8 @@ def move_deck(
 
 
 def list_kind_suggestions(session: Session, user: User) -> list[KindSuggestion]:
-    """The user's own cards the AI would put in the other kind (``lemma_service.classification``)."""
+    """The user's own cards the AI would put in the other kind (``lemma_service.classification``),
+    each with the decks accepting takes it out of."""
     cards = session.exec(
         select(Concept)
         .where(
@@ -117,43 +118,64 @@ def list_kind_suggestions(session: Session, user: User) -> list[KindSuggestion]:
         .order_by(Concept.id)
     ).all()
     return [
-        KindSuggestion(concept_id=card.id, term=card.term, kind=card.kind, suggested_kind=card.kind_suggestion)
+        KindSuggestion(
+            concept_id=card.id,
+            term=card.term,
+            kind=card.kind,
+            suggested_kind=card.kind_suggestion,
+            decks=_decks_to_leave(session, user, card.id),
+        )
         for card in cards
+    ]
+
+
+def _decks_to_leave(session: Session, user: User, concept_id: int) -> list[SuggestionDeck]:
+    """The decks ``move_card`` takes the card out of: all of them, or none when it cannot move."""
+    decks = session.exec(
+        select(Topic)
+        .join(ConceptTopic, ConceptTopic.topic_id == Topic.id)
+        .where(ConceptTopic.concept_id == concept_id)
+        .order_by(Topic.id)
+    ).all()
+    if any(is_level_deck(deck) for deck in decks):
+        return []
+    return [
+        SuggestionDeck(topic_id=deck.id, name=deck.name if user_can_view_topic(session, deck, user) else None)
+        for deck in decks
     ]
 
 
 def answer_kind_suggestions(session: Session, user: User, concept_ids: list[int], *, accept: bool) -> int:
     """Move the user's own cards as suggested, or not; the suggestion goes either way. Cards
-    without one are skipped. Returns how many cards moved."""
-    cards = session.exec(
-        select(Concept).where(
-            Concept.id.in_(concept_ids), Concept.user_id == user.id, Concept.kind_suggestion.is_not(None)
-        )
-    ).all()
+    without one, or deleted meanwhile, are skipped. Returns how many cards moved."""
     moved = 0
-    for card in cards:
-        if accept:
-            try:
-                moved += move_card(session, user, card.id, CardKind(card.kind_suggestion), dry_run=False).moved_cards
-            except ValueError as error:  # a card in a level deck stays there
-                logger.info("Suggested move of concept %s refused: %s", card.id, error)
-        # A move clears it too, but not when the card already is of that kind.
+    for concept_id in concept_ids:
+        # Read again and locked, one by one: every move commits, and a card can go in between.
+        card = session.get(Concept, concept_id, with_for_update=True, populate_existing=True)
+        if card is None or card.user_id != user.id or card.kind_suggestion is None:
+            continue
+        suggested = CardKind(card.kind_suggestion)
         card.kind_suggestion = None
         session.add(card)
-    session.commit()
+        if accept:
+            try:
+                moved += move_card(session, user, concept_id, suggested, dry_run=False).moved_cards
+            except ValueError as error:  # a card in a level deck stays there
+                logger.info("Suggested move of concept %s refused: %s", concept_id, error)
+        session.commit()
     return moved
 
 
 def _finish(session: Session, user: User, plan: _Plan, *, dry_run: bool) -> MoveKindResponse:
     """Describe the plan, and apply it unless this is a dry run."""
+    left = [(session.get(Topic, topic_id), cards) for topic_id, cards in sorted(plan.left.items())]
+    visible = [(deck, cards) for deck, cards in left if user_can_view_topic(session, deck, user)]
     response = MoveKindResponse(
         kind=plan.kind,
         moved_cards=len(plan.cards),
         dropped_cards=plan.dropped_cards,
-        left_decks=[
-            LeftDeck(topic_id=topic_id, name=session.get(Topic, topic_id).name, cards=cards)
-            for topic_id, cards in sorted(plan.left.items())
-        ],
+        left_decks=[LeftDeck(topic_id=deck.id, name=deck.name, cards=cards) for deck, cards in visible],
+        hidden_left_decks=len(left) - len(visible),
     )
     if dry_run:
         return response

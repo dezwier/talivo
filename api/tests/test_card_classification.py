@@ -1,5 +1,8 @@
 """The AI's word-or-sentence verdict on a new card, and the question it leads to."""
+import asyncio
 import threading
+import time
+from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -22,6 +25,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Concept, Lemma, LemmaScript, User
+from app.services.card_setup_service import on_lemma_job_finished, register_card_setup
 from app.services.lemma_service import classification
 from app.services.lemma_service.classification import (
     classify_card_text,
@@ -243,6 +247,94 @@ def test_provider_error_leaves_the_card_for_the_next_job(error):
     assert (concept.word_type, concept.kind_suggestion, concept.needs_classification) == ("noun", None, False)
 
 
+def test_job_that_waited_for_a_failed_attempt_does_not_repeat_it():
+    """The attempt it waited for failed: waiting for one more could outlast the job's lease."""
+    concept_id = _new_card("words")
+    with patch(CLASSIFY) as classify, \
+            patch.object(classification, "_classification_lock", return_value=nullcontext(True)):
+        assert _context(concept_id).entry_kind == "sentence"
+    classify.assert_not_called()
+    assert _concept(concept_id).needs_classification is True
+
+
+@pytest.mark.parametrize("free", [True, False])
+def test_lock_says_whether_it_had_to_wait(free: bool):
+    connection = MagicMock()
+    connection.execute.return_value.scalar_one.return_value = free
+    bind = MagicMock()
+    bind.dialect.name = "postgresql"
+    bind.connect.return_value.__enter__.return_value = connection
+    bind.connect.return_value.__exit__.return_value = False
+    with classification._classification_lock(SimpleNamespace(get_bind=lambda: bind), 1) as waited:
+        assert waited is not free
+    statements = [str(call.args[0]) for call in connection.execute.call_args_list]
+    assert [s.split("(")[0] for s in statements] == [
+        "SELECT pg_try_advisory_lock", *([] if free else ["SELECT pg_advisory_lock"]), "SELECT pg_advisory_unlock"]
+
+
+@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="advisory locks are Postgres only")
+def test_parallel_languages_share_one_failure():
+    concept_id = _new_card("words")
+    finish = threading.Event()
+    contexts = []
+
+    def classify(term, description):
+        finish.wait(10)
+        raise LLMError("Request timed out.")
+
+    def waiting() -> int:
+        with engine.connect() as connection:
+            return connection.execute(text(
+                "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = :id AND NOT granted"
+            ), {"id": concept_id}).scalar_one()
+
+    with patch(CLASSIFY, side_effect=classify) as mock:
+        jobs = [threading.Thread(target=lambda: contexts.append(_context(concept_id))) for _ in range(4)]
+        for job in jobs:
+            job.start()
+        deadline = time.monotonic() + 10
+        while waiting() < 3 and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert waiting() == 3
+        finish.set()
+        for job in jobs:
+            job.join(10)
+    assert mock.call_count == 1
+    assert [context.entry_kind for context in contexts] == ["sentence"] * 4
+
+
+@pytest.mark.parametrize("outcomes", [("completed", "completed"), ("failed", "completed"), ("failed", "failed")])
+def test_card_is_never_classified_after_its_setup(outcomes):
+    """The model was down while the card was made: it stays a sentence card of its kind, also when
+    a language is added months later. Until its last first language is done, each job may try."""
+    concept_id = _new_card("words")
+    status = {"job-en": "processing", "job-nl": "processing"}
+
+    async def job_status(job_id):
+        return status[job_id]
+
+    async def finish(job_id, outcome):
+        status[job_id] = outcome
+        await on_lemma_job_finished(concept_id, job_id)
+
+    asyncio.run(register_card_setup(concept_id=concept_id, user_id=_concept(concept_id).user_id,
+                                    lemma_job_entries=[("job-en", "en"), ("job-nl", "nl")],
+                                    charge_quota_on_success=False))
+    with patch("app.services.card_setup_service._lemma_status_for_lang", job_status):
+        with patch(CLASSIFY, side_effect=LLMError("Request timed out.")):
+            _context(concept_id)
+        asyncio.run(finish("job-en", outcomes[0]))
+        assert _concept(concept_id).needs_classification is True
+        asyncio.run(finish("job-nl", outcomes[1]))
+
+    with patch(CLASSIFY, return_value=None) as classify:
+        assert _context(concept_id).entry_kind == "sentence"
+    classify.assert_not_called()
+    concept = _concept(concept_id)
+    assert (concept.kind, concept.word_type, concept.kind_suggestion, concept.needs_classification) == (
+        "words", None, None, False)
+
+
 def _database_error() -> OperationalError:
     return OperationalError("SELECT 1", {}, Exception("server closed the connection"))
 
@@ -270,7 +362,9 @@ def test_error_while_storing_is_rolled_back():
 def test_failed_unlock_is_only_logged():
     """The connection is dropped, not pooled: it could still hold the lock."""
     connection = MagicMock()
-    connection.execute.side_effect = [None, _database_error()]  # lock, unlock
+    got_it_at_once = MagicMock()
+    got_it_at_once.scalar_one.return_value = True
+    connection.execute.side_effect = [got_it_at_once, _database_error()]  # lock, unlock
     bind = MagicMock()
     bind.dialect.name = "postgresql"
     bind.connect.return_value.__enter__.return_value = connection
@@ -386,10 +480,34 @@ def test_suggestions_survive_and_are_listed(client: TestClient):
     with patch(CLASSIFY, return_value=None):
         _context(concept_id)
     assert _listed(client, user) == [
-        {"concept_id": concept_id, "term": "Where is the dog?", "kind": "words", "suggested_kind": "sentences"}
+        {"concept_id": concept_id, "term": "Where is the dog?", "kind": "words", "suggested_kind": "sentences",
+         "decks": []}
     ]
     assert _listed(client, other) == []
     assert client.get(SUGGESTIONS).status_code == 401
+
+
+def test_suggestion_says_which_decks_the_card_would_leave(client: TestClient):
+    """By name when the user can see the deck. Listing changes nothing."""
+    user, other = make_user(), make_user()
+    with Session(engine) as session:
+        animals = make_topic(session, owner=user, name="Animals", word_type="words").id
+        secret = make_topic(session, owner=other, name="Secret", word_type="words").id
+    concept_id = _new_card("words", "The cat sleeps", user=user, pending=False, suggestion="sentences",
+                           topic_ids=[animals, secret])
+    for _ in range(2):
+        assert _listed(client, user)[0]["decks"] == [
+            {"topic_id": animals, "name": "Animals"}, {"topic_id": secret, "name": None}]
+    assert _concept(concept_id).kind == "words"
+
+
+def test_suggestion_for_a_card_that_cannot_move_names_no_decks(client: TestClient):
+    admin, _ = make_admin()
+    with Session(engine) as session:
+        level_id = make_topic(session, owner=admin, name="A1 Vocab", word_type="words", visibility="public").id
+        own_id = make_topic(session, owner=admin, name="Own", word_type="words").id
+    _new_card("words", user=admin, pending=False, suggestion="sentences", topic_ids=[level_id, own_id])
+    assert _listed(client, admin)[0]["decks"] == []
 
 
 def test_suggestion_equal_to_the_current_kind_is_not_listed(client: TestClient):
@@ -439,6 +557,28 @@ def test_answer_skips_cards_that_are_not_the_callers_or_have_no_question(client:
     assert _answer(client, admin, [others, unasked, own, own, 999999], accept) == int(accept)
     assert (_concept(others).kind, _concept(others).kind_suggestion) == ("sentences", "words")
     assert _concept(unasked).kind == "sentences"
+
+
+@pytest.mark.parametrize("accept", [True, False])
+def test_answer_skips_a_card_deleted_meanwhile(client: TestClient, accept: bool):
+    user = make_user()
+    cards = [_new_card("words", term, user=user, pending=False, suggestion="sentences") for term in ("a", "b", "c")]
+    real_commit, deleted = Session.commit, []
+
+    def commit(session):
+        """The second card goes as soon as the first one is answered."""
+        real_commit(session)
+        if not deleted and _concept(cards[0]).kind_suggestion is None:
+            deleted.append(cards[1])
+            with Session(engine) as other:
+                other.delete(other.get(Concept, cards[1]))
+                real_commit(other)
+
+    with patch.object(Session, "commit", commit):
+        assert _answer(client, user, cards, accept) == (2 if accept else 0)
+    assert deleted == [cards[1]] and _concept(cards[1]) is None
+    assert [_concept(i).kind_suggestion for i in (cards[0], cards[2])] == [None, None]
+    assert _concept(cards[2]).kind == ("sentences" if accept else "words")
 
 
 def test_accept_leaves_a_card_in_a_level_deck_where_it_is(client: TestClient):

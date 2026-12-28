@@ -279,16 +279,11 @@ def apply_search_filter(query, search: Optional[str], visible_language_codes: Op
     )
 
 
-def apply_card_kinds_filter(
-    query,
-    card_kind_list: Optional[List[str]],
-    visible_language_codes: Optional[List[str]] = None,
-):
+def apply_card_kinds_filter(query, card_kind_list: Optional[List[str]]):
     """Restrict concepts to words or sentences by their stored ``Concept.kind``.
 
     No list, or both kinds, keeps everything. Kind does not depend on language.
     """
-    del visible_language_codes
     if not card_kind_list:
         return query
     want_words = "words" in card_kind_list
@@ -351,7 +346,7 @@ def build_filtered_query(filter_config: FilterConfig):
     query = apply_search_filter(query, parsed["search"], parsed["visible_language_codes"])
     query = apply_leitner_bins_filter(query, parsed["leitner_bin_list"], parsed["user_id"], parsed["visible_language_codes"])
     query = apply_learning_status_filter(query, parsed["learning_status_list"], parsed["user_id"], parsed["visible_language_codes"])
-    query = apply_card_kinds_filter(query, parsed["card_kind_list"], parsed["visible_language_codes"])
+    query = apply_card_kinds_filter(query, parsed["card_kind_list"])
     query = apply_word_types_filter(query, parsed.get("word_type_list"))
     return query
 

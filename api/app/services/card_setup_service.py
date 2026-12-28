@@ -11,6 +11,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from sqlalchemy import update
 from sqlmodel import Session, select
 
 from app.core.database import engine
@@ -198,6 +199,7 @@ async def on_lemma_job_finished(
     if not all_terminal:
         return
 
+    _end_classification(concept_id)
     if not _lemmas_all_succeeded(statuses):
         await _finish_setup(concept_id, setup, succeeded=False)
         return
@@ -210,6 +212,18 @@ async def on_lemma_job_finished(
         return
 
     await _maybe_start_grammar_breakdown(concept_id, setup)
+
+
+def _end_classification(concept_id: int) -> None:
+    """The card is made. If the model never said whether it is a word or a sentence, it stays as
+    it is: a language added later must not change its format or raise the question."""
+    with Session(engine) as session:
+        session.execute(
+            update(Concept)
+            .where(Concept.id == concept_id, Concept.needs_classification)
+            .values(needs_classification=False)
+        )
+        session.commit()
 
 
 async def _maybe_start_grammar_breakdown(

@@ -55,8 +55,9 @@ def _move_card(client: TestClient, user: User, concept_id: int, kind: str = "wor
     return client.post(f"/api/v1/concepts/{concept_id}/move-kind", json={"kind": kind, **body}, headers=bearer(user))
 
 
-def _counts(kind: str = "words", moved: int = 0, dropped: int = 0, left: list | None = None) -> dict:
-    return {"kind": kind, "moved_cards": moved, "dropped_cards": dropped, "left_decks": left or []}
+def _counts(kind: str = "words", moved: int = 0, dropped: int = 0, left: list | None = None, hidden: int = 0) -> dict:
+    return {"kind": kind, "moved_cards": moved, "dropped_cards": dropped, "left_decks": left or [],
+            "hidden_left_decks": hidden}
 
 
 def _mixed_deck() -> dict:
@@ -139,6 +140,35 @@ def test_card_move_leaves_its_decks(client: TestClient):
     assert response.status_code == 200
     assert response.json() == _counts(moved=1, left=left)
     assert _state(concept_id) == {concept_id: ("words", None, set())}
+
+
+@pytest.mark.parametrize("move_the_deck", [True, False])
+def test_a_deck_the_mover_cannot_see_is_counted_not_named(client: TestClient, move_the_deck: bool):
+    """The card's creator moves it out of another user's private deck; public, shared and
+    co-owned decks are named."""
+    owner, other = _user(), _user()
+    d = _deck(owner, "D")
+    secret = _deck(other, "Secret")
+    public, co_owned, shared, asked = (_deck(other, "Public", visibility="public"), _deck(other, "Co-owned"),
+                                       _deck(other, "Shared"), _deck(other, "Asked"))
+    _co_own(owner, co_owned, other)
+    with Session(engine) as session:
+        for topic_id, status in ((shared, "accepted"), (asked, "pending")):
+            session.add(UserTopic(user_id=owner.id, topic_id=topic_id, shared=True, share_status=status,
+                                  share_requested_by_user_id=other.id))
+        session.commit()
+    concept_id = _card(owner, "dog", d, secret, public, co_owned, shared, asked)
+    named = [(public, "Public"), (co_owned, "Co-owned"), (shared, "Shared")]
+    if not move_the_deck:
+        named = [(d, "D"), *named]
+    expected = _counts(moved=1, hidden=2, left=[{"topic_id": i, "name": name, "cards": 1} for i, name in named])
+
+    for dry_run in (True, False):
+        response = (_move_deck(client, owner, d, dry_run=dry_run) if move_the_deck
+                    else _move_card(client, owner, concept_id, dry_run=dry_run))
+        assert response.json() == expected
+        assert "Secret" not in response.text and "Asked" not in response.text
+    assert _state(concept_id) == {concept_id: ("words", None, {d} if move_the_deck else set())}
 
 
 def test_only_creator_or_admin_moves_a_card(client: TestClient):

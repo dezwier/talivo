@@ -4,6 +4,7 @@ from datetime import datetime
 from sqlalchemy import and_, case, func, or_
 from sqlmodel import Session, select
 
+from app.models.enums import CardKind
 from app.models.models import Concept, LanguageScript, Lemma, LemmaScript, Script, User, UserLemmaScript
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.queries import build_filtered_query
@@ -27,16 +28,22 @@ def get_due_cards_count(session: Session, user_id: int) -> int:
     Same semantics as ``generate_lesson_concepts(..., include_with_user_lemma=True,
     include_without_user_lemma=False).due_cards_count`` without materializing lesson units.
     """
+    return sum(get_due_cards_by_kind(session, user_id).values())
+
+
+def get_due_cards_by_kind(session: Session, user_id: int) -> dict[CardKind, int]:
+    """``get_due_cards_count`` split over the words and the sentences subject."""
+    counts = dict.fromkeys(CardKind, 0)
     user = session.get(User, user_id)
     if not user or not user.lang_learning:
-        return 0
+        return counts
     try:
-        return _count_due_cards(session, user)
+        return counts | _count_due_cards(session, user)
     except Exception:
-        return 0
+        return counts
 
 
-def _count_due_cards(session: Session, user: User) -> int:
+def _count_due_cards(session: Session, user: User) -> dict[CardKind, int]:
     learning_language_code = user.lang_learning.lower()
     native_language_code = (user.lang_native or learning_language_code).lower()
     validate_language_codes(session, [learning_language_code, native_language_code])
@@ -49,7 +56,7 @@ def _count_due_cards(session: Session, user: User) -> int:
     concept_subquery = build_filtered_query(filter_config).subquery()
     concept_id_col = _concept_id_column(concept_subquery)
     if concept_id_col is None:
-        return 0
+        return {}
 
     language_codes = list(dict.fromkeys([native_language_code, learning_language_code]))
     default_text_subquery = build_default_script_text_subquery(language_codes)
@@ -80,13 +87,14 @@ def _count_due_cards(session: Session, user: User) -> int:
         ).all()
     ]
     if not allowed_script_ids:
-        return 0
+        return {}
 
     now = datetime.utcnow()
-    count = session.exec(
-        select(func.count(func.distinct(UserLemmaScript.id)))
+    rows = session.exec(
+        select(Concept.kind, func.count(func.distinct(UserLemmaScript.id)))
         .select_from(UserLemmaScript)
         .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
+        .join(Concept, Concept.id == Lemma.concept_id)
         .join(
             LemmaScript,
             and_(
@@ -104,8 +112,9 @@ def _count_due_cards(session: Session, user: User) -> int:
             UserLemmaScript.next_review_at.isnot(None),  # type: ignore[attr-defined]
             UserLemmaScript.next_review_at < now,  # type: ignore[attr-defined]
         )
-    ).one()
-    return int(count or 0)
+        .group_by(Concept.kind)
+    ).all()
+    return {CardKind(kind): int(count) for kind, count in rows}
 
 
 def get_due_cards_counts_batch(session: Session) -> dict[int, int]:

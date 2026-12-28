@@ -3,7 +3,8 @@
 A card made in the app has no part of speech, so its lemma prompt could not tell a word from a
 sentence. The verdict gives a word its part of speech (as a level word has one), and when it is
 not the kind the card was made as, leaves a suggestion for the user to answer
-(``kind_move_service``). The card is never moved here.
+(``kind_move_service``). The card is never moved here. A card still without a verdict when its
+setup is done is not asked about any more (``card_setup_service``).
 """
 from __future__ import annotations
 
@@ -73,7 +74,8 @@ def classify_card_text(term: str, description: Optional[str]) -> Optional[str]:
 def ensure_card_classified(session: Session, concept_id: int) -> None:
     """Classify the card if it still has to be. Never raises: when it fails, the card is made as
     a sentence, without a question. After an unusable answer it is not classified again; when the
-    model or the database failed, the next job of the card tries again.
+    model or the database failed, the next job of the card's setup tries again, but not one that
+    was already waiting for the failed attempt.
 
     For a card to classify, commits ``session`` (also before the call, so that no transaction is
     open while the model answers): objects loaded from it are expired.
@@ -89,7 +91,7 @@ def _classify_if_needed(session: Session, concept_id: int) -> None:
     if not _needs_classification(session, concept_id):
         return
     session.commit()
-    with _classification_lock(session, concept_id):
+    with _classification_lock(session, concept_id) as waited:
         # Another language's job may have done it while this one waited.
         card = session.exec(
             select(Concept.term, Concept.description, Concept.word_type)
@@ -97,6 +99,10 @@ def _classify_if_needed(session: Session, concept_id: int) -> None:
         ).first()
         session.commit()
         if card is None:
+            return
+        if waited:
+            # The attempt it waited for failed. Jobs trying in turn could outlast their lease.
+            logger.info("Concept %s made as a sentence: classifying it just failed", concept_id)
             return
         term, description, word_type = card
         pos, usable = None, False
@@ -134,19 +140,22 @@ def _has_text(value: Optional[str]) -> bool:
 
 
 @contextmanager
-def _classification_lock(session: Session, concept_id: int) -> Iterator[None]:
+def _classification_lock(session: Session, concept_id: int) -> Iterator[bool]:
     """One classification of a card at a time, across processes; the others wait (Postgres only).
+    Yields whether this one had to.
     A session lock on a connection of its own, so that no transaction is open during the call."""
     bind = session.get_bind()
     if bind.dialect.name != "postgresql":
-        yield
+        yield False
         return
     key = {"namespace": _LOCK_NAMESPACE, "id": concept_id}
     with bind.connect() as connection:
-        connection.execute(text("SELECT pg_advisory_lock(:namespace, :id)"), key)
+        waited = not connection.execute(text("SELECT pg_try_advisory_lock(:namespace, :id)"), key).scalar_one()
+        if waited:
+            connection.execute(text("SELECT pg_advisory_lock(:namespace, :id)"), key)
         connection.commit()
         try:
-            yield
+            yield waited
         finally:
             try:
                 connection.execute(text("SELECT pg_advisory_unlock(:namespace, :id)"), key)

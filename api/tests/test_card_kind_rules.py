@@ -1,5 +1,6 @@
 """Kind on create and update: a card is a words or a sentences card, and its decks are of its kind."""
 import uuid
+from unittest.mock import patch
 
 import pytest
 from factories import make_concept, make_topic, make_user
@@ -40,6 +41,26 @@ def test_create_card_takes_kind(client: TestClient, auth_headers: dict):
         concept = session.get(Concept, response.json()["concept"]["id"])
         assert concept.kind == "words"
         assert concept.needs_classification is True
+
+
+@pytest.mark.parametrize("deck_kind", [None, "words", "sentences"])
+def test_create_without_kind_is_not_classified(client: TestClient, test_user, deck_kind):
+    """An app version from before the kinds: its cards stay sentence cards nobody is asked about."""
+    from app.services.lemma_service.generation_context import load_lemma_generation_context
+
+    user, headers = test_user
+    topic_ids = [_deck(user, "Deck", deck_kind)] if deck_kind else None
+
+    concept_id = _create_card(client, headers, topic_ids=topic_ids).json()["concept"]["id"]
+
+    with patch("app.services.lemma_service.classification.classify_card_text") as classify, \
+            Session(engine) as session:
+        context = load_lemma_generation_context(session, concept_id=concept_id, term="")
+    classify.assert_not_called()
+    assert context.entry_kind == "sentence"
+    with Session(engine) as session:
+        concept = session.get(Concept, concept_id)
+        assert (concept.needs_classification, concept.kind_suggestion) == (False, None)
 
 
 def test_create_without_kind_follows_its_deck(client: TestClient, test_user):

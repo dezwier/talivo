@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI guardrail for auth/topics route contract parity."""
+"""CI guardrail for auth, topics and card kind route contract parity."""
 
 from __future__ import annotations
 
@@ -52,6 +52,9 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/topics/{topic_id}/share/decline", "post"),
     ("/api/v1/topics/{topic_id}/leave-shared", "post"),
     ("/api/v1/topics/{topic_id}", "delete"),
+    ("/api/v1/concepts/kind-suggestions", "get"),
+    ("/api/v1/concepts/kind-suggestions/answer", "post"),
+    ("/api/v1/concepts/{concept_id}/move-kind", "post"),
 }
 
 
@@ -84,7 +87,7 @@ def main() -> int:
         return 1
 
     print("Route contract check passed.")
-    print(f"Checked {len(EXPECTED_ROUTE_METHODS)} expected auth/topics route-method contracts.")
+    print(f"Checked {len(EXPECTED_ROUTE_METHODS)} expected route-method contracts.")
     return 0
 
 

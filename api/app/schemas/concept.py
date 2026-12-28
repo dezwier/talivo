@@ -99,12 +99,19 @@ class CardSetupStatusResponse(BaseModel):
     quota_consumed: bool = False
 
 
+class SuggestionDeck(BaseModel):
+    """A deck the card leaves when it is moved. ``name`` is None when the user cannot see the deck."""
+    topic_id: int
+    name: Optional[str] = None
+
+
 class KindSuggestion(BaseModel):
     """A card the AI finds to be of the other kind: the user is asked whether to move it."""
     concept_id: int
     term: str
     kind: CardKind
     suggested_kind: CardKind
+    decks: List[SuggestionDeck] = []
 
 
 class AnswerKindSuggestionsRequest(BaseModel):

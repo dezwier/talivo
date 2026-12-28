@@ -9,10 +9,12 @@ from lfd_notifications import Inbox
 from sqlmodel import Session, select
 
 from app.models.concept import Concept
+from app.models.enums import CardKind
 from app.models.models import User
 from app.models.topic import Topic
 from app.models.trophy import Trophy
 from app.models.user_notification import UserNotification, UserNotificationType
+from app.services.notification_service.due_cards_count import get_due_cards_by_kind
 from app.services.notification_service.push import _get_unread_notification_badge_count, device_tokens
 
 
@@ -23,12 +25,16 @@ def _by_id(session: Session, model, ids: set) -> dict:
 
 
 def describe(session: Session, rows: list) -> list[dict]:
-    """Topic name, card term and trophy details for each notification."""
+    """Topic name, card term and trophy details for each notification; for cards due, how many of
+    each kind are due now (the app opens the subject that has them)."""
     topics = _by_id(session, Topic, {n.topic_id for n in rows if n.topic_id is not None})
     concepts = _by_id(session, Concept, {n.concept_id for n in rows if n.concept_id is not None})
     trophies = _by_id(session, Trophy, {n.trophy_id for n in rows if n.trophy_id is not None})
+    due_rows = [n for n in rows if n.type == UserNotificationType.CARDS_DUE]
+    due = get_due_cards_by_kind(session, due_rows[0].user_id) if due_rows else {}
     out = []
     for n in rows:
+        cards_due = n.type == UserNotificationType.CARDS_DUE
         topic = topics.get(n.topic_id)
         concept = concepts.get(n.concept_id)
         trophy = trophies.get(n.trophy_id)
@@ -47,6 +53,8 @@ def describe(session: Session, rows: list) -> list[dict]:
             "trophy_language_code": trophy.language_code if trophy else None,
             "trophy_period_start": trophy.period_start.isoformat() if trophy and trophy.period_start else None,
             "flashcard_export_id": n.flashcard_export_id,
+            "due_words_count": due[CardKind.WORDS] if cards_due else None,
+            "due_sentences_count": due[CardKind.SENTENCES] if cards_due else None,
         })
     return out
 

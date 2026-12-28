@@ -1,13 +1,16 @@
 """Unit tests for cards-due notification helpers."""
 from datetime import datetime
+from unittest.mock import patch
 
-from factories import make_user
+from factories import bearer, learn_in, make_card, make_user
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.language import Language
+from app.models.models import Concept, Lemma
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
+from app.services.notification_service import push
 from app.services.notification_service.cards_due import (
     build_cards_due_push_message,
     dismiss_stale_cards_due_notifications,
@@ -107,3 +110,44 @@ def test_cards_due_cron_skips_users_without_learning_language():
         assert skipped_row.last_known_due_cards_count is None
         assert learning_row.last_known_due_cards_count == 0
 
+
+
+def _due_cards(session: Session, user: User, words: int, sentences: int) -> None:
+    learn_in(session, user)
+    for kind, count in (("words", words), ("sentences", sentences)):
+        for number in range(count):
+            card = make_card(session, user_id=user.id, term=f"{kind} {number}", leitner_bin=1,
+                             next_review_at=datetime(2020, 1, 1))
+            concept = session.get(Concept, session.get(Lemma, card.lemma_id).concept_id)
+            concept.kind = kind
+            session.add(concept)
+    session.commit()
+
+
+def test_cards_due_push_says_how_many_of_each_kind():
+    with Session(engine) as session:
+        user = make_user(session)
+        _due_cards(session, user, words=1, sentences=2)
+        with patch.object(push, "device_tokens") as tokens:
+            push.send_cards_due_push(session, user.id)
+        sent = tokens.notify.call_args.kwargs
+    assert sent["body"].startswith("3 cards are due")
+    assert sent["data"] == {"type": "cards_due", "language_code": "en",
+                            "due_words_count": "1", "due_sentences_count": "2"}
+
+
+def test_inbox_says_how_many_cards_of_each_kind_are_due(client):
+    threshold = get_cards_due_notify_threshold()
+    with Session(engine) as session:
+        user = make_user(session)
+        _due_cards(session, user, words=0, sentences=threshold)
+        for kind in (UserNotificationType.CARDS_DUE, UserNotificationType.BATCH_READY):
+            session.add(UserNotification(user_id=user.id, type=kind))
+        session.commit()
+        headers = bearer(user)
+
+    body = client.get("/api/v1/notifications", headers=headers).json()
+
+    assert body["cards_due_count"] == threshold
+    assert {n["type"]: (n["due_words_count"], n["due_sentences_count"]) for n in body["notifications"]} == {
+        "cards_due": (0, threshold), "batch_ready": (None, None)}

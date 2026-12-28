@@ -23,4 +23,6 @@ class MoveKindResponse(BaseModel):
     moved_cards: int = 0
     # Cards taken out of the moved deck instead of moved with it.
     dropped_cards: int = 0
+    # Those the mover can see; the others are only counted.
     left_decks: list[LeftDeck] = []
+    hidden_left_decks: int = 0

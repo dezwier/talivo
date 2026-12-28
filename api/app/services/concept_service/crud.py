@@ -53,7 +53,9 @@ def create_concept_with_topics(
     kind: Optional[CardKind] = None,
 ) -> Concept:
     """Create a concept and associate it with topics. Without a ``kind`` the card takes that of
-    its decks (sentences when it has none)."""
+    its decks (sentences when it has none), and is not classified: an app version that does not
+    know the kinds sent it, and its user is not to be asked about them."""
+    needs_classification = kind is not None
     term_stripped = term.strip()
     if not term_stripped:
         raise ValueError("Term cannot be empty")
@@ -77,7 +79,7 @@ def create_concept_with_topics(
         photo_created_at=photo_created_at,
         created_at=now_utc,
         kind=kind or CardKind.SENTENCES,
-        needs_classification=True,
+        needs_classification=needs_classification,
     )
 
     session.add(concept)
