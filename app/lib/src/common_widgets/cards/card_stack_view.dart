@@ -322,16 +322,9 @@ class _CardStackViewState extends State<CardStackView> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return overlayDismissScope(
-      enabled: true,
-      // The grid shows through while the cards come and go.
-      opaque: false,
-      // The swipe has slid the cards away already.
-      onDismiss: () {
-        widget.tiles?.hide(null);
-        _from = null;
-        widget.onClose();
-      },
+    // A swipe from the edge closes as the close button does: the card goes back into its small card.
+    return EdgeSwipeClose(
+      onClose: () => unawaited(_close()),
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {

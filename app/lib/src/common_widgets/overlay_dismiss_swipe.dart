@@ -231,3 +231,64 @@ class _OverlayDismissSwipeState extends State<OverlayDismissSwipe> with SingleTi
     );
   }
 }
+
+/// A swipe in from the left edge that asks to close ([onClose]) and moves nothing itself: for an
+/// overlay that closes with a motion of its own (full cards going back into their small cards).
+/// It asks once, as soon as the finger has come [distance] in, and locks the home drawer's edge.
+class EdgeSwipeClose extends StatefulWidget {
+  const EdgeSwipeClose({super.key, required this.onClose, required this.child});
+
+  final VoidCallback onClose;
+  final Widget child;
+
+  /// How far in the finger comes before the overlay closes.
+  static const distance = 24.0;
+  static const edgeKey = 'edge-swipe-close';
+
+  @override
+  State<EdgeSwipeClose> createState() => _EdgeSwipeCloseState();
+}
+
+class _EdgeSwipeCloseState extends State<EdgeSwipeClose> {
+  double _dx = 0;
+  var _asked = false;
+
+  void _update(DragUpdateDetails details) {
+    if (_asked) return;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    _dx += (details.primaryDelta ?? 0) * (rtl ? -1 : 1);
+    if (_dx < EdgeSwipeClose.distance) return;
+    _asked = true;
+    widget.onClose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return LockScaffoldDrawerDrag(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          Positioned(
+            left: rtl ? null : 0,
+            right: rtl ? 0 : null,
+            top: 0,
+            bottom: 0,
+            width: OverlayDismissSwipe.edgeWidth,
+            child: GestureDetector(
+              key: const ValueKey<String>(EdgeSwipeClose.edgeKey),
+              dragStartBehavior: DragStartBehavior.start,
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragStart: (_) {
+                _dx = 0;
+                _asked = false;
+              },
+              onHorizontalDragUpdate: _update,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

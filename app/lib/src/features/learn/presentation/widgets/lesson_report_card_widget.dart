@@ -45,7 +45,11 @@ class LessonReportCardWidget extends StatelessWidget {
     required this.nativeLanguageCode,
     required this.learningLanguageCode,
     required this.onDone,
+    this.kind = CardKind.words,
   });
+
+  /// The kind of the lesson's cards: they show as on that kind's Cards grid.
+  final CardKind kind;
 
   static bool _needsReview(ExerciseOutcome outcome) =>
       outcome == ExerciseOutcome.failed ||
@@ -290,13 +294,13 @@ class LessonReportCardWidget extends StatelessWidget {
               item: item,
               nativeLanguage: nativeLanguageCode,
               learningLanguage: learningLanguageCode,
-              // A lesson's cards do not say their kind: the small three-a-row card for all.
-              kind: CardKind.words,
+              // A lesson's cards do not say their kind: the lesson's.
+              kind: kind,
               test: true,
               onTap: null,
             ),
         ],
-        columnsFor: CardTileRow.columnsFor,
+        columnsFor: (width) => WordCardTile.columnsFor(width, kind),
         heightFor: WordCardTile.heightFor,
       );
 

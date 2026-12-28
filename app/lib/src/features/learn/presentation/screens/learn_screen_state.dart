@@ -536,6 +536,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               exercises: _controller.exercises,
               nativeLanguageCode: _controller.nativeLanguage,
               learningLanguageCode: _controller.learningLanguage,
+              kind: widget.kind,
               onDone: _handleReportCardDone,
             );
           } else if (effectiveIsLessonActive) {

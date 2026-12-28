@@ -12,6 +12,7 @@ import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/word_card_tile.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 import '../../support/exercise_fixtures.dart';
 import '../course/theory_card_fixtures.dart';
@@ -45,6 +46,7 @@ Future<void> _pump(
   List<Exercise> exercises,
   List<ExercisePerformance> performances, {
   List<TheoryAnswer> theoryAnswers = const [],
+  CardKind kind = CardKind.words,
 }) {
   return pumpLocalizedApp(
     tester,
@@ -54,6 +56,7 @@ Future<void> _pump(
       theoryAnswers: theoryAnswers,
       nativeLanguageCode: 'en',
       learningLanguageCode: 'es',
+      kind: kind,
       onDone: () {},
     ),
     size: const Size(500, 4000),
@@ -122,6 +125,25 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a Phrases lesson shows its cards as the Phrases grid does: two a row, three lines', (tester) async {
+    final a = _exercise('a', 1, 'uno dos tres');
+    final b = _exercise('b', 2, 'cuatro cinco seis');
+    final c = _exercise('c', 3, 'siete ocho nueve');
+    await _pump(
+      tester,
+      [a, b, c],
+      [for (final e in [a, b, c]) _perf(e, ExerciseOutcome.failed)],
+      kind: CardKind.sentences,
+    );
+    final tiles = find.byType(WordCardTile);
+    final first = tester.getRect(tiles.at(0));
+    expect(first.width, moreOrLessEquals(CardTileRow.cellWidth(500 - 32, 2)));
+    expect(tester.getRect(tiles.at(1)).top, first.top);
+    expect(tester.getRect(tiles.at(2)).top, greaterThan(first.bottom), reason: 'the third starts the next row');
+    final text = tester.widget<Text>(find.descendant(of: tiles.at(0), matching: find.text('uno dos tres-en')).first);
+    expect(text.maxLines, 3);
   });
 
   testWidgets('with no mistakes or hints the correct cards are under Review',

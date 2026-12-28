@@ -139,6 +139,49 @@ void main() {
     expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsNothing);
   });
 
+  testWidgets('a swipe from the left edge closes as the close button does: the card shrinks back into its small card',
+      (tester) async {
+    await pumpLocalizedApp(tester, const _Home(), scaffold: false, size: const Size(390, 844));
+    final tile = tester.getRect(find.byKey(const ValueKey<String>('tile-1')));
+    await tester.tap(find.byKey(const ValueKey<String>('tile-1')));
+    await tester.pumpAndSettle();
+    final view = find.byKey(const ValueKey<String>(CardStackView.viewKey));
+    final open = tester.getRect(find.text('front 1'));
+
+    final gesture = await tester.startGesture(const Offset(6, 400));
+    for (var i = 0; i < 6; i++) {
+      await gesture.moveBy(const Offset(12, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(tester.getRect(view).left, 0, reason: 'the cards do not slide off sideways');
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(view, findsOneWidget, reason: 'still closing');
+    expect(tester.getRect(view).left, 0);
+    final face = find.byKey(const ValueKey<String>(CardStackView.morphTileKey));
+    expect(face, findsOneWidget, reason: 'the small card\'s face travels back, as on the close button');
+    final midway = tester.getRect(find.text('front 1'));
+    expect(midway.width, lessThan(open.width), reason: 'shrinking towards its small card');
+    await tester.pumpAndSettle();
+    expect(view, findsNothing);
+    expect(tester.getRect(find.byKey(const ValueKey<String>('tile-1'))), tile);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a short drag from the left edge closes nothing', (tester) async {
+    await pumpLocalizedApp(tester, const _Home(), scaffold: false, size: const Size(390, 844));
+    await tester.tap(find.byKey(const ValueKey<String>('tile-1')));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(const Offset(6, 400));
+    await gesture.moveBy(const Offset(10, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsOneWidget);
+  });
+
   testWidgets('the tapped card grows out of its small card, and closing shrinks it back into it', (tester) async {
     await pumpLocalizedApp(tester, const _Home(), scaffold: false, size: const Size(390, 844));
     final tile = tester.getRect(find.byKey(const ValueKey<String>('tile-1')));
