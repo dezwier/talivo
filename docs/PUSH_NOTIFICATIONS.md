@@ -14,6 +14,7 @@
 - The app uses the Firebase push implementation (`push_notification_service_firebase.dart`).
 - When you’re logged in (on Android or iOS), the app registers your device token with the backend. Web does not register.
 - The backend creates in-app rows and/or sends FCM pushes for: cards due, trophies, sharing, friend requests, daily reminder (push-only) — each only if the corresponding setting is enabled.
+- Cards due carries `due_words_count` and `due_sentences_count` (text in the push data, numbers on the `GET /notifications` row): a tap opens Learn on Phrases when only phrases are due, else on Words.
 
 ## To get push when the app is closed or in background
 

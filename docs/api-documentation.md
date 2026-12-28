@@ -59,13 +59,13 @@ and dictionary responses carry `kind`; a topic's kind is `word_type`. Requests w
 - `POST /api/v1/topics` - Create a topic (`word_type`, default `sentences`)
 - `PUT /api/v1/topics/{id}` - Update a topic (not its kind)
 - `DELETE /api/v1/topics/{id}` - Delete a topic
-- `POST /api/v1/topics/{id}/move-kind` - Move a deck (first owner or admin): `{kind, dry_run}` answers `{kind, moved_cards, dropped_cards, left_decks: [{topic_id, name, cards}]}`; `dry_run` writes nothing. The caller's own cards (every card, for an admin) move with it and leave their other decks of the old kind; the rest, and cards in a level deck, only leave the moved deck (`dropped_cards`). 400 for a level deck, or a move that would make one (a public words deck with a level name)
+- `POST /api/v1/topics/{id}/move-kind` - Move a deck (first owner or admin): `{kind, dry_run}` answers `{kind, moved_cards, dropped_cards, left_decks: [{topic_id, name, cards}], hidden_left_decks}`; `dry_run` writes nothing. The caller's own cards (every card, for an admin) move with it and leave their other decks of the old kind; the rest, and cards in a level deck, only leave the moved deck (`dropped_cards`). `left_decks` names the decks the caller can see (public, owned, co-owned or shared with them), `hidden_left_decks` counts the others. 400 for a level deck, or a move that would make one (a public words deck with a level name)
 
 ### Concepts
-- `POST /api/v1/concepts/generate-only` - Create a concept (card setup); `kind` (omitted: the kind of its topics, else `sentences`)
+- `POST /api/v1/concepts/generate-only` - Create a concept (card setup); `kind` (omitted, as old app versions do: the kind of its topics, else `sentences`, and the card is not classified, so it never gets a kind suggestion)
 - `POST /api/v1/concepts/{id}/move-kind` - Move a card (its creator or an admin): body and answer as for a topic; it leaves all its decks. 400 for a card in a level deck
-- `GET /api/v1/concepts/kind-suggestions` - The caller's cards the model judged to be of the other kind, unanswered: `[{concept_id, term, kind, suggested_kind}]`
-- `POST /api/v1/concepts/kind-suggestions/answer` - `{concept_ids, accept}`: move them or keep them, answers `{moved}`; they are not asked about again
+- `GET /api/v1/concepts/kind-suggestions` - The caller's cards the model judged to be of the other kind, unanswered: `[{concept_id, term, kind, suggested_kind, decks: [{topic_id, name}]}]`; `decks`: the decks it leaves when moved (`name` null for one the caller cannot see; empty for a card in a level deck, which stays)
+- `POST /api/v1/concepts/kind-suggestions/answer` - `{concept_ids, accept}`: move them or keep them, answers `{moved}`; they are not asked about again. Cards that are not the caller's, have no suggestion or no longer exist are skipped
 - `GET /api/v1/concepts/{id}` - A card the caller may see (their dictionary, a public topic, or a topic shared with them); else 404
 - `PUT /api/v1/concepts/{id}` - Update a concept
 - `DELETE /api/v1/concepts/{id}` - Delete a concept

@@ -43,15 +43,23 @@ explicit kind, `words` or `sentences` (`concept.kind`, `topic.word_type`).
   `concept.word_type` holds a part of speech, sentence format otherwise (`lemma.entry_kind` follows
   it per language).
 - **Decks** hold one kind; public or private is independent of it.
-- **Level decks** are public words decks with a level name (`A1 Vocab`, `A1.3 Vocab`; test:
+- **Level decks** are public words decks with a level name (`A1 Vocab`, `A1.3 Vocab`, or the
+  legacy `Vocab A1 - ...`; test:
   `concept_service/cefr_topics.is_level_deck`). Only they give cards a level, a pack place and a
   shop entry. A user's card never gets these.
 - **Classification.** Before the first lemma of a new card is made,
   `lemma_service/classification.py` asks the model once whether it is a word or a sentence (and a
   word's part of speech). This sets the format only; if it disagrees with the kind, the card gets
-  `kind_suggestion` and the user decides.
+  `kind_suggestion` and the user decides. Only a card whose create request states its kind is
+  classified (`needs_classification`); old app versions send none. When the model cannot be reached,
+  the next language job of the card's setup tries again (not one that was waiting for the failed
+  try); once all first language jobs are done `card_setup_service.py` clears the flag, and the card
+  stays a sentence-format card of its kind.
 - **Moves** (`kind_move_service.py`) change kind and deck links only: content and learning progress
-  stay.
+  stay. The app says which decks cards leave before the user confirms a move or a suggestion;
+  decks the user cannot see are counted, not named.
+- **Cards due** counts both kinds; its push and bell row also carry the count per kind, and the app
+  opens Phrases when only phrases are due, else Words.
 
 ## Repository Surfaces
 
