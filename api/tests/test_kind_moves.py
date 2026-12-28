@@ -254,3 +254,17 @@ def test_admin_edit_refuses_decks_of_both_kinds(client: TestClient):
     assert _state(concept_id) == {concept_id: ("words", None, {words})}
     with Session(engine) as session:
         assert session.get(Concept, concept_id).term == "dog"
+
+
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_a_deck_move_never_makes_a_level_deck(client: TestClient, dry_run: bool):
+    admin, _ = make_admin()
+    d = _deck(admin, "A1 Vocab", "sentences", "public")
+    concept_id = _card(admin, "Good morning", d)
+
+    response = _move_deck(client, admin, d, dry_run=dry_run)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == 'Rename "A1 Vocab" first: a public words deck with that name is a level deck'
+    assert _deck_kind(d) == "sentences"
+    assert _state(concept_id) == {concept_id: ("sentences", None, {d})}

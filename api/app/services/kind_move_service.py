@@ -5,7 +5,7 @@ Each move is planned first and the plan applied unless it is a dry run, so what 
 confirms is what happens.
 
 Errors: PermissionError (not the user's to move), LookupError (no such card or deck),
-ValueError (a level deck, or a card in one, cannot be moved).
+ValueError (a level deck, or a card in one, cannot be moved, and a move never makes a level deck).
 """
 
 from __future__ import annotations
@@ -74,6 +74,9 @@ def move_deck(
     old_kind = deck_kind(deck)
     if old_kind == kind:
         return MoveKindResponse(kind=kind)
+    moved = Topic(name=deck.name, visibility=deck.visibility, word_type=TopicWordType(kind.value))
+    if is_level_deck(moved):
+        raise ValueError(f'Rename "{deck.name}" first: a public words deck with that name is a level deck')
 
     plan = _Plan(kind, deck=deck)
     deck_links = session.exec(select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)).all()
