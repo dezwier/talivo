@@ -8,7 +8,7 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_in_place_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// How many of a subject's things (symbols, words or rules) a user has in a language.
+/// How many of a subject's things (symbols, words, phrases or rules) a user has in a language.
 @immutable
 class SubjectCount {
   const SubjectCount({required this.learning, required this.graduated});
@@ -28,6 +28,7 @@ class LearningLanguageEntry {
     required this.languageName,
     this.symbols,
     this.words,
+    this.phrases,
     this.rules,
     this.isLoaded = true,
     this.isCurrent = false,
@@ -42,6 +43,9 @@ class LearningLanguageEntry {
   /// Distinct words; null only while unknown.
   final SubjectCount? words;
 
+  /// Sentence cards; null only while unknown.
+  final SubjectCount? phrases;
+
   /// The language's rules; null when it has none to learn.
   final SubjectCount? rules;
 
@@ -51,12 +55,16 @@ class LearningLanguageEntry {
   /// The language the user is learning now.
   final bool isCurrent;
 
-  /// Whether any of its symbols, words or rules is graduated.
+  /// Whether any of its symbols, words, phrases or rules is graduated.
   bool get hasGraduated =>
-      (symbols?.graduated ?? 0) + (words?.graduated ?? 0) + (rules?.graduated ?? 0) > 0;
+      (symbols?.graduated ?? 0) +
+          (words?.graduated ?? 0) +
+          (phrases?.graduated ?? 0) +
+          (rules?.graduated ?? 0) >
+      0;
 
   /// Rows for the card: [currentCode] first, then [orderedCodes] (already
-  /// sorted by activity), then any language learned in symbols or rules only.
+  /// sorted by activity), then any language learned in symbols, phrases or rules only.
   /// Counts come from [stats]; when [stats] is null (not loaded) they stay unknown.
   static List<LearningLanguageEntry> build({
     required String currentCode,
@@ -74,13 +82,12 @@ class LearningLanguageEntry {
       for (final code in orderedCodes)
         if (code.toLowerCase() != current) code.toLowerCase(),
     ];
+    int besideWords(LanguageStat stat) =>
+        stat.symbolsLearningCount + stat.phrasesLearningCount + stat.rulesLearningCount;
     final others = [
       for (final stat in byCode.values)
-        if (!codes.contains(stat.languageCode.toLowerCase()) &&
-            stat.symbolsLearningCount + stat.rulesLearningCount > 0)
-          stat,
-    ]..sort((a, b) => (b.symbolsLearningCount + b.rulesLearningCount)
-        .compareTo(a.symbolsLearningCount + a.rulesLearningCount));
+        if (!codes.contains(stat.languageCode.toLowerCase()) && besideWords(stat) > 0) stat,
+    ]..sort((a, b) => besideWords(b).compareTo(besideWords(a)));
     codes.addAll(others.map((stat) => stat.languageCode.toLowerCase()));
     return [
       for (final code in codes)
@@ -98,6 +105,11 @@ class LearningLanguageEntry {
               : SubjectCount(
                   learning: byCode[code]?.uniqueLearningWordsCount ?? 0,
                   graduated: byCode[code]?.uniqueWordsCount ?? 0),
+          phrases: stats == null
+              ? null
+              : SubjectCount(
+                  learning: byCode[code]?.phrasesLearningCount ?? 0,
+                  graduated: byCode[code]?.phrasesGraduatedCount ?? 0),
           rules: byCode[code]?.hasRules ?? false
               ? SubjectCount(
                   learning: byCode[code]!.rulesLearningCount,
@@ -109,7 +121,8 @@ class LearningLanguageEntry {
   }
 }
 
-/// The languages a user is learning, each with its symbols, words and rules (those it has):
+/// The languages a user is learning, each with its words and phrases, and its symbols and rules
+/// if it has them:
 /// the ones in play or, with the card's switch, the graduated ones.
 ///
 /// The current learning language comes first and is highlighted. With
@@ -132,15 +145,18 @@ class LearningLanguagesCard extends StatefulWidget {
   /// Height of one language row; placeholders and the empty state use it too.
   static const double rowHeight = 50;
 
-  /// Width of each count column, so numbers line up under their header.
-  /// Narrower on small phones so the language name keeps its room.
-  static double countColumnWidth(BuildContext context) =>
-      MediaQuery.sizeOf(context).width < 360 ? 46 : 56;
+  /// Width of each of the [columns] count columns, so numbers line up under their header.
+  /// Narrower on small phones, and more so with all four, so the language name keeps its room.
+  static double countColumnWidth(BuildContext context, {required int columns}) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (width < 360) return columns > 3 ? 40 : 46;
+    return columns > 3 && width < 400 ? 46 : 56;
+  }
 
   static const learningKey = 'languages-show-learning';
   static const graduatedKey = 'languages-show-graduated';
 
-  /// The count of [subject] ("symbols", "words" or "rules") in a language's row.
+  /// The count of [subject] ("symbols", "words", "phrases" or "rules") in a language's row.
   static String countKey(String languageCode, String subject) => 'language-$languageCode-$subject';
 
   @override
@@ -226,10 +242,13 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
     final entries = _entries;
     final showSymbols = entries.any((entry) => entry.symbols != null);
     final showRules = entries.any((entry) => entry.rules != null);
+    // Words and Phrases are always there; Symbols and Rules when a listed language has them.
+    final columns = 2 + (showSymbols ? 1 : 0) + (showRules ? 1 : 0);
+    final columnWidth = LearningLanguagesCard.countColumnWidth(context, columns: columns);
     final Widget body;
     if (widget.isLoading) {
-      body = const Column(
-        children: [_PlaceholderRow(), _PlaceholderRow()],
+      body = Column(
+        children: [_PlaceholderRow(columnWidth: columnWidth), _PlaceholderRow(columnWidth: columnWidth)],
       );
     } else if (entries.isEmpty) {
       body = const _EmptyRow();
@@ -252,6 +271,7 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
               graduated: _graduated,
               showSymbols: showSymbols,
               showRules: showRules,
+              columnWidth: columnWidth,
               armed: _armedCode == entries[i].languageCode,
               isDeleting: _isDeleting && _armedCode == entries[i].languageCode,
               onLongPress:
@@ -290,6 +310,7 @@ class _LearningLanguagesCardState extends State<LearningLanguagesCard> {
               showColumns: widget.isLoading || widget.entries.isNotEmpty,
               showSymbols: showSymbols,
               showRules: showRules,
+              columnWidth: columnWidth,
               graduated: _graduated,
               onGraduatedChanged: (value) => setState(() => _chosen = value),
             ),
@@ -308,6 +329,7 @@ class _HeaderRow extends StatelessWidget {
     required this.showColumns,
     required this.showSymbols,
     required this.showRules,
+    required this.columnWidth,
     required this.graduated,
     required this.onGraduatedChanged,
   });
@@ -315,6 +337,7 @@ class _HeaderRow extends StatelessWidget {
   final bool showColumns;
   final bool showSymbols;
   final bool showRules;
+  final double columnWidth;
   final bool graduated;
   final ValueChanged<bool> onGraduatedChanged;
 
@@ -327,7 +350,7 @@ class _HeaderRow extends StatelessWidget {
       letterSpacing: 0.2,
     );
     Widget column(String label) => SizedBox(
-          width: LearningLanguagesCard.countColumnWidth(context),
+          width: columnWidth,
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
@@ -357,6 +380,7 @@ class _HeaderRow extends StatelessWidget {
           children: [
             if (showSymbols) column(l10n.studyModeSymbols),
             column(l10n.studyModeVocabulary),
+            column(l10n.studyModePhrases),
             if (showRules) column(l10n.studyModeTheory),
             const SizedBox(width: _LanguageRow.innerPadding),
           ],
@@ -433,6 +457,7 @@ class _LanguageRow extends StatelessWidget {
     required this.graduated,
     required this.showSymbols,
     required this.showRules,
+    required this.columnWidth,
     required this.armed,
     required this.isDeleting,
     required this.onLongPress,
@@ -444,6 +469,7 @@ class _LanguageRow extends StatelessWidget {
   final bool graduated;
   final bool showSymbols;
   final bool showRules;
+  final double columnWidth;
   final bool armed;
   final bool isDeleting;
   final VoidCallback? onLongPress;
@@ -457,6 +483,7 @@ class _LanguageRow extends StatelessWidget {
   /// such subject.
   Widget _count(String subject, SubjectCount? count, bool highlight) => _Count(
         key: ValueKey<String>(LearningLanguagesCard.countKey(entry.languageCode, subject)),
+        width: columnWidth,
         value: count?.of(graduated: graduated),
         absent: entry.isLoaded && count == null,
         emphasized: highlight,
@@ -523,6 +550,7 @@ class _LanguageRow extends StatelessWidget {
                     ),
                     if (showSymbols) _count('symbols', entry.symbols, highlight),
                     _count('words', entry.words, highlight),
+                    _count('phrases', entry.phrases, highlight),
                     if (showRules) _count('rules', entry.rules, highlight),
                   ],
                 ),
@@ -545,8 +573,15 @@ class _LanguageRow extends StatelessWidget {
 /// A right-aligned count in tabular figures; a dash while unknown, nothing when the language
 /// has no such subject.
 class _Count extends StatelessWidget {
-  const _Count({super.key, required this.value, required this.emphasized, this.absent = false});
+  const _Count({
+    super.key,
+    required this.width,
+    required this.value,
+    required this.emphasized,
+    this.absent = false,
+  });
 
+  final double width;
   final int? value;
   final bool emphasized;
   final bool absent;
@@ -562,17 +597,21 @@ class _Count extends StatelessWidget {
             ? '–'
             : NumberFormat.decimalPattern(locale).format(v);
     final muted = v == null || v == 0;
+    // A number too long for its column shrinks to fit.
     return SizedBox(
-      width: LearningLanguagesCard.countColumnWidth(context),
-      child: Text(
-        text,
-        textAlign: TextAlign.end,
-        maxLines: 1,
-        style: theme.textTheme.bodyLarge?.copyWith(
-          fontFeatures: const [FontFeature.tabularFigures()],
-          fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
-          color:
-              theme.colorScheme.onSurface.withValues(alpha: muted ? 0.4 : 0.87),
+      width: width,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerEnd,
+        child: Text(
+          text,
+          maxLines: 1,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+            fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
+            color:
+                theme.colorScheme.onSurface.withValues(alpha: muted ? 0.4 : 0.87),
+          ),
         ),
       ),
     );
@@ -580,12 +619,14 @@ class _Count extends StatelessWidget {
 }
 
 class _PlaceholderRow extends StatelessWidget {
-  const _PlaceholderRow();
+  const _PlaceholderRow({required this.columnWidth});
+
+  final double columnWidth;
 
   @override
   Widget build(BuildContext context) {
     Widget count() => SizedBox(
-          width: LearningLanguagesCard.countColumnWidth(context),
+          width: columnWidth,
           child: const Align(
             alignment: Alignment.centerRight,
             child: ProfileInPlacePlaceholder(width: 32, height: 14),

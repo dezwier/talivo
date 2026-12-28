@@ -16,6 +16,8 @@ LanguageStat _stat(
   bool hasRules = false,
   int rules = 0,
   int rulesGraduated = 0,
+  int phrases = 0,
+  int phrasesGraduated = 0,
 }) =>
     LanguageStat(
       languageCode: code,
@@ -29,6 +31,8 @@ LanguageStat _stat(
       hasRules: hasRules,
       rulesLearningCount: rules,
       rulesGraduatedCount: rulesGraduated,
+      phrasesLearningCount: phrases,
+      phrasesGraduatedCount: phrasesGraduated,
     );
 
 String _count(WidgetTester tester, String code, String subject) => tester
@@ -100,6 +104,27 @@ void main() {
       expect(entries[1].symbols!.learning, 46);
       expect(entries[1].rules, isNull);
     });
+  });
+
+  test('phrases are counted beside the words; a language learned in phrases only is listed too', () {
+    final entries = LearningLanguageEntry.build(
+      currentCode: 'es',
+      orderedCodes: const ['es'],
+      stats: [_stat('es', words: 10, phrases: 6, phrasesGraduated: 1), _stat('fr', phrases: 3)],
+      nameFor: (code) => _names[code]!,
+    );
+    expect(entries.map((e) => e.languageCode), ['es', 'fr']);
+    expect((entries[0].phrases!.learning, entries[0].phrases!.graduated), (6, 1));
+    expect(entries[1].phrases!.learning, 3);
+  });
+
+  test('a response without the phrases counts reads them as zero', () {
+    final stat = LanguageStat.fromJson(
+        {'language_code': 'es', 'lemma_count': 1, 'exercise_count': 0, 'lesson_count': 0});
+    expect((stat.phrasesLearningCount, stat.phrasesGraduatedCount), (0, 0));
+    final again = LanguageStat.fromJson(
+        _stat('es', phrases: 5, phrasesGraduated: 2).toJson()); // the profile's device cache
+    expect((again.phrasesLearningCount, again.phrasesGraduatedCount), (5, 2));
   });
 
   group('LearningLanguagesCard', () {
@@ -215,6 +240,56 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(_count(tester, 'jp', 'symbols'), '1.200');
+    });
+
+    testWidgets('a language row has a Phrases column after Words', (tester) async {
+      await pumpLocalizedApp(
+        tester,
+        const LearningLanguagesCard(entries: [
+          LearningLanguageEntry(
+            languageCode: 'es',
+            languageName: 'Spanish',
+            words: SubjectCount(learning: 10, graduated: 4),
+            phrases: SubjectCount(learning: 7, graduated: 2),
+          ),
+        ]),
+        locale: const Locale('en'),
+      );
+      expect(_count(tester, 'es', 'phrases'), '2');
+      expect(tester.getCenter(find.text(l10n.studyModeVocabulary)).dx,
+          lessThan(tester.getCenter(find.text(l10n.studyModePhrases)).dx));
+    });
+
+    testWidgets('four numbers fit on a 320 pixel phone, inside the profile margins', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpLocalizedApp(
+        tester,
+        const LearningLanguagesCard(horizontalMargin: 16, entries: [
+          LearningLanguageEntry(
+            languageCode: 'jp',
+            languageName: 'Japanese (Traditional Long Name)',
+            symbols: SubjectCount(learning: 2136, graduated: 1200),
+            words: SubjectCount(learning: 12840, graduated: 4120),
+            phrases: SubjectCount(learning: 5400, graduated: 3100),
+            rules: SubjectCount(learning: 310, graduated: 40),
+            isCurrent: true,
+          ),
+        ]),
+        locale: const Locale('de'),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_count(tester, 'jp', 'phrases'), '3.100');
+      expect(tester.getSize(find.text('Japanese (Traditional Long Name)')).width, greaterThan(30));
+      // Each number stays inside its column.
+      for (final subject in ['symbols', 'words', 'phrases', 'rules']) {
+        final column = find.byKey(ValueKey<String>(LearningLanguagesCard.countKey('jp', subject)));
+        final number = tester.getRect(find.descendant(of: column, matching: find.byType(Text)));
+        expect(number.left, greaterThanOrEqualTo(tester.getRect(column).left - 0.01));
+        expect(number.right, lessThanOrEqualTo(tester.getRect(column).right + 0.01));
+        expect(number.height, lessThan(30), reason: 'one line');
+      }
     });
 
     testWidgets('shows the empty state without column headers', (tester) async {

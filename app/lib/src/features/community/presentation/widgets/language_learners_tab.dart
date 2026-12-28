@@ -30,7 +30,7 @@ part 'community_leaderboards_tab.dart';
 part 'community_friends_tab.dart';
 part 'community_decks_tab.dart';
 
-/// Which of Symbols and Rules [learning] has beside Words, for a learner whose native language
+/// Which of Symbols and Rules [learning] has beside Words and Phrases, for a learner whose native language
 /// is [native] (a course belongs to a language pair).
 typedef RankingSubjectsCheck = Future<Set<StudyMode>> Function(String? native, String learning);
 
@@ -50,7 +50,7 @@ class CommunityDrawerTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
 
-  /// What a language has to rank beside Words; the app's own checks unless a test gives one.
+  /// What a language has to rank beside Words and Phrases; the app's own checks unless a test gives one.
   final RankingSubjectsCheck subjectsOf;
 
   const CommunityDrawerTab({super.key, this.scrollController, this.subjectsOf = _rankingSubjectsOf});
@@ -71,10 +71,10 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   static const int _initialPageSize = 5;
   static const int _loadMorePageSize = 5;
 
-  /// What the rankings count: Symbols, Words or Rules. Starts as the app's mode.
+  /// What the rankings count: Symbols, Words, Phrases or Rules. Starts as the app's mode.
   late StudyMode _subject;
 
-  /// What each language picked in the filter has beside Words, once the server answered.
+  /// What each language picked in the filter has beside Words and Phrases, once the server answered.
   final Map<String, Set<StudyMode>> _languageSubjects = {};
 
   // The two rankings of the subject: learning and graduated.
@@ -222,24 +222,27 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     if (selectedLanguages.length == 1) _askSubjects(selectedLanguages.first);
   }
 
-  /// The subjects to pick from: all three across all languages; for one language Words and what
-  /// that language has (until the server answers, what the learner's own pair is known to have).
+  /// The subjects to pick from: all of them across all languages; for one language Words, Phrases
+  /// and what that language has (until the server answers, what the learner's own pair is known to have).
   List<StudyMode> get _subjects {
     if (_selectedLanguages.length != 1) return StudyMode.values;
     final language = _selectedLanguages.first;
     final known = _languageSubjects[language];
     if (known != null) {
-      return [for (final mode in StudyMode.values) if (mode == StudyMode.vocabulary || known.contains(mode)) mode];
+      return [
+        for (final mode in StudyMode.values)
+          if (mode.cardKind != null || known.contains(mode)) mode,
+      ];
     }
     // Read without listening (this runs while building too): the answer for the language follows.
     final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
     if (user != null && user.langLearning?.toLowerCase() == language.toLowerCase()) {
       return Provider.of<StudyModeProvider>(context, listen: false).modes;
     }
-    return const [StudyMode.vocabulary];
+    return const [StudyMode.vocabulary, StudyMode.phrases];
   }
 
-  /// Asks once what [language] has beside Words; a failed ask leaves it unknown.
+  /// Asks once what [language] has beside Words and Phrases; a failed ask leaves it unknown.
   Future<void> _askSubjects(String language) async {
     if (_languageSubjects.containsKey(language)) return;
     final native = context.read<AuthProvider>().currentUser?.langNative;

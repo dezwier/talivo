@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophies_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophy_art.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/create_harness.dart' show createTestUser;
 import '../../support/pump_app.dart';
 
 int _id = 0;
@@ -88,6 +92,42 @@ void main() {
         'assets/languages/es.png',
       ]),
     );
+  });
+
+  testWidgets('a Phrases cup has its own emblem, a row after Words, and a drawer that names Phrases', (tester) async {
+    final trophy = _trophy('phrases', 'learn', 'week', language: 'es');
+    final opened = <List<Trophy>>[];
+    await tester.pumpWidget(localizedApp(
+      SingleChildScrollView(
+        child: TrophiesContent(
+          trophies: [_trophy('words', 'learn', 'week'), trophy],
+          trophyOwner: createTestUser,
+          onTrophyGroupTap: (context, group, owner) {
+            opened.add(group);
+            showTrophyDetailDrawer(context, group: group, owner: owner);
+          },
+        ),
+      ),
+    ));
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('trophies-words'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('trophies-phrases'))).dy),
+    );
+    for (final category in ['learn', 'graduate']) {
+      final asset = TrophyArt.emblemAsset('phrases', category);
+      expect((await tester.runAsync(() => rootBundle.load(asset)))!.lengthInBytes, greaterThan(0));
+    }
+    expect(
+      tester.widgetList<Image>(find.byType(Image)).map((image) => (image.image as AssetImage).assetName),
+      contains('assets/images/trophies/emblem_phrases_learn.png'),
+    );
+
+    await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('trophies-phrases')), matching: find.byType(TrophyArt)));
+    await tester.pumpAndSettle();
+    expect(opened.single.single.subject, 'phrases');
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.text('${l10n.leaderboardLeaderboardLearning} · ${l10n.studyModePhrases}'), findsOneWidget);
   });
 
   testWidgets('a trophy across all languages shows a globe in the flag window', (tester) async {

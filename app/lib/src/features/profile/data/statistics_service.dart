@@ -2,6 +2,7 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart'
     show ApiException, AuthenticationException;
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
 /// Service for fetching user statistics.
@@ -40,6 +41,8 @@ class StatisticsService {
       isComplete: isComplete,
       search: search,
       leitnerBins: leitnerBins,
+      // Words counts word cards only; phrases come in their own counts whatever this says.
+      cardKinds: CardKind.words.apiValue,
     );
 
     // Create request body

@@ -7,7 +7,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Inner content for trophies: loading, empty, or one row of cups per subject the user has
-/// trophies in (Symbols, Words, Rules).
+/// trophies in (Symbols, Words, Phrases, Rules).
 /// Used inside [TrophiesCard] or inside the summary card.
 /// When [trophyOwner] and [onTrophyGroupTap] are set, tapping a cup opens the trophy detail drawer.
 class TrophiesContent extends StatelessWidget {

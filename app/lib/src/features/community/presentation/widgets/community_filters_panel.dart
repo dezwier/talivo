@@ -88,17 +88,14 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
     );
   }
 
-  /// "Symbols | Words | Rules": what the rankings count. Hidden when the picked language has
-  /// Words alone.
+  /// "Symbols | Words | Phrases | Rules": what the rankings count.
   Widget _buildSubjectSwitch() {
-    final subjects = _subjects;
-    if (subjects.length < 2) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Center(
         child: StudyModeSwitch(
           mode: _subject,
-          modes: subjects,
+          modes: _subjects,
           onChanged: _onSubjectChanged,
         ),
       ),

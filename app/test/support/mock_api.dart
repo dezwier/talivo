@@ -26,6 +26,9 @@ class MockApi {
   /// What `GET /concepts/{id}/card-setup-status` says of the setup; null: the route is not mocked.
   bool? setupComplete;
 
+  /// The languages `GET /languages` answers with.
+  List<Map<String, dynamic>> languages = [];
+
   /// The kind suggestions `GET /concepts/kind-suggestions` answers with.
   List<Map<String, dynamic>> kindSuggestions = [];
 
@@ -68,6 +71,7 @@ class MockApi {
     dictionaryItems = [];
     lessonConcept = null;
     decks = [];
+    languages = [];
     kindSuggestions = [];
     setupComplete = null;
     movePlan = null;
@@ -135,7 +139,9 @@ class MockApi {
     } else if (path.endsWith('/scripts')) {
       body = {'scripts': <Object>[]};
     } else if (path.endsWith('/languages')) {
-      body = {'languages': <Object>[]};
+      body = {'languages': languages};
+    } else if (path.contains('/users/leaderboard/')) {
+      body = {'entries': <Object>[], 'total': 0};
     } else if (path.endsWith('/topics') || path.endsWith('/topics/your-islands')) {
       body = {'topics': decks, 'total': decks.length};
     } else {

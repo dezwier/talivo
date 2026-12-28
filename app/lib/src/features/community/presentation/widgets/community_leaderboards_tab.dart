@@ -6,7 +6,7 @@ const double _kRankingCardMinHeight = 225;
 /// Leaderboards tab body: subject switch → filters → ranking section (learning /
 /// graduated, of the subject) → period nav.
 extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
-  /// What a ranking's number counts: words, or cards for symbols and rules.
+  /// What a ranking's number counts: words, or cards for symbols, phrases and rules.
   String get _countLabel {
     final l10n = AppLocalizations.of(context)!;
     return _subject == StudyMode.vocabulary

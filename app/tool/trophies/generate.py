@@ -2,7 +2,7 @@
 
 A trophy is three layers the app stacks (TrophyArt): the cup of its category and period
 ({learn,graduate}_{week,month,year}.png), the emblem of its subject on the cup's medallion
-(emblem_{symbols,words,rules}_{learn,graduate}.png) and the language's flag in the plinth's
+(emblem_{symbols,words,phrases,rules}_{learn,graduate}.png) and the language's flag in the plinth's
 window. WHERE the medallion and the window are is in LAYOUT below and in trophy_art.dart: keep
 the two the same.
 """
@@ -445,6 +445,11 @@ def emblem_svg(subject, cat):
                '<path d="M-200,-120 h300 a50,50 0 0 1 50,50 v170 a50,50 0 0 1 -50,50 h-170 l-96,96 v-96 h-34 a50,50 0 0 1 -50,-50 v-170 a50,50 0 0 1 50,-50 z" mask="url(#cut)"/>')
         mask = ('<mask id="cut"><rect x="-300" y="-300" width="600" height="600" fill="#fff"/>'
                 '<text x="-50" y="76" text-anchor="middle" font-family="Garamond" font-weight="600" font-size="176" fill="#000">Abc</text></mask>')
+    elif subject == "phrases":  # one wide speech bubble holding lines of a sentence, and its full stop
+        art = ('<path d="M-200,-206 h400 a60,60 0 0 1 60,60 v216 a60,60 0 0 1 -60,60 h-210 l-112,104 v-104 h-78 a60,60 0 0 1 -60,-60 v-216 a60,60 0 0 1 60,-60 z" mask="url(#cut)"/>')
+        mask = ('<mask id="cut"><rect x="-300" y="-300" width="600" height="600" fill="#fff"/><g fill="#000">'
+                '<rect x="-184" y="-138" width="368" height="46" rx="23"/><rect x="-184" y="-58" width="368" height="46" rx="23"/>'
+                '<rect x="-184" y="22" width="210" height="46" rx="23"/><circle cx="80" cy="45" r="27"/></g></mask>')
     else:
         art = ('<g mask="url(#cut)"><g stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-120 V-10 M-176,96 V-10 H176 V96 M0,-10 V96"/></g>'
                '<circle cx="0" cy="-176" r="74"/>'
@@ -464,7 +469,7 @@ def main():
         for period in TIER:
             (build / f"{cat}_{period}.svg").write_text(trophy_svg(cat, period))
             jobs.append([f"{cat}_{period}", W, H, 1])
-        for subject in ("symbols", "words", "rules"):
+        for subject in ("symbols", "words", "phrases", "rules"):
             (build / f"emblem_{subject}_{cat}.svg").write_text(emblem_svg(subject, cat))
             jobs.append([f"emblem_{subject}_{cat}", 600, 600, 0.5])
     (build / "jobs.json").write_text(json.dumps(jobs))
