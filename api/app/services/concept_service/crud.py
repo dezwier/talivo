@@ -21,7 +21,10 @@ from app.services.concept_service.topic_links import (
     deck_kind,
     set_concept_topic_links,
 )
-from app.services.filter_service.queries import apply_card_kinds_filter, apply_user_id_filter
+from app.services.filter_service.queries import (
+    apply_card_kinds_filter,
+    apply_user_id_filter,
+)
 from app.services.image_service.versions import concept_image_urls
 from app.utils.text_utils import ensure_description_capitalized
 
