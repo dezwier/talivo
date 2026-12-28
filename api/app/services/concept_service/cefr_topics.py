@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Optional
+from typing import Iterable, Optional
 
 from sqlalchemy import func
 from sqlmodel import Session, select
@@ -68,6 +68,21 @@ def pack_number(name: Optional[str]) -> Optional[int]:
     return int(match.group(2)) if match else None
 
 
+def is_level_deck(topic: Topic) -> bool:
+    """A public words deck with a level name. A user's own deck is never one, whatever its name."""
+    return (
+        topic.visibility == TopicVisibility.PUBLIC
+        and topic.word_type == TopicWordType.WORDS
+        and parse_cefr_vocab_topic_name(topic.name) is not None
+    )
+
+
+def level_deck_ids(session: Session, topic_ids: Iterable[int]) -> set[int]:
+    """Which of ``topic_ids`` are level decks."""
+    topics = session.exec(select(Topic).where(Topic.id.in_(list(topic_ids)))).all()
+    return {int(topic.id) for topic in topics if is_level_deck(topic)}
+
+
 def find_cefr_vocab_topic(session: Session, band: str) -> Optional[Topic]:
     """The public words deck a card of ``band`` goes to: ``{band} Vocab``, or once the band
     is split into packs, its last pack (``{band}.N Vocab`` with the highest N)."""
@@ -95,15 +110,12 @@ def find_cefr_vocab_topic(session: Session, band: str) -> Optional[Topic]:
 
 
 def _cefr_topic_ids_by_band(session: Session) -> dict[int, str]:
-    topics = session.exec(select(Topic)).all()
-    mapping: dict[int, str] = {}
-    for topic in topics:
-        if topic.id is None:
-            continue
-        band = parse_cefr_vocab_topic_name(topic.name)
-        if band:
-            mapping[int(topic.id)] = band
-    return mapping
+    """The band of every level deck, by deck id."""
+    return {
+        int(topic.id): parse_cefr_vocab_topic_name(topic.name)
+        for topic in session.exec(select(Topic)).all()
+        if topic.id is not None and is_level_deck(topic)
+    }
 
 
 def keep_stored_packs(session: Session, stored_topic_ids: set[int], sent_topic_ids: set[int]) -> set[int]:
