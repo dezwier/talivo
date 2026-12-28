@@ -49,7 +49,7 @@ def _word_and_sentence(session: Session, when: datetime) -> int:
     """A user with the word card "dog" and the sentence card "the dog runs", both graduated;
     the sentence is practiced in two scripts."""
     ensure_script(session, "en", script_id=1)
-    other = ensure_script(session, "en", code="phrases_other", is_default=False, learning_order=2)
+    other = ensure_script(session, "en", script_id=2, code="phrases_other", is_default=False, learning_order=2)
     user = make_user(session)
     _card(session, user.id, "dog", "words", when, graduated=True)
     sentence = _card(session, user.id, "the dog runs", "sentences", when, graduated=True)
@@ -162,7 +162,7 @@ def test_summary_has_phrases_counts(client, test_user):
     user, headers = test_user
     with Session(engine) as session:
         ensure_script(session, "en", script_id=1)
-        other = ensure_script(session, "en", code="phrases_other", is_default=False, learning_order=2)
+        other = ensure_script(session, "en", script_id=2, code="phrases_other", is_default=False, learning_order=2)
         when = datetime.utcnow()
         _card(session, user.id, "dog", "words", when)
         sentence = _card(session, user.id, "the dog runs", "sentences", when, graduated=True)
