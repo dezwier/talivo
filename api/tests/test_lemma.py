@@ -454,7 +454,7 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
                 .where(LemmaScript.lemma_id == lemma.id)
             ).all()
         }
-        assert script_texts["kanji"] == "犬は元気です。"
+        assert script_texts["kanji"] == "犬は元気です"  # a sentence is stored without its final full stop
         assert script_texts["latin_translit"] == "Inu wa genki desu"
 
 

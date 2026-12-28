@@ -118,3 +118,16 @@ def normalize_lemma_term(term: str) -> str:
     normalized = normalized.strip()
 
     return normalized
+
+
+# The full stop of each script: Latin and Cyrillic, CJK, Devanagari, Armenian, Ethiopic, Burmese,
+# Urdu, Khmer.
+FINAL_STOPS = ".。｡।։።။۔។"
+
+
+def without_final_stop(text: str) -> str:
+    """``text`` without the one full stop it ends in; an ellipsis ("..", "…") is left."""
+    trimmed = (text or "").rstrip()
+    if not trimmed or trimmed[-1] not in FINAL_STOPS or trimmed.endswith(".."):
+        return text
+    return trimmed[:-1].rstrip()

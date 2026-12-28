@@ -31,7 +31,7 @@ from app.services.lemma_service.script import (
 from app.services.lemma_service.versions import content_from_llm, store_version
 from app.services.lemma_service.word_details import rule_for, variant_for, word_details
 from app.utils.ipa import normalize_ipa
-from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized
+from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized, without_final_stop
 
 logger = logging.getLogger(__name__)
 
@@ -178,7 +178,9 @@ def _sanitize_word_script_texts(
     entry_kind: str,
     lemma_word_data: Optional[Dict[str, Any]],
 ) -> Dict[str, str]:
-    """Ensure word translations don't include leading article tokens."""
+    """A word's texts without a leading article; a sentence's without its final full stop."""
+    if entry_kind == LemmaEntryKind.SENTENCE.value:
+        return {code: without_final_stop(text) or text for code, text in script_texts.items()}
     if entry_kind != LemmaEntryKind.WORD.value or not isinstance(lemma_word_data, dict):
         return script_texts
     article = lemma_word_data.get("article")
