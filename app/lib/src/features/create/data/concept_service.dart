@@ -1,6 +1,7 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/network_utils.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
 class ConceptService {
@@ -13,6 +14,7 @@ class ConceptService {
   /// - 'data': Map<String, dynamic> (if successful)
   static Future<Map<String, dynamic>> createConceptOnly({
     required String term,
+    required CardKind kind,
     String? description,
     String? attribution,
     int? topicId, // Deprecated, use topicIds instead
@@ -32,6 +34,7 @@ class ConceptService {
     try {
       final body = <String, dynamic>{
         'term': trimmedTerm,
+        'kind': kind.apiValue,
       };
 
       // Only include description if provided

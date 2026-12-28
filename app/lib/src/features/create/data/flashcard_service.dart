@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
 import 'package:archipelago/src/features/create/data/image_service.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 /// Facade class that delegates to specialized services.
 /// This maintains backward compatibility while the implementation is split across multiple files.
@@ -9,6 +10,7 @@ class FlashcardService {
   // Concept operations
   static Future<Map<String, dynamic>> createConceptOnly({
     required String term,
+    required CardKind kind,
     String? description,
     String? attribution,
     int? topicId,
@@ -18,6 +20,7 @@ class FlashcardService {
   }) =>
       ConceptService.createConceptOnly(
         term: term,
+        kind: kind,
         description: description,
         attribution: attribution,
         topicId: topicId,

@@ -41,12 +41,14 @@ part 'create_concept_section_tutorial_coordinator.dart';
 part 'create_concept_section_image_actions.dart';
 
 class CreateConceptSection extends StatefulWidget {
+  final CardKind kind;
   final void Function()? onNavigateToProfile;
   final void Function()? onNavigateToCards;
   final VoidCallback? onDismiss;
 
   const CreateConceptSection({
     super.key,
+    required this.kind,
     this.onNavigateToProfile,
     this.onNavigateToCards,
     this.onDismiss,
@@ -98,7 +100,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final languagesProvider =
         Provider.of<LanguagesProvider>(context, listen: false);
     _controller = CreateConceptController(
-        _authProvider!, topicsProvider, languagesProvider);
+        _authProvider!, topicsProvider, languagesProvider, kind: widget.kind);
 
     _slotControllers.add(_SlotControllers());
     _slotControllers[0].termFocusNode.canRequestFocus = false;
@@ -270,8 +272,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final topics = _controller.selectedTopics
         .map((t) => {'id': t.id, 'name': t.name, 'icon': t.icon})
         .toList();
-    // As the API decides it: the kind of the decks, a sentence without one.
-    final kind = _controller.selectedTopics.firstOrNull?.kind ?? CardKind.sentences;
+    final kind = widget.kind;
     _controller.onCardSetupPartialUpdate = (int conceptId) async {
       await refreshBridge.notifyConceptPartialUpdate(kind, conceptId);
     };
@@ -665,6 +666,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final auth = Provider.of<AuthProvider>(context, listen: false);
     showCreateTopicDialog(
       context,
+      kind: widget.kind,
       isSubscriber: auth.currentUser?.isSubscriber ?? false,
       onOpenPremiumDrawer: () {
         Navigator.of(context).pop();
@@ -682,7 +684,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       return;
     }
     if (!_controller.isLoggedIn) return;
-    showCommunityDecksDrawer(context);
+    showCommunityDecksDrawer(context, kind: widget.kind);
   }
 
   Future<void> _onCreatePressed(BuildContext context) async {

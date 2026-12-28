@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -31,7 +32,7 @@ class _FakeAuth extends ChangeNotifier implements AuthProvider {
 
 class _FakeTopics extends ChangeNotifier implements TopicsProvider {
   @override
-  List<Topic> get topics => const [];
+  List<Topic> topics = [];
 
   @override
   bool get isLoading => false;
@@ -69,11 +70,14 @@ void main() {
   CreateConceptController controller({
     required CreateConceptCall createConcept,
     GenerateCardsCall? generateCards,
+    CardKind kind = CardKind.words,
+    _FakeTopics? topics,
   }) {
     final c = CreateConceptController(
       _FakeAuth(),
-      _FakeTopics(),
+      topics ?? _FakeTopics(),
       _FakeLanguages(),
+      kind: kind,
       createConcept: createConcept,
       generateCards: generateCards ??
           ({required conceptIds, required languages}) async =>
@@ -95,6 +99,7 @@ void main() {
         topicIds,
         userId,
         photoCreatedAt,
+        required kind,
       }) async {
         created.add(term);
         if (term == 'two') return {'success': false, 'message': 'Limit reached'};
@@ -124,6 +129,7 @@ void main() {
         topicIds,
         userId,
         photoCreatedAt,
+        required kind,
       }) async {
         created.add(term);
         return {
@@ -152,6 +158,7 @@ void main() {
         topicIds,
         userId,
         photoCreatedAt,
+        required kind,
       }) async {
         created.add(term);
         await createGate.future;
@@ -185,5 +192,62 @@ void main() {
     expect(result.success, isTrue);
     expect(c.isCreatingConcept, isFalse);
     expect(created, ['one'], reason: 'the card was created once');
+  });
+
+  for (final kind in CardKind.values) {
+    test('a card made in ${kind.name} is sent as one of ${kind.name}', () async {
+      final sent = <CardKind>[];
+      final c = controller(
+        kind: kind,
+        createConcept: ({
+          required term,
+          description,
+          attribution,
+          topicIds,
+          userId,
+          photoCreatedAt,
+          required kind,
+        }) async {
+          sent.add(kind);
+          return {
+            'success': true,
+            'data': {'concept': {'id': sent.length}},
+          };
+        },
+      );
+
+      await c.createConcepts(const [CardCreateInput(term: 'one')]);
+
+      expect(sent, [kind]);
+    });
+  }
+
+  test('the decks to choose from are of the kind, and a deck moved away is deselected', () {
+    Topic deck(int id, CardKind kind) =>
+        Topic(id: id, name: 'Deck $id', createdByUserId: 7, wordType: kind.apiValue);
+    final topics = _FakeTopics()
+      ..topics = [deck(1, CardKind.words), deck(2, CardKind.sentences), deck(3, CardKind.words)];
+    final c = controller(
+      topics: topics,
+      createConcept: ({
+        required term,
+        description,
+        attribution,
+        topicIds,
+        userId,
+        photoCreatedAt,
+        required kind,
+      }) async =>
+          {'success': false},
+    );
+
+    expect(c.topics.map((t) => t.id), [1, 3]);
+
+    c.setSelectedTopics([topics.topics.first, topics.topics.last]);
+    topics.topics = [deck(1, CardKind.sentences), deck(3, CardKind.words)];
+    topics.notifyListeners();
+
+    expect(c.selectedTopics.map((t) => t.id), [3]);
+    expect(c.topics.map((t) => t.id), [3]);
   });
 }

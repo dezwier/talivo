@@ -59,6 +59,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
       final attribution = input.attribution?.trim();
       final createResult = await _createConcept(
         term: term,
+        kind: kind,
         description: description != null && description.isNotEmpty ? description : null,
         attribution: attribution != null && attribution.isNotEmpty ? attribution : null,
         topicIds: topicIds.isNotEmpty ? topicIds : null,
@@ -106,10 +107,10 @@ extension CreateConceptControllerCreate on CreateConceptController {
       if (lemmaResult['success'] == true) {
         _pollCardSetupStatus(conceptIds);
       } else {
-        _notifyLemmaGenerationCompleteForAll(conceptIds);
+        _notifyOnceReturned(conceptIds);
       }
     } else {
-      _notifyLemmaGenerationComplete(conceptIds.first);
+      _notifyOnceReturned([conceptIds.first]);
     }
 
     final languageVisibility = <String, bool>{};
@@ -140,4 +141,9 @@ extension CreateConceptControllerCreate on CreateConceptController {
       cardsRemainingToday: cardsRemainingToday,
     );
   }
+
+  /// Done, after the caller has the result: it registers the cards as pending, and a card
+  /// reported done before that would stay pending.
+  void _notifyOnceReturned(List<int> conceptIds) =>
+      unawaited(Future(() => _notifyLemmaGenerationCompleteForAll(conceptIds)));
 }

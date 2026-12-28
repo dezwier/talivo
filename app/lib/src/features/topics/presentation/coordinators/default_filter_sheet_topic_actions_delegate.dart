@@ -88,6 +88,7 @@ class DefaultFilterSheetTopicActionsDelegate
 
     showCreateTopicDialog(
       context,
+      kind: kind,
       isSubscriber: auth.currentUser?.isSubscriber ?? false,
       titleOverride: 'Add Topic Deck',
       showCommunityDecksSection: true,

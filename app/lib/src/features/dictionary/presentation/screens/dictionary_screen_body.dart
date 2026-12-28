@@ -130,7 +130,7 @@ class DictionaryScreenBody extends StatelessWidget {
                       hasScrollBody: false,
                       child: controller.searchQuery.isNotEmpty
                           ? const DictionaryEmptySearchView()
-                          : const DictionaryEmptyView(extraBottomSpacing: 90),
+                          : DictionaryEmptyView(kind: controller.kind, extraBottomSpacing: 90),
                     ),
                   // There for as long as more cards exist, so a page that starts or lands
                   // never moves the list; pages are fetched ahead, so it is rarely reached.
@@ -156,7 +156,7 @@ class DictionaryScreenBody extends StatelessWidget {
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 12),
-                            const CommunityDecksCardSection(),
+                            CommunityDecksCardSection(kind: controller.kind),
                           ],
                         ),
                       ),

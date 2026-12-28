@@ -242,11 +242,12 @@ class TopicService {
 
   /// Create a topic or get existing one if it already exists.
   /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
-  static Future<Map<String, dynamic>> createTopic(String name, {required int userId, String? description, String? icon, String? visibility}) async {
+  static Future<Map<String, dynamic>> createTopic(String name, {required int userId, required CardKind kind, String? description, String? icon, String? visibility}) async {
     try {
       final body = {
         'name': name.trim(),
         'user_id': userId,
+        'word_type': kind.apiValue,
         if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
         if (icon != null && icon.trim().isNotEmpty) 'icon': icon.trim(),
         if (visibility != null) 'visibility': visibility,

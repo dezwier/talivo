@@ -30,7 +30,6 @@ class CardsScreenHarness {
         lessonCompletion = LessonCompletionNotifier(),
         userCardsRefresh = UserCardsDataRefreshNotifier(),
         splashHold = SplashHoldProvider(),
-        pendingCardsRefresh = PendingCardsRefreshBridge(),
         cardProcessing = CardProcessingStore() {
     if (user != null) auth.debugSetCurrentUserForTest(user);
     topics = TopicsProvider(
@@ -52,7 +51,7 @@ class CardsScreenHarness {
   final LessonCompletionNotifier lessonCompletion;
   final UserCardsDataRefreshNotifier userCardsRefresh;
   final SplashHoldProvider splashHold;
-  final PendingCardsRefreshBridge pendingCardsRefresh;
+  late final PendingCardsRefreshBridge pendingCardsRefresh = PendingCardsRefreshBridge(cardProcessing);
   final CardProcessingStore cardProcessing;
   final topicCountsRefresh = FilterSheetTopicCountsRefreshNotifier();
 

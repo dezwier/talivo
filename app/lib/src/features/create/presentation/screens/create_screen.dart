@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/create_concept_section.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 class GenerateFlashcardsScreen extends StatelessWidget {
+  /// The subject it was opened from.
+  final CardKind kind;
   final void Function()? onNavigateToProfile;
   final void Function()? onNavigateToCards;
   final VoidCallback? onDismiss;
 
   const GenerateFlashcardsScreen({
     super.key,
+    required this.kind,
     this.onNavigateToProfile,
     this.onNavigateToCards,
     this.onDismiss,
@@ -30,6 +34,7 @@ class GenerateFlashcardsScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: CreateConceptSection(
+                    kind: kind,
                     onNavigateToProfile: onNavigateToProfile,
                     onNavigateToCards: onNavigateToCards,
                     onDismiss: onDismiss,

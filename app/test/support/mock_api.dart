@@ -20,6 +20,16 @@ class MockApi {
   /// The card a lesson asked for by its id is about, with its one exercise; null: no lesson.
   Map<String, dynamic>? lessonConcept;
 
+  /// The decks every deck list request answers with.
+  List<Map<String, dynamic>> decks = [];
+
+  /// The JSON bodies of the `POST` requests to a path ending in [path], oldest first.
+  List<Map<String, dynamic>> bodiesTo(String path) => [
+        for (final request in requests)
+          if (request.method == 'POST' && request.url.path.endsWith(path))
+            jsonDecode(request.body) as Map<String, dynamic>,
+      ];
+
   /// The `concept_id` of each lesson asked for one card, oldest first.
   List<int> get singleCardLessons => [
         for (final request in requests)
@@ -45,13 +55,21 @@ class MockApi {
     requests.clear();
     dictionaryItems = [];
     lessonConcept = null;
+    decks = [];
   }
 
   Future<http.Response> _answer(http.Request request) async {
     requests.add(request);
     final path = request.url.path;
     final Object? body;
-    if (path.endsWith('/dictionary')) {
+    if (path.endsWith('/concepts/generate-only')) {
+      body = {
+        'concept': {'id': 99},
+      };
+    } else if (request.method == 'POST' && path.endsWith('/topics')) {
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      body = {'id': 50, 'name': sent['name'], 'created_by_user_id': sent['user_id'], 'word_type': sent['word_type']};
+    } else if (path.endsWith('/dictionary')) {
       body = {
         'items': dictionaryItems,
         'total': dictionaryItems.length,
@@ -84,7 +102,7 @@ class MockApi {
     } else if (path.endsWith('/languages')) {
       body = {'languages': <Object>[]};
     } else if (path.endsWith('/topics') || path.endsWith('/topics/your-islands')) {
-      body = {'topics': <Object>[], 'total': 0};
+      body = {'topics': decks, 'total': decks.length};
     } else {
       return http.Response('{"detail": "not mocked"}', 404, headers: {'content-type': 'application/json'});
     }

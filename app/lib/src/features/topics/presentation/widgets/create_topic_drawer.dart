@@ -4,6 +4,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart'
     show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
@@ -17,6 +18,8 @@ import 'package:archipelago/src/features/topics/presentation/widgets/community_d
 /// Drawer (bottom sheet) for creating a new topic. Controllers are owned by
 /// this State and disposed in [dispose], avoiding "used after disposed" errors.
 class CreateTopicDrawer extends StatefulWidget {
+  /// The kind of the new deck, and of the community decks listed below the form.
+  final CardKind kind;
   final ScrollController? scrollController;
   final VoidCallback? onTopicCreated;
   final VoidCallback? onTopicsChanged;
@@ -28,6 +31,7 @@ class CreateTopicDrawer extends StatefulWidget {
 
   const CreateTopicDrawer({
     super.key,
+    required this.kind,
     this.scrollController,
     this.onTopicCreated,
     this.onTopicsChanged,
@@ -134,6 +138,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
     final result = await TopicService.createTopic(
       title,
       userId: userId,
+      kind: widget.kind,
       description: _descriptionController.text.trim().isNotEmpty
           ? _descriptionController.text.trim()
           : null,
@@ -432,6 +437,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                     ),
                     const SizedBox(height: 10),
                     CommunityDecksCardSection(
+                      kind: widget.kind,
                       onTopicUpdated: (_) => widget.onTopicsChanged?.call(),
                     ),
                   ],
@@ -451,6 +457,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
 /// [isSubscriber] and [onOpenPremiumDrawer] control free-user limit message and premium CTA.
 void showCreateTopicDrawer(
   BuildContext context, {
+  required CardKind kind,
   VoidCallback? onTopicCreated,
   VoidCallback? onTopicsChanged,
   bool isSubscriber = true,
@@ -489,6 +496,7 @@ void showCreateTopicDrawer(
           minChildSize: 0.25,
           maxChildSize: 0.9,
           childBuilder: (scrollController) => CreateTopicDrawer(
+            kind: kind,
             scrollController: scrollController,
             onTopicCreated: onTopicCreated,
             onTopicsChanged: onTopicsChanged,

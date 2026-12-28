@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
@@ -85,6 +86,7 @@ typedef CreateConceptCall = Future<Map<String, dynamic>> Function({
   List<int>? topicIds,
   int? userId,
   DateTime? photoCreatedAt,
+  required CardKind kind,
 });
 
 /// [FlashcardService.generateCardsForConcepts]; replaceable in tests.
@@ -99,6 +101,9 @@ class CreateConceptController extends ChangeNotifier {
   final LanguagesProvider _languagesProvider;
   final CreateConceptCall _createConcept;
   final GenerateCardsCall _generateCards;
+
+  /// The subject Create was opened from: its cards and its decks are of this kind.
+  final CardKind kind;
 
   // Form state (legacy single-slot for backward compat)
   List<Topic> _selectedTopics = [];
@@ -135,6 +140,7 @@ class CreateConceptController extends ChangeNotifier {
     this._authProvider,
     this._topicsProvider,
     this._languagesProvider, {
+    required this.kind,
     @visibleForTesting CreateConceptCall? createConcept,
     @visibleForTesting GenerateCardsCall? generateCards,
   })  : _createConcept = createConcept ?? FlashcardService.createConceptOnly,
@@ -174,8 +180,9 @@ class CreateConceptController extends ChangeNotifier {
   
   void _updateTopics() {
     final topics = _topicsProvider.topics;
-    // Remove selected topics that are no longer in the available topics (e.g., private topic after logout)
-    _selectedTopics.removeWhere((selected) => !topics.any((t) => t.id == selected.id));
+    // Remove selected topics that are no longer in the available topics (e.g., private topic
+    // after logout, or a deck moved to the other kind)
+    _selectedTopics.removeWhere((selected) => !topics.any((t) => t.id == selected.id && t.kind == kind));
     notifyListeners();
   }
   
@@ -236,11 +243,11 @@ class CreateConceptController extends ChangeNotifier {
 
   bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;
   bool get isLoadingTopics => _topicsProvider.isLoading;
-  /// Topics the user can add cards to: own topics plus co-owned shared topics.
+  /// Topics of [kind] the user can add cards to: own topics plus co-owned shared topics.
   List<Topic> get topics {
     final userId = _authProvider.currentUser?.id;
     if (userId == null) return [];
-    return _topicsProvider.topics
+    return topicsOfKind(_topicsProvider.topics, kind)
         .where((topic) =>
             topic.userTopicOwner == true || topic.createdByUserId == userId)
         .toList();

@@ -1,22 +1,25 @@
 part of 'community_decks_drawer.dart';
 
 class _PublicDeckBucket {
-  final String wordType;
+  final CardKind kind;
   List<Topic> topics = [];
   int total = 0;
   bool isLoadingMore = false;
 
-  _PublicDeckBucket({required this.wordType});
+  _PublicDeckBucket({required this.kind});
 
   bool get hasMore => topics.length < total;
 }
 
 class CommunityDecksCardSection extends StatefulWidget {
+  /// The kind of deck listed; null: both, words first.
+  final CardKind? kind;
   final EdgeInsetsGeometry padding;
   final ValueChanged<Topic>? onTopicUpdated;
 
   const CommunityDecksCardSection({
     super.key,
+    required this.kind,
     this.padding = EdgeInsets.zero,
     this.onTopicUpdated,
   });
@@ -30,8 +33,10 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
   static const int _initialPageSize = 5;
   static const int _loadMorePageSize = 5;
 
-  final _sentencesBucket = _PublicDeckBucket(wordType: 'sentences');
-  final _wordsBucket = _PublicDeckBucket(wordType: 'words');
+  late final List<_PublicDeckBucket> _buckets = [
+    for (final kind in widget.kind == null ? CardKind.values : [widget.kind!])
+      _PublicDeckBucket(kind: kind),
+  ];
   Map<int, int> _topicCardCounts = {};
   bool _isLoading = true;
   String? _errorMessage;
@@ -39,8 +44,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
   int? _boundUserId;
   bool _didBindUser = false;
 
-  List<Topic> get _allTopics =>
-      [..._wordsBucket.topics, ..._sentencesBucket.topics];
+  List<Topic> get _allTopics => [for (final bucket in _buckets) ...bucket.topics];
 
   @override
   void didChangeDependencies() {
@@ -62,7 +66,8 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
     if (_didBindUser && _boundUserId == userId) return;
     _didBindUser = true;
     _boundUserId = userId;
-    if (TopicDecksBrowserCache.communityReadyFor(userId)) {
+    if (_buckets.every((b) => TopicDecksBrowserCache.communityFor(userId, b.kind) != null) &&
+        TopicDecksBrowserCache.communityCounts.isNotEmpty) {
       _restoreFromCache();
       _isLoading = false;
       if (mounted) setState(() {});
@@ -81,36 +86,25 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
   }
 
   void _restoreFromCache() {
-    _sentencesBucket.topics = List<Topic>.from(
-      TopicDecksBrowserCache.communityByType['sentences']!,
-    );
-    _sentencesBucket.total =
-        TopicDecksBrowserCache.communityTotalByType['sentences']!;
-    _wordsBucket.topics =
-        List<Topic>.from(TopicDecksBrowserCache.communityByType['words']!);
-    _wordsBucket.total = TopicDecksBrowserCache.communityTotalByType['words']!;
-    _topicCardCounts =
-        Map<int, int>.from(TopicDecksBrowserCache.communityCounts!);
+    for (final bucket in _buckets) {
+      final cached = TopicDecksBrowserCache.communityFor(_boundUserId, bucket.kind)!;
+      bucket.topics = List<Topic>.from(cached.decks);
+      bucket.total = cached.total;
+    }
+    _topicCardCounts = Map<int, int>.from(TopicDecksBrowserCache.communityCounts);
   }
 
   void _writeTopicsCache() {
     if (!_isBoundToCurrentUser()) return;
-    TopicDecksBrowserCache.communityOwnerUserId = _boundUserId;
-    TopicDecksBrowserCache.communityByType['sentences'] =
-        List<Topic>.from(_sentencesBucket.topics);
-    TopicDecksBrowserCache.communityTotalByType['sentences'] =
-        _sentencesBucket.total;
-    TopicDecksBrowserCache.communityByType['words'] =
-        List<Topic>.from(_wordsBucket.topics);
-    TopicDecksBrowserCache.communityTotalByType['words'] = _wordsBucket.total;
+    for (final bucket in _buckets) {
+      TopicDecksBrowserCache.writeCommunity(_boundUserId, bucket.kind,
+          (decks: List<Topic>.from(bucket.topics), total: bucket.total));
+    }
   }
 
   void _writeCache() {
     _writeTopicsCache();
-    if (_topicCardCounts.isNotEmpty) {
-      TopicDecksBrowserCache.communityCounts =
-          Map<int, int>.from(_topicCardCounts);
-    }
+    TopicDecksBrowserCache.communityCounts.addAll(_topicCardCounts);
   }
 
   bool _isBoundToCurrentUser() {
@@ -124,21 +118,18 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
     });
     try {
       final results = await Future.wait<Map<String, dynamic>>([
-        TopicService.getPublicTopicsPage(
-          limit: _initialPageSize,
-          offset: 0,
-          wordType: 'sentences',
-        ),
-        TopicService.getPublicTopicsPage(
-          limit: _initialPageSize,
-          offset: 0,
-          wordType: 'words',
-        ),
+        for (final bucket in _buckets)
+          TopicService.getPublicTopicsPage(
+            limit: _initialPageSize,
+            offset: 0,
+            wordType: bucket.kind.apiValue,
+          ),
       ]);
       if (!mounted) return;
       if (!_isBoundToCurrentUser()) return;
-      _applyPageResult(_sentencesBucket, results[0]);
-      _applyPageResult(_wordsBucket, results[1]);
+      for (var i = 0; i < _buckets.length; i++) {
+        _applyPageResult(_buckets[i], results[i]);
+      }
       _writeTopicsCache();
       await _loadAllCardCounts();
       if (!mounted) return;
@@ -174,7 +165,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
       final result = await TopicService.getPublicTopicsPage(
         limit: _loadMorePageSize,
         offset: bucket.topics.length,
-        wordType: bucket.wordType,
+        wordType: bucket.kind.apiValue,
       );
       final newTopics = List<Topic>.from(result['topics'] as List<dynamic>);
       final totalRaw = result['total'];
@@ -218,9 +209,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
       setState(() {
         _topicCardCounts = counts;
       });
-      if (counts.isNotEmpty) {
-        TopicDecksBrowserCache.communityCounts = Map<int, int>.from(counts);
-      }
+      TopicDecksBrowserCache.communityCounts.addAll(counts);
     } catch (_) {
       // Keep prior counts on failure.
     }
@@ -247,8 +236,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
         _topicCardCounts = Map<int, int>.from(_topicCardCounts)
           ..addAll(newCounts);
       });
-      TopicDecksBrowserCache.communityCounts =
-          Map<int, int>.from(_topicCardCounts);
+      TopicDecksBrowserCache.communityCounts.addAll(newCounts);
     } catch (_) {}
   }
 
@@ -317,7 +305,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
 
   void _onTopicUpdated(Topic updatedTopic) {
     var updated = false;
-    for (final bucket in [_sentencesBucket, _wordsBucket]) {
+    for (final bucket in _buckets) {
       final index = bucket.topics.indexWhere((t) => t.id == updatedTopic.id);
       if (index == -1) continue;
       setState(() {
@@ -358,8 +346,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
     Provider.of<TopicsProvider>(context);
     final l10n = AppLocalizations.of(context)!;
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
-    final bothEmpty =
-        _sentencesBucket.topics.isEmpty && _wordsBucket.topics.isEmpty;
+    final shown = [for (final bucket in _buckets) if (bucket.topics.isNotEmpty) bucket];
 
     return Padding(
       padding: widget.padding,
@@ -382,7 +369,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
                     retryLabel: l10n.commonRetry,
                   ),
                 )
-              : bothEmpty
+              : shown.isEmpty
                   ? EmptySectionPlaceholder(
                       message: l10n.topicsNoCommunityDecksAvailable,
                       isOffline: !isOnline,
@@ -392,20 +379,16 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildBucketCard(
-                          bucket: _wordsBucket,
-                          header: l10n.topicsPublicDeckWords,
-                          repaintKey: const ValueKey('community_decks_words'),
-                        ),
-                        if (_sentencesBucket.topics.isNotEmpty &&
-                            _wordsBucket.topics.isNotEmpty)
-                          const SizedBox(height: 12),
-                        _buildBucketCard(
-                          bucket: _sentencesBucket,
-                          header: l10n.topicsPublicDeckSentences,
-                          repaintKey:
-                              const ValueKey('community_decks_sentences'),
-                        ),
+                        for (final bucket in shown) ...[
+                          if (bucket != shown.first) const SizedBox(height: 12),
+                          _buildBucketCard(
+                            bucket: bucket,
+                            header: bucket.kind == CardKind.words
+                                ? l10n.topicsPublicDeckWords
+                                : l10n.topicsPublicDeckSentences,
+                            repaintKey: ValueKey('community_decks_${bucket.kind.name}'),
+                          ),
+                        ],
                       ],
                     ),
     );

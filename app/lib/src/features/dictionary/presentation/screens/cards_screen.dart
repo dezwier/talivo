@@ -74,6 +74,7 @@ class CardsScreenState extends State<CardsScreen> {
         ),
         if (_isCreateOpen)
           GenerateFlashcardsScreen(
+            kind: widget.kind,
             onNavigateToProfile: widget.onNavigateToProfile,
             onNavigateToCards: _dismissCreate,
             onDismiss: _dismissCreate,

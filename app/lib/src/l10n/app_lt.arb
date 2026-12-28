@@ -201,7 +201,7 @@
   "authLanguageOnboardingWelcome": "Sveiki atvykę į Talivo",
   "authLanguageOnboardingSubtitle": "Pasakykite, kokia kalba kalbate ir kurią norite išmokti. Pakeisti galite bet kada.",
   "appTourLanguage": "Sveiki atvykę į Talivo!\n\nŠi vėliavėlė – kalba, kurios mokotės. Paspauskite ją, kad bet kada pakeistumėte.",
-  "appTourCards": "Kortelėse rasite visus žodžius, kuriuos galite išmokti, kiekvieną su paveikslėliu, vertimu, garsu ir gramatika. Naršykite, ieškokite arba kurkite savo.",
+  "appTourCards": "Kortelėse rasite visas korteles, kurias galite išmokti, kiekvieną su paveikslėliu, vertimu, garsu ir gramatika. Naršykite, ieškokite arba kurkite savo.",
   "appTourLearn": "Skiltyje Mokytis mokotės savo kortelių. Trumpos pamokos ir kartojimai kelia kiekvieną kortelę aukštyn, kol ją mokate atmintinai.",
   "appTourStartLearning": "Jūsų kelionė prasideda čia: išmokite {count, plural, one{pirmąjį {count} žodį} few{pirmuosius {count} žodžius} other{pirmuosius {count} žodžių}}.",
   "authLanguageOnboardingNativeQuestion": "Kokia yra jūsų gimtoji kalba?",

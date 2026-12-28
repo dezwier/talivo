@@ -4,6 +4,7 @@ import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -21,10 +22,13 @@ import 'package:archipelago/src/core/api/network_error_message.dart';
 part 'community_decks_public_section.dart';
 
 class CommunityDecksDrawer extends StatefulWidget {
+  /// The subject it was opened from: it lists that kind of deck only.
+  final CardKind kind;
   final ScrollController? scrollController;
 
   const CommunityDecksDrawer({
     super.key,
+    required this.kind,
     this.scrollController,
   });
 
@@ -83,8 +87,8 @@ class _CommunityDecksDrawerState extends State<CommunityDecksDrawer> {
             child: ListView(
               controller: widget.scrollController,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: const [
-                TopicDecksBrowser(),
+              children: [
+                TopicDecksBrowser(kind: widget.kind),
               ],
             ),
           ),
@@ -97,7 +101,10 @@ class _CommunityDecksDrawerState extends State<CommunityDecksDrawer> {
 /// Shared Topic Decks browser: private/shared decks, then community decks.
 /// Used by the community Topic Decks tab and the create-screen Manage drawer.
 class TopicDecksBrowser extends StatelessWidget {
-  const TopicDecksBrowser({super.key});
+  /// The kind of deck listed; null: both, where the browser belongs to no subject.
+  final CardKind? kind;
+
+  const TopicDecksBrowser({super.key, this.kind});
 
   @override
   Widget build(BuildContext context) {
@@ -111,14 +118,14 @@ class TopicDecksBrowser extends StatelessWidget {
           icon: Icons.style_outlined,
         ),
         const SizedBox(height: 4),
-        const TopicDecksCardSection(),
+        TopicDecksCardSection(kind: kind),
         const SizedBox(height: 16),
         _TopicDecksSectionHeader(
           title: l10n.topicsCommunityDecks,
           icon: Icons.public,
         ),
         const SizedBox(height: 4),
-        const CommunityDecksCardSection(),
+        CommunityDecksCardSection(kind: kind),
       ],
     );
   }
@@ -158,11 +165,13 @@ class _TopicDecksSectionHeader extends StatelessWidget {
 }
 
 class TopicDecksCardSection extends StatefulWidget {
+  final CardKind? kind;
   final EdgeInsetsGeometry padding;
   final ValueChanged<Topic>? onTopicUpdated;
 
   const TopicDecksCardSection({
     super.key,
+    required this.kind,
     this.padding = EdgeInsets.zero,
     this.onTopicUpdated,
   });
@@ -207,14 +216,13 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
     if (_didBindUser && _boundUserId == userId) return;
     _didBindUser = true;
     _boundUserId = userId;
-    if (TopicDecksBrowserCache.privateReadyFor(userId)) {
-      _topicDecks = List<Topic>.from(TopicDecksBrowserCache.privateDecks!);
-      _privateTopicTotal = TopicDecksBrowserCache.privateTotal!;
-      _privateOffset = TopicDecksBrowserCache.privateOffset!;
-      _hasMorePrivateTopics = TopicDecksBrowserCache.hasMorePrivate!;
-      _topicCardCounts = TopicDecksBrowserCache.privateCounts != null
-          ? Map<int, int>.from(TopicDecksBrowserCache.privateCounts!)
-          : <int, int>{};
+    final cached = TopicDecksBrowserCache.privateFor(userId, widget.kind);
+    if (cached != null) {
+      _topicDecks = List<Topic>.from(cached.decks);
+      _privateTopicTotal = cached.total;
+      _privateOffset = cached.offset;
+      _hasMorePrivateTopics = cached.hasMore;
+      _topicCardCounts = Map<int, int>.from(TopicDecksBrowserCache.privateCounts);
       _isLoading = false;
       if (mounted) setState(() {});
       if (!topicCountsCoverTopics(_topicCardCounts, _topicDecks)) {
@@ -273,6 +281,7 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
       final yourIslandsResult = await TopicService.getYourTopicIslandsPage(
         limit: limit,
         offset: offset,
+        kind: widget.kind,
       );
       final pageTopics = List<Topic>.from(
         (yourIslandsResult['topics'] as List<dynamic>),
@@ -346,9 +355,7 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
       setState(() {
         _topicCardCounts = counts;
       });
-      if (counts.isNotEmpty) {
-        TopicDecksBrowserCache.privateCounts = Map<int, int>.from(counts);
-      }
+      TopicDecksBrowserCache.privateCounts.addAll(counts);
     } catch (_) {
       // Keep prior counts on failure.
     }
@@ -375,8 +382,7 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
         _topicCardCounts = Map<int, int>.from(_topicCardCounts)
           ..addAll(newCounts);
       });
-      TopicDecksBrowserCache.privateCounts =
-          Map<int, int>.from(_topicCardCounts);
+      TopicDecksBrowserCache.privateCounts.addAll(newCounts);
     } catch (_) {}
   }
 
@@ -412,11 +418,12 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
 
   void _writePrivateListCache() {
     if (!_isBoundToCurrentUser()) return;
-    TopicDecksBrowserCache.privateOwnerUserId = _boundUserId;
-    TopicDecksBrowserCache.privateDecks = List<Topic>.from(_topicDecks);
-    TopicDecksBrowserCache.privateOffset = _privateOffset;
-    TopicDecksBrowserCache.privateTotal = _privateTopicTotal;
-    TopicDecksBrowserCache.hasMorePrivate = _hasMorePrivateTopics;
+    TopicDecksBrowserCache.writePrivate(_boundUserId, widget.kind, (
+      decks: List<Topic>.from(_topicDecks),
+      total: _privateTopicTotal,
+      offset: _privateOffset,
+      hasMore: _hasMorePrivateTopics,
+    ));
   }
 
   @override
@@ -467,7 +474,7 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
   }
 }
 
-void showCommunityDecksDrawer(BuildContext context) {
+void showCommunityDecksDrawer(BuildContext context, {required CardKind kind}) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -476,6 +483,7 @@ void showCommunityDecksDrawer(BuildContext context) {
     enableDrag: true,
     builder: (context) => DraggableSheetWrapper(
       childBuilder: (scrollController) => CommunityDecksDrawer(
+        kind: kind,
         scrollController: scrollController,
       ),
     ),

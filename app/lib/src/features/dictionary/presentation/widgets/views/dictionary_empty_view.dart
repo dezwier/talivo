@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class DictionaryEmptyView extends StatelessWidget {
+  /// The subject of the Cards screen: the community decks offered are of this kind.
+  final CardKind kind;
+
   /// Extra space below the public topic islands (e.g. Cards hub) for longer scroll.
   final double extraBottomSpacing;
 
   const DictionaryEmptyView({
     super.key,
+    required this.kind,
     this.extraBottomSpacing = 0,
   });
 
@@ -51,7 +56,7 @@ class DictionaryEmptyView extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          const CommunityDecksCardSection(),
+          CommunityDecksCardSection(kind: kind),
           if (extraBottomSpacing > 0) SizedBox(height: extraBottomSpacing),
         ],
       ),

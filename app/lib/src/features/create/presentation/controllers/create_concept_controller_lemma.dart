@@ -2,10 +2,6 @@ part of 'create_concept_controller.dart';
 
 extension CreateConceptControllerLemma on CreateConceptController {
 
-  void _notifyLemmaGenerationComplete(int conceptId) {
-    _notifyLemmaGenerationCompleteForAll([conceptId]);
-  }
-
   void _notifyLemmaGenerationCompleteForAll(List<int> conceptIds) {
     if (onLemmaGenerationComplete == null) return;
     final languageVisibility = <String, bool>{};
