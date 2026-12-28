@@ -6,8 +6,8 @@ import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Inner content for trophies: loading, empty, or one row of cups per subject the user has
-/// trophies in (Symbols, Words, Phrases, Rules).
+/// Inner content for trophies: loading, empty, or one row of cups, all subjects together (each
+/// cup's emblem says its subject).
 /// Used inside [TrophiesCard] or inside the summary card.
 /// When [trophyOwner] and [onTrophyGroupTap] are set, tapping a cup opens the trophy detail drawer.
 class TrophiesContent extends StatelessWidget {
@@ -30,40 +30,34 @@ class TrophiesContent extends StatelessWidget {
   static const _periodOrder = ['year', 'month', 'week'];
   static const _categoryOrder = ['graduate', 'learn'];
 
-  // Sort by visual size first so larger trophies (yearly) appear first.
-  static int _groupSortKey(List<Trophy> group) {
-    final first = group.first;
-    final p = _periodOrder.indexOf(first.periodType);
-    final c = _categoryOrder.indexOf(first.category);
-    return (p < 0 ? 99 : p) * 10 + (c < 0 ? 99 : c);
+  static int _indexIn(List<String> order, String value) {
+    final i = order.indexOf(value);
+    return i < 0 ? order.length : i;
   }
 
-  static int _languageSortKey(
-      List<Trophy> group, Map<String, int> languageIndexes) {
-    final code = group.first.languageCode ?? '';
-    return languageIndexes[code] ?? 9999;
-  }
-
-  /// The cups of one subject: a group per language, category and period, in the user's language
-  /// order and then from the largest cup down.
+  /// The cups, a group per language, subject, category and period: the longest period first
+  /// (the largest cup), then the user's language order, then graduated before learned, then the
+  /// subjects as the app's switch orders them.
   static List<List<Trophy>> _groupTrophies(
       Iterable<Trophy> list, List<String> languageOrder) {
-    final languageIndexes = <String, int>{
-      for (int i = 0; i < languageOrder.length; i++) languageOrder[i]: i,
-    };
+    final subjectOrder = [for (final mode in StudyMode.values) mode.subject];
     final groups = Trophy.grouped(list);
     groups.sort((a, b) {
-      final languageCmp = _languageSortKey(a, languageIndexes).compareTo(
-        _languageSortKey(b, languageIndexes),
-      );
-      if (languageCmp != 0) return languageCmp;
-
-      final groupCmp = _groupSortKey(a).compareTo(_groupSortKey(b));
-      if (groupCmp != 0) return groupCmp;
-
-      final aLang = a.first.languageCode ?? '';
-      final bLang = b.first.languageCode ?? '';
-      return aLang.compareTo(bLang);
+      final x = a.first, y = b.first;
+      final xLang = x.languageCode ?? '', yLang = y.languageCode ?? '';
+      for (final cmp in [
+        _indexIn(_periodOrder, x.periodType)
+            .compareTo(_indexIn(_periodOrder, y.periodType)),
+        _indexIn(languageOrder, xLang).compareTo(_indexIn(languageOrder, yLang)),
+        xLang.compareTo(yLang),
+        _indexIn(_categoryOrder, x.category)
+            .compareTo(_indexIn(_categoryOrder, y.category)),
+        _indexIn(subjectOrder, x.subject)
+            .compareTo(_indexIn(subjectOrder, y.subject)),
+      ]) {
+        if (cmp != 0) return cmp;
+      }
+      return 0;
     });
     return groups;
   }
@@ -86,19 +80,7 @@ class TrophiesContent extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final visibleTrophies =
         trophies.where((t) => t.category != 'write').toList();
-    final rows = <Widget>[];
-    for (final mode in StudyMode.values) {
-      final groups = _groupTrophies(
-          visibleTrophies.where((t) => StudyMode.fromSubject(t.subject) == mode),
-          languageOrder);
-      if (groups.isEmpty) continue;
-      if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
-      // No name over a row: each cup's emblem says its subject.
-      rows.add(KeyedSubtree(
-        key: ValueKey<String>('trophies-${mode.subject}'),
-        child: _buildRow(context, groups),
-      ));
-    }
+    final groups = _groupTrophies(visibleTrophies, languageOrder);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -115,12 +97,12 @@ class TrophiesContent extends StatelessWidget {
             ),
           )
         else
-          ...rows,
+          _buildRow(context, groups),
       ],
     );
   }
 
-  /// One subject's cups, side by side and scrolling sideways, fading out at the right edge.
+  /// The cups, side by side and scrolling sideways, fading out at the right edge.
   Widget _buildRow(BuildContext context, List<List<Trophy>> groups) {
     return SizedBox(
       height: _heightForGroups(groups),

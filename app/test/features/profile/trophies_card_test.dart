@@ -50,32 +50,36 @@ void main() {
     expect(groups.map((g) => g.length), [2, 1, 1, 1]);
   });
 
-  testWidgets('one row of cups per subject the user won in, each cup with its subject and flag', (tester) async {
+  testWidgets('one row of cups: by period, then language, then graduated first, then subject', (tester) async {
     await tester.pumpWidget(localizedApp(
       SingleChildScrollView(
         child: TrophiesContent(
+          languageOrder: const ['jp', 'es'],
           trophies: [
-            _trophy('rules', 'graduate', 'year', language: 'es'),
+            _trophy('rules', 'learn', 'week', language: 'es'),
+            _trophy('words', 'learn', 'week'),
+            _trophy('rules', 'graduate', 'week'),
             _trophy('symbols', 'learn', 'week'),
             _trophy('symbols', 'learn', 'week', start: '2026-01-12'),
+            _trophy('symbols', 'graduate', 'week'),
+            _trophy('rules', 'graduate', 'year', language: 'es'),
             _trophy('words', 'write', 'month'), // legacy: never shown
           ],
         ),
       ),
     ));
 
-    expect(find.byKey(const ValueKey('trophies-symbols')), findsOneWidget);
-    expect(find.byKey(const ValueKey('trophies-rules')), findsOneWidget);
-    expect(find.byKey(const ValueKey('trophies-words')), findsNothing);
-    // Symbols before Rules, as the app's switch orders them.
-    expect(
-      tester.getTopLeft(find.byKey(const ValueKey('trophies-symbols'))).dy,
-      lessThan(tester.getTopLeft(find.byKey(const ValueKey('trophies-rules'))).dy),
-    );
-
     final cups = tester.widgetList<TrophyArt>(find.byType(TrophyArt)).toList();
-    expect(cups.map((c) => (c.subject, c.category, c.periodType, c.languageCode)),
-        [('symbols', 'learn', 'week', 'jp'), ('rules', 'graduate', 'year', 'es')]);
+    expect(cups.map((c) => (c.subject, c.category, c.periodType, c.languageCode)), [
+      ('rules', 'graduate', 'year', 'es'),
+      ('symbols', 'graduate', 'week', 'jp'),
+      ('rules', 'graduate', 'week', 'jp'),
+      ('symbols', 'learn', 'week', 'jp'),
+      ('words', 'learn', 'week', 'jp'),
+      ('rules', 'learn', 'week', 'es'),
+    ]);
+    // One row: every cup stands on the same line.
+    expect(cups.map((c) => tester.getBottomLeft(find.byWidget(c)).dy).toSet(), hasLength(1));
     expect(find.text('×2'), findsOneWidget);
 
     Iterable<String> assets() => tester
@@ -94,13 +98,13 @@ void main() {
     );
   });
 
-  testWidgets('a Phrases cup has its own emblem, a row after Words, and a drawer that names Phrases', (tester) async {
+  testWidgets('a Phrases cup has its own emblem, a place after Words, and a drawer that names Phrases', (tester) async {
     final trophy = _trophy('phrases', 'learn', 'week', language: 'es');
     final opened = <List<Trophy>>[];
     await tester.pumpWidget(localizedApp(
       SingleChildScrollView(
         child: TrophiesContent(
-          trophies: [_trophy('words', 'learn', 'week'), trophy],
+          trophies: [trophy, _trophy('words', 'learn', 'week', language: 'es')],
           trophyOwner: createTestUser,
           onTrophyGroupTap: (context, group, owner) {
             opened.add(group);
@@ -110,8 +114,8 @@ void main() {
       ),
     ));
     expect(
-      tester.getTopLeft(find.byKey(const ValueKey('trophies-words'))).dy,
-      lessThan(tester.getTopLeft(find.byKey(const ValueKey('trophies-phrases'))).dy),
+      tester.getTopLeft(find.byWidgetPredicate((w) => w is TrophyArt && w.subject == 'words')).dx,
+      lessThan(tester.getTopLeft(find.byWidgetPredicate((w) => w is TrophyArt && w.subject == 'phrases')).dx),
     );
     for (final category in ['learn', 'graduate']) {
       final asset = TrophyArt.emblemAsset('phrases', category);
@@ -122,8 +126,7 @@ void main() {
       contains('assets/images/trophies/emblem_phrases_learn.png'),
     );
 
-    await tester.tap(find.descendant(
-        of: find.byKey(const ValueKey('trophies-phrases')), matching: find.byType(TrophyArt)));
+    await tester.tap(find.byWidgetPredicate((w) => w is TrophyArt && w.subject == 'phrases'));
     await tester.pumpAndSettle();
     expect(opened.single.single.subject, 'phrases');
     final l10n = lookupAppLocalizations(const Locale('en'));
