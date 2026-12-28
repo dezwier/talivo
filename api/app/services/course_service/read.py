@@ -189,9 +189,14 @@ def review_cards(
         key=lambda pair: (decks[pair[0].id].next_review_at, pair[0].step),
     )
     rest = [(c, x) for c, x in shown if not _due(decks.get(c.id), now)]  # already in step order
+    picked = (due + rest)[: request.max_n]
+    if request.due_only:
+        # A review takes the cards longest due, and asks them in no order: cards learned together
+        # fall due together, so their due order is the course's.
+        rng.shuffle(picked)
     return [
         card_response(session, user_id=user_id, card=c, content=x, rng=rng, deck=decks.get(c.id))
-        for c, x in (due + rest)[: request.max_n]
+        for c, x in picked
     ]
 
 
@@ -237,7 +242,9 @@ def lesson_theory_cards(
         picked = sorted(
             in_deck, key=lambda c: (decks[c.id].last_review_time is not None, decks[c.id].last_review_time or now, c.step)
         )
+    asked = _with_content(picked)[:limit]
+    rng.shuffle(asked)  # which cards is by how long they wait; their order in the lesson is not
     return [
         card_response(session, user_id=user_id, card=c, content=x, rng=rng, deck=decks[c.id])
-        for c, x in _with_content(picked)[:limit]
+        for c, x in asked
     ]

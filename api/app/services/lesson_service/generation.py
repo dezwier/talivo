@@ -439,6 +439,9 @@ def generate_lesson_concepts(
         else:
             if max_n is not None and len(learning_units) > max_n:
                 learning_units = random.sample(learning_units, max_n)
+        # Review and practice ask their cards in no order (only new cards follow the course's):
+        # which cards is decided above, by script; here the scripts mix.
+        random.shuffle(learning_units)
     elif max_n is not None and len(learning_units) > max_n:
         if all(unit["user_lemma_script"] is None for unit in learning_units):
             preferred_concept_ids = _concept_ids_studied_in_other_languages(

@@ -219,6 +219,25 @@ def test_review_filters(client):
     assert _review(client, headers, card_ids=[c1_id]) == ["verbs.present.a"]
 
 
+def test_due_review_asks_its_cards_in_a_shuffled_order(client, monkeypatch):
+    """A review takes the cards longest due, and asks them shuffled, not in course order."""
+    import random
+
+    monkeypatch.setattr(random.Random, "shuffle", lambda self, items: items.reverse())
+    with Session(engine) as session:
+        user = _setup(session)
+        now = datetime.utcnow()
+        for step, name in enumerate(("a.b.one", "a.b.two", "a.b.three", "a.b.four"), start=1):
+            card = _card(session, name, step)
+            session.add(UserTheoryCard(
+                user_id=user.id, theory_card_id=card.id, leitner_bin=1, next_review_at=now - timedelta(days=10 - step),
+            ))
+        session.commit()
+        headers = bearer(user)
+    assert _review(client, headers, due_only=True) == ["a.b.four", "a.b.three", "a.b.two", "a.b.one"]
+    assert _review(client, headers, due_only=True, max_n=2) == ["a.b.two", "a.b.one"]
+
+
 def test_review_card_ids_outside_pin_or_without_content(client):
     with Session(engine) as session:
         user = _setup(session)

@@ -712,3 +712,81 @@ def test_lesson_generate_counts_one_card_per_script(
     one = generate(learning_script_codes=["latin_alt"])
     assert one["filtered_concepts_count"] == 3
     assert one["filtered_cards_count"] == 3
+
+
+def _shuffle_to_reverse_alphabet(monkeypatch) -> None:
+    """Make the lesson's shuffles put cards in reverse alphabetical order, so a test can see them."""
+
+    def _fake_shuffle(items: list) -> None:
+        items.sort(key=lambda unit: unit["lemma_script"].text, reverse=True)
+
+    monkeypatch.setattr("app.services.lesson_service.generation.random.shuffle", _fake_shuffle)
+
+
+def _lesson_terms(client: TestClient, auth_headers: dict, card_mode: str, filter_config: dict) -> list[str]:
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 10,
+            "card_mode": card_mode,
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    return [concept["learning_lemma"]["translation"] for concept in response.json()["concepts"]]
+
+
+def test_review_shuffles_its_cards_across_scripts(client: TestClient, auth_headers: dict, test_user, monkeypatch):
+    """A review mixes its cards: those of the first script do not all come before the others."""
+    user, _ = test_user
+    now = datetime.utcnow()
+    _shuffle_to_reverse_alphabet(monkeypatch)
+
+    with Session(engine) as session:
+        learn_in(session, user.id)
+        ensure_script(session, "en", script_id=1)
+        ensure_script(session, "en", script_id=2, code="latin_alt", name="Latin Alt", learning_order=2, is_default=False)
+        for term, script_id in (("MixA", 1), ("MixB", 2), ("MixC", 1), ("MixD", 2), ("MixE", 2)):
+            _concept_id, lemma_id = _create_concept_unit(
+                session,
+                user.id,
+                term=term,
+                with_user_lemma_script=True,
+                next_review_at=now - timedelta(hours=1),
+                leitner_bin=2,
+                script_id=script_id,
+            )
+            if script_id != 1:
+                # The native side reads the default script: a card needs a text in it to be asked.
+                session.add(LemmaScript(lemma_id=lemma_id, script_id=1, text=f"{term} plain"))
+        session.commit()
+
+    terms = _lesson_terms(client, auth_headers, "learned", {**FILTER_CONFIG, "only_own_concepts": True})
+    assert terms == ["MixE", "MixD", "MixC", "MixB", "MixA"]
+
+
+def test_practice_shuffles_a_pool_smaller_than_the_lesson(
+    client: TestClient, auth_headers: dict, test_user, monkeypatch
+):
+    """A practice with fewer cards than it has room for still shuffles them."""
+    user, _ = test_user
+    now = datetime.utcnow()
+    _shuffle_to_reverse_alphabet(monkeypatch)
+
+    with Session(engine) as session:
+        learn_in(session, user.id)
+        for term in ("PoolA", "PoolB", "PoolC"):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=term,
+                with_user_lemma_script=True,
+                next_review_at=now + timedelta(hours=6),
+                leitner_bin=2,
+            )
+
+    terms = _lesson_terms(client, auth_headers, "practice", {**FILTER_CONFIG, "only_own_concepts": True})
+    assert terms == ["PoolC", "PoolB", "PoolA"]
