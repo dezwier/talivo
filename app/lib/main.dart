@@ -123,7 +123,7 @@ void main() async {
       ),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
       ChangeNotifierProvider(
-            create: (context) => PendingCardsRefreshBridge(context.read<CardProcessingStore>())),
+        create: (context) => PendingCardsRefreshBridge(context.read<CardProcessingStore>())),
       ChangeNotifierProvider(create: (context) => KindSuggestionProvider(context.read<AuthProvider>())),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),
       ChangeNotifierProvider(create: (_) => UserCardsDataRefreshNotifier()),

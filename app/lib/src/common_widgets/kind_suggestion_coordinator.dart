@@ -13,8 +13,9 @@ import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Shows nothing itself: while it is mounted, asks about pending kind suggestions, one sheet
-/// per suggested kind. An open sheet closes when this unmounts or the account changes. A card is asked about once; an answer that did not get through, or a
-/// sheet closed without one, comes back with the next new suggestion or app start.
+/// per suggested kind. An open sheet closes when this unmounts or the account changes. A card is
+/// asked about once; an answer that did not get through, or a sheet closed without one, comes back
+/// with the next new suggestion or app start.
 class KindSuggestionCoordinator extends StatefulWidget {
   const KindSuggestionCoordinator({super.key});
 

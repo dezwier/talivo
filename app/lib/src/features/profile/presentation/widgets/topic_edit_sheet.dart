@@ -293,27 +293,30 @@ class TopicEditSheet extends StatelessWidget {
                           return Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              if (!canEditTopic) const SizedBox.shrink() else FilledButton(
-                                onPressed: (isSavingLocally || isDeleting)
-                                    ? null
-                                    : () => onDelete(context),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor:
-                                      Theme.of(context).colorScheme.error,
-                                  foregroundColor:
-                                      Theme.of(context).colorScheme.onError,
+                              if (!canEditTopic)
+                                const SizedBox.shrink()
+                              else
+                                FilledButton(
+                                  onPressed: (isSavingLocally || isDeleting)
+                                      ? null
+                                      : () => onDelete(context),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor:
+                                        Theme.of(context).colorScheme.error,
+                                    foregroundColor:
+                                        Theme.of(context).colorScheme.onError,
+                                  ),
+                                  child: isDeleting
+                                      ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Text(AppLocalizations.of(context)!
+                                          .topicsDeleteTopicButton),
                                 ),
-                                child: isDeleting
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Text(AppLocalizations.of(context)!
-                                        .topicsDeleteTopicButton),
-                              ),
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
