@@ -1,6 +1,7 @@
 """The AI's word-or-sentence verdict on a new card, and the question it leads to."""
 import threading
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import pytest
 from factories import (
@@ -15,6 +16,8 @@ from factories import (
 )
 from fastapi.testclient import TestClient
 from lfd_llm import LLMError
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, select
 
 from app.core.database import engine
@@ -238,6 +241,62 @@ def test_provider_error_leaves_the_card_for_the_next_job(error):
         ensure_card_classified(session, concept_id)
     concept = _concept(concept_id)
     assert (concept.word_type, concept.kind_suggestion, concept.needs_classification) == ("noun", None, False)
+
+
+def _database_error() -> OperationalError:
+    return OperationalError("SELECT 1", {}, Exception("server closed the connection"))
+
+
+@pytest.mark.parametrize("step", ["_needs_classification", "_classification_lock", "_store"])
+def test_database_error_leaves_the_card_for_the_next_job(step):
+    concept_id = _new_card("words")
+    with patch(CLASSIFY, return_value="noun"), patch.object(classification, step, side_effect=_database_error()):
+        assert _context(concept_id).entry_kind == "sentence"
+    concept = _concept(concept_id)
+    assert (concept.word_type, concept.kind_suggestion, concept.needs_classification) == (None, None, True)
+
+
+def test_error_while_storing_is_rolled_back():
+    """Nothing half-written is left in the session for the caller to commit."""
+    concept_id = _new_card("words")
+    with Session(engine) as session:
+        with patch(CLASSIFY, return_value="noun"), patch.object(session, "add", side_effect=_database_error()):
+            ensure_card_classified(session, concept_id)
+        session.commit()
+    concept = _concept(concept_id)
+    assert (concept.word_type, concept.needs_classification) == (None, True)
+
+
+def test_failed_unlock_is_only_logged():
+    """The connection is dropped, not pooled: it could still hold the lock."""
+    connection = MagicMock()
+    connection.execute.side_effect = [None, _database_error()]  # lock, unlock
+    bind = MagicMock()
+    bind.dialect.name = "postgresql"
+    bind.connect.return_value.__enter__.return_value = connection
+    bind.connect.return_value.__exit__.return_value = False
+    with classification._classification_lock(SimpleNamespace(get_bind=lambda: bind), 1):
+        pass
+    assert connection.execute.call_count == 2
+    connection.invalidate.assert_called_once()
+
+
+@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="advisory locks are Postgres only")
+def test_lock_connection_lost_during_the_call_keeps_the_verdict():
+    concept_id = _new_card("words")
+
+    def classify(term, description):
+        with engine.connect() as connection:
+            killed = connection.execute(text(
+                "SELECT pg_terminate_backend(pid) FROM pg_locks WHERE locktype = 'advisory' AND objid = :id"
+            ), {"id": concept_id}).all()
+        assert len(killed) == 1
+        return "noun"
+
+    with patch(CLASSIFY, side_effect=classify):
+        assert _context(concept_id).word_type == "noun"
+    concept = _concept(concept_id)
+    assert (concept.word_type, concept.needs_classification) == ("noun", False)
 
 
 def test_card_deleted_meanwhile_does_not_fail():

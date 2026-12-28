@@ -71,13 +71,21 @@ def classify_card_text(term: str, description: Optional[str]) -> Optional[str]:
 
 
 def ensure_card_classified(session: Session, concept_id: int) -> None:
-    """Classify the card if it still has to be. Never raises for a failed classification: the card
-    is then made as a sentence, without a question. After an unusable answer it is not classified
-    again; when the model could not be reached, the next job of the card tries again.
+    """Classify the card if it still has to be. Never raises: when it fails, the card is made as
+    a sentence, without a question. After an unusable answer it is not classified again; when the
+    model or the database failed, the next job of the card tries again.
 
     For a card to classify, commits ``session`` (also before the call, so that no transaction is
     open while the model answers): objects loaded from it are expired.
     """
+    try:
+        _classify_if_needed(session, concept_id)
+    except Exception:
+        logger.warning("Could not classify concept %s now; its next job will", concept_id, exc_info=True)
+        session.rollback()
+
+
+def _classify_if_needed(session: Session, concept_id: int) -> None:
     if not _needs_classification(session, concept_id):
         return
     session.commit()
@@ -98,9 +106,6 @@ def ensure_card_classified(session: Session, concept_id: int) -> None:
                 usable = True
             except ValueError:
                 logger.warning("No usable verdict on concept %s; it stays a sentence", concept_id, exc_info=True)
-            except Exception:
-                logger.warning("Could not classify concept %s now; its next job will", concept_id, exc_info=True)
-                return
         _store(session, concept_id, pos, usable=usable)
 
 
@@ -143,5 +148,11 @@ def _classification_lock(session: Session, concept_id: int) -> Iterator[None]:
         try:
             yield
         finally:
-            connection.execute(text("SELECT pg_advisory_unlock(:namespace, :id)"), key)
-            connection.commit()
+            try:
+                connection.execute(text("SELECT pg_advisory_unlock(:namespace, :id)"), key)
+                connection.commit()
+            except Exception:
+                # The verdict is stored by now. Ending the connection releases the lock, if a lost
+                # connection has not done so already.
+                logger.warning("Could not unlock the classification of concept %s", concept_id, exc_info=True)
+                connection.invalidate()
