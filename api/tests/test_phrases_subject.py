@@ -182,3 +182,22 @@ def test_summary_has_phrases_counts(client, test_user):
         assert (row["phrases_learning_count"], row["phrases_graduated_count"]) == (2, 1)
         # The word fields follow the request: without card_kinds, sentences are in them.
         assert row["unique_learning_words_count"] == (1 if card_kinds else 6)
+
+
+def test_public_summary_leaves_sentence_cards_out_of_words(client, test_user):
+    """Another user's Words counts follow ``card_kinds``, as their Phrases counts are apart."""
+    user, _ = test_user
+    with Session(engine) as session:
+        ensure_script(session, "en", script_id=1)
+        when = datetime.utcnow()
+        _card(session, user.id, "dog", "words", when, graduated=True)
+        _card(session, user.id, "the cat sleeps", "sentences", when, graduated=True)
+        session.commit()
+
+    response = client.post(
+        f"/api/v1/user-lemma-stats/public/{user.id}/summary", json={"filter_config": {"card_kinds": "words"}},
+    )
+    assert response.status_code == 200
+    row = {r["language_code"]: r for r in response.json()["language_stats"]}["en"]
+    assert (row["unique_words_count"], row["graduated_count"]) == (1, 1)
+    assert row["phrases_graduated_count"] == 1

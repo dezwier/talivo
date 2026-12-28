@@ -78,7 +78,7 @@ def resolve_filter_identity(session: Session, config: FilterConfig, viewer: Opti
 
 
 def public_stats_filter(config: FilterConfig, user_id: int) -> FilterConfig:
-    """The filter for another user's public statistics: their id and the caller's languages only.
-    Search, topics and the rest are the caller's words about someone else's cards, so they are dropped
-    (counts by search text would tell what a private card says)."""
-    return FilterConfig(user_id=user_id, visible_languages=config.visible_languages)
+    """The filter for another user's public statistics: their id and the caller's languages and card
+    kinds only. Search, topics and the rest are the caller's words about someone else's cards, so they are
+    dropped (counts by search text would tell what a private card says); a kind tells nothing of that."""
+    return FilterConfig(user_id=user_id, visible_languages=config.visible_languages, card_kinds=config.card_kinds)
