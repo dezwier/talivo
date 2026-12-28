@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/common_widgets/form_field_info_icon.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
@@ -228,11 +230,22 @@ class CreateSelectionCard extends StatelessWidget {
     );
   }
 
+  /// The field asks for what this subject's cards are: a word, or a sentence.
+  String _captionLabel(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return controller.kind == CardKind.sentences ? l10n.createCaptionLabelSentence : l10n.createCaptionLabelWord;
+  }
+
+  String _captionTooltip(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return controller.kind == CardKind.sentences ? l10n.createConceptTooltipSentence : l10n.createConceptTooltipWord;
+  }
+
   Widget _buildCaptionField(BuildContext context) {
     if (!controller.isLoggedIn) {
       return InputDecorator(
         decoration: InputDecoration(
-          labelText: AppLocalizations.of(context)!.createCaptionLabel,
+          labelText: _captionLabel(context),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(
@@ -253,7 +266,7 @@ class CreateSelectionCard extends StatelessWidget {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           suffixIcon: FormFieldInfoIcon(
-            message: AppLocalizations.of(context)!.createConceptPhraseTooltip,
+            message: _captionTooltip(context),
           ),
           suffixIconConstraints: FormFieldInfoIcon.kSuffixAlignConstraints,
         ),
@@ -291,7 +304,7 @@ class CreateSelectionCard extends StatelessWidget {
             termFocusNode.requestFocus();
           },
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.createCaptionLabel,
+            labelText: _captionLabel(context),
             hintText: AppLocalizations.of(context)!.createCaptionHint,
             counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
             isDense: true,
@@ -345,7 +358,7 @@ class CreateSelectionCard extends StatelessWidget {
                             ),
                     ),
                   ),
-                FormFieldInfoIcon(message: l10n.createConceptPhraseTooltip),
+                FormFieldInfoIcon(message: _captionTooltip(context)),
               ],
             ),
             suffixIconConstraints: FormFieldInfoIcon.kSuffixAlignConstraints,

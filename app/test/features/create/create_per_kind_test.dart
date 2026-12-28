@@ -59,6 +59,13 @@ void main() {
         ),
       );
 
+      // The field asks for what the subject's cards are.
+      final field = find.descendant(of: find.byType(CreateSelectionCard), matching: find.byType(TextField)).first;
+      expect(
+        tester.widget<TextField>(field).decoration?.labelText,
+        kind == CardKind.words ? 'Word' : 'Sentence',
+      );
+
       final chips = tester.widget<CreateTopicChipsRow>(find.byType(CreateTopicChipsRow));
       expect(chips.topics.map((t) => t.name), [kind == CardKind.words ? 'My words' : 'My sentences']);
 

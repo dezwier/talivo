@@ -13,7 +13,7 @@ class TheoryDeckGroup {
   /// Its category ([courseCategoryKey]).
   final String category;
 
-  /// The chapter's learned cards, in step order.
+  /// The chapter's cards (learned, or open to learn now), in step order.
   final List<CourseStep> cards;
 
   /// Unique on the board.
@@ -26,16 +26,18 @@ class TheoryDeckGroup {
 /// A card the learner has learned: made, and in their deck (or graduated).
 bool theoryCardLearned(CourseStep step) => step.hasCard && (step.inDeck || step.graduated);
 
-/// The learner's theory cards as the Cards tab lists them in Theory mode: a chapter per level and
-/// topic, level by level, the chapters in the order of their first stop on the path; topics without
-/// a learned card are left out.
+/// The learner's theory cards as the Cards tab lists them in Theory mode: the learned ones and the
+/// ones open to learn now (the new cards of the path's current stop, so a learner without
+/// progress sees the first stop's). A chapter per level and topic, level by level, the chapters in
+/// the order of their first stop on the path; topics without such a card are left out.
 List<TheoryDeckGroup> theoryDeckGroups(List<CourseLevel> levels, CoursePath path) {
   final groups = <TheoryDeckGroup>[];
+  final open = {for (final step in path.current?.freshCards ?? const <CourseStep>[]) step.id};
   for (final level in levels) {
     final byCategory = <String, List<CourseStep>>{};
     for (final stop in path.stopsOf(level.cefr)) {
       final cards = byCategory.putIfAbsent(stop.category, () => []);
-      cards.addAll(stop.cards.where(theoryCardLearned));
+      cards.addAll(stop.cards.where((step) => theoryCardLearned(step) || open.contains(step.id)));
     }
     for (final MapEntry(key: category, value: cards) in byCategory.entries) {
       if (cards.isEmpty) continue;

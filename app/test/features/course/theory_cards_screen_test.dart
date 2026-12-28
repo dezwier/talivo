@@ -56,11 +56,11 @@ void main() {
     if (settle) await tester.pumpAndSettle();
   }
 
-  // Three categories of three cards.
+  // Three categories of three cards. The new cards take Premium, so none is open to learn now.
   final board = courseBoard([
     courseStep(1, category: 'introduction', inDeck: true, bin: 2, title: 'Hello'),
     courseStep(2, category: 'introduction', graduated: true, bin: 8, title: 'Alphabet'),
-    courseStep(3, category: 'introduction', title: 'Not yet'),
+    courseStep(3, category: 'introduction', locked: true, title: 'Not yet'),
     courseStep(4, category: 'phonology', inDeck: true, bin: 1, title: 'Vowels'),
     courseStep(5, category: 'phonology'),
     courseStep(6, category: 'phonology', hasCard: false),
@@ -259,8 +259,8 @@ void main() {
         courseStep(5, category: 'phonology', inDeck: true, title: 'Stress'),
         courseStep(6, category: 'phonology', inDeck: true, title: 'Consonants'),
         courseStep(7, cefr: 'A2', category: 'phonology', inDeck: true, title: 'Long vowels'),
-        courseStep(8, cefr: 'A2', category: 'phonology', title: 'Not yet'),
-        courseStep(9, cefr: 'A2', category: 'phonology', title: 'Nor this'),
+        courseStep(8, cefr: 'A2', category: 'phonology', locked: true, title: 'Not yet'),
+        courseStep(9, cefr: 'A2', category: 'phonology', locked: true, title: 'Nor this'),
       ]),
     });
     await pumpScreen(tester, service);
@@ -276,10 +276,39 @@ void main() {
     expect(fourth.top - first.bottom, 10);
   });
 
-  testWidgets('nothing learned yet: the empty note, and its button opens Learn', (tester) async {
+  testWidgets('nothing learned yet: the cards open to learn show, the first stop\'s, and no later one', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([
+          courseStep(1, category: 'introduction', title: 'Hello'),
+          courseStep(2, category: 'introduction', title: 'Alphabet'),
+          courseStep(3, category: 'introduction', title: 'Gender'),
+          courseStep(4, category: 'phonology', title: 'Vowels'),
+          courseStep(5, category: 'phonology', title: 'Stress'),
+          courseStep(6, category: 'phonology', title: 'Consonants'),
+        ]),
+      },
+      cards: {1: _card(1, 'ciao'), 2: _card(2, 'a · b · c'), 3: _card(3, 'il · la')},
+    );
+    await pumpScreen(tester, service);
+
+    expect(find.byKey(const ValueKey<String>(TheoryCardsScreen.emptyKey)), findsNothing);
+    final tiles = find.byType(TheoryDeckTile);
+    expect([for (final t in tester.widgetList<TheoryDeckTile>(tiles)) t.step.id], [1, 2, 3]);
+    expect(find.text('Vowels'), findsNothing, reason: 'the next stop is not open yet');
+    expect(service.reviewCalls.single['card_ids'], [1, 2, 3]);
+
+    // An open card opens to its full card like a learned one.
+    await tester.tap(find.byKey(ValueKey<String>(TheoryDeckTile.tileKey(2))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>(CardStackView.viewKey)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no card to show yet: the empty note, and its button opens Learn', (tester) async {
     var opened = 0;
     final service = FakeCourseService(boards: {
-      'en-it': courseBoard([courseStep(1), courseStep(2), courseStep(3)]),
+      'en-it': courseBoard([for (var i = 1; i <= 3; i++) courseStep(i, hasCard: false)]),
     });
     await pumpScreen(tester, service, onOpenLearn: () => opened++);
 
