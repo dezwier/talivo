@@ -9,7 +9,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   late final TopicsProvider _topicsProviderRef;
   late final LanguagesProvider _languagesProviderRef;
   late final PendingCardsRefreshBridge _refreshBridgeRef;
-  late final PendingCardsListHandlers _pendingCardsHandlers;
+  late final PendingCardsListCallbacks _pendingCardsCallbacks;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _createFabKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -197,14 +197,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       }
     }
 
-    _pendingCardsHandlers = PendingCardsListHandlers(
+    _pendingCardsCallbacks = PendingCardsListCallbacks(
       onConceptReady: (conceptId) =>
           refreshConceptFromServer(conceptId, finalizePending: true),
       onConceptPartialUpdate: (conceptId) =>
           refreshConceptFromServer(conceptId, finalizePending: false),
       onRegisterPendingChrome: registerPendingChrome,
     );
-    _refreshBridgeRef.attach(widget.kind, _pendingCardsHandlers);
+    _refreshBridgeRef.attach(widget.kind, _pendingCardsCallbacks);
   }
 
   void _enableFiltersForConceptChrome(DictionaryConceptChrome chrome) {
@@ -527,7 +527,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _languagesProviderRef.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
     CardsView.instance.removeListener(_onCardsViewChanged);
-    _refreshBridgeRef.detach(widget.kind, _pendingCardsHandlers);
+    _refreshBridgeRef.detach(widget.kind, _pendingCardsCallbacks);
     _scrollController.dispose();
     _fabOpacity.dispose();
     _controller.dispose();

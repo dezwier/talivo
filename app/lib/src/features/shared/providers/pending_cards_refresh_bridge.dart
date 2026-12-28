@@ -3,8 +3,8 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_ch
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 /// What one card list does when a card of its kind is being made.
-class PendingCardsListHandlers {
-  const PendingCardsListHandlers({
+class PendingCardsListCallbacks {
+  const PendingCardsListCallbacks({
     required this.onConceptReady,
     required this.onConceptPartialUpdate,
     required this.onRegisterPendingChrome,
@@ -18,13 +18,13 @@ class PendingCardsListHandlers {
 /// Connects Create flow to Dictionary list for optimistic cards: the Words list hears of
 /// words, the Phrases list of sentences.
 class PendingCardsRefreshBridge extends ChangeNotifier {
-  final Map<CardKind, PendingCardsListHandlers> _lists = {};
+  final Map<CardKind, PendingCardsListCallbacks> _lists = {};
 
-  void attach(CardKind kind, PendingCardsListHandlers handlers) => _lists[kind] = handlers;
+  void attach(CardKind kind, PendingCardsListCallbacks callbacks) => _lists[kind] = callbacks;
 
   /// Ends [attach]; no-op when another list of [kind] has attached since.
-  void detach(CardKind kind, PendingCardsListHandlers handlers) {
-    if (identical(_lists[kind], handlers)) _lists.remove(kind);
+  void detach(CardKind kind, PendingCardsListCallbacks callbacks) {
+    if (identical(_lists[kind], callbacks)) _lists.remove(kind);
   }
 
   Future<void> notifyConceptReady(CardKind kind, int conceptId) async =>
