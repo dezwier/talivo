@@ -1,21 +1,13 @@
 """Words/sentences card-kind filter on concept queries."""
 import uuid
 
-from factories import ensure_lang, learn_in
+from factories import learn_in, make_concept, make_topic
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.exceptions import ValidationError
-from app.models.enums import TopicWordType
-from app.models.models import (
-    Concept,
-    ConceptTopic,
-    LanguageScript,
-    Lemma,
-    LemmaScript,
-    Topic,
-)
+from app.models.models import Concept, Lemma, LemmaScript
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.parsing import parse_card_kinds
 from app.services.filter_service.queries import build_filtered_query, count_filtered_concepts
@@ -75,7 +67,7 @@ def test_card_kinds_words_excludes_sentences(test_user):
 
     with Session(engine) as session:
         script_id = learn_in(session, user)
-        word_concept = Concept(user_id=user.id, term=word_term)
+        word_concept = Concept(user_id=user.id, term=word_term, kind="words")
         sentence_concept = Concept(user_id=user.id, term=sentence_term)
         session.add(word_concept)
         session.add(sentence_concept)
@@ -133,75 +125,117 @@ def test_card_kinds_words_excludes_sentences(test_user):
     assert {word_term, sentence_term} <= all_terms
 
 
-def test_card_kinds_classifies_from_any_lemma_not_visible_language(test_user):
-    """Native sentence lemmas must not pull word cards into the sentences filter."""
-    user, _ = test_user
+def _terms(session: Session, user_id: int, **filters) -> set[str]:
+    query = build_filtered_query(
+        FilterConfig(user_id=user_id, visible_languages="en", only_own_concepts=True, **filters)
+    )
+    return {row.term for row in session.exec(query).all()}
+
+
+def _word_and_sentence(session: Session, user) -> tuple[str, str]:
+    """A word card and a sentence card of this user, each with an English lemma and no deck."""
     suffix = uuid.uuid4().hex[:8]
-    mixed_term = f"mixed_{suffix}"
-    sentence_term = f"sentence_{suffix}"
+    script_id = learn_in(session, user)
+    terms = (f"word_{suffix}", f"sentence_{suffix}")
+    for term, kind, entry_kind in zip(terms, ("words", "sentences"), ("word", "sentence")):
+        concept = make_concept(session, user_id=user.id, term=term, kind=kind)
+        _add_lemma(
+            session,
+            concept_id=concept.id,
+            user_id=user.id,
+            term=term,
+            script_id=script_id,
+            entry_kind=entry_kind,
+        )
+    session.commit()
+    return terms
+
+
+def test_filter_reads_the_stored_kind_not_the_format(test_user):
+    """A sentence card stays one, whatever its part of speech, lemmas or deck say."""
+    user, _ = test_user
+    term = f"noun_{uuid.uuid4().hex[:8]}"
 
     with Session(engine) as session:
         script_id = learn_in(session, user)
-        ensure_lang(session, "nl", "Dutch")
-        if session.get(LanguageScript, ("nl", script_id)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="nl",
-                    script_id=script_id,
-                    is_default=True,
-                    learning_order=1,
-                )
-            )
-            session.commit()
-
-        mixed_concept = Concept(user_id=user.id, term=mixed_term)
-        sentence_concept = Concept(user_id=user.id, term=sentence_term)
-        session.add(mixed_concept)
-        session.add(sentence_concept)
-        session.flush()
+        deck = make_topic(session, owner=user, name=f"words_{term}", word_type="words")
+        concept = make_concept(
+            session, user_id=user.id, term=term, kind="sentences", word_type="noun", topic_ids=[deck.id]
+        )
         _add_lemma(
             session,
-            concept_id=mixed_concept.id,
+            concept_id=concept.id,
             user_id=user.id,
-            term=mixed_term,
+            term=term,
             script_id=script_id,
             entry_kind="word",
-            language_code="en",
-        )
-        _add_lemma(
-            session,
-            concept_id=mixed_concept.id,
-            user_id=user.id,
-            term=f"{mixed_term}_nl",
-            script_id=script_id,
-            entry_kind="sentence",
-            language_code="nl",
-        )
-        _add_lemma(
-            session,
-            concept_id=sentence_concept.id,
-            user_id=user.id,
-            term=sentence_term,
-            script_id=script_id,
-            entry_kind="sentence",
         )
         session.commit()
 
-        base = dict(
-            user_id=user.id,
-            visible_languages="en,nl",
-            only_own_concepts=True,
+        assert term in _terms(session, user.id, card_kinds="sentences")
+        assert term not in _terms(session, user.id, card_kinds="words")
+
+
+def test_no_card_kinds_returns_both(test_user):
+    user, _ = test_user
+
+    with Session(engine) as session:
+        word, sentence = _word_and_sentence(session, user)
+
+        assert {word, sentence} <= _terms(session, user.id)
+
+
+def test_both_kinds_returns_both(test_user):
+    user, _ = test_user
+
+    with Session(engine) as session:
+        word, sentence = _word_and_sentence(session, user)
+
+        assert {word, sentence} <= _terms(session, user.id, card_kinds="words,sentences")
+
+
+def test_facet_counts_and_count_total_respect_kind(client: TestClient, test_user):
+    user, headers = test_user
+
+    with Session(engine) as session:
+        _word_and_sentence(session, user)
+        make_concept(session, user_id=user.id, term=f"extra_{uuid.uuid4().hex[:8]}", kind="sentences")
+
+    def without_topic(**filters):
+        response = client.post(
+            "/api/v1/dictionary/facet-counts",
+            headers=headers,
+            json={
+                "filter_config": {
+                    "user_id": user.id,
+                    "visible_languages": "en",
+                    "only_own_concepts": True,
+                    **filters,
+                }
+            },
         )
-        words = {row.term for row in session.exec(
-            build_filtered_query(FilterConfig(**base, card_kinds="words"))
-        ).all()}
-        sentences = {row.term for row in session.exec(
-            build_filtered_query(FilterConfig(**base, card_kinds="sentences"))
-        ).all()}
-        assert mixed_term in words
-        assert mixed_term not in sentences
-        assert sentence_term in sentences
-        assert sentence_term not in words
+        assert response.status_code == 200
+        return response.json()["total_concepts_without_topic"]
+
+    def total(query: str = "") -> int:
+        response = client.get(f"/api/v1/concepts/count/total{query}", headers=headers)
+        assert response.status_code == 200
+        return response.json()["count"]
+
+    assert without_topic(card_kinds="words") == 1
+    assert without_topic(card_kinds="sentences") == 1
+    assert without_topic() == 2
+    assert total("?kind=words") == 1
+    assert total("?kind=sentences") == 2
+    assert total() == 3
+
+
+def test_count_total_rejects_an_unknown_kind(client: TestClient, test_user):
+    _, headers = test_user
+
+    response = client.get("/api/v1/concepts/count/total?kind=noun", headers=headers)
+
+    assert response.status_code == 422
 
 
 def test_dictionary_include_total_count_is_real_count(client: TestClient, test_user):
@@ -256,54 +290,3 @@ def test_dictionary_include_total_count_is_real_count(client: TestClient, test_u
     assert counted.status_code == 200
     assert counted.json()["total"] == real_count
     assert real_count >= 3
-
-
-def test_card_kinds_treats_lemma_less_vocab_concepts_as_words(test_user):
-    """Vocab A2 cards with no lemmas yet must not appear under sentences."""
-    user, _ = test_user
-    suffix = uuid.uuid4().hex[:8]
-    by_word_type = f"ability_{suffix}"
-    by_topic = f"accident_{suffix}"
-    sentence_term = f"hello_there_{suffix}"
-
-    with Session(engine) as session:
-        learn_in(session, user)
-        topic = Topic(
-            name=f"Vocab A2 - Nouns {suffix}",
-            word_type=TopicWordType.WORDS,
-        )
-        session.add(topic)
-        session.flush()
-        typed = Concept(
-            user_id=user.id,
-            term=by_word_type,
-            word_type="noun",
-            cefr="A2",
-        )
-        topical = Concept(user_id=user.id, term=by_topic, cefr="A2")
-        sentence = Concept(user_id=user.id, term=sentence_term)
-        session.add(typed)
-        session.add(topical)
-        session.add(sentence)
-        session.flush()
-        session.add(ConceptTopic(concept_id=topical.id, topic_id=topic.id))
-        session.commit()
-
-        base = dict(
-            user_id=user.id,
-            visible_languages="en",
-            only_own_concepts=True,
-        )
-        words = {row.term for row in session.exec(
-            build_filtered_query(FilterConfig(**base, card_kinds="words"))
-        ).all()}
-        sentences = {row.term for row in session.exec(
-            build_filtered_query(FilterConfig(**base, card_kinds="sentences"))
-        ).all()}
-
-    assert by_word_type in words
-    assert by_topic in words
-    assert sentence_term not in words
-    assert by_word_type not in sentences
-    assert by_topic not in sentences
-    assert sentence_term in sentences

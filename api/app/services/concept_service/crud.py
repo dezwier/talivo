@@ -21,7 +21,7 @@ from app.services.concept_service.topic_links import (
     deck_kind,
     set_concept_topic_links,
 )
-from app.services.filter_service.queries import apply_user_id_filter
+from app.services.filter_service.queries import apply_card_kinds_filter, apply_user_id_filter
 from app.services.image_service.versions import concept_image_urls
 from app.utils.text_utils import ensure_description_capitalized
 
@@ -213,16 +213,19 @@ def get_concept_by_id(session: Session, concept_id: int) -> Optional[Concept]:
 
 
 def get_total_concept_count(
-    session: Session, user_id: Optional[int] = None
+    session: Session, user_id: Optional[int] = None, kind: Optional[CardKind] = None
 ) -> int:
     """Total count of concepts the user has access to (same scope as dictionary).
 
     - With ``user_id``: owned concepts plus those reachable via subscribed
       public topics or shared private topics (UserTopic).
     - Without ``user_id`` (logged out): 0.
+    - With ``kind``: only the cards of that kind.
     """
     base_query = select(Concept)
     filtered_query = apply_user_id_filter(base_query, user_id)
+    if kind is not None:
+        filtered_query = apply_card_kinds_filter(filtered_query, [kind])
     count_query = select(func.count()).select_from(filtered_query.subquery())
     return session.exec(count_query).one()
 

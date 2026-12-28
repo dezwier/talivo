@@ -12,6 +12,7 @@ from app.core.analytics import analytics
 from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
+from app.models.enums import CardKind
 from app.models.models import User
 from app.schemas.concept import (
     CardSetupStatusResponse,
@@ -267,14 +268,15 @@ def delete_concept(
 
 @router.get("/count/total", response_model=ConceptCountResponse)
 def get_total_concept_count(
+    kind: Optional[CardKind] = None,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):
     """
     Get the total count of concepts the user has access to (same as dictionary).
     Counts concepts where user is owner, or from topics where user is shared/subscribed.
-    When not authenticated, returns 0.
+    With `kind`, counts only that kind. When not authenticated, returns 0.
     """
     user_id = current_user.id if current_user else None
-    count = get_total_concept_count_service(session, user_id=user_id)
+    count = get_total_concept_count_service(session, user_id=user_id, kind=kind)
     return ConceptCountResponse(count=count)

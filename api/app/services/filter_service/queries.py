@@ -4,8 +4,7 @@ from typing import List, Optional
 from sqlalchemy import and_, not_
 from sqlmodel import func, or_, select
 
-from app.models.enums import LemmaEntryKind, TopicWordType
-from app.models.models import Concept, ConceptTopic, Lemma, Topic
+from app.models.models import Concept, ConceptTopic, Lemma
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.learning import (
     apply_learning_status_filter,
@@ -108,7 +107,7 @@ def apply_topic_filter(
 
 def count_concepts_without_topic(session, filter_config: FilterConfig) -> int:
     """Count concepts that have no topic (for current user / visible languages).
-    Uses minimal filters: user_id and optional visible_language_codes.
+    Uses minimal filters: user_id, card_kinds and optional visible_language_codes.
     """
     parsed = parse_filter_config(filter_config)
     query = select(Concept)
@@ -117,6 +116,7 @@ def count_concepts_without_topic(session, filter_config: FilterConfig) -> int:
         parsed["user_id"],
         only_own_concepts=bool(parsed.get("only_own_concepts")),
     )
+    query = apply_card_kinds_filter(query, parsed["card_kind_list"])
     concepts_with_any_topic = select(ConceptTopic.concept_id).distinct()
     query = query.where(Concept.id.not_in(concepts_with_any_topic))
     visible = parsed.get("visible_language_codes") or []
@@ -284,18 +284,9 @@ def apply_card_kinds_filter(
     card_kind_list: Optional[List[str]],
     visible_language_codes: Optional[List[str]] = None,
 ):
-    """Restrict concepts to words or sentences.
+    """Restrict concepts to words or sentences by their stored ``Concept.kind``.
 
-    A concept is a word card if any of these hold:
-
-    - any lemma is ``word``
-    - ``concept.word_type`` is set (POS such as noun/verb)
-    - it is linked to a topic with ``word_type = words``
-
-    Otherwise it is a sentence card. Lemma-less Vocab A1/A2/… cards are words
-    via topic/concept metadata even before lemmas exist. Classification ignores
-    language so a default ``sentence`` lemma on the native side does not pull
-    word cards into the sentences filter.
+    No list, or both kinds, keeps everything. Kind does not depend on language.
     """
     del visible_language_codes
     if not card_kind_list:
@@ -304,29 +295,7 @@ def apply_card_kinds_filter(
     want_sentences = "sentences" in card_kind_list
     if want_words == want_sentences:
         return query
-    word_lemma_concepts = (
-        select(Lemma.concept_id)
-        .where(Lemma.entry_kind == LemmaEntryKind.WORD.value)
-        .distinct()
-    )
-    word_type_concepts = select(Concept.id).where(
-        Concept.word_type.isnot(None),
-        func.trim(Concept.word_type) != "",
-    )
-    word_topic_concepts = (
-        select(ConceptTopic.concept_id)
-        .join(Topic, Topic.id == ConceptTopic.topic_id)
-        .where(Topic.word_type == TopicWordType.WORDS)
-        .distinct()
-    )
-    is_word_card = or_(
-        Concept.id.in_(word_lemma_concepts),
-        Concept.id.in_(word_type_concepts),
-        Concept.id.in_(word_topic_concepts),
-    )
-    if want_words:
-        return query.where(is_word_card)
-    return query.where(~is_word_card)
+    return query.where(Concept.kind == ("words" if want_words else "sentences"))
 
 
 def apply_word_types_filter(query, word_type_list: Optional[List[str]]):
