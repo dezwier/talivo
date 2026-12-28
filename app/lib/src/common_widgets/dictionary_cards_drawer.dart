@@ -12,6 +12,7 @@ import 'package:archipelago/src/features/shared/providers/cards_view_provider.da
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:flutter/material.dart';
 
 class DictionaryCardsDrawer extends StatefulWidget {
@@ -311,6 +312,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
               controller: widget.scrollController,
               slivers: [
                 WordCardGridSliver(
+                  kind: widget.cardKinds == CardKind.sentences.apiValue ? CardKind.sentences : CardKind.words,
                   itemCount: _items.length,
                   tileBuilder: (context, index) {
                     final item = _items[index];

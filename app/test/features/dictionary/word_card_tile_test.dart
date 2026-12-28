@@ -6,11 +6,14 @@ import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/word_card_tile.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 import '../../support/pump_app.dart';
 
-PairedDictionaryItem _item(int id, String native, String learning) => PairedDictionaryItem(
+PairedDictionaryItem _item(int id, String native, String learning, {CardKind kind = CardKind.words}) =>
+    PairedDictionaryItem(
       conceptId: id,
+      kind: kind,
       cards: [
         DictionaryCard(id: id * 10, conceptId: id, languageCode: 'en', translation: native),
         DictionaryCard(id: id * 10 + 1, conceptId: id, languageCode: 'nl', translation: learning),
@@ -63,6 +66,54 @@ void main() {
     expect(tester.getRect(tile(4)).top, greaterThan(first.bottom), reason: 'the fourth starts the next row');
     expect(shown(1, 'huis'), findsOneWidget);
     expect(shown(1, 'house'), findsNothing);
+  });
+
+  testWidgets('phrases: two cards a row, and a sentence takes at most three lines', (tester) async {
+    const long = 'Ik zou graag een kopje koffie willen bestellen en daarna nog een stuk taart als dat kan alstublieft';
+    final phrases = [
+      _item(1, 'I would like a coffee', long, kind: CardKind.sentences),
+      _item(2, 'Good morning', 'Goedemorgen', kind: CardKind.sentences),
+      _item(3, 'See you', 'Tot ziens', kind: CardKind.sentences),
+    ];
+    await pumpLocalizedApp(
+      tester,
+      CustomScrollView(
+        slivers: [
+          WordCardGridSliver(
+            kind: CardKind.sentences,
+            itemCount: phrases.length,
+            tileBuilder: (context, index) =>
+                WordCardTile(item: phrases[index], nativeLanguage: 'en', learningLanguage: 'nl', onTap: () {}),
+          ),
+        ],
+      ),
+      size: const Size(390, 844),
+      providers: dictionaryItemProviders(),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final first = tester.getRect(tile(1));
+    expect(first.width, closeTo((390 - 32 - CardTileRow.defaultSpacing) / 2, 0.01));
+    expect(tester.getRect(tile(2)).right, closeTo(390 - 16, 0.01));
+    expect(tester.getRect(tile(2)).top, first.top);
+    expect(tester.getRect(tile(3)).top, greaterThan(first.bottom), reason: 'the third starts the next row');
+
+    final sentence = tester.widget<Text>(find.descendant(of: tile(1), matching: find.text(long)).first);
+    expect(sentence.maxLines, 3);
+    final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: tile(1), matching: find.text(long)).first);
+    expect(paragraph.didExceedMaxLines, isTrue, reason: 'a longer sentence is cut after the third line');
+    expect(paragraph.size.height, lessThan(first.height), reason: 'three lines fit on the picture');
+  });
+
+  testWidgets('a word still takes at most two lines, also when shown among phrases', (tester) async {
+    await pump(tester);
+    expect(tester.widget<Text>(find.descendant(of: tile(1), matching: find.text('huis')).first).maxLines, 2);
+  });
+
+  test('columns: three or more for words, two or more for phrases', () {
+    expect(WordCardTile.columnsFor(358, CardKind.words), 3);
+    expect(WordCardTile.columnsFor(358, CardKind.sentences), 2);
+    expect(WordCardTile.columnsFor(1000, CardKind.words), CardTileRow.columnsFor(1000));
+    expect(WordCardTile.columnsFor(1000, CardKind.sentences), 3);
   });
 
   testWidgets('a sideways drag turns it to the native word; a tap opens it', (tester) async {

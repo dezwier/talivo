@@ -119,11 +119,11 @@ class DictionaryScreenBody extends StatelessWidget {
                 slivers: [
                   if (hubHeader != null) SliverToBoxAdapter(child: hubHeader),
                   if (showCardPlaceholders)
-                    const DictionaryCardsLoadingSliver()
+                    DictionaryCardsLoadingSliver(kind: controller.kind)
                   else if (hasItems)
                     DictionaryCardsFadeIn(
                       key: const ValueKey<String>('dictionary-card-list'),
-                      sliver: WordCardGridSliver(itemCount: items.length, tileBuilder: tileBuilder),
+                      sliver: WordCardGridSliver(kind: controller.kind, itemCount: items.length, tileBuilder: tileBuilder),
                     ),
                   if (!waitingForCards && !showCardPlaceholders && !hasItems)
                     SliverFillRemaining(

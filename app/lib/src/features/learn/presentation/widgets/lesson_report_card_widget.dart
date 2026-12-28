@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/symbols/domain/symbol_answer.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_board_tile.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 /// Report shown at the end of a lesson: the score (exercises correct out of
 /// exercises done), then the lesson's cards as the small cards of their Cards tab's grid, as
@@ -289,6 +290,8 @@ class LessonReportCardWidget extends StatelessWidget {
               item: item,
               nativeLanguage: nativeLanguageCode,
               learningLanguage: learningLanguageCode,
+              // A lesson's cards do not say their kind: the small three-a-row card for all.
+              kind: CardKind.words,
               test: true,
               onTap: null,
             ),
