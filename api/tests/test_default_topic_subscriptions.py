@@ -11,13 +11,41 @@ from app.core.database import engine
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Topic, User, UserTopic
 from app.services.topic_service.default_subscriptions import (
+    DEFAULT_NEW_USER_PHRASE_TOPIC_NAMES,
     DEFAULT_NEW_USER_TOPIC_NAMES,
     ensure_default_topic_subscriptions,
+    resolve_default_starter_topic_ids,
 )
 
 
 def test_default_new_user_topic_names_is_the_first_a1_pack_only():
     assert DEFAULT_NEW_USER_TOPIC_NAMES == ("A1.1 Vocab",)
+
+
+def test_a_new_user_follows_the_public_history_phrases_deck():
+    assert DEFAULT_NEW_USER_PHRASE_TOPIC_NAMES == ("History",)
+    with Session(engine) as session:
+        history = Topic(name="History", visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.SENTENCES)
+        private = Topic(name="History", visibility=TopicVisibility.PRIVATE, word_type=TopicWordType.SENTENCES)
+        words = Topic(name="History", visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.WORDS)
+        session.add_all([history, private, words])
+        session.commit()
+        user = make_user(session, prefix="phrases_starter")
+
+        ensure_default_topic_subscriptions(session, user.id)
+
+        followed = set(
+            session.exec(
+                select(UserTopic.topic_id).where(
+                    UserTopic.user_id == user.id,
+                    UserTopic.subscribed == True,  # noqa: E712
+                )
+            ).all()
+        )
+        assert history.id in followed
+        assert not {private.id, words.id} & followed
+        # The starter packs (first learner, pack order) stay the words ones.
+        assert history.id not in resolve_default_starter_topic_ids(session)
 
 
 def _create_starter_topics(session: Session) -> list[Topic]:
