@@ -34,6 +34,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       GlobalKey<CardsScreenState>();
   final GlobalKey<LearnTabScreenState> _learnScreenKey =
       GlobalKey<LearnTabScreenState>();
+  final GlobalKey<CardsScreenState> _phrasesCardsScreenKey =
+      GlobalKey<CardsScreenState>();
+  final GlobalKey<LearnTabScreenState> _phrasesLearnScreenKey =
+      GlobalKey<LearnTabScreenState>();
   final GlobalKey<CourseScreenState> _courseScreenKey =
       GlobalKey<CourseScreenState>();
   final GlobalKey<TheoryCardsScreenState> _theoryCardsScreenKey =
@@ -181,8 +185,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     final request = SingleConceptLessonNotifier().requested;
     if (request == null || !mounted) return;
     _dismissShellOverlaysForSingleConceptLesson();
-    // A vocabulary lesson: Learn in Vocabulary mode.
-    unawaited(context.read<StudyModeProvider>().select(StudyMode.vocabulary));
+    // Learn in the mode of the card's kind: Words or Phrases.
+    unawaited(context.read<StudyModeProvider>().select(request.kind.mode));
     setState(() {
       _pendingSingleConceptLesson = request;
       _pendingSingleConceptLessonKey++;
@@ -193,10 +197,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   /// The card the Learn screen of [kind] is to give a lesson for, if any.
   int? _singleConceptLessonFor(CardKind kind) {
-    // Until Phrases has a Learn screen of its own, Words gives the lessons of its cards too
-    // (then: the request's own kind).
-    const host = CardKind.words;
-    return kind == host ? _pendingSingleConceptLesson?.conceptId : null;
+    final request = _pendingSingleConceptLesson;
+    return request != null && request.kind == kind ? request.conceptId : null;
   }
 
   void _dismissShellOverlaysForSingleConceptLesson() {
@@ -299,28 +301,27 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _startupLoadTimers.clear();
   }
 
-  /// Cards and Learn show their symbols, vocabulary or theory screen ([StudyModeTabSlot]).
+  /// Cards and Learn show their symbols, words, phrases or theory screen ([StudyModeTabSlot]).
   List<Widget> _buildScreens(void Function() onNavigateToProfile,
       int currentIndex, StudyModeProvider studyMode) {
-    // Until Phrases has screens of its own it shows the very Words ones: a second instance would
-    // repeat their global keys.
-    final mode = studyMode.mode == StudyMode.phrases ? StudyMode.vocabulary : studyMode.mode;
+    final mode = studyMode.mode;
     final ready = studyMode.ready;
     bool shown(int tab, StudyMode inMode) =>
         ready && currentIndex == tab && mode == inMode;
-    Widget cards(BuildContext _) => CardsScreen(
-          key: _cardsScreenKey,
-          kind: CardKind.words,
-          isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.vocabulary),
+    // Words and Phrases: the same two screens, each of its own kind of cards.
+    Widget cards(CardKind kind, GlobalKey<CardsScreenState> key) => CardsScreen(
+          key: key,
+          kind: kind,
+          isCurrentTab: shown(AppHomeTabIndex.cards, kind.mode),
           onNavigateToProfile: onNavigateToProfile,
         );
-    Widget learn(BuildContext _) => LearnTabScreen(
-          key: _learnScreenKey,
-          kind: CardKind.words,
-          isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.vocabulary),
+    Widget learn(CardKind kind, GlobalKey<LearnTabScreenState> key) => LearnTabScreen(
+          key: key,
+          kind: kind,
+          isCurrentTab: shown(AppHomeTabIndex.learn, kind.mode),
           forceInitialLoad: _forceInitialLearnLoad,
           onNavigateToProfile: onNavigateToProfile,
-          singleConceptLessonRequestId: _singleConceptLessonFor(CardKind.words),
+          singleConceptLessonRequestId: _singleConceptLessonFor(kind),
           singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
           onSingleConceptLessonRequestConsumed:
               _consumeSingleConceptLessonRequest,
@@ -333,8 +334,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           key: _symbolCardsScreenKey,
           isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.symbols),
         ),
-        vocabulary: cards,
-        phrases: cards,
+        vocabulary: (_) => cards(CardKind.words, _cardsScreenKey),
+        phrases: (_) => cards(CardKind.sentences, _phrasesCardsScreenKey),
         theory: (_) => TheoryCardsScreen(
           key: _theoryCardsScreenKey,
           isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.theory),
@@ -348,8 +349,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           key: _symbolsScreenKey,
           isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.symbols),
         ),
-        vocabulary: learn,
-        phrases: learn,
+        vocabulary: (_) => learn(CardKind.words, _learnScreenKey),
+        phrases: (_) => learn(CardKind.sentences, _phrasesLearnScreenKey),
         theory: (_) => CourseScreen(
           key: _courseScreenKey,
           isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.theory),
@@ -529,8 +530,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         switch (mode) {
           case StudyMode.symbols:
             _symbolCardsScreenKey.currentState?.scrollToTop();
-          case StudyMode.vocabulary || StudyMode.phrases:
+          case StudyMode.vocabulary:
             _cardsScreenKey.currentState?.scrollToTop();
+          case StudyMode.phrases:
+            _phrasesCardsScreenKey.currentState?.scrollToTop();
           case StudyMode.theory:
             _theoryCardsScreenKey.currentState?.scrollToTop();
         }
@@ -538,8 +541,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         switch (mode) {
           case StudyMode.symbols:
             _symbolsScreenKey.currentState?.scrollToTop();
-          case StudyMode.vocabulary || StudyMode.phrases:
+          case StudyMode.vocabulary:
             _learnScreenKey.currentState?.scrollToTop();
+          case StudyMode.phrases:
+            _phrasesLearnScreenKey.currentState?.scrollToTop();
           case StudyMode.theory:
             _courseScreenKey.currentState?.scrollToTop();
         }

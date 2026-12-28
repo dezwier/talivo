@@ -17,6 +17,16 @@ class MockApi {
   /// The cards every `POST /dictionary` answers with.
   List<Map<String, dynamic>> dictionaryItems = [];
 
+  /// The card a lesson asked for by its id is about, with its one exercise; null: no lesson.
+  Map<String, dynamic>? lessonConcept;
+
+  /// The `concept_id` of each lesson asked for one card, oldest first.
+  List<int> get singleCardLessons => [
+        for (final request in requests)
+          if (request.url.path.endsWith('/lessons/generate'))
+            if ((jsonDecode(request.body) as Map<String, dynamic>)['concept_id'] case final int id) id,
+      ];
+
   /// The `filter_config` of each card list request, oldest first.
   List<Map<String, dynamic>> get listFilters => [
         for (final request in requests)
@@ -34,6 +44,7 @@ class MockApi {
   void reset() {
     requests.clear();
     dictionaryItems = [];
+    lessonConcept = null;
   }
 
   Future<http.Response> _answer(http.Request request) async {
@@ -54,7 +65,18 @@ class MockApi {
     } else if (path.endsWith('/dictionary/facet-counts')) {
       body = {'total_concepts_without_topic': 3};
     } else if (path.endsWith('/lessons/generate')) {
-      body = {'concepts': <Object>[], 'native_language': 'en', 'filtered_concepts_count': 0};
+      final asked = (jsonDecode(request.body) as Map<String, dynamic>)['concept_id'];
+      body = {
+        'concepts': [if (asked != null && lessonConcept != null) lessonConcept],
+        'native_language': 'en',
+        'filtered_concepts_count': 0,
+      };
+    } else if (path.endsWith('/lessons/generate-exercises') && lessonConcept != null) {
+      body = {
+        'exercises': [
+          {'id': 'ex-1', 'type': 'discovery', 'concept': lessonConcept},
+        ],
+      };
     } else if (path.endsWith('/leitner-distribution')) {
       body = {'language_code': 'it', 'distribution': <Object>[], 'new_concepts_count': 4};
     } else if (path.endsWith('/scripts')) {
