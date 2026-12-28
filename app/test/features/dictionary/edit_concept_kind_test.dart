@@ -3,12 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/common_widgets/kind_picker_row.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 
 import '../../support/cards_screen_harness.dart';
@@ -117,7 +120,105 @@ void main() {
         {'kind': 'sentences', 'dry_run': false},
       ]);
       final saved = api.requests.singleWhere((r) => r.method == 'PUT');
+      final move = api.requests.lastIndexWhere((r) => r.url.path.endsWith('/move-kind'));
+      expect(move, lessThan(api.requests.indexOf(saved)));
       expect(saved.body, contains('"topic_ids":[]'));
+      await closeApp(tester);
+    });
+  });
+
+  group('screen, saved from a list', () {
+    final card = PairedDictionaryItem(
+      conceptId: 4,
+      userId: 7,
+      kind: CardKind.words,
+      conceptTerm: 'house',
+      cards: [
+        DictionaryCard(
+          id: 40,
+          conceptId: 4,
+          languageCode: 'it',
+          translation: 'casa',
+          scriptTexts: [
+            DictionaryCardScriptText(
+              scriptCode: 'latn',
+              scriptName: 'Latin',
+              scriptType: 'alphabet',
+              isDefault: true,
+              learningOrder: 0,
+              text: 'casa',
+            ),
+          ],
+        ),
+      ],
+    );
+
+    /// Opens the editor as the lists do, and notes how many requests preceded each reload.
+    Future<List<int>> openFromList(WidgetTester tester) async {
+      final harness = harnessFor();
+      final reloads = <int>[];
+      harness.pendingCardsRefresh.attach(
+        CardKind.sentences,
+        PendingCardsListCallbacks(
+          onConceptReady: (_) async {},
+          onConceptPartialUpdate: (_) async {},
+          onRegisterPendingChrome: (_) {},
+          onCardsMoved: () async => reloads.add(api.requests.length),
+        ),
+      );
+      await harness.pump(
+        tester,
+        size: const Size(400, 1400),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => editConceptWithFeedback(context, card, onDelete: (_) async {}, refresh: () async {}),
+              child: const Text('edit'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('edit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(KindPickerRow), matching: find.text('Phrases')));
+      await tester.pump();
+      return reloads;
+    }
+
+    testWidgets('the lists load again after the card is saved and after its words are generated', (tester) async {
+      api.movePlan = {'moved_cards': 1, 'dropped_cards': 0, 'left_decks': <Object>[]};
+      final reloads = await openFromList(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'house'), 'home');
+      await tester.pump();
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await pumpHubFrames(tester);
+      await tester.tap(find.text('Move'));
+      await pumpHubFrames(tester);
+
+      final put = api.requests.indexWhere((r) => r.method == 'PUT');
+      final generate = api.requests.indexWhere((r) => r.url.path.endsWith('/lemma/generate'));
+      expect(put, isNonNegative);
+      expect(generate, greaterThan(put));
+      expect(reloads.where((at) => at > put), isNotEmpty);
+      expect(reloads.last, greaterThan(generate));
+      await closeApp(tester);
+    });
+
+    testWidgets('Cancel on the question writes and reloads nothing', (tester) async {
+      api.movePlan = {'moved_cards': 1, 'dropped_cards': 0, 'left_decks': <Object>[]};
+      final reloads = await openFromList(tester);
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await pumpHubFrames(tester);
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cancel')));
+      await pumpHubFrames(tester);
+
+      expect(api.bodiesTo('/concepts/4/move-kind'), [
+        {'kind': 'sentences', 'dry_run': true},
+      ]);
+      expect(api.requests.where((r) => r.method == 'PUT'), isEmpty);
+      expect(reloads, isEmpty);
       await closeApp(tester);
     });
   });

@@ -20,6 +20,9 @@ class TopicDrawerHeader extends StatelessWidget {
   final VoidCallback onCreatorTap;
   final bool hideTitleCount;
 
+  /// The user may move this deck to the other subject, which is done in its settings.
+  final bool canMove;
+
   const TopicDrawerHeader({
     super.key,
     required this.topic,
@@ -32,6 +35,7 @@ class TopicDrawerHeader extends StatelessWidget {
     this.onRemoveSharedTopic,
     required this.onCreatorTap,
     this.hideTitleCount = false,
+    this.canMove = false,
   });
 
   @override
@@ -195,36 +199,38 @@ class TopicDrawerHeader extends StatelessWidget {
       );
     }
 
-    if (canOpenMenu || topic.visibility == 'public') {
+    if (!canOpenMenu && topic.visibility == 'public') {
       badgeItems.add(
         SizedBox(
           width: 32,
           height: 32,
-          child: canOpenMenu
-              ? IconButton(
-                  icon: const Icon(Icons.more_vert, size: 20),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  visualDensity: const VisualDensity(
-                    horizontal: 0,
-                    vertical: 0,
-                  ),
-                  onPressed: onSettings,
-                  tooltip: AppLocalizations.of(context)!
-                      .topicsTopicSettingsTooltip,
-                )
-              : TopicSubscribeIconButton(
-                  compact: true,
-                  compactBoxSize: 36,
-                  compactIconSize: 24,
-                  userSubscribed: topic.userSubscribed == true,
-                  locked: topic.locked,
-                  isSubscribing: isSubscribing,
-                  onPressed: onFollowUnfollow,
-                ),
+          child: TopicSubscribeIconButton(
+            compact: true,
+            compactBoxSize: 36,
+            compactIconSize: 24,
+            userSubscribed: topic.userSubscribed == true,
+            locked: topic.locked,
+            isSubscribing: isSubscribing,
+            onPressed: onFollowUnfollow,
+          ),
+        ),
+      );
+    }
+
+    // An admin moves a deck of others from its settings, and keeps the follow button.
+    if (canOpenMenu || canMove) {
+      badgeItems.add(
+        SizedBox(
+          width: 32,
+          height: 32,
+          child: IconButton(
+            icon: const Icon(Icons.more_vert, size: 20),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            visualDensity: const VisualDensity(horizontal: 0, vertical: 0),
+            onPressed: onSettings,
+            tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
+          ),
         ),
       );
     }

@@ -235,6 +235,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
           updatedTerm: newTerm,
           updatedDescription: updatedDescription,
           updatedAttribution: updatedAttribution,
+          reloadLists: listReloadAfterMove(context, _controller),
           closeMessage: _buildCloseMessage(
             imageUpdated: imageUpdated,
             autoGenerateLanguages: autoGenerateLanguages,

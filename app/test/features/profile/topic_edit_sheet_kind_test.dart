@@ -19,12 +19,13 @@ Topic _deck({
   int createdBy = 7,
   bool? firstOwner = true,
   String visibility = 'private',
+  bool coOwner = true,
 }) =>
     Topic(
       id: 1,
       name: name,
       createdByUserId: createdBy,
-      userTopicOwner: true,
+      userTopicOwner: coOwner,
       userIsFirstTopicOwner: firstOwner,
       visibility: visibility,
       wordType: 'words',
@@ -93,6 +94,28 @@ void main() {
 
     await openSettings(tester, _deck(createdBy: 3, firstOwner: false), user: _admin);
     expect(tester.widget<KindPickerRow>(find.byType(KindPickerRow)).enabled, isTrue);
+    await closeApp(tester);
+  });
+
+  testWidgets('an admin who does not co-own the deck can move it, without editing it', (tester) async {
+    api.movePlan = {'moved_cards': 2, 'dropped_cards': 0, 'left_decks': <Object>[]};
+    await openSettings(tester, _deck(createdBy: 3, firstOwner: false, coOwner: false), user: _admin);
+    expect(find.byType(TextField), findsNothing);
+
+    await chooseSentencesAndSave(tester);
+    await tester.tap(find.text('Move'));
+    await pumpHubFrames(tester);
+
+    expect(api.bodiesTo('/topics/1/move-kind').last, {'kind': 'sentences', 'dry_run': false});
+    expect(api.requests.where((r) => r.method == 'PUT'), isEmpty);
+    expect(tester.widget<KindPickerRow>(find.byType(KindPickerRow)).value, CardKind.sentences);
+    await closeApp(tester);
+  });
+
+  testWidgets('a level deck has no picker', (tester) async {
+    await openSettings(tester, _deck(name: 'A1 Vocab', visibility: 'public'), user: _admin);
+
+    expect(find.byType(KindPickerRow), findsNothing);
     await closeApp(tester);
   });
 

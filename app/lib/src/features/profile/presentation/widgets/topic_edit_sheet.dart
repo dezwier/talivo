@@ -239,17 +239,6 @@ class TopicEditSheet extends StatelessWidget {
                         },
                       ),
                       const SizedBox(height: 12),
-                      if (kindNotifier != null) ...[
-                        ValueListenableBuilder<CardKind>(
-                          valueListenable: kindNotifier!,
-                          builder: (context, kind, _) => KindPickerRow(
-                            value: kind,
-                            onChanged: (value) => kindNotifier!.value = value,
-                            enabled: !isDeleting,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
                       if (canSetPublic) ...[
                         ValueListenableBuilder<String?>(
                           valueListenable: visibilityNotifier,
@@ -284,13 +273,27 @@ class TopicEditSheet extends StatelessWidget {
                           },
                         ),
                       ],
+                    ],
+                    // Also for an admin who may move the deck but not edit it.
+                    if (kindNotifier != null) ...[
+                      const SizedBox(height: 4),
+                      ValueListenableBuilder<CardKind>(
+                        valueListenable: kindNotifier!,
+                        builder: (context, kind, _) => KindPickerRow(
+                          value: kind,
+                          onChanged: (value) => kindNotifier!.value = value,
+                          enabled: !isDeleting,
+                        ),
+                      ),
+                    ],
+                    if (canEditTopic || kindNotifier != null) ...[
                       const SizedBox(height: 8),
                       StatefulBuilder(
                         builder: (context, setButtonState) {
                           return Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              FilledButton(
+                              if (!canEditTopic) const SizedBox.shrink() else FilledButton(
                                 onPressed: (isSavingLocally || isDeleting)
                                     ? null
                                     : () => onDelete(context),

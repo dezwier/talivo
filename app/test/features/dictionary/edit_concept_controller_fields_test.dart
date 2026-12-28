@@ -72,6 +72,29 @@ void main() {
       expect(controller.kindToMoveTo, isNull);
     });
 
+    test('each subject keeps the decks picked for it', () async {
+      final auth = AuthProvider()..debugSetCurrentUserForTest(createTestUser);
+      final decks = [
+        ownDeck(1, 'My words', CardKind.words),
+        ownDeck(3, 'More words', CardKind.words),
+        ownDeck(2, 'My sentences', CardKind.sentences),
+      ];
+      final topics = TopicsProvider(auth, fetchTopics: ({int? userId}) async => decks);
+      addTearDown(topics.dispose);
+      await Future<void>.delayed(Duration.zero);
+      final controller = EditConceptController(item: _card(), topicsProvider: topics, authProvider: auth);
+      addTearDown(controller.dispose);
+
+      controller.toggleTopic(decks[1]); // unsaved
+      controller.setKind(CardKind.sentences);
+      controller.toggleTopic(decks[2]);
+      controller.setKind(CardKind.words);
+      expect(controller.selectedTopics.map((t) => t.id), [1, 3]);
+
+      controller.setKind(CardKind.sentences);
+      expect(controller.selectedTopics.map((t) => t.id), [2]);
+    });
+
     test('after a move no old deck is sent back', () async {
       // Deck 8 is not one the user can pick, so it is kept on save.
       final controller = await controllerFor(_card(decks: [1, 8]));

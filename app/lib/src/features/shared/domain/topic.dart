@@ -66,6 +66,11 @@ class Topic {
   bool get isVocabPack =>
       isWordsDeck && visibility == 'public' && _packName.hasMatch(name.trim());
 
+  static final _levelName = RegExp(r'^([ABC][12](\.\d+)?\s+Vocab$|Vocab\s+[ABC][12]\s+-)', caseSensitive: false);
+
+  /// A public words deck with a level name, vocab packs included: it cannot change subject.
+  bool get isLevelDeck => isWordsDeck && visibility == 'public' && _levelName.hasMatch(name.trim());
+
   /// The order a list of this topic's cards asks the API for. Course order ('pack') gives a
   /// pack's words by their number and sentences by their date, old to new (the undated
   /// last); a user's own word deck stays alphabetical.

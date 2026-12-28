@@ -84,6 +84,10 @@ class EditConceptController extends ChangeNotifier {
   /// Where the card lives: as picked, and as saved.
   late CardKind _kind = item.kind;
   late CardKind _savedKind = item.kind;
+  bool _moved = false;
+
+  /// The decks picked under a subject, kept while the other one is shown.
+  final Map<CardKind, List<Topic>> _selectionByKind = {};
   DateTime? photoCreatedAt;
   PendingImageSelection? pendingImageSelection;
   bool isLoading = false;
@@ -210,6 +214,7 @@ class EditConceptController extends ChangeNotifier {
 
   void _onAuthChanged() {
     // Re-initialize selected topics when auth changes
+    _selectionByKind.clear();
     _initializeSelectedTopics();
     _updateTopics();
   }
@@ -219,24 +224,40 @@ class EditConceptController extends ChangeNotifier {
   /// The subject Save has to move the card to; null when it stays.
   CardKind? get kindToMoveTo => _kind == _savedKind ? null : _kind;
 
-  /// Its creator or an admin moves a card between Words and Phrases; one in a vocab pack stays.
+  /// Its creator or an admin moves a card between Words and Phrases; one in a level deck stays.
   bool get canMoveKind {
     final user = authProvider.currentUser;
     if (user == null || !(user.isAdmin || item.userId == user.id)) return false;
     final ids = {for (final topic in item.topics) topic['id']};
-    return !topicsProvider.topics.any((topic) => ids.contains(topic.id) && topic.isVocabPack);
+    return !topicsProvider.topics.any((topic) => ids.contains(topic.id) && topic.isLevelDeck);
   }
 
-  /// Offers the decks of [kind]; the card's own are selected again when it is back.
+  /// Offers the decks of [kind], with what was picked there before.
   void setKind(CardKind kind) {
     if (kind == _kind) return;
+    _selectionByKind[_kind] = selectedTopics;
     _kind = kind;
-    _initializeSelectedTopics();
+    final kept = _selectionByKind[kind];
+    if (kept != null) {
+      final offered = {for (final topic in _getUserTopics()) topic.id};
+      selectedTopics = [for (final topic in kept) if (offered.contains(topic.id)) topic];
+    } else if (_moved) {
+      selectedTopics = []; // the move took the card out of its decks
+    } else {
+      _initializeSelectedTopics();
+    }
     notifyListeners();
   }
 
+  /// Whether the card was moved since the editor opened.
+  bool get moved => _moved;
+
   /// The card was moved to the picked subject; the move took it out of its decks.
-  void markMoved() => _savedKind = _kind;
+  void markMoved() {
+    _savedKind = _kind;
+    _moved = true;
+    _selectionByKind.clear();
+  }
 
   /// The user's decks of the card's subject.
   List<Topic> _getUserTopics() {
@@ -253,7 +274,7 @@ class EditConceptController extends ChangeNotifier {
   /// are not dropped server-side.
   List<int> _preservedTopicIds() {
     // A move drops every old deck.
-    if (_kind != item.kind) return [];
+    if (_moved || _kind != item.kind) return [];
     final editableIds = _getUserTopics().map((topic) => topic.id).toSet();
     return item.topics
         .map((topicMap) => topicMap['id'])

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -26,8 +28,11 @@ Future<void> editConceptWithFeedback(
   int? notifyUserId,
 }) async {
   final result = await showEditConceptDrawer(context, item, onDelete: onDelete);
-  if (result?.success != true || !context.mounted) return;
-  final saved = result!;
+  if (result?.success != true) return;
+  // Before the mounted check: the lists are not this screen's.
+  unawaited(result!.reloadLists?.call());
+  if (!context.mounted) return;
+  final saved = result;
   onEditDoneWithoutRegen?.call();
   AppSnackbar.showSuccess(
     context,
@@ -62,6 +67,7 @@ Future<void> editConceptWithFeedback(
     AppSnackbar.showError(context, AppLocalizations.of(context)!.accountFailed);
   }).whenComplete(() {
     processingStore.removeEditInProgress(item.conceptId);
+    unawaited(saved.reloadLists?.call());
     if (!context.mounted) return;
     notificationStore?.refreshInBackground(authenticatedUserId: notifyUserId!);
     refresh();

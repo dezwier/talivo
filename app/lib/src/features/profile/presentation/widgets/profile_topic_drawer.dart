@@ -298,9 +298,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
         topic.createdByUserId == widget.currentUser.id;
   }
 
-  /// Its first owner or an admin moves a deck between Words and Phrases; a vocab pack stays.
+  /// Its first owner or an admin moves a deck between Words and Phrases; a level deck stays.
   bool _canMoveTopic(Topic topic) =>
-      !topic.isVocabPack &&
+      !topic.isLevelDeck &&
       (widget.currentUser.isAdmin || (topic.userIsFirstTopicOwner ?? topic.createdByUserId == widget.currentUser.id));
 
   bool _canEditTopic(Topic topic) {
@@ -396,6 +396,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 totalItems: _totalItems,
                 isSubscribing: _isSubscribing,
                 onSettings: _handleSettingsTap,
+                canMove: _canMoveTopic(topic),
                 onFollowUnfollow: _handleFollowUnfollow,
                 onRemoveSharedTopic: removeSharedTopicCallback(
                   topic: topic,

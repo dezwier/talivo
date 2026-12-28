@@ -16,7 +16,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
     final canEditTopic = _canEditTopic(_currentTopic!);
     final canShareTopic = _canShareTopic(_currentTopic!);
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
-    final kindNotifier = canEditTopic && _canMoveTopic(_currentTopic!)
+    final kindNotifier = _canMoveTopic(_currentTopic!)
         ? ValueNotifier<CardKind>(_currentTopic!.kind)
         : null;
     showModalBottomSheet<void>(
@@ -209,6 +209,11 @@ extension _TopicDrawerActions on _TopicDrawerState {
       proceed = await confirmKindMove(sheetContext, _currentTopic!.id, moveTo, isDeck: true);
       if (!proceed || !mounted || !sheetContext.mounted) return;
     }
+    // An admin who may not edit the deck only moves it.
+    if (!_canEditTopic(_currentTopic!)) {
+      if (moveTo != null) await _moveDeckOnly(moveTo);
+      return;
+    }
     _editVisibility = newVal;
     await _handleUpdateTopic(
       sheetContext,
@@ -216,6 +221,20 @@ extension _TopicDrawerActions on _TopicDrawerState {
       subtleSuccessFeedback: true,
       moveTo: moveTo,
     );
+  }
+
+  Topic _asKind(Topic topic, CardKind kind) => Topic.fromJson({...topic.toJson(), 'word_type': kind.apiValue});
+
+  Future<void> _moveDeckOnly(CardKind kind) async {
+    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+    if (!await moveDeckToKind(context, _currentTopic!, kind) || !mounted) return;
+    final moved = _asKind(_currentTopic!, kind);
+    _mutateState(() => _currentTopic = moved);
+    await topicsProvider.refresh();
+    widget.onTopicUpdated?.call(moved);
+    if (!mounted) return;
+    unawaited(_loadDictionaryItems());
+    AppSnackbar.showSuccessShort(context, AppLocalizations.of(context)!.topicsTopicUpdatedSuccess);
   }
 
   Future<void> _handleDeleteTopic(BuildContext dialogContext) async {
@@ -370,7 +389,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
         final moved = moveTo != null && await moveDeckToKind(context, updatedTopic, moveTo);
         if (!mounted) return;
         if (moved) {
-          updatedTopic = Topic.fromJson({...updatedTopic.toJson(), 'word_type': moveTo.apiValue});
+          updatedTopic = _asKind(updatedTopic, moveTo);
         }
         _mutateState(() {
           _currentTopic = updatedTopic;

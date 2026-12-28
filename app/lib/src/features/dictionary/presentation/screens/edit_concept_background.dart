@@ -27,6 +27,9 @@ class EditResult {
   final String? updatedAttribution;
   final String closeMessage;
 
+  /// Set when the save moved the card: loads the Cards lists again with what was written since.
+  final Future<void> Function()? reloadLists;
+
   const EditResult({
     required this.success,
     required this.phraseChanged,
@@ -38,6 +41,7 @@ class EditResult {
     this.updatedDescription,
     this.updatedAttribution,
     this.closeMessage = '',
+    this.reloadLists,
   });
 }
 
