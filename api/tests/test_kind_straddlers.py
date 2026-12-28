@@ -3,6 +3,7 @@
 import importlib.util
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -49,3 +50,13 @@ def test_straddlers_is_empty_when_no_card_is_in_both_kinds():
         _deck(session, "Mine", TopicWordType.SENTENCES, _concept(session, "sentence"))
 
         assert report.straddlers(session.connection()) == []
+
+
+def test_straddlers_counts_a_deck_without_a_kind_as_a_sentences_deck():
+    with Session(engine) as session:
+        shared = _concept(session, "shared")
+        _deck(session, "Words", TopicWordType.WORDS, shared)
+        legacy = _deck(session, "Legacy", TopicWordType.SENTENCES, shared)
+        session.connection().execute(text("UPDATE topic SET word_type = NULL WHERE id = :id"), {"id": legacy.id})
+
+        assert report.straddlers(session.connection()) == [(legacy.id, "Legacy", 1)]

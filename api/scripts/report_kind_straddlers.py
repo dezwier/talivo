@@ -15,6 +15,7 @@ import sqlalchemy as sa
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
+# A deck without a kind is a sentences deck, as in migration 248.
 _QUERY = sa.text(
     """
     SELECT sentences.id, sentences.name, COUNT(DISTINCT in_sentences.concept_id)
@@ -22,7 +23,7 @@ _QUERY = sa.text(
     JOIN topic AS sentences ON sentences.id = in_sentences.topic_id
     JOIN concept_topic AS in_words ON in_words.concept_id = in_sentences.concept_id
     JOIN topic AS words ON words.id = in_words.topic_id
-    WHERE sentences.word_type = 'sentences' AND words.word_type = 'words'
+    WHERE COALESCE(sentences.word_type, 'sentences') <> 'words' AND words.word_type = 'words'
     GROUP BY sentences.id, sentences.name
     ORDER BY sentences.id
     """
