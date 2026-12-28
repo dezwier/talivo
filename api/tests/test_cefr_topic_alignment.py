@@ -37,7 +37,7 @@ def test_admin_setting_cefr_attaches_matching_vocab_topic():
         session.refresh(admin)
 
         a1 = _public_vocab(session, "A1")
-        extra = Topic(name="Other deck", visibility=TopicVisibility.PRIVATE)
+        extra = Topic(name="Other deck", visibility=TopicVisibility.PRIVATE, word_type=TopicWordType.WORDS)
         session.add(extra)
         session.flush()
         concept = Concept(user_id=admin.id, term="hello", cefr=None)

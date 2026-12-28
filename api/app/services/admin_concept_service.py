@@ -7,13 +7,18 @@ from sqlalchemy import select
 from sqlmodel import Session
 
 from app.models.concept_topic import ConceptTopic
+from app.models.enums import CardKind
 from app.models.models import Concept, Lemma, Topic
 from app.schemas.concept import GenerateImageRequest
 from app.services.ai_model_service import current_model, model_order
 from app.services.concept_service.acl import user_can_edit_concept
-from app.services.concept_service.cefr_topics import align_concept_cefr_and_topics
+from app.services.concept_service.cefr_topics import align_concept_cefr_and_topics, level_deck_ids
 from app.services.concept_service.pack_twins import PackTwinError, check_pack_twin, pack_state
-from app.services.concept_service.topic_links import check_words_pack_holds_words, set_concept_topic_links
+from app.services.concept_service.topic_links import (
+    check_decks_match_kind,
+    check_words_pack_holds_words,
+    set_concept_topic_links,
+)
 from app.services.image_service.service import (
     generate_concept_image_logic,
     get_concept_image_url,
@@ -63,6 +68,17 @@ def _apply_concept_topic_ids_admin(
             raise ValueError(f"Topic with ID {tid} not found")
 
     set_concept_topic_links(session, concept_id, unique_ids)
+
+
+def _align_kind_with_decks(session: Session, concept: Concept) -> None:
+    """A card in a level deck is a words card, and all its decks are of its kind. Raises ValueError."""
+    session.flush()
+    topic_ids = session.scalars(
+        select(ConceptTopic.topic_id).where(ConceptTopic.concept_id == concept.id)
+    ).all()
+    if level_deck_ids(session, topic_ids):
+        concept.kind = CardKind.WORDS
+    check_decks_match_kind(session, concept.kind, sorted(topic_ids))
 
 
 def _optional_stripped(value: str | None) -> str | None:
@@ -145,6 +161,7 @@ def update_concept_admin(
     align_concept_cefr_and_topics(session, concept, cefr_is_authoritative=True)
     try:
         check_words_pack_holds_words(session, concept)
+        _align_kind_with_decks(session, concept)
     except ValueError:
         session.rollback()
         raise

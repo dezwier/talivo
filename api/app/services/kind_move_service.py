@@ -1,0 +1,126 @@
+"""Moving a card or a deck between the words and the sentences subject.
+
+A move changes the kind and the deck links only: lemmas and learning progress stay as they are.
+Each move is planned first and the plan applied unless it is a dry run, so what the user
+confirms is what happens.
+
+Errors: PermissionError (not the user's to move), LookupError (no such card or deck),
+ValueError (a level deck, or a card in one, cannot be moved).
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Optional
+
+from sqlmodel import Session, select
+
+from app.models.concept import Concept
+from app.models.concept_topic import ConceptTopic
+from app.models.enums import CardKind, TopicWordType
+from app.models.topic import Topic
+from app.models.user import User
+from app.schemas.kind_move import LeftDeck, MoveKindResponse
+from app.services.concept_service.cefr_topics import is_level_deck, level_deck_ids
+from app.services.concept_service.topic_links import deck_kind
+from app.services.topic_service.shared import user_is_first_owner
+
+
+@dataclass
+class _Plan:
+    kind: CardKind
+    deck: Optional[Topic] = None
+    cards: list[Concept] = field(default_factory=list)
+    unlinked: list[ConceptTopic] = field(default_factory=list)
+    dropped_cards: int = 0
+    # Deck id -> how many moved cards are taken out of it (the moved deck not counted).
+    left: Counter = field(default_factory=Counter)
+
+
+def move_card(
+    session: Session, user: User, concept_id: int, kind: CardKind, *, dry_run: bool
+) -> MoveKindResponse:
+    """Move a card to ``kind``; it leaves all its decks. For its creator or an admin."""
+    concept = session.get(Concept, concept_id)
+    if concept is None:
+        raise LookupError("Concept not found")
+    if not (user.is_admin or concept.user_id == user.id):
+        raise PermissionError("Only the card's creator can move it")
+    links = session.exec(select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)).all()
+    if level_deck_ids(session, [link.topic_id for link in links]):
+        raise ValueError("A card in a level deck cannot be moved")
+    plan = _Plan(kind)
+    if concept.kind != kind:
+        plan.cards.append(concept)
+        plan.unlinked.extend(links)
+        plan.left.update(link.topic_id for link in links)
+    return _finish(session, user, plan, dry_run=dry_run)
+
+
+def move_deck(
+    session: Session, user: User, topic_id: int, kind: CardKind, *, dry_run: bool
+) -> MoveKindResponse:
+    """Move a deck to ``kind``, with the cards the mover created (every card, for an admin); the
+    others only leave the deck. For its first owner or an admin."""
+    deck = session.get(Topic, topic_id)
+    if deck is None:
+        raise LookupError("Topic not found")
+    if not (user.is_admin or user_is_first_owner(session, topic_id, user.id)):
+        raise PermissionError("Only the deck's creator can move it")
+    if is_level_deck(deck):
+        raise ValueError("A level deck cannot be moved")
+    old_kind = deck_kind(deck)
+    if old_kind == kind:
+        return MoveKindResponse(kind=kind)
+
+    plan = _Plan(kind, deck=deck)
+    deck_links = session.exec(select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)).all()
+    for deck_link in deck_links:
+        concept = session.get(Concept, deck_link.concept_id)
+        links = session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == deck_link.concept_id)
+        ).all()
+        others = {
+            link.topic_id: session.get(Topic, link.topic_id) for link in links if link.topic_id != topic_id
+        }
+        own = user.is_admin or concept.user_id == user.id
+        if not own or any(is_level_deck(other) for other in others.values()):
+            plan.unlinked.append(deck_link)
+            plan.dropped_cards += 1
+            continue
+        plan.cards.append(concept)
+        for link in links:
+            if link.topic_id != topic_id and deck_kind(others[link.topic_id]) == old_kind:
+                plan.unlinked.append(link)
+                plan.left[link.topic_id] += 1
+    return _finish(session, user, plan, dry_run=dry_run)
+
+
+def _finish(session: Session, user: User, plan: _Plan, *, dry_run: bool) -> MoveKindResponse:
+    """Describe the plan, and apply it unless this is a dry run."""
+    response = MoveKindResponse(
+        kind=plan.kind,
+        moved_cards=len(plan.cards),
+        dropped_cards=plan.dropped_cards,
+        left_decks=[
+            LeftDeck(topic_id=topic_id, name=session.get(Topic, topic_id).name, cards=cards)
+            for topic_id, cards in sorted(plan.left.items())
+        ],
+    )
+    if dry_run:
+        return response
+    if plan.deck is not None:
+        plan.deck.word_type = TopicWordType(plan.kind.value)
+        session.add(plan.deck)
+    for concept in plan.cards:
+        concept.kind = plan.kind
+        concept.kind_suggestion = None
+        concept.updated_at = datetime.now(timezone.utc)
+        concept.updated_by_user_id = user.id
+        session.add(concept)
+    for link in plan.unlinked:
+        session.delete(link)
+    session.commit()
+    return response

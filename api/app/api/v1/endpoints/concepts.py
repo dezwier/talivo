@@ -23,7 +23,9 @@ from app.schemas.concept import (
     DailyQuotaResponse,
     UpdateConceptRequest,
 )
+from app.schemas.kind_move import MoveKindRequest, MoveKindResponse
 from app.services.ai_model_service import model_order
+from app.services import kind_move_service
 from app.services.card_setup_service import build_setup_status, check_can_start_setup
 from app.services.concept_service import (
     NOT_GIVEN,
@@ -225,6 +227,26 @@ def update_concept(
             status_code=status.HTTP_409_CONFLICT,
             detail="Failed to update concept: constraint violation"
         ) from e
+
+
+@router.post("/{concept_id}/move-kind", response_model=MoveKindResponse)
+def move_concept_kind(
+    concept_id: int,
+    request: MoveKindRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Move a card between the words and the sentences subject (its creator or an admin)."""
+    try:
+        return kind_move_service.move_card(
+            session, current_user, concept_id, request.kind, dry_run=request.dry_run
+        )
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e)) from e
+    except LookupError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
 
 @router.delete("/{concept_id}", status_code=status.HTTP_204_NO_CONTENT)

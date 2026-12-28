@@ -41,6 +41,7 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/topics", "post"),
     ("/api/v1/topics/{topic_id}", "get"),
     ("/api/v1/topics/{topic_id}", "put"),
+    ("/api/v1/topics/{topic_id}/move-kind", "post"),
     ("/api/v1/topics/{topic_id}/like", "post"),
     ("/api/v1/topics/{topic_id}/subscribe", "post"),
     ("/api/v1/topics/{topic_id}/share", "post"),
