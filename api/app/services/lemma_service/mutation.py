@@ -15,7 +15,7 @@ from app.services.concept_service import user_can_edit_concept
 from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
 from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
 from app.services.lemma_service.audio_clips import apply_audio
-from app.services.lemma_service.generation_context import load_lemma_generation_context
+from app.services.lemma_service.generation_context import LemmaGenerationContext
 from app.services.lemma_service.response import build_lemma_response
 from app.services.lemma_service.script import (
     build_default_script_text_subquery,
@@ -40,7 +40,7 @@ def _kind_value(raw) -> str:
 
 
 def entry_kind_for_new_lemma(session: Session, concept: Concept) -> LemmaEntryKind:
-    """Same kind LLM generation would use; never the bare column default.
+    """The kind the card's format gives it; never the bare column default.
 
     Typed editor creates do not classify. They copy the card's kind:
     sibling lemmas first, then ``concept.word_type`` (non-empty → word).
@@ -55,12 +55,7 @@ def entry_kind_for_new_lemma(session: Session, concept: Concept) -> LemmaEntryKi
         }
         if LemmaEntryKind.WORD.value in sibling_kinds:
             return LemmaEntryKind.WORD
-    term = (concept.term or "").strip() or "x"
-    context = load_lemma_generation_context(
-        session,
-        concept_id=concept.id,
-        term=term,
-    )
+    context = LemmaGenerationContext(term=concept.term, word_type=concept.word_type)
     return LemmaEntryKind.WORD if context.is_word else LemmaEntryKind.SENTENCE
 
 

@@ -15,17 +15,20 @@ from app.core.security import get_current_user, get_current_user_optional
 from app.models.enums import CardKind
 from app.models.models import User
 from app.schemas.concept import (
+    AnswerKindSuggestionsRequest,
+    AnswerKindSuggestionsResponse,
     CardSetupStatusResponse,
     ConceptCountResponse,
     ConceptResponse,
     CreateConceptOnlyRequest,
     CreateConceptOnlyResponse,
     DailyQuotaResponse,
+    KindSuggestion,
     UpdateConceptRequest,
 )
 from app.schemas.kind_move import MoveKindRequest, MoveKindResponse
-from app.services.ai_model_service import model_order
 from app.services import kind_move_service
+from app.services.ai_model_service import model_order
 from app.services.card_setup_service import build_setup_status, check_can_start_setup
 from app.services.concept_service import (
     NOT_GIVEN,
@@ -130,6 +133,29 @@ def create_concept_only(
             status_code=status.HTTP_409_CONFLICT,
             detail="Failed to create concept: constraint violation"
         ) from e
+
+
+@router.get("/kind-suggestions", response_model=list[KindSuggestion])
+def get_kind_suggestions(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """The caller's own cards the AI would put in the other subject, still to be answered."""
+    return kind_move_service.list_kind_suggestions(session, current_user)
+
+
+@router.post("/kind-suggestions/answer", response_model=AnswerKindSuggestionsResponse)
+def answer_kind_suggestions(
+    request: AnswerKindSuggestionsRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Move these cards as suggested, or keep them where they are; either way they are not asked
+    about again. Cards that are not the caller's or have no suggestion are skipped."""
+    moved = kind_move_service.answer_kind_suggestions(
+        session, current_user, request.concept_ids, accept=request.accept
+    )
+    return AnswerKindSuggestionsResponse(moved=moved)
 
 
 @router.get("/{concept_id}/card-setup-status", response_model=CardSetupStatusResponse)

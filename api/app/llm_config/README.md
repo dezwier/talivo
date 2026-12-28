@@ -12,8 +12,18 @@ Existing cards, saved versions and audio stay as they are until refreshed.
 | [breakdowns.yaml](breakdowns.yaml) | Evidence for usage notes, explanation language, exact sentence coverage and single vs batch output. |
 | [theory_catalog.yaml](theory_catalog.yaml) | CEFR progression, prerequisites, contrast with the learner's language, topic overlap, repetition and filling gaps. |
 | [theory_cards.yaml](theory_cards.yaml) | Rules, examples, tables, vocabulary, questions, distractors, answer keys, batch and retry instructions. |
+| [classify.yaml](classify.yaml) | What counts as a word and what as a sentence for a card a user makes, and its part of speech. |
 | [lemma_repairs.yaml](lemma_repairs.yaml) | Standalone pronunciation and grammatical description requests. |
 | [images.yaml](images.yaml) | Concept image instructions. Check visual sense, ambiguity and legibility at card size. |
+
+## Word or sentence
+
+A card made in the app has no part of speech. Before its first lemma,
+[classification.py](../services/lemma_service/classification.py) asks once, for all its languages,
+whether it is a word (and which part of speech) or a sentence. A word then gets the lemma prompt a
+level word gets; the lemma prompts themselves do not know about this step. When the verdict is not
+the kind the user made the card as, the app asks whether to move it. A failed call makes a sentence
+and is not repeated. Level words, and cards whose part of speech an admin set, are never classified.
 
 ## How to change a rule
 
@@ -36,7 +46,7 @@ still receive the general dictionary instructions. Sentence prompts skip the reg
    For theory, inspect a full level, a top-up, a batch and a retry. Validate the sample.
 3. Add a regression test. From the repo root run `make api-test` with the API environment
    active. For a quick pass from `api/`, run
-   `pytest tests/test_llm_config.py tests/test_word_details.py tests/test_grammar_breakdown_prompt.py tests/test_lemma_generation_batch.py tests/course/test_theory_catalog.py tests/course/test_card_generate.py`.
+   `pytest tests/test_llm_config.py tests/test_card_classification.py tests/test_word_details.py tests/test_grammar_breakdown_prompt.py tests/test_lemma_generation_batch.py tests/course/test_theory_catalog.py tests/course/test_card_generate.py`.
 4. Before a large refresh, compare a small fixed sample blind across old and new outputs.
    Record the commit, model, input mix, actual cost including retries, rejected items
    and serious errors by language and POS. Prioritize disagreements and review some
@@ -59,6 +69,8 @@ bump or extra model call is needed. Restart the API and workers together after e
 - Breakdowns use the language pair, word or sentence instructions, applicable variant
   note and response format. Catalogs include initial and top-up instructions per level.
   Theory cards distinguish single, batch and retry instructions, including the sample.
+- The word or sentence question has its own fingerprint (`classify_version`). It is not stored
+  with a card, and changing `classify.yaml` leaves every lemma's version as it is.
 - The fingerprint tracks instructions. Model selection, source content, database
   metadata changes, generated text, and unrelated YAML comments are outside its scope.
   It cannot detect a bad translation or reconstruct the original request.

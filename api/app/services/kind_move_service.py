@@ -10,6 +10,7 @@ ValueError (a level deck, or a card in one, cannot be moved, and a move never ma
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -22,10 +23,13 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import CardKind, TopicWordType
 from app.models.topic import Topic
 from app.models.user import User
+from app.schemas.concept import KindSuggestion
 from app.schemas.kind_move import LeftDeck, MoveKindResponse
 from app.services.concept_service.cefr_topics import is_level_deck, level_deck_ids
 from app.services.concept_service.topic_links import deck_kind
 from app.services.topic_service.shared import user_is_first_owner
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -99,6 +103,45 @@ def move_deck(
                 plan.unlinked.append(link)
                 plan.left[link.topic_id] += 1
     return _finish(session, user, plan, dry_run=dry_run)
+
+
+def list_kind_suggestions(session: Session, user: User) -> list[KindSuggestion]:
+    """The user's own cards the AI would put in the other kind (``lemma_service.classification``)."""
+    cards = session.exec(
+        select(Concept)
+        .where(
+            Concept.user_id == user.id,
+            Concept.kind_suggestion.is_not(None),
+            Concept.kind_suggestion != Concept.kind,
+        )
+        .order_by(Concept.id)
+    ).all()
+    return [
+        KindSuggestion(concept_id=card.id, term=card.term, kind=card.kind, suggested_kind=card.kind_suggestion)
+        for card in cards
+    ]
+
+
+def answer_kind_suggestions(session: Session, user: User, concept_ids: list[int], *, accept: bool) -> int:
+    """Move the user's own cards as suggested, or not; the suggestion goes either way. Cards
+    without one are skipped. Returns how many cards moved."""
+    cards = session.exec(
+        select(Concept).where(
+            Concept.id.in_(concept_ids), Concept.user_id == user.id, Concept.kind_suggestion.is_not(None)
+        )
+    ).all()
+    moved = 0
+    for card in cards:
+        if accept:
+            try:
+                moved += move_card(session, user, card.id, CardKind(card.kind_suggestion), dry_run=False).moved_cards
+            except ValueError as error:  # a card in a level deck stays there
+                logger.info("Suggested move of concept %s refused: %s", card.id, error)
+        # A move clears it too, but not when the card already is of that kind.
+        card.kind_suggestion = None
+        session.add(card)
+    session.commit()
+    return moved
 
 
 def _finish(session: Session, user: User, plan: _Plan, *, dry_run: bool) -> MoveKindResponse:

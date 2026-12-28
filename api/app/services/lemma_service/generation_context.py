@@ -41,7 +41,17 @@ def load_lemma_generation_context(
     description: Optional[str] = None,
     attribution: Optional[str] = None,
 ) -> LemmaGenerationContext:
-    """Merge request fields with concept metadata when concept_id is set."""
+    """Merge request fields with concept metadata when concept_id is set.
+
+    A card made in the app is classified first (word or sentence, one model call for all its
+    languages), which commits ``session``.
+    """
+    if concept_id is not None:
+        # Imported late: classification needs the lemma service, which needs the prompts, which need this.
+        from app.services.lemma_service.classification import ensure_card_classified
+
+        ensure_card_classified(session, concept_id)
+
     resolved_term = (term or "").strip()
     resolved_description = (description or "").strip() or None
     resolved_attribution = (attribution or "").strip() or None

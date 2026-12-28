@@ -66,6 +66,10 @@ def _instructions(family, *scope):
         if mode == "batch":
             return [card.BATCH_PROMPT, card._ENTRY, card._sample()]
         return [card.CARD_PROMPT, card._sample(), card.repair_suffix([]) if mode == "retry" else ""]
+    if family == "classify":
+        from app.services.lemma_service.classification import classify_instructions
+
+        return [classify_instructions()]
     raise ValueError(f"Unknown prompt family {family}")
 
 
@@ -91,6 +95,10 @@ def catalog_version(level: str) -> str:
 
 def card_version(mode: str = "single") -> str:
     return _version("card", mode)
+
+
+def classify_version() -> str:
+    return _version("classify")
 
 
 def prompt_status(version: str | None) -> str:

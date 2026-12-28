@@ -160,6 +160,8 @@ def generate_lemmas_batched_sync(
         if language is None:
             raise ValueError(f"Invalid language code: {language_code}")
         scripts = build_script_prompt_metadata(session, language_code)
+    # A session of its own: loading a context can commit, which would expire ``language``.
+    with Session(engine) as session:
         contexts = [
             (
                 card.concept_id,

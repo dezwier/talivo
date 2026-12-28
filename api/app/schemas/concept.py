@@ -99,6 +99,23 @@ class CardSetupStatusResponse(BaseModel):
     quota_consumed: bool = False
 
 
+class KindSuggestion(BaseModel):
+    """A card the AI finds to be of the other kind: the user is asked whether to move it."""
+    concept_id: int
+    term: str
+    kind: CardKind
+    suggested_kind: CardKind
+
+
+class AnswerKindSuggestionsRequest(BaseModel):
+    concept_ids: List[int]
+    accept: bool
+
+
+class AnswerKindSuggestionsResponse(BaseModel):
+    moved: int
+
+
 class DailyQuotaResponse(BaseModel):
     """Daily creation quota (concepts per day, UTC)."""
     created_today: int = Field(..., description="Concepts created today")

@@ -116,3 +116,30 @@ def test_prompt_versions_follow_the_relevant_instructions(monkeypatch):
             assert v.prompt_status(unchanged) == "current"
     finally:
         v._version.cache_clear()
+
+
+def test_classify_prompt_and_its_version_stand_apart_from_the_lemmas(monkeypatch):
+    from app.llm_config import versions as v
+    from app.services.lemma_service import classification
+    from app.services.lemma_service.service import ALLOWED_POS_ENGLISH
+
+    prompt = classification.build_classify_prompt("look up", "To search for information")
+    _rendered(prompt)
+    allowed = re.search(r'"pos": "(.*?)" or null', prompt).group(1).split(" | ")
+    assert sorted(allowed) == sorted(ALLOWED_POS_ENGLISH)
+    assert "look up" in prompt and "To search for information" in prompt
+    assert prompt.count("Return ONLY") == 1
+
+    lemmas = [
+        v.lemma_version("lt", LemmaGenerationContext("test", word_type=pos), True, False)
+        for pos in ("verb", "noun", None)
+    ]
+    classify = v.classify_version()
+    assert v.prompt_status(classify) == "current"
+    try:
+        monkeypatch.setitem(classification._CLASSIFY, "role", "new role")
+        v._version.cache_clear()  # simulate a worker restart
+        assert v.prompt_status(classify) == "outdated"
+        assert {v.prompt_status(lemma) for lemma in lemmas} == {"current"}
+    finally:
+        v._version.cache_clear()
