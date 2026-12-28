@@ -39,6 +39,10 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
   - `user_id`: Owner (required)
   - `term`: English (British) term (mandatory)
   - `description`: Concept description
+  - `kind`: `words` or `sentences`, where the card lives (not null, default `sentences`)
+  - `kind_suggestion`: Optional `words` or `sentences`, the kind the user is asked to move the card to
+  - `needs_classification`: The card's kind has still to be checked (not null, default false)
+  - `word_type`: Part of speech. Kind is where the card lives, format (`word_type`, `lemma.entry_kind`) what its text is; a sentences card can have a part of speech
   - `attribution`: Optional e.g. photo credit
   - `photo_created_at`: When the photo was taken (EXIF or manual)
   - `image_mtime`: Unix seconds when the concept JPEG exists in R2; null = no image

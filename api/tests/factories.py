@@ -6,13 +6,25 @@ Helpers that take a session commit in it; `make_user` without one opens its own.
 from __future__ import annotations
 
 import uuid
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.core.security import create_access_token
-from app.models.models import Concept, Language, LanguageScript, Lemma, LemmaScript, Script, User, UserLemmaScript
+from app.models.models import (
+    Concept,
+    ConceptTopic,
+    Language,
+    LanguageScript,
+    Lemma,
+    LemmaScript,
+    Script,
+    Topic,
+    User,
+    UserLemmaScript,
+    UserTopic,
+)
 
 
 def bearer(user: User | int) -> dict:
@@ -138,3 +150,27 @@ def make_card(session: Session, *, user_id: int, term: str, language_code: str =
     session.add(card)
     session.flush()
     return card
+
+
+def make_topic(session: Session, *, owner: User, name: str, word_type: str = "sentences",
+               visibility: str = "private") -> Topic:
+    """A deck and its owner's link to it."""
+    topic = Topic(name=name, word_type=word_type, visibility=visibility)
+    session.add(topic)
+    session.flush()
+    session.add(UserTopic(user_id=owner.id, topic_id=topic.id, owner=True))
+    session.commit()
+    session.refresh(topic)
+    return topic
+
+
+def make_concept(session: Session, *, user_id: Optional[int], term: str, kind: str = "sentences",
+                 word_type: Optional[str] = None, topic_ids: Sequence[int] = ()) -> Concept:
+    """A card without lemmas, in these decks; `word_type` is its part of speech."""
+    concept = Concept(user_id=user_id, term=term, kind=kind, word_type=word_type)
+    session.add(concept)
+    session.flush()
+    session.add_all(ConceptTopic(concept_id=concept.id, topic_id=topic_id) for topic_id in topic_ids)
+    session.commit()
+    session.refresh(concept)
+    return concept

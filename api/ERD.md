@@ -51,6 +51,9 @@ erDiagram
         int user_id FK
         string term
         string description
+        string kind
+        string kind_suggestion
+        boolean needs_classification
         string attribution
         datetime photo_created_at
         datetime created_at

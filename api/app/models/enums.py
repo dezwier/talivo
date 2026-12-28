@@ -26,6 +26,15 @@ class TopicWordType(str, Enum):
     SENTENCES = "sentences"
 
 
+class CardKind(str, Enum):
+    """Where a card lives: the Words subject or the sentence cards (Phrases).
+
+    Not its format: a card's part of speech (`concept.word_type`) stays whatever it is.
+    """
+    WORDS = "words"
+    SENTENCES = "sentences"
+
+
 class TopicShareStatus(str, Enum):
     """Share request status for user-topic relation."""
     NONE = "none"
