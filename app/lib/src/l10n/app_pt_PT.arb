@@ -49,7 +49,7 @@
   "authLanguageOnboardingTitle": "Os teus idiomas",
   "authLanguageOnboardingSubtitle": "Diz-nos que língua falas e qual queres aprender. Podes mudar a qualquer momento.",
   "appTourLanguage": "Boas-vindas ao Talivo!\n\nEsta bandeira é a língua que estás a aprender. Toca-lhe para trocar quando quiseres.",
-  "appTourCards": "Cartões reúne todos os cartões que podes aprender, cada um com imagem, tradução, som e gramática. Explora, pesquisa ou cria os teus.",
+  "appTourCards": "Em Cartões encontras tudo o que podes aprender, com imagem, tradução, som e gramática. Explora, pesquisa ou cria os teus.",
   "appTourLearn": "Em Aprender estudas os teus cartões. Lições curtas e revisões fazem cada cartão subir até o saberes de cor.",
   "appTourStartLearning": "A tua jornada começa aqui: aprende {count, plural, =1{a tua primeira palavra} other{as tuas primeiras {count} palavras}}.",
   "authLanguageOnboardingNativeQuestion": "Qual é a tua língua nativa?",
