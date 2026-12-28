@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
+from app.models.enums import CardKind
 from app.models.topic import Topic
 from app.services.concept_service.cefr_topics import level_deck_ids
 
@@ -23,6 +24,22 @@ def set_concept_topic_links(session: Session, concept_id: int, topic_ids: Iterab
     kept = {int(link.topic_id) for link in existing}
     for topic_id in sorted(wanted - kept):
         session.add(ConceptTopic(concept_id=concept_id, topic_id=topic_id))
+
+
+def deck_kind(topic: Topic) -> CardKind:
+    """The kind of cards a deck holds; a deck without one is a sentences deck."""
+    return CardKind(topic.word_type or CardKind.SENTENCES)
+
+
+def check_decks_match_kind(session: Session, kind: CardKind, topic_ids: Iterable[int]) -> None:
+    """A deck holds one kind of card: refuse a deck of the other kind. Raises ValueError."""
+    card_kind = CardKind(kind)
+    for topic_id in topic_ids:
+        topic = session.get(Topic, topic_id)
+        if topic is not None and deck_kind(topic) != card_kind:
+            raise ValueError(
+                f'A {card_kind.value} card cannot be in the {deck_kind(topic).value} deck "{topic.name}"'
+            )
 
 
 def check_words_pack_holds_words(session: Session, concept: Concept) -> None:

@@ -12,9 +12,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
-from app.models.models import Concept
+from app.models.enums import CardKind
+from app.models.models import Concept, Topic
 from app.schemas.concept import ConceptResponse
-from app.services.concept_service.topic_links import check_words_pack_holds_words, set_concept_topic_links
+from app.services.concept_service.topic_links import (
+    check_decks_match_kind,
+    check_words_pack_holds_words,
+    deck_kind,
+    set_concept_topic_links,
+)
 from app.services.filter_service.queries import apply_user_id_filter
 from app.services.image_service.versions import concept_image_urls
 from app.utils.text_utils import ensure_description_capitalized
@@ -41,14 +47,20 @@ def create_concept_with_topics(
     attribution: Optional[str] = None,
     topic_ids: Optional[List[int]] = None,
     photo_created_at: Optional[datetime] = None,
+    kind: Optional[CardKind] = None,
 ) -> Concept:
-    """Create a concept and associate it with topics."""
+    """Create a concept and associate it with topics. Without a ``kind`` the card takes that of
+    its decks (sentences when it has none)."""
     term_stripped = term.strip()
     if not term_stripped:
         raise ValueError("Term cannot be empty")
 
     if topic_ids:
         validate_user_can_assign_to_topics(session, topic_ids, user_id)
+        if kind is None:
+            # Decks that disagree fail the check below, as a deck of the other kind would.
+            kind = deck_kind(session.get(Topic, topic_ids[0]))
+        check_decks_match_kind(session, kind, topic_ids)
 
     # Naive UTC so daily count uses same timebase; prevents device time cheating.
     now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -61,6 +73,8 @@ def create_concept_with_topics(
         user_id=user_id,
         photo_created_at=photo_created_at,
         created_at=now_utc,
+        kind=kind or CardKind.SENTENCES,
+        needs_classification=True,
     )
 
     session.add(concept)
@@ -162,6 +176,7 @@ def update_concept_logic(
         new_topic_ids = final_topic_ids - existing_topic_ids
         if new_topic_ids:
             validate_user_can_assign_to_topics(session, list(new_topic_ids), user_id)
+        check_decks_match_kind(session, concept.kind, sorted(final_topic_ids))
 
         set_concept_topic_links(session, concept.id, final_topic_ids)
         align_concept_cefr_and_topics(

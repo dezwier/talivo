@@ -9,7 +9,7 @@ from sqlalchemy import and_, func, or_
 from sqlmodel import Session, select
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.models.enums import TopicShareStatus
+from app.models.enums import TopicShareStatus, TopicWordType
 from app.models.models import ConceptTopic, Topic, User
 from app.models.user_notification import UserNotification
 from app.models.user_topic import UserTopic
@@ -338,7 +338,7 @@ def build_topic_response(
         created_by_username=created_by_username,
         created_by_user=created_by_user,
         visibility=topic.visibility,
-        word_type=topic.word_type,
+        word_type=topic.word_type or TopicWordType.SENTENCES,
         liked_count=liked_count,
         subscribed_count=subscribed_count,
         shared_with_users_count=shared_with_users_count,
@@ -354,6 +354,11 @@ def build_topic_response(
         ),
         created_at=topic.created_at,
     )
+
+
+def of_word_type(word_type: TopicWordType):
+    """SQL condition: decks of this kind. A deck without one is a sentences deck."""
+    return func.coalesce(Topic.word_type, TopicWordType.SENTENCES.value) == word_type.value
 
 
 def delete_topic_rows(session: Session, topic: Topic) -> None:

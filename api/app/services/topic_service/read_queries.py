@@ -15,6 +15,7 @@ from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicsResponse
 from app.services.topic_service.shared import (
     build_topic_response,
+    of_word_type,
     owner_membership_effective_clause,
     precompute_topic_list_data,
 )
@@ -31,6 +32,11 @@ def vocab_pack_order():
         func.lower(Topic.name).asc(),
         Topic.id.asc(),
     )
+
+
+def _kind_conditions(word_type: Optional[TopicWordType]) -> list:
+    """The ``where`` conditions of an optional deck kind filter."""
+    return [] if word_type is None else [of_word_type(word_type)]
 
 
 def build_topics_query(
@@ -77,10 +83,10 @@ def build_topics_query(
         .having(func.min(UserTopic.user_id) == user_id)
     )
 
+    of_kind = _kind_conditions(word_type)
+
     if only_public:
-        conditions = [Topic.visibility == TopicVisibility.PUBLIC]
-        if word_type is not None:
-            conditions.append(Topic.word_type == word_type)
+        conditions = [Topic.visibility == TopicVisibility.PUBLIC, *of_kind]
         query = select(Topic).where(*conditions).outerjoin(subq, Topic.id == subq.c.topic_id)
         if word_type == TopicWordType.WORDS:
             return query.order_by(*vocab_pack_order())
@@ -95,7 +101,7 @@ def build_topics_query(
             return None
         query = (
             select(Topic)
-            .where(Topic.id.in_(first_owner_topic_ids_subq))
+            .where(Topic.id.in_(first_owner_topic_ids_subq), *of_kind)
             .outerjoin(subq, Topic.id == subq.c.topic_id)
             .outerjoin(ctq, Topic.id == ctq.c.topic_id)
         )
@@ -120,7 +126,7 @@ def build_topics_query(
     if user_id is None:
         return (
             select(Topic)
-            .where(Topic.visibility == TopicVisibility.PUBLIC)
+            .where(Topic.visibility == TopicVisibility.PUBLIC, *of_kind)
             .outerjoin(subq, Topic.id == subq.c.topic_id)
             .order_by(
                 func.coalesce(subq.c.sub_cnt, 0).desc(),
@@ -152,7 +158,7 @@ def build_topics_query(
         conditions.append(Topic.id.in_(borrowed_topic_ids))
     return (
         select(Topic)
-        .where(or_(*conditions))
+        .where(or_(*conditions), *of_kind)
         .outerjoin(subq, Topic.id == subq.c.topic_id)
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
         .order_by(
@@ -197,6 +203,7 @@ def query_shared_with_me(
     current_user: User,
     limit: Optional[int],
     offset: int,
+    word_type: Optional[TopicWordType] = None,
 ) -> TopicsResponse:
     """Topics other users have shared with the current user (excluding own)."""
     ctq = (
@@ -218,7 +225,7 @@ def query_shared_with_me(
                 UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             ),
         )
-        .where(~Topic.id.in_(owned_by_me))
+        .where(~Topic.id.in_(owned_by_me), *_kind_conditions(word_type))
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
         .order_by(func.coalesce(ctq.c.concept_cnt, 0).desc(), Topic.id.asc())
     )
@@ -244,9 +251,11 @@ def query_your_islands(
     current_user: User,
     limit: int,
     offset: int,
+    word_type: Optional[TopicWordType] = None,
 ) -> TopicsResponse:
     """Merged list of own public, shared-with-me, and own private topic islands."""
     user_id = current_user.id
+    of_kind = _kind_conditions(word_type)
     subq = (
         select(UserTopic.topic_id, func.count().label("sub_cnt"))
         .where(UserTopic.subscribed == True)  # noqa: E712
@@ -268,7 +277,7 @@ def query_your_islands(
             func.coalesce(ctq.c.concept_cnt, 0).label("sort2"),
         )
         .select_from(Topic)
-        .where(Topic.id.in_(owned_topic_ids_subq), Topic.visibility == TopicVisibility.PUBLIC)
+        .where(Topic.id.in_(owned_topic_ids_subq), Topic.visibility == TopicVisibility.PUBLIC, *of_kind)
         .outerjoin(subq, Topic.id == subq.c.topic_id)
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
     ).all()
@@ -284,7 +293,7 @@ def query_your_islands(
                 UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
             ),
         )
-        .where(~Topic.id.in_(owned_topic_ids_subq))
+        .where(~Topic.id.in_(owned_topic_ids_subq), *of_kind)
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
     ).all()
     shared_flag = (
@@ -305,7 +314,7 @@ def query_your_islands(
             func.coalesce(ctq.c.concept_cnt, 0).label("sort2"),
         )
         .select_from(Topic)
-        .where(Topic.id.in_(owned_topic_ids_subq), Topic.visibility == TopicVisibility.PRIVATE)
+        .where(Topic.id.in_(owned_topic_ids_subq), Topic.visibility == TopicVisibility.PRIVATE, *of_kind)
         .outerjoin(shared_flag, Topic.id == shared_flag.c.topic_id)
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
     ).all()

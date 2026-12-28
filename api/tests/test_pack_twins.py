@@ -68,7 +68,7 @@ def _pack(session: Session, name: str) -> Topic:
 
 def _card(session: Session, term: str, word_type: str, forms: dict[str, str], topic: Topic | None = None,
           *, position: int = 1) -> Concept:
-    concept = Concept(term=term, word_type=word_type, cefr="A1" if topic else None)
+    concept = Concept(term=term, word_type=word_type, cefr="A1" if topic else None, kind="words")
     session.add(concept)
     session.flush()
     for language, text in forms.items():
@@ -139,7 +139,7 @@ def test_a_save_that_names_another_pack_of_the_level_leaves_the_card_in_its_pack
         a1_3, a1_4, b1_5 = _pack(session, "A1.3 Vocab"), _pack(session, "A1.4 Vocab"), _pack(session, "B1.5 Vocab")
         heavy = _card(session, "heavy", "adjective", {"lt": "sunkus"}, a1_4, position=45)
         _card(session, "heavy", "adjective", {}, b1_5)  # an older twin in another level
-        deck = Topic(name="Mine", visibility=TopicVisibility.PUBLIC)
+        deck = Topic(name="Mine", visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.WORDS)
         session.add(deck)
         session.commit()
 

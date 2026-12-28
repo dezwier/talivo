@@ -41,7 +41,7 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 def get_topics(
     only_own: bool = False,
     only_public: bool = False,
-    word_type: Optional[TopicWordType] = Query(None, description="Filter public topics by deck kind (words or sentences)"),
+    word_type: Optional[TopicWordType] = Query(None, description="Filter by deck kind (words or sentences)"),
     limit: Optional[int] = Query(None, ge=1, le=100, description="Max items to return; when set, response includes total"),
     offset: int = Query(0, ge=0, description="Number of items to skip (used with limit)"),
     current_user: Optional[User] = Depends(get_current_user_optional),
@@ -69,12 +69,13 @@ def get_topics(
 def get_shared_with_me_topics(
     limit: Optional[int] = Query(None, ge=1, le=100, description="Max items to return"),
     offset: int = Query(0, ge=0, description="Number of items to skip"),
+    word_type: Optional[TopicWordType] = Query(None, description="Filter by deck kind (words or sentences)"),
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     """Get topics that other users have shared with the current user."""
     return query_shared_with_me(
-        session=session, current_user=current_user, limit=limit, offset=offset
+        session=session, current_user=current_user, limit=limit, offset=offset, word_type=word_type
     )
 
 
@@ -82,12 +83,13 @@ def get_shared_with_me_topics(
 def get_your_topic_islands(
     limit: int = Query(3, ge=1, le=100, description="Max items to return"),
     offset: int = Query(0, ge=0, description="Number of items to skip"),
+    word_type: Optional[TopicWordType] = Query(None, description="Filter by deck kind (words or sentences)"),
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     """Get merged list of own public, shared-with-me, and own private topic islands."""
     return query_your_islands(
-        session=session, current_user=current_user, limit=limit, offset=offset
+        session=session, current_user=current_user, limit=limit, offset=offset, word_type=word_type
     )
 
 

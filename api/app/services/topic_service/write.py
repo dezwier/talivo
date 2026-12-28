@@ -20,6 +20,7 @@ from app.services.topic_service.quota import get_owned_topic_count, get_topic_is
 from app.services.topic_service.shared import (
     build_topic_response,
     delete_topic_rows,
+    of_word_type,
     require_first_topic_owner,
     require_topic,
     user_owns_topic,
@@ -86,8 +87,12 @@ def create_topic(
         UserTopic.user_id == current_user.id,
         UserTopic.owner == True,  # noqa: E712
     )
+    word_type = request.word_type or TopicWordType.SENTENCES
+    # The same name in the other kind is another deck.
     existing_topic = session.exec(
-        select(Topic).where(func.lower(Topic.name) == topic_name_lower, Topic.id.in_(owned_topic_ids))
+        select(Topic).where(
+            func.lower(Topic.name) == topic_name_lower, Topic.id.in_(owned_topic_ids), of_word_type(word_type)
+        )
     ).first()
     if existing_topic:
         return build_topic_response(existing_topic, session, current_user)
@@ -104,8 +109,6 @@ def create_topic(
     visibility = request.visibility or TopicVisibility.PRIVATE
     if not is_admin and visibility == TopicVisibility.PUBLIC:
         visibility = TopicVisibility.PRIVATE
-
-    word_type = TopicWordType.SENTENCES
 
     topic = Topic(
         name=topic_name_stripped,

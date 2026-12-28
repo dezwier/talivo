@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, Any, List, Optional
 
 from pydantic import BaseModel, Field, computed_field
 
+from app.models.enums import CardKind
+
 if TYPE_CHECKING:
     from app.schemas.lemma import LemmaWithUserDataResponse
 
@@ -20,6 +22,7 @@ class ConceptResponse(BaseModel):
     photo_created_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    kind: CardKind
 
     # Assembled in service/response layer; schemas stay pure DTOs.
     image_url: Optional[str] = None
@@ -70,6 +73,7 @@ class CreateConceptOnlyRequest(BaseModel):
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
     user_id: Optional[int] = Field(None, description="User ID who created the concept (server uses authenticated user)")
     photo_created_at: Optional[datetime] = None
+    kind: Optional[CardKind] = Field(None, description="words or sentences; omitted: the kind of the topics")
 
 
 class CreateConceptOnlyResponse(BaseModel):
@@ -142,6 +146,7 @@ class PairedDictionaryItem(BaseModel):
     topic_icon: Optional[str] = None
     topics: List[dict[str, Any]] = Field(default_factory=list)  # List of topic info dicts with id, name, icon
     word_type: Optional[str] = Field(None, description="Concept POS (noun, verb, …)")
+    kind: str = Field(..., description="words or sentences: where the card lives")
 
     # Backward compatibility: computed field for topic_id (returns first topic_id if any)
     @computed_field

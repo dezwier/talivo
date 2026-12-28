@@ -139,8 +139,8 @@ def test_get_topics_public_filters_by_word_type(client: TestClient):
     assert words_id not in sentences_ids
 
 
-def test_post_topic_defaults_word_type_to_sentences(client: TestClient, test_user, auth_headers: dict):
-    """POST /api/v1/topics always sets word_type to sentences for user-created topics."""
+def test_post_topic_takes_word_type_and_defaults_to_sentences(client: TestClient, test_user, auth_headers: dict):
+    """POST /api/v1/topics makes a sentences deck unless word_type says words."""
     user, _ = test_user
     response = client.post(
         "/api/v1/topics",
@@ -156,10 +156,10 @@ def test_post_topic_defaults_word_type_to_sentences(client: TestClient, test_use
     assert response.status_code == 201
     assert response.json()["word_type"] == "sentences"
 
-    override_response = client.post(
+    words_response = client.post(
         "/api/v1/topics",
         json={
-            "name": f"Override Word Type {uuid.uuid4().hex[:8]}",
+            "name": f"Words Deck {uuid.uuid4().hex[:8]}",
             "description": "Desc",
             "icon": None,
             "user_id": user.id,
@@ -168,8 +168,8 @@ def test_post_topic_defaults_word_type_to_sentences(client: TestClient, test_use
         },
         headers=auth_headers,
     )
-    assert override_response.status_code == 201
-    assert override_response.json()["word_type"] == "sentences"
+    assert words_response.status_code == 201
+    assert words_response.json()["word_type"] == "words"
 
 
 def test_get_topics_with_auth_returns_200(client: TestClient, auth_headers: dict):

@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
-from app.models.enums import TopicVisibility, TopicWordType
+from app.models.enums import CardKind, TopicVisibility, TopicWordType
 from app.models.topic import Topic
 from app.models.user_topic import UserTopic
 from app.services.admin_concept_service import update_concept_admin
@@ -120,7 +120,7 @@ def test_app_assigning_cefr_topic_sets_cefr():
             create_concept_with_topics(session, term="tree", user_id=user.id, topic_ids=[a1.id])
         assert session.exec(select(Concept).where(Concept.term == "tree")).first() is None
 
-        concept = create_concept_with_topics(session, term="tree", user_id=user.id, topic_ids=[])
+        concept = create_concept_with_topics(session, term="tree", user_id=user.id, topic_ids=[], kind=CardKind.WORDS)
         concept.word_type = "noun"
         session.add(concept)
         session.commit()
@@ -132,7 +132,7 @@ def test_app_removing_cefr_topic_clears_cefr():
     with Session(engine) as session:
         user = make_user(session, username="cefr_app2", email="cefr_app2@example.com")
         a1 = _public_vocab(session, "A1")
-        other = Topic(name="My sentences", visibility=TopicVisibility.PRIVATE)
+        other = Topic(name="My words", visibility=TopicVisibility.PRIVATE, word_type=TopicWordType.WORDS)
         session.add(other)
         session.flush()
         session.add(UserTopic(user_id=user.id, topic_id=a1.id, owner=True))

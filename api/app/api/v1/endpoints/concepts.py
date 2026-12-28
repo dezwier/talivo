@@ -101,6 +101,7 @@ def create_concept_only(
             attribution=request.attribution,
             topic_ids=request.topic_ids,
             photo_created_at=request.photo_created_at,
+            kind=request.kind,
         )
         session.commit()
         analytics.track(current_user.id, "card_created")

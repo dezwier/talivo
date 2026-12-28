@@ -53,6 +53,7 @@ class CreateTopicRequest(BaseModel):
     icon: Optional[str] = None
     user_id: int  # Keep as user_id for backward compatibility in API, maps to created_by_user_id
     visibility: Optional[TopicVisibility] = TopicVisibility.PRIVATE
+    word_type: Optional[TopicWordType] = None  # omitted: a sentences deck
 
 
 class UpdateTopicRequest(BaseModel):
