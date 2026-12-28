@@ -1149,5 +1149,6 @@
   "kindSuggestionToWordsTitle": "{count, plural, =1{Dit lijkt op een woord} other{{count} hiervan lijken op woorden}}",
   "kindSuggestionMoveToPhrases": "Naar Zinnen verplaatsen",
   "kindSuggestionMoveToWords": "Naar Woorden verplaatsen",
-  "kindSuggestionKeep": "Hier houden"
+  "kindSuggestionKeep": "Hier houden",
+  "kindSuggestionAnswerFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw."
 }

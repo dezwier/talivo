@@ -878,5 +878,6 @@
   "kindSuggestionToWordsTitle": "{count, plural, =1{Cela ressemble à un mot} other{{count} d’entre elles ressemblent à des mots}}",
   "kindSuggestionMoveToPhrases": "Déplacer vers Phrases",
   "kindSuggestionMoveToWords": "Déplacer vers Mots",
-  "kindSuggestionKeep": "Garder ici"
+  "kindSuggestionKeep": "Garder ici",
+  "kindSuggestionAnswerFailed": "Impossible d’enregistrer ta réponse. Réessaie."
 }

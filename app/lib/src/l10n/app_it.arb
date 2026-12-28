@@ -1149,5 +1149,6 @@
   "kindSuggestionToWordsTitle": "{count, plural, =1{Questa sembra una parola} other{{count} di queste sembrano parole}}",
   "kindSuggestionMoveToPhrases": "Sposta in Frasi",
   "kindSuggestionMoveToWords": "Sposta in Parole",
-  "kindSuggestionKeep": "Tieni qui"
+  "kindSuggestionKeep": "Tieni qui",
+  "kindSuggestionAnswerFailed": "Impossibile salvare la tua risposta. Riprova."
 }

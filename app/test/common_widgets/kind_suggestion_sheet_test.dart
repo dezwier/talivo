@@ -1,8 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:archipelago/src/common_widgets/kind_suggestion_listener.dart';
+import 'package:archipelago/src/common_widgets/kind_suggestion_coordinator.dart';
 import 'package:archipelago/src/common_widgets/kind_suggestion_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
@@ -37,6 +38,8 @@ void main() {
   late bool offline;
   late KindSuggestionProvider suggestions;
   late UserCardsDataRefreshNotifier userCards;
+  late AuthProvider auth;
+  late ValueNotifier<bool> mounted;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -47,7 +50,8 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester) async {
-    final auth = AuthProvider()..debugSetCurrentUserForTest(_user);
+    auth = AuthProvider()..debugSetCurrentUserForTest(_user);
+    mounted = ValueNotifier(true);
     final store = CardProcessingStore();
     final bridge = PendingCardsRefreshBridge(store);
     for (final kind in CardKind.values) {
@@ -72,7 +76,10 @@ void main() {
     );
     await pumpLocalizedApp(
       tester,
-      const KindSuggestionListener(),
+      ValueListenableBuilder<bool>(
+        valueListenable: mounted,
+        builder: (_, shown, __) => shown ? const KindSuggestionCoordinator() : const SizedBox(),
+      ),
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
         ChangeNotifierProvider<KindSuggestionProvider>.value(value: suggestions),
@@ -180,11 +187,61 @@ void main() {
     await tester.tap(find.text('Move to Phrases'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Please try again'), findsOneWidget);
+    expect(find.text('Could not save your answer. Please try again.'), findsOneWidget);
     expect(moved, isEmpty);
     expect(userCards.generation, 0);
     expect(suggestions.pending, hasLength(1));
     expect(find.byType(KindSuggestionSheet), findsNothing, reason: 'not at once, offline it would loop');
     await tester.pump(const Duration(seconds: 5)); // the error toast goes
+  });
+
+  testWidgets('a long list scrolls while both buttons stay on screen', (tester) async {
+    setTestViewSize(tester, const Size(400, 700));
+    server = [for (var id = 1; id <= 40; id++) _card(id, 'sentence $id', CardKind.sentences)];
+    await pump(tester);
+
+    expect(find.text('Move to Phrases').hitTestable(), findsOneWidget);
+    expect(find.text('Keep here').hitTestable(), findsOneWidget);
+    expect(find.text('sentence 40').hitTestable(), findsNothing);
+    await tester.scrollUntilVisible(find.text('sentence 40'), 300, scrollable: find.byType(Scrollable).last);
+    expect(find.text('sentence 40').hitTestable(), findsOneWidget);
+  });
+
+  for (final (name, change) in <(String, void Function())>[
+    ('signing out', () => auth.debugSetCurrentUserForTest(null)),
+    ('the home going away', () => mounted.value = false),
+  ]) {
+    testWidgets('$name closes the open sheet without an answer', (tester) async {
+      server = [_card(1, 'how are you', CardKind.sentences)];
+      await pump(tester);
+      expect(find.byType(KindSuggestionSheet), findsOneWidget);
+
+      server = [];
+      change();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(KindSuggestionSheet), findsNothing);
+      expect(sent, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets("another account's suggestions are asked after the open sheet closes", (tester) async {
+    server = [_card(1, 'how are you', CardKind.sentences)];
+    await pump(tester);
+
+    server = [_card(2, 'dog', CardKind.words)];
+    auth.debugSetCurrentUserForTest(User(
+      id: 2,
+      username: 'other',
+      email: 'other@example.com',
+      langNative: 'en',
+      createdAt: '2026-01-01T00:00:00Z',
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KindSuggestionSheet), findsOneWidget);
+    expect(find.text('dog'), findsOneWidget);
+    expect(find.text('how are you'), findsNothing);
   });
 }

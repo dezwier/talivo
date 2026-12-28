@@ -7,13 +7,22 @@ import 'package:archipelago/src/features/shared/domain/kind_suggestion.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Asks whether to move [suggestions] (all toward one kind) to that subject. True to move them,
-/// false to keep them; null when the sheet was closed without an answer.
-Future<bool?> showKindSuggestionSheet(BuildContext context, List<KindSuggestion> suggestions) {
+/// false to keep them; null when the sheet was closed without an answer. [onRoute] gets the
+/// sheet's route, to remove it before the user does.
+Future<bool?> showKindSuggestionSheet(
+  BuildContext context,
+  List<KindSuggestion> suggestions, {
+  ValueChanged<Route<dynamic>>? onRoute,
+}) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => KindSuggestionSheet(suggestions: suggestions),
+    builder: (sheet) {
+      onRoute?.call(ModalRoute.of(sheet)!);
+      return KindSuggestionSheet(suggestions: suggestions);
+    },
   );
 }
 
@@ -36,7 +45,7 @@ class KindSuggestionSheet extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -50,11 +59,21 @@ class KindSuggestionSheet extends StatelessWidget {
                 style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 16),
-              for (final suggestion in suggestions)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Text(suggestion.term, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+              // Only the terms scroll: the buttons stay on screen.
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final suggestion in suggestions)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Text(suggestion.term, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+                        ),
+                    ],
+                  ),
                 ),
+              ),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),

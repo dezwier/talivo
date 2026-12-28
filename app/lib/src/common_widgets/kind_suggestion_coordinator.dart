@@ -5,37 +5,61 @@ import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/kind_suggestion_sheet.dart';
-import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/kind_suggestion_provider.dart';
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Shows nothing itself: while it is mounted, asks about pending kind suggestions, one sheet
-/// per suggested kind. A card is asked about once; an answer that did not get through, or a
+/// per suggested kind. An open sheet closes when this unmounts or the account changes. A card is asked about once; an answer that did not get through, or a
 /// sheet closed without one, comes back with the next new suggestion or app start.
-class KindSuggestionListener extends StatefulWidget {
-  const KindSuggestionListener({super.key});
+class KindSuggestionCoordinator extends StatefulWidget {
+  const KindSuggestionCoordinator({super.key});
 
   @override
-  State<KindSuggestionListener> createState() => _KindSuggestionListenerState();
+  State<KindSuggestionCoordinator> createState() => _KindSuggestionCoordinatorState();
 }
 
-class _KindSuggestionListenerState extends State<KindSuggestionListener> {
+class _KindSuggestionCoordinatorState extends State<KindSuggestionCoordinator> {
   late final KindSuggestionProvider _suggestions;
+  late final AuthProvider _auth;
   final Set<int> _asked = {};
   bool _asking = false;
+
+  /// The open sheet and the account it asks.
+  Route<dynamic>? _sheet;
+  (int, int)? _sheetUser;
 
   @override
   void initState() {
     super.initState();
     _suggestions = context.read<KindSuggestionProvider>()..addListener(_scheduleAsk);
+    _auth = context.read<AuthProvider>()..addListener(_onAuthChanged);
     _scheduleAsk();
+  }
+
+  void _onAuthChanged() {
+    if (_asking && _auth.userDataKey != _sheetUser) _closeSheet();
+  }
+
+  /// After the frame: the tree is locked while this unmounts, and a sheet just asked for has
+  /// no route before it.
+  void _closeSheet() {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final sheet = _sheet;
+        _sheet = null;
+        sheet?.navigator?.removeRoute(sheet);
+      })
+      ..ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    _auth.removeListener(_onAuthChanged);
+    _closeSheet();
     _suggestions.removeListener(_scheduleAsk);
     super.dispose();
   }
@@ -59,7 +83,9 @@ class _KindSuggestionListenerState extends State<KindSuggestionListener> {
       ];
       final ids = [for (final s in shown) s.conceptId];
       _asked.addAll(ids);
-      final accept = await showKindSuggestionSheet(context, shown);
+      _sheetUser = _auth.userDataKey;
+      final accept = await showKindSuggestionSheet(context, shown, onRoute: (route) => _sheet = route);
+      _sheet = null;
       if (!mounted) break;
       if (accept != null) unawaited(_answer(next.suggestedKind, ids, accept: accept));
     }
@@ -69,14 +95,13 @@ class _KindSuggestionListenerState extends State<KindSuggestionListener> {
   Future<void> _answer(CardKind suggestedKind, List<int> ids, {required bool accept}) async {
     final bridge = context.read<PendingCardsRefreshBridge>();
     final userCards = context.read<UserCardsDataRefreshNotifier>();
-    final userId = context.read<AuthProvider>().currentUser?.id;
+    final userId = _auth.currentUser?.id;
+    final failed = AppLocalizations.of(context)!.kindSuggestionAnswerFailed;
     try {
       await _suggestions.answer(suggestedKind, accept: accept, conceptIds: ids);
-    } catch (e) {
+    } catch (_) {
       // Still pending: asked again like a sheet closed without an answer.
-      if (mounted) {
-        AppSnackbar.showError(context, toFriendlyNetworkMessage(e, fallback: 'Could not move. Please try again.'));
-      }
+      if (mounted) AppSnackbar.showError(context, failed);
       return;
     }
     if (!accept) return;

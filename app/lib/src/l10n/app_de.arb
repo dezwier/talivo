@@ -1149,5 +1149,6 @@
   "kindSuggestionToWordsTitle": "{count, plural, =1{Das sieht nach einem Wort aus} other{{count} davon sehen nach Wörtern aus}}",
   "kindSuggestionMoveToPhrases": "Zu Sätze verschieben",
   "kindSuggestionMoveToWords": "Zu Wörter verschieben",
-  "kindSuggestionKeep": "Hier behalten"
+  "kindSuggestionKeep": "Hier behalten",
+  "kindSuggestionAnswerFailed": "Deine Antwort konnte nicht gespeichert werden. Bitte versuche es erneut."
 }
