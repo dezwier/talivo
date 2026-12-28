@@ -5,6 +5,29 @@
 /// single source of truth.
 library;
 
+import 'package:archipelago/src/features/shared/domain/study_mode.dart';
+
+/// Where a card or deck lives: under Words or under Phrases.
+enum CardKind {
+  words,
+  sentences;
+
+  /// What the API calls the kind (`kind`, `card_kinds`, a topic's `word_type`).
+  String get apiValue => switch (this) {
+        CardKind.words => 'words',
+        CardKind.sentences => 'sentences',
+      };
+
+  /// The kind of an API value; sentences for anything unknown.
+  static CardKind fromApi(String? value) => value == CardKind.words.apiValue ? CardKind.words : CardKind.sentences;
+
+  /// The study mode that shows cards of this kind.
+  StudyMode get mode => switch (this) {
+        CardKind.words => StudyMode.vocabulary,
+        CardKind.sentences => StudyMode.phrases,
+      };
+}
+
 /// Canonical set of card kinds used by filter UIs and API params.
 const Set<String> kAllCardKinds = {'words', 'sentences'};
 

@@ -108,6 +108,7 @@ class TrophyDetailDrawer extends StatelessWidget {
     final subjectLabel = switch (StudyMode.fromSubject(first.subject)) {
       StudyMode.symbols => l10n.studyModeSymbols,
       StudyMode.vocabulary => l10n.studyModeVocabulary,
+      StudyMode.phrases => l10n.studyModePhrases,
       StudyMode.theory => l10n.studyModeTheory,
     };
     final categoryTitle = TrophyArt.isLayered(category) ? '$categoryLabel · $subjectLabel' : categoryLabel;

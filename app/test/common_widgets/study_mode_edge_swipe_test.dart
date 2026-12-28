@@ -42,7 +42,7 @@ void main() {
     await swipe(tester, fromLeft: true);
     expect(picked, [StudyMode.symbols]);
     await swipe(tester, fromLeft: false);
-    expect(picked, [StudyMode.symbols, StudyMode.theory]);
+    expect(picked, [StudyMode.symbols, StudyMode.phrases]);
   });
 
   testWidgets('no mode past the ends, and only the modes the pair has', (tester) async {

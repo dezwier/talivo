@@ -182,6 +182,7 @@ class NotificationBell extends StatelessWidget {
         : switch (StudyMode.fromSubject(item.trophySubject)) {
             StudyMode.symbols => l10n.studyModeSymbols,
             StudyMode.vocabulary => l10n.studyModeVocabulary,
+            StudyMode.phrases => l10n.studyModePhrases,
             StudyMode.theory => l10n.studyModeTheory,
           };
     final period = item.trophyPeriodType;

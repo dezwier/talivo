@@ -4,8 +4,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsin
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 
 /// One tab of the home shell in every mode: [symbols] (the script's symbol cards and lessons),
-/// [vocabulary] (Cards, Learn as they always were) or [theory] (the learned theory cards, the
-/// Course). Each is built the first time its mode shows
+/// [vocabulary] (Cards, Learn as they always were), [phrases] (the same for sentence cards) or
+/// [theory] (the learned theory cards, the Course). Each is built the first time its mode shows
 /// and then kept, so switching back finds a screen as it was left (a lesson, a scroll position).
 ///
 /// Until the pair's mode is known ([ready]: at start, after a language switch) a pulsing
@@ -17,6 +17,7 @@ class StudyModeTabSlot extends StatefulWidget {
     required this.mode,
     required this.symbols,
     required this.vocabulary,
+    required this.phrases,
     required this.theory,
     this.ready = true,
   });
@@ -24,6 +25,7 @@ class StudyModeTabSlot extends StatefulWidget {
   final StudyMode mode;
   final WidgetBuilder symbols;
   final WidgetBuilder vocabulary;
+  final WidgetBuilder phrases;
   final WidgetBuilder theory;
   final bool ready;
 
@@ -52,6 +54,7 @@ class _StudyModeTabSlotState extends State<StudyModeTabSlot> {
               child: switch (mode) {
                 StudyMode.symbols => widget.symbols(context),
                 StudyMode.vocabulary => widget.vocabulary(context),
+                StudyMode.phrases => widget.phrases(context),
                 StudyMode.theory => widget.theory(context),
               },
             ),

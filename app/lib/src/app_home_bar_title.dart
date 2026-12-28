@@ -8,8 +8,8 @@ import 'package:archipelago/src/features/shared/providers/study_mode_provider.da
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The centre of the home top bar (narrow shell), between the logo and the bell: on every tab
-/// (Cards, Learn and Profile) the "Symbols | Words | Rules" switch when the language pair has
-/// more than Words (a course, symbols); otherwise the screen's title; nothing while the pair's
+/// (Cards, Learn and Profile) the "Symbols | Words | Phrases | Rules" switch when the language
+/// pair has more than one mode; otherwise the screen's title; nothing while the pair's
 /// mode loads.
 class AppHomeBarTitle extends StatelessWidget {
   const AppHomeBarTitle({super.key, required this.tabIndex});

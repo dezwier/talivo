@@ -35,6 +35,10 @@ void main() {
           built.add(StudyMode.vocabulary);
           return const _Counter('learn');
         },
+        phrases: (context) {
+          built.add(StudyMode.phrases);
+          return const _Counter('phrases');
+        },
         theory: (context) {
           built.add(StudyMode.theory);
           return const _Counter('course');
@@ -59,6 +63,22 @@ void main() {
     await tester.pumpWidget(slot(StudyMode.vocabulary, built: built));
     expect(find.text('learn 1'), findsOneWidget);
     expect(find.text('course 0'), findsNothing);
+  });
+
+  testWidgets('the Phrases screen is built only when first shown, and then kept', (tester) async {
+    final built = <StudyMode>[];
+    await tester.pumpWidget(slot(StudyMode.vocabulary, built: built));
+    expect(built, isNot(contains(StudyMode.phrases)));
+
+    await tester.pumpWidget(slot(StudyMode.phrases, built: built));
+    expect(find.text('phrases 0'), findsOneWidget);
+    expect(find.text('learn 0'), findsNothing);
+    await tester.tap(find.text('phrases 0'));
+    await tester.pump();
+
+    await tester.pumpWidget(slot(StudyMode.vocabulary, built: built));
+    await tester.pumpWidget(slot(StudyMode.phrases, built: built));
+    expect(find.text('phrases 1'), findsOneWidget);
   });
 
   testWidgets('a theory first start builds no vocabulary screen until it is shown', (tester) async {

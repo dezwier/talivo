@@ -1255,8 +1255,9 @@
     }
   },
   "studyModeVocabulary": "Words",
+  "studyModePhrases": "Phrases",
   "studyModeTheory": "Rules",
-  "studyModeSwitchLabel": "Symbols, words or rules",
+  "studyModeSwitchLabel": "Symbols, words, phrases or rules",
   "theoryCardsEmpty": "Learn your first theory cards on Learn.",
   "firstLearnerTranslationsOvernight": "You are among the first to learn {language}! Its translations will be generated overnight.",
   "@firstLearnerTranslationsOvernight": {

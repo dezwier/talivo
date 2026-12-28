@@ -49,27 +49,25 @@ void main() {
 
   final switchFinder = find.byKey(const ValueKey<String>(AppHomeBarTitle.switchKey));
 
-  testWidgets('with a course, every tab shows the Words | Rules switch, no title', (tester) async {
+  testWidgets('with a course, every tab shows the Words | Phrases | Rules switch, no title', (tester) async {
     for (final tab in [AppHomeTabIndex.cards, AppHomeTabIndex.learn, AppHomeTabIndex.profile]) {
       await pumpTitle(tester, course: true, tab: tab);
       expect(switchFinder, findsOneWidget);
       expect(find.text('Words'), findsOneWidget);
+      expect(find.text('Phrases'), findsOneWidget);
       expect(find.text('Rules'), findsOneWidget);
       expect(find.byKey(const ValueKey<String>(AppHomeBarTitle.titleKey)), findsNothing);
     }
   });
 
-  testWidgets('without a course the switch is hidden and the screen title shows', (tester) async {
-    await pumpTitle(tester, course: false, tab: AppHomeTabIndex.learn);
-    expect(switchFinder, findsNothing);
-    expect(find.byKey(const ValueKey<String>(AppHomeBarTitle.titleKey)), findsOneWidget);
-    expect(find.text('Rules'), findsNothing);
-  });
-
-  testWidgets('Profile without a course shows its title, not the switch', (tester) async {
-    await pumpTitle(tester, course: false, tab: AppHomeTabIndex.profile);
-    expect(switchFinder, findsNothing);
-    expect(find.text('Profile'), findsOneWidget);
+  testWidgets('without a course the switch still shows, with Words and Phrases', (tester) async {
+    for (final tab in [AppHomeTabIndex.learn, AppHomeTabIndex.profile]) {
+      await pumpTitle(tester, course: false, tab: tab);
+      expect(switchFinder, findsOneWidget);
+      expect(find.text('Phrases'), findsOneWidget);
+      expect(find.text('Rules'), findsNothing);
+      expect(find.byKey(const ValueKey<String>(AppHomeBarTitle.titleKey)), findsNothing);
+    }
   });
 
   testWidgets('tapping Rules switches the whole app to Rules', (tester) async {

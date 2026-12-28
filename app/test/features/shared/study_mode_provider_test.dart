@@ -49,6 +49,23 @@ void main() {
     return provider;
   }
 
+  test('every pair has Words and Phrases, so the switch always shows', () async {
+    final provider = await make(_Courses({}));
+    expect(provider.has(StudyMode.phrases), isTrue);
+    expect(provider.modes, [StudyMode.vocabulary, StudyMode.phrases]);
+    expect(provider.hasChoice, isTrue);
+  });
+
+  test('Phrases is picked at once and remembered', () async {
+    final courses = _Courses({});
+    final first = await make(courses);
+    await first.select(StudyMode.phrases);
+    expect(first.mode, StudyMode.phrases);
+
+    final again = await make(courses);
+    expect(again.mode, StudyMode.phrases);
+  });
+
   test('defaults to Vocabulary, with the switch when the pair has a course', () async {
     final provider = await make(_Courses({'en-it'}));
     expect(provider.mode, StudyMode.vocabulary);
@@ -59,7 +76,7 @@ void main() {
     final provider = StudyModeProvider(auth, hasCourse: _Courses({'en-it'}).call, hasSymbols: (_) async => true);
     addTearDown(provider.dispose);
     await provider.settled;
-    expect(provider.modes, [StudyMode.symbols, StudyMode.vocabulary, StudyMode.theory]);
+    expect(provider.modes, [StudyMode.symbols, StudyMode.vocabulary, StudyMode.phrases, StudyMode.theory]);
     expect(provider.mode, StudyMode.symbols);
     await provider.select(StudyMode.vocabulary);
 
@@ -69,7 +86,7 @@ void main() {
     expect(again.mode, StudyMode.vocabulary); // remembered for this user and pair
   });
 
-  test('a pair without a course is Vocabulary, without the switch, and ignores Theory', () async {
+  test('a pair without a course is Vocabulary and ignores Theory', () async {
     final provider = await make(_Courses({}));
     expect(provider.hasCourse, isFalse);
     await provider.select(StudyMode.theory);
@@ -156,7 +173,7 @@ void main() {
     expect(provider.hasCourse, isFalse);
   });
 
-  test('signed out: Vocabulary, no switch', () async {
+  test('signed out: Vocabulary, no course', () async {
     final provider = await make(_Courses({'en-it'}));
     auth.debugSetCurrentUserForTest(null);
     await provider.settled;

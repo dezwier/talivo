@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The top bar's "Symbols | Words | Rules" switch: one equal segment per mode the language pair
-/// has ([modes], two or three), on a translucent track, the picked one on a thumb that slides
+/// The top bar's "Symbols | Words | Phrases | Rules" switch: one equal segment per mode the
+/// language pair has ([modes], two to four), on a translucent track, the picked one on a thumb that slides
 /// over (white in the light theme, a raised grey in the dark), as Apple's segmented control.
+/// Three or four segments sit tighter, and a label too wide for its segment shrinks to fit.
 /// The track is [height] high; taps land on the whole [hitHeight], each on the segment under it.
 class StudyModeSwitch extends StatelessWidget {
   const StudyModeSwitch({super.key, required this.mode, required this.modes, required this.onChanged});
@@ -36,6 +37,7 @@ class StudyModeSwitch extends StatelessWidget {
     String label(StudyMode mode) => switch (mode) {
           StudyMode.symbols => l10n.studyModeSymbols,
           StudyMode.vocabulary => l10n.studyModeVocabulary,
+          StudyMode.phrases => l10n.studyModePhrases,
           StudyMode.theory => l10n.studyModeTheory,
         };
     final count = modes.length;
@@ -88,7 +90,13 @@ class StudyModeSwitch extends StatelessWidget {
                         children: [
                           for (final each in modes)
                             Expanded(
-                              child: _Segment(label: label(each), mode: each, selected: each == mode, onTap: onChanged),
+                              child: _Segment(
+                                label: label(each),
+                                mode: each,
+                                selected: each == mode,
+                                padding: count > 2 ? 8 : 16,
+                                onTap: onChanged,
+                              ),
                             ),
                         ],
                       ),
@@ -106,11 +114,20 @@ class StudyModeSwitch extends StatelessWidget {
 
 /// One segment's label; screen readers get it as a button of the group.
 class _Segment extends StatelessWidget {
-  const _Segment({required this.label, required this.mode, required this.selected, required this.onTap});
+  const _Segment({
+    required this.label,
+    required this.mode,
+    required this.selected,
+    required this.padding,
+    required this.onTap,
+  });
 
   final String label;
   final StudyMode mode;
   final bool selected;
+
+  /// On each side of the label.
+  final double padding;
   final ValueChanged<StudyMode> onTap;
 
   @override
@@ -122,7 +139,7 @@ class _Segment extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       onTap: () => onTap(mode),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: padding),
         child: Center(
           child: AnimatedDefaultTextStyle(
             duration: StudyModeSwitch._duration,
@@ -136,7 +153,7 @@ class _Segment extends StatelessWidget {
                       ? StudyModeSwitch._thumbInk
                       : Theme.of(context).colorScheme.onSurface.withValues(alpha: selected ? 1 : 0.72),
                 )),
-            child: Text(label, maxLines: 1, softWrap: false),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, softWrap: false)),
           ),
         ),
       ),

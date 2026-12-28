@@ -16,10 +16,10 @@ typedef SymbolsAvailabilityCheck = Future<bool> Function(String learning);
 /// The app-wide [StudyMode] of the signed-in user's language pair.
 ///
 /// Remembered on the device per user and pair ([StudyModeStore]); a pair that never picked one
-/// shows the first mode it has, in the switch's order (Symbols, then Words, then Rules).
-/// Rules (theory) needs a course and Symbols a script with symbol cards: [has] says whether the
+/// shows the first mode it has, in the switch's order (Symbols, Words, Phrases, Rules).
+/// Every pair has Words and Phrases. Rules (theory) needs a course and Symbols a script with symbol cards: [has] says whether the
 /// pair has them (the last answer on this device at once, then the server's). A mode the pair
-/// does not have is never shown, and with Words alone the switch is hidden. Another user or
+/// does not have is never shown. Another user or
 /// another language starts over with that pair's own mode and answers.
 class StudyModeProvider extends ChangeNotifier {
   StudyModeProvider(
@@ -47,7 +47,10 @@ class StudyModeProvider extends ChangeNotifier {
   /// was known (a notification at cold start), or one the server has not answered for yet.
   StudyMode? _requested;
 
-  /// The modes beside Words the pair has.
+  /// The modes every pair has, without asking the server.
+  static const Set<StudyMode> _always = {StudyMode.vocabulary, StudyMode.phrases};
+
+  /// The modes beside [_always] the pair has.
   final Set<StudyMode> _has = {};
 
   /// The modes the server answered for (this pair).
@@ -58,12 +61,12 @@ class StudyModeProvider extends ChangeNotifier {
   Future<void>? _pending;
   bool _disposed = false;
 
-  /// The modes the server is asked about; Words is always there.
+  /// The modes the server is asked about.
   Iterable<StudyMode> get _askable =>
       [StudyMode.theory, if (_checkSymbols != null) StudyMode.symbols];
 
-  /// Whether the pair has [mode]: Words always.
-  bool has(StudyMode mode) => mode == StudyMode.vocabulary || _has.contains(mode);
+  /// Whether the pair has [mode]: Words and Phrases always.
+  bool has(StudyMode mode) => _always.contains(mode) || _has.contains(mode);
 
   /// The modes the pair has, in the order the switch shows them.
   List<StudyMode> get modes => [
@@ -83,8 +86,8 @@ class StudyModeProvider extends ChangeNotifier {
   /// The pair's learning language has symbols.
   bool get hasSymbols => has(StudyMode.symbols);
 
-  /// More than Words to pick from: the switch shows.
-  bool get hasChoice => _has.isNotEmpty;
+  /// More than one mode to pick from: the switch shows.
+  bool get hasChoice => modes.length > 1;
 
   /// The current pair's remembered mode is in. Until then [mode] is not the pair's yet: the home
   /// shell shows placeholders instead of building any mode's screens.
@@ -117,8 +120,8 @@ class StudyModeProvider extends ChangeNotifier {
     await _store.saveMode(pair.userId, pair.native, pair.learning, mode);
   }
 
-  /// A waiting [_requested] once it can be applied: Words at once, another mode when the pair
-  /// has it.
+  /// A waiting [_requested] once it can be applied: Words and Phrases at once, another mode when
+  /// the pair has it.
   void _applyRequested(_Pair pair) {
     final requested = _requested;
     if (requested == null) return;
