@@ -1,8 +1,9 @@
 """The Cards tab's charts: how far each level is, under the filters.
 
 Each level answers with a few headline numbers, rows for its charts, and the candidate counts of
-its generate button (``candidates``: what the newest model would make under the filters). With several topics picked, the lemma and card
-levels also answer a row per language (pair) and topic, a pack: ``_per_pack``.
+its generate button (``candidates``: what the newest model would make under the filters). The lemma
+and card levels also answer a row per language (pair) and topic under the filters, a pack:
+``_per_pack``. The chart pages through those rows.
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from app.services.admin_cards.filters import (
     lemma_languages,
     made_by,
     native_languages,
+    remembered,
     text_model,
     users_by_language,
     users_by_pair,
@@ -57,7 +59,10 @@ from app.services.admin_cards.prompt_filters import (
     prompt_fields,
 )
 from app.services.ai_model_service import current_model
-from app.services.breakdown_visibility import both_lemmas_clause, visible_breakdown_clause
+from app.services.breakdown_visibility import (
+    both_lemmas_clause,
+    visible_breakdown_clause,
+)
 from app.services.pair_rank import pair_reach
 
 TOP_TOPICS = 20
@@ -120,15 +125,14 @@ def concept_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     }
 
 
-MAX_PACKS = 12  # pack rows are counted pack by pack, so they come this many packs at a time
-# Rows of pairs no user has, the most speakers first: every pair of every pack is tens of thousands.
-MAX_PAIRS_WITHOUT_USERS = 1000
+# Rows no user has, the most speakers first: every pair of every pack is tens of thousands.
+MAX_ROWS_WITHOUT_USERS = 1000
 
 
 def _pack_ids(session: Session, f: CardsFilter) -> list[int]:
     """The topics the rows are split by: the filter's; without a topic filter the topics that hold
     a concept under the filter's CEFR levels, word types and term, with "only languages and
-    topics with users" only those some user follows or owns."""
+    topics with users" only those some user has (follows, or owns a private one)."""
     if f.topic_ids:
         return list(f.topic_ids)
     stmt = (
@@ -140,9 +144,9 @@ def _pack_ids(session: Session, f: CardsFilter) -> list[int]:
     return [int(row[0]) for row in session.exec(stmt).all()]
 
 
-def _all_packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]:
-    """(topic id, name, order) of ``_pack_ids``, in the order the generators take them
-    (``priority``): public first, then the lower level."""
+def _packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]:
+    """The packs that get rows: (topic id, name, order) of ``_pack_ids``, in the order the
+    generators take them (``priority``): public first, then the lower level."""
     ids = _pack_ids(session, f)
     if not ids:
         return []
@@ -152,31 +156,6 @@ def _all_packs(session: Session, f: CardsFilter) -> list[tuple[int, str, tuple]]
         for tid, name, vis in rows
     ]
     return sorted(packs, key=lambda p: (p[2], p[0]))
-
-
-def _packs(session: Session, f: CardsFilter, skip: int = 0) -> list[tuple[int, str, tuple]]:
-    """The packs that get rows: a row per language (pair) and pack says how far each pack is.
-    Every picked topic; without a topic filter ``MAX_PACKS`` of the packs under the filters, in
-    order (public first, then the lower level), after the first ``skip``: the chart pages through
-    them all."""
-    packs = _all_packs(session, f)
-    if f.topic_ids:
-        return packs
-    return packs[_pack_skip(len(packs), skip):][:MAX_PACKS]
-
-
-def _pack_skip(total: int, skip: int) -> int:
-    """``skip`` as the start of a page of packs that exists."""
-    return max(0, min(int(skip), max(0, total - 1)) // MAX_PACKS * MAX_PACKS)
-
-
-def _pack_paging(session: Session, f: CardsFilter, skip: int) -> dict[str, int]:
-    """Where the pack rows are in the packs under the filters: how many packs there are, the
-    first one shown and how many a page holds (no paging with a topic filter)."""
-    total = len(_all_packs(session, f))
-    if f.topic_ids:
-        return {"packs_total": total, "pack_skip": 0, "packs_per_page": max(total, 1)}
-    return {"packs_total": total, "pack_skip": _pack_skip(total, skip), "packs_per_page": MAX_PACKS}
 
 
 def _nightly(f: CardsFilter) -> CardsFilter:
@@ -210,25 +189,29 @@ def _in_order(rows: list[tuple[tuple, Any, dict[str, Any]]], first: dict, *, sor
 
 
 def _per_pack(
-    session: Session, f: CardsFilter, rows_of, tie_break, key_of, first: dict, skip: int = 0,
-) -> list[dict[str, Any]]:
+    session: Session, f: CardsFilter, rows_of, tie_break, key_of, first: dict,
+) -> tuple[list[dict[str, Any]], int]:
     """``rows_of`` under each of the filter's packs alone, each row with its pack, in the order a
     nightly job would make them (``_in_order``). A concept on two of the packs counts in both: a
-    row is what its generate button (the filters with that one topic) works on."""
+    row is what its generate button (the filters with that one topic) works on. Every row with
+    users, then ``MAX_ROWS_WITHOUT_USERS`` of the others; and how many more of those there are."""
     out: list[tuple[tuple, Any, dict[str, Any]]] = []
-    for topic_id, name, pack_order in _packs(session, f, skip):
+    for topic_id, name, pack_order in _packs(session, f):
         for row in rows_of(replace(f, topic_ids=(topic_id,))):
             users, rest = tie_break(row)
             out.append((
                 (0 if users > 0 else 1, -users, pack_order, topic_id, *rest), (topic_id, key_of(row)),
                 {**row, "topic_id": topic_id, "topic": name},
             ))
-    return _in_order(out, first, sort=True)
+    rows = _in_order(out, first, sort=True)
+    # Those with users come first (``_in_order``).
+    shown = rows[:sum(1 for key, _, _ in out if key[0] == 0) + MAX_ROWS_WITHOUT_USERS]
+    return shown, len(rows) - len(shown)
 
 
-def _pack_keys(session: Session, f: CardsFilter, column, skip: int = 0) -> dict[int, list[int]]:
+def _pack_keys(session: Session, f: CardsFilter, column) -> dict[int, list[int]]:
     """``column`` (a concept's or a lemma's id) -> the packs with rows (``_packs``) it is on."""
-    pack_ids = [p[0] for p in _packs(session, f, skip)]
+    pack_ids = [p[0] for p in _packs(session, f)]
     if not pack_ids:
         return {}
     stmt = select(column, ConceptTopic.topic_id).where(ConceptTopic.topic_id.in_(pack_ids))
@@ -289,7 +272,12 @@ def _lemma_rows(session: Session, f: CardsFilter, names: dict, users: dict, spea
     ]
 
 
-def lemma_level(session: Session, f: CardsFilter, pack_skip: int = 0) -> dict[str, Any]:
+def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
+    with remembered():
+        return _lemma_level(session, f)
+
+
+def _lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     names = language_names(session)
     # The rows' users: who speaks or learns the language and has the row's topic (one of the
     # filter's; any topic without a topic filter).
@@ -312,10 +300,18 @@ def lemma_level(session: Session, f: CardsFilter, pack_skip: int = 0) -> dict[st
     totals = {s: sum(row[s] for row in rows) for s in states}
     # The nightly job's work list places the rows (``_in_order``).
     work = lemma_candidates(session, _nightly(f))
-    packs = _pack_keys(session, f, ConceptTopic.concept_id, pack_skip)
+    packs = _pack_keys(session, f, ConceptTopic.concept_id)
 
     def tie_break(row: dict[str, Any]) -> tuple:
         return (row["users_native"] + row["users_learning"], (-row["speakers"], row["name"]))
+
+    pack_rows, left_out = _per_pack(
+        session, f,
+        lambda one: _lemma_rows(session, one, names, users_by_language(session, one.topic_ids), speakers),
+        tie_break,
+        lambda row: row["key"],
+        _first_places(work, lambda item: [(topic, item[1]) for topic in packs.get(item[0], [])]),
+    )
 
     return {
         "total": sum(totals.values()) - totals["missing"],  # lemmas that exist; missing ones apart
@@ -325,19 +321,12 @@ def lemma_level(session: Session, f: CardsFilter, pack_skip: int = 0) -> dict[st
             [((0 if tie_break(r)[0] > 0 else 1, -tie_break(r)[0], *tie_break(r)[1]), r["key"], r) for r in rows],
             _first_places(work, lambda item: [item[1]]), sort=False,
         ),
-        # A row per language and pack (``_packs``).
-        "by_language_topic": _per_pack(
-            session, f,
-            lambda one: _lemma_rows(session, one, names, users_by_language(session, one.topic_ids), speakers),
-            tie_break,
-            lambda row: row["key"],
-            _first_places(work, lambda item: [(topic, item[1]) for topic in packs.get(item[0], [])]),
-            pack_skip,
-        ),
+        # A row per language and pack (``_packs``); ``rows_left_out``: how many more there are.
+        "by_language_topic": pack_rows,
+        "rows_left_out": left_out,
         "by_entry_kind": [{"key": str(getattr(k, "value", k)), "count": int(n)} for k, n in kinds],
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(row["to_make"] for row in rows),
-        **_pack_paging(session, f, pack_skip),
     }
 
 
@@ -378,7 +367,12 @@ def _card_pairs(session: Session, f: CardsFilter, users: dict) -> list[dict[str,
     ]
 
 
-def card_level(session: Session, f: CardsFilter, pack_skip: int = 0) -> dict[str, Any]:
+def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
+    with remembered():
+        return _card_level(session, f)
+
+
+def _card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     names = language_names(session)
     users = users_by_pair(session, f.topic_ids)  # with the row's topic, as the lemma rows'
     speakers = language_speakers(session)
@@ -399,7 +393,7 @@ def card_level(session: Session, f: CardsFilter, pack_skip: int = 0) -> dict[str
     total, current, older = (sum(int(p[key]) for p in pairs) for key in ("total", "current", "older"))
     # The nightly job's work list places the rows with users (``_in_order``).
     work = breakdown_candidates(session, _nightly(f))
-    packs = _pack_keys(session, f, Lemma.id, pack_skip)
+    packs = _pack_keys(session, f, Lemma.id)
 
     def tie_break(row: dict[str, Any]) -> tuple:
         size, learning = pair_reach(speakers.get(row["language"], 0), speakers.get(row["native"], 0))
@@ -408,13 +402,10 @@ def card_level(session: Session, f: CardsFilter, pack_skip: int = 0) -> dict[str
     def pair(row: dict[str, Any]) -> tuple[str, str]:
         return (row["language"], row["native"])
 
-    pack_rows = _per_pack(
+    topic_pairs, left_out = _per_pack(
         session, f, lambda one: _card_pairs(session, one, users_by_pair(session, one.topic_ids)), tie_break, pair,
         _first_places(work, lambda item: [(topic, (item[1], item[2])) for topic in packs.get(item[0], [])]),
-        pack_skip,
     )
-    # Those with users come first (``_in_order``), then only so many of the others.
-    topic_pairs = pack_rows[:sum(1 for p in pack_rows if p["users"] > 0) + MAX_PAIRS_WITHOUT_USERS]
 
     return {
         "total": total,
@@ -429,6 +420,5 @@ def card_level(session: Session, f: CardsFilter, pack_skip: int = 0) -> dict[str
         "language_names": {code: names.get(code, code.upper()) for p in pairs for code in (p["language"], p["native"])},
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": sum(p["to_make"] for p in pairs),
-        **_pack_paging(session, f, pack_skip),
-        "pairs_left_out": len(pack_rows) - len(topic_pairs),
+        "pairs_left_out": left_out,
     }

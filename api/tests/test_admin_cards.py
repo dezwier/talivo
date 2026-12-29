@@ -274,6 +274,29 @@ def test_row_users_are_the_users_of_the_language_who_have_the_topic(client: Test
     assert pairs[("A1.1 Vocab", "en", "nl")] == 1 and pairs[("A1.2 Vocab", "en", "nl")] == 3
 
 
+def test_the_author_of_a_public_pack_is_not_its_user_unless_they_follow_it(client: TestClient, world):
+    """Owning a public pack is not having it; owning a private topic is."""
+    from app.services.admin_cards.filters import users_by_pair
+
+    with Session(engine) as session:
+        private = Topic(name="Mine", visibility="private", word_type="words")
+        session.add(private)
+        session.flush()
+        author = make_user(session, lang_native="sv", lang_learning="nl")
+        session.add_all([
+            UserTopic(user_id=author.id, topic_id=world.topic, owner=True),
+            UserTopic(user_id=author.id, topic_id=private.id, owner=True),
+        ])
+        session.commit()
+        public_id, private_id, author_id = world.topic, private.id, author.id
+        assert users_by_pair(session, (public_id,)).get(("sv", "nl"), 0) == 0
+        assert users_by_pair(session, (private_id,))[("sv", "nl")] == 1
+        link = session.get(UserTopic, (author_id, public_id))
+        link.subscribed = True
+        session.commit()
+        assert users_by_pair(session, (public_id,))[("sv", "nl")] == 1
+
+
 def test_a_concept_on_two_topics_counts_for_a_pack_only_by_that_packs_users(client: TestClient, world):
     """house is also on a second pack nobody Dutch or French follows: with "only languages and
     topics with users" that pack has no rows, though the same users follow house's other topic."""
@@ -837,7 +860,7 @@ def test_several_topics_split_the_language_and_pair_rows_by_pack(client: TestCli
     # is the only A2 concept); with "only ... with users", only topics some user follows or owns.
     base = {k: v for k, v in SCOPE.items()}
     by_cefr = client.get(f"{BASE}/lemmas/stats", params={**base, "cefr": ["A2"]}, headers=world.headers).json()
-    assert {r["topic"] for r in by_cefr["by_language_topic"]} == {"A1.2 Vocab"} and by_cefr["packs_total"] == 1
+    assert {r["topic"] for r in by_cefr["by_language_topic"]} == {"A1.2 Vocab"}
     followed = client.get(
         f"{BASE}/lemmas/stats", params={**base, "cefr": ["A2"], "user_languages": True}, headers=world.headers,
     ).json()
@@ -969,11 +992,8 @@ def test_only_with_users_keeps_a_language_or_pair_on_the_topics_its_users_have(c
     assert _get(client, world, "/lemmas/rows", topic_id=topics, user_languages=True)["total"] == 4
 
 
-def test_a_sentences_pack_gets_rows_like_a_words_pack(client: TestClient, world, monkeypatch):
-    """What a pack holds never decides: with more packs than get rows, the most followed ones get
-    them, so a sentences pack with users is not behind every words pack."""
-    from app.services.admin_cards import levels
-
+def test_a_sentences_pack_gets_rows_like_a_words_pack(client: TestClient, world):
+    """What a pack holds never decides: every pack under the filters gets its rows."""
     with Session(engine) as session:
         phrases = Topic(name="Easy Phrases", visibility="public", word_type="sentences")
         session.add(phrases)
@@ -988,20 +1008,11 @@ def test_a_sentences_pack_gets_rows_like_a_words_pack(client: TestClient, world,
         hello_id = hello.id
 
     params = {**SCOPE, "user_languages": True}
-    both = client.get(f"{BASE}/lemmas/stats", params=params, headers=world.headers).json()
-    assert {r["topic"] for r in both["by_language_topic"]} == {"A1.1 Vocab", "Easy Phrases"}
-    monkeypatch.setattr(levels, "MAX_PACKS", 1)
     for level, rows in (("lemmas", "by_language_topic"), ("cards", "topic_pairs")):
         stats = client.get(f"{BASE}/{level}/stats", params=params, headers=world.headers).json()
-        # The packs come a page at a time, in order (public packs by level, here by id), all of them.
-        assert (stats["packs_total"], stats["pack_skip"], stats["packs_per_page"]) == (2, 0, 1)
-        second = client.get(f"{BASE}/{level}/stats", params={**params, "pack_skip": 1}, headers=world.headers).json()
-        assert second["pack_skip"] == 1
-        past = client.get(f"{BASE}/{level}/stats", params={**params, "pack_skip": 9}, headers=world.headers).json()
-        assert past["pack_skip"] == 1  # past the end: the last page
-        if level == "lemmas":
-            assert {r["topic"] for r in stats[rows]} | {r["topic"] for r in second[rows]} == {"A1.1 Vocab", "Easy Phrases"}
-            assert not {r["topic"] for r in stats[rows]} & {r["topic"] for r in second[rows]}
+        if level == "lemmas":  # the sentence has no lemma yet: no card
+            assert {r["topic"] for r in stats[rows]} == {"A1.1 Vocab", "Easy Phrases"}
+        assert "packs_total" not in stats  # no pages of packs: the chart pages through the rows
     # The nightly job's list takes the sentence first too: its pack has the most users.
     with Session(engine) as session:
         work = lemma_candidates(session, CardsFilter(languages=("nl",), user_languages=True))
@@ -1064,7 +1075,7 @@ def test_the_rows_of_pairs_without_users_are_capped_and_counted(client: TestClie
     whole = _get(client, big_and_small, "/cards/stats", language=[], native=[])
     used = [p for p in whole["topic_pairs"] if p["users"]]
     assert whole["pairs_left_out"] == 0 and len(whole["topic_pairs"]) > len(used) + 2
-    monkeypatch.setattr(levels, "MAX_PAIRS_WITHOUT_USERS", 2)
+    monkeypatch.setattr(levels, "MAX_ROWS_WITHOUT_USERS", 2)
     cut = _get(client, big_and_small, "/cards/stats", language=[], native=[])
     assert cut["topic_pairs"] == whole["topic_pairs"][:len(used) + 2]
     assert cut["pairs_left_out"] == len(whole["topic_pairs"]) - len(used) - 2

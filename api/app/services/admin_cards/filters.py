@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, fields
 from typing import Any
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlmodel import Session
 
+from app.models.enums import TopicVisibility
 from app.models.models import (
     Concept,
     ConceptImage,
     ConceptTopic,
     Language,
     Lemma,
+    Topic,
     User,
     UserTopic,
 )
@@ -24,6 +28,29 @@ from app.services.language_availability_service import get_enabled_language_code
 
 ENTRY_KINDS = ("word", "sentence")
 MISSING = "missing"  # the model filters' value for what no model made yet
+
+# Who has which language and topic is asked again for every pack a chart draws: inside
+# ``remembered()`` each such lookup is made once.
+_remembered: ContextVar[dict | None] = ContextVar("admin_cards_remembered", default=None)
+
+
+@contextmanager
+def remembered():
+    token = _remembered.set({})
+    try:
+        yield
+    finally:
+        _remembered.reset(token)
+
+
+def once(key: tuple, make: Callable[[], Any]) -> Any:
+    """``make()``, kept under ``key`` while inside ``remembered()``."""
+    kept = _remembered.get()
+    if kept is None:
+        return make()
+    if key not in kept:
+        kept[key] = make()
+    return kept[key]
 
 
 @dataclass(frozen=True)
@@ -39,7 +66,7 @@ class CardsFilter:
     natives: tuple[str, ...] = ()
     entry_kinds: tuple[str, ...] = ()
     # Only a language (lemmas) or language pair (cards) on topics a user of it follows: a concept
-    # counts for a language when some user who speaks or learns it follows (or owns) one of the
+    # counts for a language when some user who speaks or learns it has (follows, or owns a private) one of the
     # concept's topics; for a pair, a user with that native and learning language.
     user_languages: bool = False
     # The lemma and card levels' model filter: "" = everything, a text model = only what it made,
@@ -130,17 +157,22 @@ def lemma_clauses(f: CardsFilter) -> list:
 
 
 def _follows():
-    """A user has a topic: follows it (new users follow A1.1) or owns it."""
-    return or_(UserTopic.subscribed.is_(True), UserTopic.owner.is_(True))
+    """A user has a topic: follows it (new users follow A1.1), or owns it and it is private. A
+    public pack is its author's only when they follow it, like anyone else."""
+    public = select(Topic.id).where(Topic.visibility == TopicVisibility.PUBLIC)
+    return or_(
+        UserTopic.subscribed.is_(True),
+        and_(UserTopic.owner.is_(True), UserTopic.topic_id.not_in(public)),
+    )
 
 
 def followed_topics():
-    """The ids of the topics some user follows or owns, as a subquery."""
+    """The ids of the topics some user has (``_follows``), as a subquery."""
     return select(UserTopic.topic_id).where(_follows())
 
 
 def topic_followers(session: Session, topic_ids: Iterable[int]) -> dict[int, int]:
-    """Topic id -> users who follow or own it (a words pack and a sentences pack alike)."""
+    """Topic id -> users who have it (``_follows``; a words pack and a sentences pack alike)."""
     ids = sorted({int(t) for t in topic_ids})
     if not ids:
         return {}
@@ -185,6 +217,10 @@ class TopicUsers:
 
 def topic_users(session: Session, topic_ids: tuple[int, ...] = ()) -> TopicUsers:
     """With ``topic_ids`` (the topic filter) a concept's topics are only those of them."""
+    return once(("topic_users", tuple(topic_ids)), lambda: _topic_users(session, tuple(topic_ids)))
+
+
+def _topic_users(session: Session, topic_ids: tuple[int, ...]) -> TopicUsers:
     native = func.lower(func.trim(func.coalesce(User.lang_native, "")))
     learning = func.lower(func.trim(func.coalesce(User.lang_learning, "")))
     languages: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
@@ -219,8 +255,12 @@ def made_by(f: CardsFilter) -> str | None:
 
 def users_by_pair(session: Session, topic_ids: tuple[int, ...] | None = None) -> dict[tuple[str, str], int]:
     """(native, learning) -> how many users have that pair; a blank language is ''. With
-    ``topic_ids`` (the charts' rows): only users who have a topic (follow or own it), one of
+    ``topic_ids`` (the charts' rows): only users who have a topic (``_follows``), one of
     those when any are given."""
+    return once(("users_by_pair", topic_ids), lambda: _users_by_pair(session, topic_ids))
+
+
+def _users_by_pair(session: Session, topic_ids: tuple[int, ...] | None) -> dict[tuple[str, str], int]:
     native = func.lower(func.trim(func.coalesce(User.lang_native, "")))
     learning = func.lower(func.trim(func.coalesce(User.lang_learning, "")))
     stmt = select(native, learning, func.count(User.id)).group_by(native, learning)
@@ -248,7 +288,7 @@ def user_language_codes(session: Session) -> set[str]:
 
 
 def _in_play(session: Session, f: CardsFilter, picked: tuple[str, ...]) -> list[str]:
-    codes = list(picked) or sorted(get_enabled_language_codes(session))
+    codes = list(picked) or sorted(once(("enabled",), lambda: get_enabled_language_codes(session)))
     if f.user_languages:
         users = user_language_codes(session)
         codes = [c for c in codes if c in users]
@@ -267,7 +307,9 @@ def native_languages(session: Session, f: CardsFilter) -> list[str]:
     codes = _in_play(session, f, f.natives)
     if f.natives:
         return codes
-    living = set(session.exec(select(Language.code).where(Language.category == "living")).scalars())
+    living = once(("living",), lambda: set(
+        session.exec(select(Language.code).where(Language.category == "living")).scalars()
+    ))
     return [c for c in codes if c in living]
 
 

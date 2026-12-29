@@ -129,20 +129,18 @@ def generation_models(_admin: User = Depends(get_current_admin_user)):
 def admin_cards_stats(
     level: Level,
     generation_model: str | None = None,
-    pack_skip: int = Query(0, ge=0),
     f: CardsFilter = Depends(cards_filter),
     _admin: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Charts and generate-button candidate counts for one level under the filters. The rows
-    per pack come a page of packs at a time, from ``pack_skip``."""
+    """Charts and generate-button candidate counts for one level under the filters."""
     try:
         with using_model(_LEVEL_JOBS[level], generation_model):
             if level == "concepts":
                 return levels.concept_level(session, f)
             if level == "lemmas":
-                return levels.lemma_level(session, f, pack_skip)
-            return levels.card_level(session, f, pack_skip)
+                return levels.lemma_level(session, f)
+            return levels.card_level(session, f)
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 

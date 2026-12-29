@@ -49,6 +49,7 @@ from app.services.admin_cards.filters import (
     lemma_languages,
     made_by,
     native_languages,
+    once,
     topic_users,
 )
 from app.services.admin_cards.priority import (
@@ -355,7 +356,7 @@ def breakdown_candidates(
             stale.add((int(lemma_id), str(native)))
     explained = _concepts_by_native(session, f, natives)
     has = topic_users(session, f.topic_ids)
-    groups = variant_groups(session)
+    groups = once(("variant_groups",), lambda: variant_groups(session))
     speakers = language_speakers(session)
     topics = topic_order(session, f, [cid for _lid, cid, _lang, _nw in lemmas])
     langs = sorted({lang for _lid, _cid, lang, _nw in lemmas})
@@ -462,7 +463,7 @@ def _count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, 
         if newest and is_stale and rank == newest_rank and _wanted(sel, sel_rank, int(rank), newest_rank, True):
             stale[(str(lang), str(native))] += int(n)
     out: dict[tuple[str, str], dict[str, int]] = {}
-    groups = variant_groups(session)
+    groups = once(("variant_groups",), lambda: variant_groups(session))
     for (lang, native), counts in cards.items():
         if not pair_allowed(native, lang, groups):
             continue

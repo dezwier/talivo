@@ -4,7 +4,7 @@ order it here, so a button and a night of the cron make the same things first.
 
 Scope (``candidates``): what the newest model has not made yet, under the filters (the button's
 sidebar, the cron's params). With "only languages and topics with users", only a language
-(lemmas) or language pair (cards) on topics some user of it follows or owns
+(lemmas) or language pair (cards) on topics some user of it follows (or owns, a private one)
 (``filters.topic_users``); a candidate's users are those. That is all a cron ever makes
 (``app.crons.prefill_scope``); a manual run makes the same first and, with the box off, goes on
 with what no user has.
