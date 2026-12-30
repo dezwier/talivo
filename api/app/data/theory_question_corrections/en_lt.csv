@@ -1,0 +1,31 @@
+generation,card,slug,old_prompt,prompt,explain
+2,introduction.language.family,classification,What does Baltic describe here?,What does “Baltic” describe when Lithuanian is called Baltic?,
+2,syntax.questions.ar,position,Where does `ar` go in this kind of yes–no question?,Where does `ar` go in a yes–no question?,
+2,morphology.adjectives.masculine_as_plural,ending,What normally replaces adjective `-as` in this plural?,What replaces `-as` in a masculine adjective's nominative plural?,
+2,morphology.adjectives.feminine_a_plural,ending,What normally replaces adjective `-a` in this plural?,What replaces `-a` in a feminine adjective's nominative plural?,
+2,morphology.dative.masculine_as_singular,dative-ending,What replaces `-as` in this masculine dative singular?,What replaces `-as` in the masculine dative singular?,Masculine nouns in `-as` take `-ui` in the dative singular.
+2,morphology.dative.feminine_a_singular,ending,What replaces `-a` in this dative singular?,What replaces `-a` in the feminine dative singular?,
+2,morphology.dative.feminine_e_dot_singular,ending,What replaces `-ė` in this dative singular?,What replaces `-ė` in the feminine dative singular?,
+2,morphology.genitive.feminine_e_dot_plural,ending,What ending do feminine `-ė` nouns take in this plural?,What ending do feminine `-ė` nouns take in the genitive plural?,
+2,syntax.transport.instrumental,transport-rule,How do you name a means of transport?,How do you name the means of transport you travel by?,
+3,morphology.accusative.masculine_singular,ending,What replaces `-as` in this singular object form?,What replaces `-as` when a masculine noun is a singular direct object?,
+3,morphology.accusative.feminine_singular,object-ending,What replaces `-a` in this singular object form?,What replaces `-a` when a feminine noun is a singular direct object?,
+3,morphology.genitive.feminine_singular,ending,What normally replaces `-a` in this genitive singular?,What normally replaces `-a` in the feminine genitive singular?,
+3,pragmatics.requests.prasau_infinitive,form,Which verb form follows `prašau` in this request pattern?,Which verb form follows `prašau` in a polite request to do something?,A polite request uses `prašau` with an infinitive.
+4,morphology.adjectives.masculine_singular,ending,Which ending fits this common masculine adjective pattern?,Which nominative singular ending do many masculine adjectives have?,"Many masculine singular adjectives end in `-as`, like `geras`."
+4,morphology.adjectives.masculine_singular,small-table,Choose the form meaning small for this table.,Choose the sentence meaning “The table is small”.,
+4,morphology.adjectives.feminine_singular,ending,Which ending fits this common feminine adjective pattern?,Which nominative singular ending do many feminine adjectives have?,"Many feminine singular adjectives end in `-a`, like `gera`."
+4,morphology.present_o.second_singular,ending,Which ending is used for one person you address in this pattern?,"In the `skaito` pattern, which present ending goes with singular you?","In the `skaito` pattern, the present form for singular you ends in `-ai`."
+4,morphology.present_o.first_plural,ending,Which present ending means we in this pattern?,"In the `skaito` pattern, which present ending goes with we?","In the `skaito` pattern, the present form for we ends in `-ome`."
+4,morphology.present_o.second_plural,ending,Which present ending is used with `jūs` in this pattern?,"In the `skaito` pattern, which present ending goes with `jūs`?","In the `skaito` pattern, the present form used with `jūs` ends in `-ote`."
+4,morphology.past_o.first_singular,ending,"In this past pattern, which ending means I?","In the `dirbti` past pattern, which ending means I?","In the `dirbti` past pattern, the first-person singular ends in `-au`."
+4,morphology.past_o.second_singular,ending,Which past ending is for informal singular you?,"Which `dirbti` past ending is for informal singular you?",
+4,morphology.past_o.first_plural,ending,Which ending means we in this past pattern?,Which ending means we in the `dirbti` past pattern?,"In the `dirbti` past pattern, the we form ends in `-ome`."
+4,morphology.past_o.second_plural,ending,Which past ending is for plural or polite you?,"Which `dirbti` past ending is for plural or polite you?",
+4,morphology.past_e.third,ending,"Which ending marks he, she or they in this past pattern?","Which ending marks he, she or they in the `skaityti` past pattern?","In the `skaityti` past pattern, the form for he, she or they ends in `-ė`."
+4,morphology.past_e.second_singular,ending,Which past ending is for informal singular you?,"Which `skaityti` past ending is for informal singular you?",
+4,morphology.past_e.second_plural,ending,Which past ending is for plural or polite you?,"Which `skaityti` past ending is for plural or polite you?",
+4,syntax.experiencers.patikti_dative,person-case,Which form marks the person who likes something?,"With `patinka`, which case marks the person who likes something?",
+4,morphology.genitive_plural.feminine_a,ending,What replaces `-a` in this genitive plural?,What replaces feminine `-a` in the genitive plural?,
+4,morphology.genitive_plural.feminine_e,ending,What replaces `-ė` in this genitive plural?,What replaces feminine `-ė` in the genitive plural?,Feminine nouns in `-ė` take `-ių` in the genitive plural.
+4,morphology.comparative.masculine_singular,ending,Which ending marks the masculine singular comparative here?,Which ending marks the masculine singular comparative of an adjective?,"`-esnis` marks the masculine singular comparative, as in `geresnis`."
