@@ -99,6 +99,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
       );
     }
 
+    String? lemmaWarning;
     if (_selectedLanguages.isNotEmpty) {
       final lemmaResult = await _generateCards(
         conceptIds: conceptIds,
@@ -107,6 +108,12 @@ extension CreateConceptControllerCreate on CreateConceptController {
       if (lemmaResult['success'] == true) {
         _pollCardSetupStatus(conceptIds);
       } else {
+        // The cards exist, without lemmas: say so, instead of leaving them looking unfinished.
+        final reason = (lemmaResult['message'] as String?)?.trim() ?? '';
+        lemmaWarning = [
+          'The cards were created, but their translations could not be generated.',
+          if (reason.isNotEmpty) reason,
+        ].join(' ');
         _notifyOnceReturned(conceptIds);
       }
     } else {
@@ -132,6 +139,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
       success: true,
       // Set when a later card failed: the first [createdCount] were created.
       message: failureMessage,
+      warningMessage: lemmaWarning,
       conceptId: conceptIds.first,
       conceptIds: conceptIds,
       createdCount: createdCount,

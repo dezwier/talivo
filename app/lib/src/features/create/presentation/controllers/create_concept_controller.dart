@@ -52,7 +52,8 @@ class CreateConceptResult {
   final List<int>? conceptIds;
   final Map<String, bool>? languageVisibility;
   final List<String>? languagesToShow;
-  final String? warningMessage; // For non-critical errors (e.g., image upload failed)
+  /// The cards were made, but something after it failed (their lemmas could not be requested).
+  final String? warningMessage;
   /// Concepts created today (UTC); set when creation succeeds.
   final int? cardsCreatedToday;
   /// Remaining concept creations allowed today; set when creation succeeds.

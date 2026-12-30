@@ -154,6 +154,37 @@ void main() {
     expect(result.message, isNull);
   });
 
+  test('cards whose lemmas could not be requested come back with a warning that says why',
+      () async {
+    final c = controller(
+      createConcept: ({
+        required term,
+        description,
+        attribution,
+        topicIds,
+        userId,
+        photoCreatedAt,
+        required kind,
+      }) async {
+        created.add(term);
+        return {
+          'success': true,
+          'data': {'concept': {'id': created.length}},
+        };
+      },
+      generateCards: ({required conceptIds, required languages}) async =>
+          {'success': false, 'message': 'This request did not come from the official app.'},
+    );
+
+    final result = await c.createConcepts(_inputs);
+
+    expect(result.success, isTrue, reason: 'the cards exist');
+    expect(result.conceptIds, [1, 2, 3]);
+    expect(result.message, isNull, reason: 'no card failed to be created');
+    expect(result.warningMessage, contains('could not be generated'));
+    expect(result.warningMessage, contains('This request did not come from the official app.'));
+  });
+
   test('a second create while one runs does nothing, until card setup has started',
       () async {
     final createGate = Completer<void>();

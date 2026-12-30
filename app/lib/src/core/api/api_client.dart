@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:lfd_api/lfd_api.dart' as lfd;
+import 'package:lfd_app_check/lfd_app_check.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/core/api/api_client_error_handling.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
@@ -38,6 +39,9 @@ class ApiClient {
     refresh: () => appSession.refresh(),
     onUnauthorized: (response) => appSession.unauthorized(response),
     headers: ApiConfig.getDefaultHeaders,
+    // A 403 app_check_failed (the App Check token expired while the app was in the background)
+    // gets a new token and the request goes again.
+    renewAppCheck: LfdAppCheck.renew,
     uploadTimeout: longTimeout, // caption uploads run an LLM
     // One client for the app's life: requests reuse its connections (without one, every
     // request opens and closes its own).
