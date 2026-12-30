@@ -2,16 +2,37 @@
 from __future__ import annotations
 
 import random
+import re
 from typing import Any
 
 QUESTION_TYPES = frozenset({"mcq", "match", "order", "close"})
 QUESTION_KINDS = frozenset({"theory", "practice"})
 _CLOSE_BLANK = "___"
+# A prompt that points at its own card ("in this pattern", "the rule above"): in a quiz the card is
+# out of sight, so the question cannot be answered. Prompts are in the learner's language: the app's
+# languages with a fixed phrase for it are covered; the card rules ask the same of every language.
+_THING = {
+    "en": r"\b(?:this|the above)\s+(?:pattern|rule|card|lesson|conjugation|declension|paradigm)\b"
+          r"|\b(?:pattern|rule|card|table|forms?|examples?)\s+(?:above|on the front|on the card|from the card)\b"
+          r"|\bon (?:this|the) card\b",
+    "nl": r"\b(?:dit|deze|dat|die)\s+(?:patroon|regel|kaart|les|vervoeging|verbuiging)\b",
+    "de": r"\bdies(?:e|er|es|em|en)\s+(?:muster|regel|karte|lektion|konjugation|deklination)\b",
+    "fr": r"\b(?:ce|cette)\s+(?:modèle|schéma|règle|carte|leçon|conjugaison|déclinaison)\b",
+    "es": r"\b(?:este|esta)\s+(?:patrón|regla|tarjeta|lección|conjugación|declinación)\b",
+    "it": r"\b(?:questo|questa)\s+(?:schema|modello|regola|carta|scheda|lezione|coniugazione|declinazione)\b",
+    "pt": r"\b(?:este|esta)\s+(?:padrão|regra|cartão|carta|lição|conjugação|declinação)\b",
+}
+_POINTS_AT_CARD = re.compile("|".join(_THING.values()), re.IGNORECASE)
+
+
+def points_at_card(prompt: str) -> bool:
+    """Whether the prompt leans on its card ("in this pattern") and so cannot stand alone in a quiz."""
+    return _POINTS_AT_CARD.search(prompt) is not None
 
 
 def parse_question(item: object, *, seen_ids: set[str]) -> dict[str, Any] | None:
     """The question as stored (id, type, kind, prompt, explain and its type's fields), or None when
-    it is broken or its id was seen already; a kept id is added to ``seen_ids``."""
+    it is broken, points at its card or its id was seen already; a kept id is added to ``seen_ids``."""
     if not isinstance(item, dict):
         return None
     qid = str(item.get("id") or "").strip()
@@ -20,7 +41,7 @@ def parse_question(item: object, *, seen_ids: set[str]) -> dict[str, Any] | None
     explain = str(item.get("explain") or "").strip()
     if not qid or qid in seen_ids:
         return None
-    if qtype not in QUESTION_TYPES or not prompt:
+    if qtype not in QUESTION_TYPES or not prompt or points_at_card(prompt):
         return None
 
     payload: dict[str, Any] | None

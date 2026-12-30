@@ -107,3 +107,36 @@ def test_drops_broken_and_duplicate_questions():
 def test_payload_keeps_the_type_fields():
     assert payload_from_question(_parse(_close())) == {"sentence": "___ casa è grande.", "correct": "La"}
     assert set(payload_from_question(_parse(_mcq()))) == {"choices", "correct_id"}
+
+
+def test_a_prompt_that_points_at_its_card_is_dropped():
+    # In a quiz the card is out of sight: "this pattern" names nothing.
+    for prompt in (
+        "Which ending is used for one person you address in this pattern?",
+        "Which form follows this rule?",
+        "What does the card above say about `tu`?",
+        "Welke uitgang hoort bij dit patroon?",
+        "Welche Endung passt zu dieser Regel?",
+    ):
+        item = _mcq()
+        item["prompt"] = prompt
+        assert parse_question(item, seen_ids=set()) is None, prompt
+
+
+def test_a_prompt_that_names_its_subject_is_kept():
+    for prompt in (
+        "Which present ending do `-yti` verbs like `rašyti` take for `tu`?",
+        "Which word in this sentence is the object?",
+        "Which is correct?",
+    ):
+        item = _mcq()
+        item["prompt"] = prompt
+        assert parse_question(item, seen_ids=set()) is not None, prompt
+
+
+def test_the_card_rules_tell_the_writer_to_name_the_subject():
+    from app.services.course_service.card_prompt import CARD_PROMPT
+
+    rules = " ".join(CARD_PROMPT.split())
+    assert 'no "this pattern"' in rules
+    assert "between questions of other cards" in rules

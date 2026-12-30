@@ -58,7 +58,13 @@ rules: |-
   QUESTIONS (one at a time on the back)
   - "questions": 3 to 12 distinct questions. For a single fact, test recognition, recall and use
     with different examples. Do not invent extra rules or rephrase the same question.
-  - Each question stands alone: the rule is on the other side of the card, out of sight.
+  - Each question stands alone. The learner meets it weeks later in a quiz, between questions of other
+    cards, with this card's title, rule, table and examples out of sight. So the prompt names what it
+    asks about: the verb group, the case, the kind of word, or an example word. Never point at the
+    card: no "this pattern", "this rule", "this form", "these verbs", "here", "above". Wrong: "Which
+    ending is used for `tu` in this pattern?" Right: "Which present ending do `-yti` verbs like
+    `rašyti` take for `tu`?" The same goes for "explain" and for the prompt of a "close", "match" or
+    "order".
   - Prompts and explanations in N. "explain" is one sentence, at most 120 characters, saying why the
     answer is right.
   - For print, aim for prompts up to 70 characters, choices up to 24 and gap sentences up to 45.

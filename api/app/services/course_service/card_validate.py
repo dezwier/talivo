@@ -46,7 +46,8 @@ def validate_card_payload(data: object) -> ValidCard:
     if len(questions) < low:
         problems.append(
             f"{len(questions)} valid questions of {len(items)}: at least {low} are needed "
-            "(unique id, a type of mcq/close/match/order with its fields, a prompt)"
+            "(unique id, a type of mcq/close/match/order with its fields, a prompt that names what it asks "
+            'about, never "this pattern" or "this rule")'
         )
     if not any(q.get("kind") == "theory" for q in questions):
         problems.append('no valid question of kind "theory": at least one theory question is needed')
