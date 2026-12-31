@@ -26,13 +26,13 @@ from app.services.course_service.catalog_store import (
     live_generations,
     recently_failed_pairs,
 )
-from app.services.course_service.readings import asked_language
 from app.services.course_service.pairs import (
     CoursePair,
     list_user_language_pairs,
     rank_pairs_by_busyness,
     user_counts_by_pair,
 )
+from app.services.course_service.readings import asked_language
 from app.services.language_availability_service import get_enabled_language_codes
 from app.services.language_variants import pair_allowed, variant_groups
 

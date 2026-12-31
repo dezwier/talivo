@@ -4,6 +4,7 @@ import copy
 import pytest
 
 from app.llm_config import versions
+from app.models.theory_card import TheoryCard
 from app.schemas.course import TheoryCardContent, TheoryExample
 from app.services.course_service import readings
 from app.services.course_service.card_prompt import (
@@ -14,7 +15,6 @@ from app.services.course_service.card_prompt import (
 )
 from app.services.course_service.card_validate import validate_card_payload
 from app.services.course_service.content import CardContentError
-from app.models.theory_card import TheoryCard
 
 
 @pytest.mark.parametrize("native, learning, shows, asked", [
