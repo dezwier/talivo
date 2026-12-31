@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,8 +8,10 @@ import 'package:lfd_ui/lfd_ui.dart' show CardSlab;
 
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/reading_help_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_close_body.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/reading_help.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_hero.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
@@ -27,6 +30,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 /// content: one height for every side and every card, image or not, before and after answering.
 /// The rule and the examples always fit and never scroll: the art band gives up height first, and
 /// content longer still is drawn smaller ([_FitSide]). Only a question longer than the card scrolls.
+///
+/// A card in a script the learner may not read yet comes with readings: its texts show how they
+/// are read in Latin letters while the reading help is on ([ReadingHelpController], [ReadingHelp]).
 class TheoryFlipCard extends StatefulWidget {
   const TheoryFlipCard({
     super.key,
@@ -103,11 +109,22 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
     _backVisible = widget.quiz;
     _lastTarget = _restAngle;
     _turn = AnimationController.unbounded(vsync: this, value: _restAngle)..addListener(_onTurn);
+    _bindReadings();
+    unawaited(ReadingHelpController.instance.load());
+  }
+
+  /// The readings of the card's faces and of its question, in one map.
+  Map<String, String> _readings = const {};
+
+  void _bindReadings() {
+    final card = widget.card;
+    _readings = {...card.content.readings, ...?card.question?.readings};
   }
 
   @override
   void didUpdateWidget(covariant TheoryFlipCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.card, widget.card)) _bindReadings();
     if (oldWidget.card.id != widget.card.id || oldWidget.quiz != widget.quiz) {
       _turn.value = _restAngle;
       _lastTarget = _restAngle;
@@ -263,14 +280,23 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (title) ...[
-              QuestionText(
-                content.title,
-                textAlign: TextAlign.start,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
+            if (title || _readings.isNotEmpty) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: title
+                        ? QuestionText(
+                            content.title,
+                            textAlign: TextAlign.start,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  const ReadingHelpToggle(),
+                ],
               ),
               const SizedBox(height: 14),
             ],
@@ -346,7 +372,15 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
         onHorizontalDragUpdate: _onDragUpdate,
         onHorizontalDragEnd: _onDragEnd,
         onHorizontalDragCancel: _onDragCancel,
-        child: cardContent,
+        child: ListenableBuilder(
+          listenable: ReadingHelpController.instance,
+          builder: (context, child) => ReadingHelp(
+            readings: _readings,
+            on: ReadingHelpController.instance.showsFor(widget.card.cefr),
+            child: child!,
+          ),
+          child: cardContent,
+        ),
       ),
     );
   }

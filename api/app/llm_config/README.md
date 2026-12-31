@@ -11,7 +11,7 @@ Existing cards, saved versions and audio stay as they are until refreshed.
 | [languages.yaml](languages.yaml) | Language names and variety boundaries for lemmas and breakdowns. Theory uses the database language names. |
 | [breakdowns.yaml](breakdowns.yaml) | Evidence for usage notes, explanation language, exact sentence coverage and single vs batch output. |
 | [theory_catalog.yaml](theory_catalog.yaml) | CEFR progression, prerequisites, contrast with the learner's language, topic overlap, repetition and filling gaps. |
-| [theory_cards.yaml](theory_cards.yaml) | Rules, examples, tables, vocabulary, questions, distractors, answer keys, batch and retry instructions. |
+| [theory_cards.yaml](theory_cards.yaml) | Rules, examples, tables, vocabulary, questions, distractors, answer keys, batch and retry instructions; `readings` (each text in Latin letters) for a script the learner may not read yet. |
 | [classify.yaml](classify.yaml) | What counts as a word and what as a sentence for a card a user makes, and its part of speech. |
 | [lemma_repairs.yaml](lemma_repairs.yaml) | Standalone pronunciation and grammatical description requests. |
 | [images.yaml](images.yaml) | Concept image instructions. Check visual sense, ambiguity and legibility at card size. |
@@ -68,7 +68,9 @@ bump or extra model call is needed. Restart the API and workers together after e
   from other items in the batch do not affect a card's version.
 - Breakdowns use the language pair, word or sentence instructions, applicable variant
   note and response format. Catalogs include initial and top-up instructions per level.
-  Theory cards distinguish single, batch and retry instructions, including the sample.
+  Theory cards distinguish single, batch and retry instructions, including the sample; a pair
+  whose readings the model writes (see [script_config](../script_config/README.md)) also has its
+  learned language in the version, so its cards made without readings show as Outdated.
 - The word or sentence question has its own fingerprint (`classify_version`). It is not stored
   with a card, and changing `classify.yaml` leaves every lemma's version as it is.
 - The fingerprint tracks instructions. Model selection, source content, database

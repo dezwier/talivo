@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/course/domain/theory_question_payload.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_motion.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/reading_help.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// What kind of question this is ("Pick one", "Fill the gap", ...), with its icon, in gold.
@@ -80,7 +81,8 @@ class QuestionStreakBadge extends StatelessWidget {
   }
 }
 
-/// The row above the question: its kind on the left, the lesson's streak (if any) on the right.
+/// The row above the question: its kind on the left, the lesson's streak (if any) on the right,
+/// then the reading help's switch on a card that has readings.
 /// Always as tall, so the card does not grow when the streak shows up.
 class QuestionHeader extends StatelessWidget {
   const QuestionHeader({super.key, required this.payload, this.streak});
@@ -98,6 +100,7 @@ class QuestionHeader extends StatelessWidget {
         children: [
           Expanded(child: Align(alignment: Alignment.centerLeft, child: QuestionKindLabel(payload: payload))),
           if (streak != null) QuestionStreakBadge(streak: streak!),
+          if (ReadingHelp.available(context)) ...[const SizedBox(width: 8), const ReadingHelpToggle()],
         ],
       ),
     );

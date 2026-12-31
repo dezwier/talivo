@@ -38,6 +38,27 @@ not asked for a standard there, so the prompt of those languages does not change
 Changing a line changes the prompt version of that language's cards: they show as Outdated in
 the admin until regenerated.
 
+## Readings on rule cards
+
+A learner of a new script cannot read a rule card's examples and answers yet. So a theory card of
+such a pair comes with readings: each of its texts in the learned language in Latin letters, by
+the same standard as the words ([readings.py](../services/course_service/readings.py)). The app
+shows them under the text while its reading help is on: by default at A1 only, and the learner
+can switch it on or off for every level.
+
+- A pair has readings when the learned language has a line in `romanization.yaml` and the
+  learner's own language is not written in the same script (Ukrainian to Russian has none).
+- Hangul, Cyrillic and Greek give their reading: it is computed when a card is shown, never
+  stored and never asked of the model, so every card of those languages has it today.
+- Every other script is asked of the model (the `readings` block of
+  [theory_cards.yaml](../llm_config/theory_cards.yaml), with the language's standard). Japanese
+  and Ge'ez are then respelled from the script, the model's reading saying only where words end
+  and which は is "wa".
+- A Japanese card made before readings shows a computed guess (a は or へ that ends a word is the
+  particle; words are where the text has spaces) until it is made again. Cards of the other asked
+  scripts (Arabic, Hebrew, Chinese, Thai, the Indian scripts) have none until then. Both show as
+  Outdated under Prompt version in the admin.
+
 ## What a better model would change
 
 Each entry's `revisit` is specific. Across scripts the same four limits return:

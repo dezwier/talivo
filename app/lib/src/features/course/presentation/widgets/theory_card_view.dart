@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/reading_help.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -68,17 +69,25 @@ class TheoryCardTable extends StatelessWidget {
     final hairline = BorderSide(color: scheme.outlineVariant, width: 0.8);
     List<String> padded(List<String> cells) =>
         [...cells.take(columns), for (var i = cells.length; i < columns; i++) ''];
-    Widget cell(String text, {bool head = false}) => Padding(
-          padding: EdgeInsets.fromLTRB(2, head ? 4 : 8, 10, head ? 6 : 8),
-          child: Text(
+    Widget cell(String text, {bool head = false}) {
+      final style = head
+          ? theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)
+          : theme.textTheme.bodyLarge?.copyWith(fontSize: 15.5);
+      final reading = head ? null : ReadingHelp.of(context, text);
+      return Padding(
+        padding: EdgeInsets.fromLTRB(2, head ? 4 : 8, 10, head ? 6 : 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             // A table is the learned language's forms already: the backticks that mark them in
             // running text would only show as marks here.
-            text.replaceAll('`', ''),
-            style: head
-                ? theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)
-                : theme.textTheme.bodyLarge?.copyWith(fontSize: 15.5),
-          ),
-        );
+            Text(text.replaceAll('`', ''), style: style),
+            if (reading != null && style != null) ReadingLine(reading, base: style, textAlign: TextAlign.start),
+          ],
+        ),
+      );
+    }
     final hasHeader = table.header.any((text) => text.isNotEmpty);
     return Table(
       key: const ValueKey<String>(TheoryCardFront.tableKey),

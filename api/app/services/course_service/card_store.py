@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 from app.llm_config.versions import card_version
 from app.models.models import TheoryCard, TheoryQuestion
 from app.services.course_service.card_validate import ValidCard
+from app.services.course_service.readings import asked_language
 
 _PAYLOAD_KEYS = ("choices", "correct_id", "pairs", "tokens", "correct", "sentence")
 
@@ -22,7 +23,9 @@ def store_card(session: Session, card: TheoryCard, valid: ValidCard, *, llm_mode
     """Set the card's content and its new question bank."""
     now = datetime.utcnow()
     card.content = valid.content.model_dump()
-    card.card_prompt_version = card_version(mode)
+    card.card_prompt_version = card_version(
+        mode, asked_language(card.native_language_code, card.learning_language_code)
+    )
     card.card_llm_model = llm_model
     card.card_time_inserted = now
     session.add(card)

@@ -88,6 +88,20 @@ rules: |-
     friend), of similar length, never absurd, never "all/none of the above". In "close", only one word
     or form fits, and the prompt says what to fill in and gives the base word when it must be
     inflected. Vocabulary from WORDS YOU KNOW where you can; only forms you are sure are correct.
+readings: |-
+  READINGS
+  - A learner of T may not read its script yet: the app can show under each T text how it is read in
+    Latin letters. So the card has one more field, after "words" (the sample, a card for a language
+    in Latin letters, has none): "readings": {"<T text>": "<its reading>", ...}, one object for the
+    whole card, questions included.
+  - An entry for each T text on the card, written exactly as it stands there, without backticks: every
+    example's "text", every table cell in T, every choice, pair "left" and token in T, every close
+    "sentence" (with its ___, which the reading keeps in place) and its "correct", and every T form in
+    backticks in the rule, a prompt, an explain or a choice. No entry for a text in N, or for the
+    title and the key.
+  - A reading is T in Latin letters, in one romanization: {standard}. Words apart as they are spoken,
+    the text's own punctuation, lower case except the first letter of a sentence and names. It is how
+    the text is read, never a translation.
 single: |-
   Return ONLY JSON (no markdown, no fences, no commentary), in the shape of this sample, a card for
   English speakers learning Italian. Write yours for the pair below; its size is the size to aim for.

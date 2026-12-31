@@ -29,6 +29,10 @@ class TheoryCardContent(BaseModel):
     examples: list[TheoryExample] = Field(default_factory=list)
     audio: bool = False
     words: list[str] = Field(default_factory=list)
+    # The card's texts in the learned language -> how each is read in Latin letters, for a learner
+    # who cannot read its script yet (course_service/readings.py). Stored: the model's, for the
+    # card and its questions together. Sent: those of the card's faces.
+    readings: dict[str, str] = Field(default_factory=dict)
 
 
 class CourseCoverageRow(BaseModel):
@@ -72,6 +76,8 @@ class TheoryQuestionResponse(BaseModel):
     prompt: str
     explain: str
     payload: dict
+    # The question's texts in the learned language -> how each is read in Latin letters.
+    readings: dict[str, str] = Field(default_factory=dict)
 
 
 class TheoryCardResponse(BaseModel):

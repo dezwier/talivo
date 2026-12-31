@@ -62,10 +62,12 @@ def _instructions(family, *scope):
     if family == "card":
         from app.services.course_service import card_prompt as card
 
-        mode, = scope
+        # A pair whose readings the model writes names its learned language after the mode.
+        mode, *rest = scope
+        language = rest[0] if rest else None
         if mode == "batch":
-            return [card.BATCH_PROMPT, card._ENTRY, card._sample()]
-        return [card.CARD_PROMPT, card._sample(), card.repair_suffix([]) if mode == "retry" else ""]
+            return [card.batch_prompt(language), card._ENTRY, card._sample()]
+        return [card.card_prompt(language), card._sample(), card.repair_suffix([]) if mode == "retry" else ""]
     if family == "classify":
         from app.services.lemma_service.classification import classify_instructions
 
@@ -93,8 +95,20 @@ def catalog_version(level: str) -> str:
     return _version("catalog", level)
 
 
-def card_version(mode: str = "single") -> str:
-    return _version("card", mode)
+def card_version(mode: str = "single", reading_language: str | None = None) -> str:
+    """``reading_language``: the learned language of a pair whose readings the model writes
+    (``course_service.readings.asked_language``); its cards have instructions of their own."""
+    return _version("card", mode, reading_language) if reading_language else _version("card", mode)
+
+
+def card_prompt_status(version: str | None, reading_language: str | None = None) -> str:
+    """``prompt_status`` for a theory card of a pair: a card made without the readings its pair
+    is asked for now (or with those of another pair) is outdated."""
+    status = prompt_status(version)
+    if status != "current":
+        return status
+    _family, _mode, *rest = json.loads(version)[:-1]
+    return "current" if rest == ([reading_language] if reading_language else []) else "outdated"
 
 
 def classify_version() -> str:

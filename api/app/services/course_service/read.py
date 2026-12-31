@@ -19,6 +19,12 @@ from app.services.course_service.naming import card_category, card_topic
 from app.services.course_service.new_generation import MIN_CARDS_FOR_COURSE
 from app.services.course_service.pin import course_generation, followed_generation, move_unstarted
 from app.services.course_service.question_pick import answer_stats, pick_question
+from app.services.course_service.readings import (
+    content_texts,
+    question_texts,
+    shown_readings,
+    shows_readings,
+)
 from app.services.pack_access import open_theory_levels
 from app.services.platform_config.service import (
     get_leitner_graduation_bin,
@@ -145,18 +151,26 @@ def card_response(
     picked = pick_question(
         questions, stats, leitner_bin=deck.leitner_bin if deck else 0, last_question_id=last, rng=rng
     )
+    # Readings: stored for the card and its questions together, sent with what shows them.
+    language = card.learning_language_code
+    reads = shows_readings(card.native_language_code, language)
+    stored = content.readings
     question = (
         TheoryQuestionResponse(
             id=picked.id, type=picked.type, kind=picked.kind, prompt=picked.prompt,
             explain=picked.explain, payload=picked.payload,
+            readings=shown_readings(
+                stored, language, question_texts(picked.prompt, picked.explain, picked.payload or {})
+            ) if reads else {},
         )
         if picked is not None
         else None
     )
+    shown = shown_readings(stored, language, content_texts(content)) if reads else {}
     return TheoryCardResponse(
         id=card.id, name=card.name, topic=card_topic(card.name), category=card_category(card.name),
         cefr=card.cefr, step=card.step,
-        content=content, question=question,
+        content=content.model_copy(update={"readings": shown}), question=question,
         face_first="question" if _in_deck(deck) else "rule",
         leitner_bin=deck.leitner_bin if deck else 0,
         graduated=bool(deck and deck.graduated_at is not None),

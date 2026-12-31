@@ -779,6 +779,7 @@
   "theoryTopicGrammar": "Grammaire",
   "theoryCardFlipHint": "Retourne pour voir des exemples",
   "theoryCardExamples": "Exemples",
+  "readingHelpToggle": "Afficher la lecture en lettres latines",
   "courseNextStop": "Suivant",
   "courseStopNewCards": "{count, plural, =1{1 nouvelle carte} other{{count} nouvelles cartes}}",
   "courseStopProgress": "{count, plural, =1{{done} carte ajoutée sur 1} other{{done} cartes ajoutées sur {count}}}",

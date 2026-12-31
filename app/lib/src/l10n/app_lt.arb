@@ -1050,6 +1050,7 @@
   "theoryTopicGrammar": "Gramatika",
   "theoryCardFlipHint": "Pavyzdžiai kitoje pusėje",
   "theoryCardExamples": "Pavyzdžiai",
+  "readingHelpToggle": "Rodyti tarimą lotyniškomis raidėmis",
   "courseNextStop": "Toliau",
   "courseStopNewCards": "{count, plural, one{{count} nauja kortelė} few{{count} naujos kortelės} many{{count} naujos kortelės} other{{count} naujų kortelių}}",
   "courseStopProgress": "{count, plural, one{Pridėta {done} iš {count} kortelės} few{Pridėta {done} iš {count} kortelių} many{Pridėta {done} iš {count} kortelių} other{Pridėta {done} iš {count} kortelių}}",

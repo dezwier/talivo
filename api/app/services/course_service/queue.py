@@ -13,7 +13,7 @@ from typing import Any, Literal, Optional
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from app.llm_config.versions import prompt_status
+from app.llm_config.versions import card_prompt_status, prompt_status
 from app.models.language import Language
 from app.models.theory_card import TheoryCard
 from app.models.user_theory_card import UserTheoryCard
@@ -26,6 +26,7 @@ from app.services.course_service.catalog_store import (
     live_generations,
     recently_failed_pairs,
 )
+from app.services.course_service.readings import asked_language
 from app.services.course_service.pairs import (
     CoursePair,
     list_user_language_pairs,
@@ -313,6 +314,7 @@ def _ordered(
             select(
                 TheoryCard.id, TheoryCard.step, TheoryCard.cefr, TheoryCard.card_llm_model,
                 TheoryCard.card_failed_at, TheoryCard.card_prompt_version, TheoryCard.generation,
+                TheoryCard.native_language_code, TheoryCard.learning_language_code,
             )
             .where(
                 TheoryCard.native_language_code == pair.native,
@@ -343,6 +345,13 @@ def _ordered(
     return [card_id for _key, card_id in sorted(keyed)]
 
 
+def _card_status(row) -> str:
+    """Whether the card was made with today's instructions for its pair."""
+    return card_prompt_status(
+        row.card_prompt_version, asked_language(row.native_language_code, row.learning_language_code)
+    )
+
+
 def card_candidates(
     session: Session,
     *,
@@ -366,12 +375,12 @@ def card_candidates(
 
     def state(row) -> CardState:
         made = _state(row.card_llm_model is not None, row.card_llm_model, current)
-        if made == "current" and stale_prompts and prompt_status(row.card_prompt_version) != "current":
+        if made == "current" and stale_prompts and _card_status(row) != "current":
             return "older"
         return made
 
     def wanted(row) -> bool:
-        if prompt_filter and (not row.card_llm_model or prompt_status(row.card_prompt_version) != prompt_filter):
+        if prompt_filter and (not row.card_llm_model or _card_status(row) != prompt_filter):
             return False
         if not model:
             return True
@@ -425,7 +434,9 @@ def course_coverage(session: Session) -> list[CourseCoverageRow]:
             row["total"] += 1
             row[_state(card_model is not None, card_model, model)] += 1
             if card_model is not None:
-                writers = row["prompts"].setdefault(prompt_status(card_ver), {})
+                writers = row["prompts"].setdefault(
+                    card_prompt_status(card_ver, asked_language(native, learning)), {}
+                )
                 writers[card_model] = writers.get(card_model, 0) + 1
                 row["models"][card_model] = row["models"].get(card_model, 0) + 1
         for level in sorted(by_level, key=lambda x: _CEFR_ORDER.get(x.upper(), 99)):

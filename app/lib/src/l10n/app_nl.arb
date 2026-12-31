@@ -1050,6 +1050,7 @@
   "theoryTopicGrammar": "Grammatica",
   "theoryCardFlipHint": "Draai om voor voorbeelden",
   "theoryCardExamples": "Voorbeelden",
+  "readingHelpToggle": "Toon hoe je het leest in Latijnse letters",
   "courseNextStop": "Volgende",
   "courseStopNewCards": "{count, plural, =1{1 nieuwe kaart} other{{count} nieuwe kaarten}}",
   "courseStopProgress": "{count, plural, =1{{done} van 1 kaart toegevoegd} other{{done} van {count} kaarten toegevoegd}}",

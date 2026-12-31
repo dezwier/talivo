@@ -23,6 +23,14 @@ String _categoryOf(Map<String, dynamic> json) {
   return name.contains('.') ? name.split('.').first : '';
 }
 
+/// Texts in the learned language -> how each is read in Latin letters; empty when [raw] is no map.
+Map<String, String> _readings(Object? raw) => {
+      if (raw is Map)
+        for (final entry in raw.entries)
+          if (entry.key is String && entry.value is String && (entry.value as String).trim().isNotEmpty)
+            (entry.key as String).trim(): (entry.value as String).trim(),
+    };
+
 List<Map<String, dynamic>> _maps(Object? raw) => [
       if (raw is List)
         for (final item in raw)
@@ -68,7 +76,12 @@ class TheoryContent {
     this.examples = const [],
     this.audio = false,
     this.words = const [],
+    this.readings = const {},
   });
+
+  /// The texts of the card's faces in the learned language (as shown, without backticks) -> how
+  /// each is read in Latin letters; empty for a language in the learner's own script.
+  final Map<String, String> readings;
 
   /// The card's form(s) at a glance (`č = ch`, `esu · esi · yra`); null on old cards, which then
   /// show their title in its place.
@@ -95,6 +108,7 @@ class TheoryContent {
       examples: [for (final item in _maps(json['examples'])) TheoryExample.fromJson(item)],
       audio: json['audio'] == true,
       words: [if (words is List) for (final word in words) '$word'.trim()],
+      readings: _readings(json['readings']),
     );
   }
 }
@@ -109,7 +123,11 @@ class TheoryQuestion {
     required this.prompt,
     required this.explain,
     required this.payload,
+    this.readings = const {},
   });
+
+  /// The question's texts in the learned language -> how each is read in Latin letters.
+  final Map<String, String> readings;
 
   final int id;
   final QuestionType type;
@@ -142,6 +160,7 @@ class TheoryQuestion {
       prompt: _str(json['prompt']),
       explain: _str(json['explain']),
       payload: payload,
+      readings: _readings(json['readings']),
     );
   }
 }

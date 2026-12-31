@@ -1050,6 +1050,7 @@
   "theoryTopicGrammar": "Grammatik",
   "theoryCardFlipHint": "Umdrehen für Beispiele",
   "theoryCardExamples": "Beispiele",
+  "readingHelpToggle": "Lesung in lateinischen Buchstaben anzeigen",
   "courseNextStop": "Als Nächstes",
   "courseStopNewCards": "{count, plural, =1{1 neue Karte} other{{count} neue Karten}}",
   "courseStopProgress": "{count, plural, =1{{done} von 1 Karte hinzugefügt} other{{done} von {count} Karten hinzugefügt}}",

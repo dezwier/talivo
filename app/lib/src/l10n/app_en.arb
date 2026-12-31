@@ -1207,6 +1207,7 @@
   "theoryTopicGrammar": "Grammar",
   "theoryCardFlipHint": "Flip for examples",
   "theoryCardExamples": "Examples",
+  "readingHelpToggle": "Show how it is read in Latin letters",
   "courseNextStop": "Next",
   "courseStopNewCards": "{count, plural, =1{1 new card} other{{count} new cards}}",
   "@courseStopNewCards": {

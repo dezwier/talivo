@@ -14,17 +14,35 @@ from sqlmodel import Session, select
 from app.llm_config import load_config
 from app.models.theory_card import TheoryCard
 from app.services.course_service.naming import card_topic
+from app.services.course_service.readings import reading_standard
 
 _CARD = load_config("theory_cards")
 SAMPLE_CARD = _CARD["sample"]
 CARD_PROMPT = _CARD["rules"] + "\n\n" + _CARD["single"]
 BATCH_PROMPT = _CARD["rules"] + "\n\n" + _CARD["batch"]
 _ENTRY = _CARD["entry"]
+_READINGS = _CARD["readings"]
 _RETRY = _CARD["retry"]
 _SAME_TOPIC = 3
 _TOKEN = re.compile(
     r"\{(sample|native_name|learning_name|name|cefr|step|scope|example|before|after|words|count|entries)\}"
 )
+
+
+def _rules(reading_language: Optional[str]) -> str:
+    """The rules; with ``reading_language`` (a pair whose cards the model writes readings for,
+    ``readings.asked_language``) also how each text of that language is read in Latin letters."""
+    if not reading_language:
+        return _CARD["rules"]
+    return _CARD["rules"] + "\n\n" + _READINGS.replace("{standard}", reading_standard(reading_language))
+
+
+def card_prompt(reading_language: Optional[str] = None) -> str:
+    return _rules(reading_language) + "\n\n" + _CARD["single"]
+
+
+def batch_prompt(reading_language: Optional[str] = None) -> str:
+    return _rules(reading_language) + "\n\n" + _CARD["batch"]
 
 
 class CardNeighbours:
@@ -90,6 +108,7 @@ def build_theory_card_prompt(
     words: list[str],
     native_name: str,
     learning_name: str,
+    reading_language: Optional[str] = None,
 ) -> str:
     values = {
         "sample": _sample(),
@@ -98,7 +117,7 @@ def build_theory_card_prompt(
         "words": ", ".join(words) or "none",
         **_card_values(card, neighbours),
     }
-    return _fill(CARD_PROMPT, values)
+    return _fill(card_prompt(reading_language), values)
 
 
 def build_theory_batch_prompt(
@@ -107,6 +126,7 @@ def build_theory_batch_prompt(
     words: list[str],
     native_name: str,
     learning_name: str,
+    reading_language: Optional[str] = None,
 ) -> str:
     """Several cards of one pair and level: the rules, sample and words once, then each entry."""
     entries = "\n\n".join(_fill(_ENTRY, _card_values(card, near)) for card, near in cards)
@@ -119,7 +139,7 @@ def build_theory_batch_prompt(
         "count": str(len(cards)),
         "entries": entries,
     }
-    return _fill(BATCH_PROMPT, values)
+    return _fill(batch_prompt(reading_language), values)
 
 
 _STEP_KEY = re.compile(r"(?i)^\s*(?:step[\s_:-]*)?(\d+)\s*$")

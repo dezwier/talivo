@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_motion.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/reading_help.dart';
 import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helper.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -88,6 +89,15 @@ class QuestionCloseBody extends StatelessWidget {
   final VoidCallback onHint;
   final VoidCallback onReveal;
 
+  /// How the sentence is read in Latin letters ([ReadingHelp]); its gap holds the answer's
+  /// reading once the question is solved.
+  String? _reading(BuildContext context) {
+    final reading = ReadingHelp.of(context, sentence);
+    if (reading == null || !solved) return reading;
+    final answer = ReadingHelp.of(context, correctAnswer);
+    return answer == null ? reading : reading.replaceFirst(_blank, answer);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -158,6 +168,7 @@ class QuestionCloseBody extends StatelessWidget {
                       );
                     },
                   ),
+                  if (_reading(context) case final reading? when style != null) ReadingLine(reading, base: style),
                   IgnorePointer(
                     child: Opacity(
                       opacity: 0,
