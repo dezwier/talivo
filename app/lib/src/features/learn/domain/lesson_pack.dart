@@ -149,13 +149,13 @@ class LessonPack {
   }
 
   /// Without card [conceptId], learned outside the pack (a lesson left without cards goes too);
-  /// itself when the card is not in it. [usedCards] stays: that is about lessons of the pack.
-  LessonPack withoutCard(int conceptId) {
+  /// itself when the card is not in it. [used]: it was a due card, one more of the [usedCards].
+  LessonPack withoutCard(int conceptId, {bool used = false}) {
     final left = [for (final lesson in lessons) lesson._withoutCard(conceptId)];
     if (listEquals(left, lessons)) return this;
     return _with(
       lessons: left.where((lesson) => lesson.concepts.isNotEmpty).toList(),
-      usedCards: usedCards,
+      usedCards: used ? usedCards + 1 : usedCards,
     );
   }
 

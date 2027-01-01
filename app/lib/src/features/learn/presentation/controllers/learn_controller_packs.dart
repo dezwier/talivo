@@ -302,21 +302,30 @@ extension LearnControllerPacks on LearnController {
   }
 
   /// The lesson on screen has an answer, safe in the outbox: a Review or New lesson leaves its
-  /// pack, so it is not offered again, also not after the app was closed. Practice stays. The
-  /// card of a single-card lesson leaves the New pack: it is not new any more.
+  /// pack, so it is not offered again, also not after the app was closed. Practice stays. A lesson
+  /// from outside the kept packs takes its answered cards out of them.
   void _useUpHubLesson() {
-    if (_hubLesson == null) {
-      final pack = _packs['new'];
-      final cardId = _stateController.concepts.firstOrNull?.conceptIdAsInt;
-      if (pack == null || cardId == null) return;
-      final left = pack.withoutCard(cardId);
-      if (!identical(left, pack)) _keepPack(left);
-      return;
-    }
-    final pack = _packOf(_stateController.cardMode);
+    final cardMode = _stateController.cardMode;
+    if (cardMode != 'practice' && (_hubLesson == null || _isSearching)) _dropAnsweredCards(cardMode);
+    if (_hubLesson == null) return;
+    final pack = _packOf(cardMode);
     if (pack == null || !pack.hasLesson || !identical(pack.lessons.first, _hubLesson)) return;
     final left = pack.afterLessonUsed();
     _setPack(left);
     _stateController.setCounts(dueCardsCount: left.dueCardsLeft);
+  }
+
+  /// Takes the cards answered in the lesson on screen out of the kept [cardMode] pack, so they
+  /// are not offered and counted a second time.
+  void _dropAnsweredCards(String cardMode) {
+    final pack = _packs[cardMode];
+    if (pack == null) return;
+    var left = pack;
+    for (final answer in _lessonController.exercisePerformances) {
+      final cardId = answer.conceptId;
+      if (cardId is! int || LessonService.exercisesPayload([answer]).isEmpty) continue;
+      left = left.withoutCard(cardId, used: cardMode == 'learned');
+    }
+    if (!identical(left, pack)) _keepPack(left);
   }
 }

@@ -101,6 +101,12 @@ void main() {
       expect(pack.lessons.first.concepts, hasLength(4));
     });
 
+    test('counts the card as used when told so, once', () {
+      final left = packOf('learned', due: 9).withoutCard(2, used: true);
+      expect(left.dueCardsLeft, 8);
+      expect(left.withoutCard(2, used: true), same(left));
+    });
+
     test('loses a lesson that has no other card', () {
       final pack = packOf('new', lessons: 2, cardsEach: 1);
       expect(pack.withoutCard(1).lessons, [same(pack.lessons.last)]);

@@ -351,26 +351,60 @@ void main() {
       return api;
     }
 
-    for (final (cardMode, lessons) in const [('learned', 3), ('new', 3), ('practice', 5)]) {
-      test('leaves the kept $cardMode pack as it was, also once answered', () async {
-        seed(cardMode, lessons: lessons);
-        final kept = (await readPack(cardMode))!.toJson();
-        await startSearched(cardMode, concepts: 3);
-        expect(controller.exercises, hasLength(3));
-        answerOne(controller);
-        await controller.finishLesson();
-        controller.dismissReportCard();
-        await controller.waitForDbUpdate();
-        expect((await readPack(cardMode))!.toJson(), kept);
+    List<List<Object?>> cardsOf(LessonPack pack) => [
+          for (final lesson in pack.lessons) [for (final concept in lesson.concepts) concept['id']],
+        ];
 
-        LearnService.post = (path, body) => fail('no request expected: $path');
-        controller.setSearchQuery('');
+    /// Answers one exercise, ends the lesson and clears the search; no request from then on.
+    Future<void> answerOneAndClear() async {
+      answerOne(controller);
+      await controller.finishLesson();
+      controller.dismissReportCard();
+      await controller.waitForDbUpdate();
+      LearnService.post = (path, body) => fail('no request expected: $path');
+      controller.setSearchQuery('');
+    }
+
+    for (final cardMode in const ['learned', 'new']) {
+      test('takes only the answered card out of the kept $cardMode pack', () async {
+        seed(cardMode, lessons: 3, due: 40);
+        final before = cardsOf((await readPack(cardMode))!);
+        await startSearched(cardMode, concepts: 3); // cards 1, 2 and 3, also in the kept pack
+        expect(cardsOf((await readPack(cardMode))!), before);
+        await answerOneAndClear();
+
+        final kept = (await readPack(cardMode))!;
+        expect(cardsOf(kept), [before.first.sublist(1), ...before.skip(1)]);
+        expect(kept.dueCardsLeft, cardMode == 'learned' ? 39 : 40);
         expect(await generate(cardMode), isTrue);
-        expect(controller.exercises, hasLength(LessonPackSize.of(cardMode).lesson));
-        expect([for (final exercise in controller.exercises) exercise.id], everyElement(startsWith('$cardMode-')));
-        expect((await readPack(cardMode))!.toJson(), kept);
+        expect([for (final exercise in controller.exercises) exercise.concept['id']], before.first.sublist(1));
+        expect(controller.dueCardsCount, kept.dueCardsLeft);
       });
     }
+
+    test('takes a card out once, and not for an exercise that is no answer', () async {
+      seed('learned', due: 40);
+      await startSearched('learned', concepts: 3);
+      answerOne(controller);
+      answerOne(controller); // the same card again
+      controller.nextCard();
+      controller.completeExerciseTracking(
+          controller.exercises[controller.currentLessonIndex], ExerciseOutcome.succeeded); // card 2's discovery
+      final kept = (await readPack('learned'))!;
+      expect(cardsOf(kept).first, [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      expect(kept.dueCardsLeft, 39);
+    });
+
+    test('leaves the kept practice pool as it was', () async {
+      seed('practice', lessons: 5);
+      final kept = (await readPack('practice'))!.toJson();
+      await startSearched('practice', concepts: 3);
+      await answerOneAndClear();
+      expect((await readPack('practice'))!.toJson(), kept);
+      expect(cardsOf((await readPack('practice'))!).expand((cards) => cards), hasLength(100));
+      expect(await generate('practice'), isTrue);
+      expect(controller.exercises, hasLength(20));
+    });
 
     test('is not kept on the device', () async {
       await startSearched('practice', concepts: 3);
