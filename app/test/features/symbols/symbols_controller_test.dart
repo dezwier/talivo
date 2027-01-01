@@ -1,8 +1,16 @@
+import 'dart:async';
+
 import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../learn/lesson_pack_fakes.dart' show pendingLesson;
 
 /// `GET /symbols` with [learned] of the two hiragana in the deck, and one katakana.
 Map<String, dynamic> _boardJson({int learned = 0}) => {
@@ -41,9 +49,15 @@ Map<String, dynamic> _boardJson({int learned = 0}) => {
 class _Api implements CourseTransport {
   Object? reply = _boardJson();
 
+  /// While set, an answer waits for it.
+  Completer<void>? held;
+
   @override
-  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async =>
-      reply ?? (throw Exception('offline'));
+  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async {
+    final answer = reply;
+    await held?.future;
+    return answer ?? (throw Exception('offline'));
+  }
 
   @override
   Future<dynamic> post(String path, {Object? body}) => throw UnimplementedError();
@@ -105,6 +119,52 @@ void main() {
     await c.setPair(userId: 8, nativeLanguage: 'en', learningLanguage: 'jp');
     expect(c.board, isNull);
     expect(c.failed, isTrue);
+  });
+
+  test('showKept during a request: its answer leaves the file as it was', () async {
+    final c = controller();
+    await enJp(c);
+    final held = api.held = Completer<void>();
+    final refreshing = c.refresh();
+    await pumpEventQueue();
+    // A lesson is written into the kept board meanwhile.
+    await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _boardJson(learned: 2));
+    await c.showKept();
+    held.complete();
+    await refreshing;
+    expect(c.board!.symbols.where((card) => card.inDeck), hasLength(2));
+    final kept = await service.keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'jp');
+    expect(kept!.symbols.where((card) => card.inDeck), hasLength(2));
+  });
+
+  test('an answer after the sign-out is not written', () async {
+    final held = api.held = Completer<void>();
+    final c = controller();
+    final setting = enJp(c);
+    await pumpEventQueue();
+    c.forgetUnless(null);
+    held.complete();
+    await setting;
+    expect(await ApiResponseCache.instance.get('symbols_board_en_jp', 7), isNull);
+  });
+
+  test('a waiting lesson the board sends before it loads is told, once', () async {
+    SharedPreferences.setMockInitialValues({});
+    LessonOutboxStore.debugReset();
+    final send = LessonService.send;
+    addTearDown(() => LessonService.send = send);
+    LessonService.send = (_) async {};
+    final completions = LessonCompletionNotifier();
+    addTearDown(completions.dispose);
+    var told = 0;
+    completions.addListener(() => told++);
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+
+    final c = SymbolsController(service: service); // the app's own gate
+    addTearDown(c.dispose);
+    await enJp(c);
+    expect(c.boardIsFresh, isTrue);
+    expect(told, 1);
   });
 
   test('a kept board that is not one counts as none', () async {

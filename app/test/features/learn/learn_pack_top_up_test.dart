@@ -73,7 +73,8 @@ void main() {
     LessonService.send = (_) async {};
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     completions = LessonCompletionNotifier();
-    controller = LearnController(auth, kind: CardKind.words, lessonCompletionNotifier: completions);
+    addTearDown(completions.dispose);
+    controller = LearnController(auth, kind: CardKind.words);
     controller.filtersReady = true;
     addTearDown(controller.dispose);
     await pumpEventQueue(); // it sends the lessons saved earlier: none
@@ -286,6 +287,16 @@ void main() {
     await controller.sendSavedLessons();
     await pumpEventQueue();
     expect(generates(), hasLength(3));
+  });
+
+  test('a lesson another part of the app sent is followed by a top-up too, and told once', () async {
+    var told = 0;
+    completions.addListener(() => told++);
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    expect(await LessonService.mayFetch(7), isTrue); // as the board of Rules or Symbols asks
+    await pumpEventQueue();
+    expect(generates(), hasLength(3));
+    expect(told, 1);
   });
 
   test('a lesson sent by a top-up is told like any other', () async {

@@ -55,7 +55,7 @@ void main() {
 
   test('board asks /course with both languages, lowercased', () async {
     transport.reply = {'native_language': 'en', 'learning_language': 'es', 'generation': null, 'steps': []};
-    final board = await service.board(nativeLanguage: ' EN', learningLanguage: 'es');
+    final board = (await service.board(nativeLanguage: ' EN', learningLanguage: 'es')).value;
     expect(transport.method, 'GET');
     expect(transport.path, '/course');
     expect(transport.query, {'native_language': 'en', 'learning_language': 'es'});
@@ -73,11 +73,12 @@ void main() {
         });
 
     test("is the API's answer, for the same user and pair alone", () async {
-      final board = await service.board(nativeLanguage: ' EN', learningLanguage: 'es', userId: 7);
+      final answer = await service.board(nativeLanguage: ' EN', learningLanguage: 'es');
+      await answer.keep(7);
       transport.path = null;
       final kept = await service.keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'ES ');
       expect([for (final step in kept!.steps) (step.id, step.title, step.inDeck)], [(3, 'T', true)]);
-      expect(kept.hasGeneration, board.hasGeneration);
+      expect(kept.hasGeneration, answer.value.hasGeneration);
       expect(await ApiResponseCache.instance.get('course_board_en_es', 7), isNotNull);
 
       expect(await service.keptBoard(userId: 8, nativeLanguage: 'en', learningLanguage: 'es'), isNull);
@@ -85,9 +86,9 @@ void main() {
       expect(transport.path, isNull, reason: 'no request');
     });
 
-    test('is not written without a user', () async {
+    test('is not written until the answer is kept', () async {
       await service.board(nativeLanguage: 'en', learningLanguage: 'es');
-      expect(await ApiResponseCache.instance.get('course_board_en_es', null), isNull);
+      expect(await ApiResponseCache.instance.get('course_board_en_es', 7), isNull);
     });
 
     test('that is not a board counts as none', () async {

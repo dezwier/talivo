@@ -43,7 +43,6 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
-import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/shared/services/user_language_transition.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/dictionary_cards_drawer.dart';

@@ -27,22 +27,16 @@ class SymbolsService {
   }
 
   /// `GET /symbols`: the decks of [learningLanguage] with the learner's bins; example words come
-  /// with their meaning in [nativeLanguage]. With [userId] it is kept on the device ([keptBoard]).
-  Future<SymbolBoard> board({
+  /// with their meaning in [nativeLanguage]. Kept on the device, [keptBoard] reads it.
+  Future<ApiAnswer<SymbolBoard>> board({
     required String nativeLanguage,
     required String learningLanguage,
-    int? userId,
   }) async {
     final data = await _transport.get(
       '/symbols',
       queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
     );
-    final json = Map<String, dynamic>.from(data as Map);
-    final board = SymbolBoard.fromJson(json);
-    if (userId != null) {
-      await ApiResponseCache.instance.set(_boardName(nativeLanguage, learningLanguage), userId, json);
-    }
-    return board;
+    return ApiResponseCache.instance.answer(_boardName(nativeLanguage, learningLanguage), data, SymbolBoard.fromJson);
   }
 
   static String _boardName(String native, String learning) => 'symbols_board_${_code(native)}_${_code(learning)}';
@@ -54,8 +48,7 @@ class SymbolsService {
     required String nativeLanguage,
     required String learningLanguage,
   }) =>
-      ApiResponseCache.instance
-          .getParsed(_boardName(nativeLanguage, learningLanguage), userId, SymbolBoard.fromJson);
+      ApiResponseCache.instance.getParsed(_boardName(nativeLanguage, learningLanguage), userId, SymbolBoard.fromJson);
 
   /// `POST /symbols/audio`: the URL of the clip that says the symbol [key] (made on first ask).
   Future<String> audioUrl({required String learningLanguage, required String key}) async {

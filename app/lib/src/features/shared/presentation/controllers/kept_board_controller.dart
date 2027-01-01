@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 
 /// The board of the signed-in learner and their language pair, for a subject that builds its
 /// lessons on the phone from one (Rules, Symbols): the board kept on the device shows at once, the
@@ -29,10 +30,11 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   /// The board on the device; null when there is none. No request.
   Future<B?> readKept(int userId, String native, String learning);
 
-  /// The API's board, which it also keeps on the device for [userId].
-  Future<B> fetch(int? userId, String native, String learning);
+  /// The API's board; the controller keeps it on the device when it shows it.
+  Future<ApiAnswer<B>> fetch(String native, String learning);
 
   /// Another [board] shows; with [keepSelection] what the learner picked on the last one stays.
+  /// Throwing, it refuses the board: the one before is back, and told again.
   @protected
   void boardChanged({required bool keepSelection}) {}
 
@@ -120,8 +122,8 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     final ticket = _ticket;
     final kept = await _readKept(user, native, learning);
     if (kept == null || _disposed || !isCurrent(user, native, learning)) return;
-    if (ticket == _ticket) _ticket++; // a load started since then goes on
-    _show(kept, fresh: false, keepSelection: true);
+    final shown = _show(kept, fresh: false, keepSelection: true);
+    if (shown && ticket == _ticket) _ticket++; // a load started since then goes on
   }
 
   Future<B?> _readKept(int userId, String native, String learning) async {
@@ -140,18 +142,19 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     if (user != null && _board == null) {
       final kept = await _readKept(user, native, learning);
       if (dropped()) return;
-      if (kept != null) {
-        _show(kept, fresh: false, keepSelection: keep);
-        keep = true;
-      }
+      if (kept != null && _show(kept, fresh: false, keepSelection: keep)) keep = true;
+      if (dropped()) return;
     }
     try {
       final may = user == null || await _mayFetch(user);
       if (dropped()) return;
       if (may) {
-        final answer = await fetch(user, native, learning);
-        if (!dropped()) _show(answer, fresh: true, keepSelection: keep);
-        return;
+        final answer = await fetch(native, learning);
+        if (dropped()) return;
+        if (_show(answer.value, fresh: true, keepSelection: keep)) {
+          if (user != null) await answer.keep(user);
+          return;
+        }
       }
     } catch (_) {
       if (dropped()) return;
@@ -162,13 +165,22 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _show(B board, {required bool fresh, required bool keepSelection}) {
+  /// False, and nothing changed, for a board the subject cannot use.
+  bool _show(B board, {required bool fresh, required bool keepSelection}) {
+    final before = _board;
     _board = board;
+    try {
+      boardChanged(keepSelection: keepSelection);
+    } catch (_) {
+      _board = before;
+      before == null ? boardDropped() : boardChanged(keepSelection: true);
+      return false;
+    }
     _fresh = fresh;
-    boardChanged(keepSelection: keepSelection);
     _failed = false;
     _loading = false;
     notifyListeners();
+    return true;
   }
 
   @override

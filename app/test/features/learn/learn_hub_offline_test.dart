@@ -33,7 +33,6 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
-import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 
 import '../../support/cards_screen_harness.dart';
 import '../../support/mock_api.dart';
@@ -126,7 +125,7 @@ void main() {
   String scopeOfDeck(String learning) {
     final auth = AuthProvider()..debugSetCurrentUserForTest(_user(learning));
     final controller =
-        LearnController(auth, kind: CardKind.words, lessonCompletionNotifier: LessonCompletionNotifier());
+        LearnController(auth, kind: CardKind.words);
     controller.batchUpdateFilters(topicIds: {1});
     final scope = controller.debugScope;
     controller.dispose();

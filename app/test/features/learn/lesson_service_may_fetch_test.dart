@@ -42,16 +42,42 @@ void main() {
     expect(await LessonService.mayFetch(7), isTrue);
   });
 
-  test("another user's waiting lesson does not count; onSent gets the number taken", () async {
+  test("another user's waiting lesson does not count", () async {
     await LessonOutboxStore.put(pendingLesson(userId: 8));
     await LessonOutboxStore.put(pendingLesson(userId: 7));
-    int? sent;
-    expect(await LessonService.mayFetch(7, onSent: (n) => sent = n), isTrue);
-    expect(sent, 1);
+    expect(await LessonService.mayFetch(7), isTrue);
+    expect(sends, hasLength(1));
   });
 
   test('false, and nothing thrown, on an error', () async {
     await LessonOutboxStore.put(pendingLesson(userId: 7));
-    expect(await LessonService.mayFetch(7, onSent: (_) => throw StateError('broken')), isFalse);
+    LessonService.send = (_) async => throw StateError('broken');
+    expect(await LessonService.mayFetch(7), isFalse);
+  });
+
+  group('the sent signal', () {
+    late int told;
+    setUp(() {
+      told = 0;
+      LessonService.sentCount.addListener(() => told++);
+    });
+
+    test('fires once for the lessons a run took, whoever waited for it', () async {
+      await LessonOutboxStore.put(pendingLesson(userId: 7, id: 'a'));
+      await LessonOutboxStore.put(pendingLesson(userId: 7, id: 'b'));
+      await Future.wait([LessonService.mayFetch(7), LessonService.sendPending(7)]);
+      expect(told, 1);
+      expect(LessonService.sentCount.value, 2);
+      await LessonService.record(pendingLesson(userId: 7, id: 'c'));
+      expect(told, 2);
+    });
+
+    test('is silent when nothing waits, and when the API takes none', () async {
+      await LessonService.mayFetch(7);
+      refuseAll();
+      await LessonOutboxStore.put(pendingLesson(userId: 7));
+      await LessonService.mayFetch(7);
+      expect(told, 0);
+    });
   });
 }

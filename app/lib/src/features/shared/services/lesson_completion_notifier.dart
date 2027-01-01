@@ -1,12 +1,24 @@
 import 'package:flutter/foundation.dart';
 
-/// Simple notifier for lesson completion events.
-/// Used to notify other parts of the app (like the profile calendar)
-/// when a lesson is completed.
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+
+/// Tells other parts of the app (like the profile calendar) that the API has lessons it did not
+/// have before, whoever sent them: it follows [LessonService.sentCount].
 class LessonCompletionNotifier extends ChangeNotifier {
-  /// Notify listeners that a lesson has been completed (a Learn or a Course lesson).
-  /// This should be called after a lesson is successfully synced to the backend.
+  LessonCompletionNotifier() {
+    _sentCount.addListener(notifyLessonCompleted);
+  }
+
+  final _sentCount = LessonService.sentCount;
+
+  /// Notify listeners that a lesson has been completed (a Words, Rules or Symbols lesson).
   void notifyLessonCompleted() {
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _sentCount.removeListener(notifyLessonCompleted);
+    super.dispose();
   }
 }

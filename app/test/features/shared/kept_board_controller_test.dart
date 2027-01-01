@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/presentation/controllers/kept_board_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,10 +9,17 @@ class _Boards extends KeptBoardController<String> {
   _Boards({required this.kept, required this.answer, required super.mayFetch});
 
   Future<String?> Function(int userId, String pair) kept;
-  Future<String> Function(int? userId, String pair) answer;
+  Future<String> Function(String pair) answer;
   final keptReads = <String>[];
   final fetches = <String>[];
   final changes = <(String?, bool)>[];
+
+  /// What went to the device, and for whom.
+  final written = <(int, String)>[];
+
+  /// A board the subject cannot use; [shown] is what it holds of the one it can.
+  String? broken;
+  String? shown;
   int drops = 0;
 
   @override
@@ -21,23 +29,32 @@ class _Boards extends KeptBoardController<String> {
   }
 
   @override
-  Future<String> fetch(int? userId, String native, String learning) {
+  Future<ApiAnswer<String>> fetch(String native, String learning) async {
     fetches.add('$userId $native-$learning');
-    return answer(userId, '$native-$learning');
+    final value = await answer('$native-$learning');
+    return (value: value, keep: (int userId) async => written.add((userId, value)));
   }
 
   @override
-  void boardChanged({required bool keepSelection}) => changes.add((board, keepSelection));
+  void boardChanged({required bool keepSelection}) {
+    changes.add((board, keepSelection));
+    shown = 'half';
+    if (board == broken) throw StateError('no such board');
+    shown = board;
+  }
 
   @override
-  void boardDropped() => drops++;
+  void boardDropped() {
+    drops++;
+    shown = null;
+  }
 }
 
 void main() {
   _Boards boards({String? kept, Future<String> Function()? fetch, Future<bool> Function(int userId)? mayFetch}) {
     final controller = _Boards(
       kept: (_, __) async => kept,
-      answer: (_, __) => fetch?.call() ?? Future.value('new'),
+      answer: (_) => fetch?.call() ?? Future.value('new'),
       mayFetch: mayFetch ?? (_) async => true,
     );
     addTearDown(controller.dispose);
@@ -113,7 +130,7 @@ void main() {
   test('a slow answer for the previous pair never lands on the new one', () async {
     final french = Completer<String>();
     final italian = Completer<String>();
-    final c = boards()..answer = (_, pair) => pair == 'en-fr' ? french.future : italian.future;
+    final c = boards()..answer = (pair) => pair == 'en-fr' ? french.future : italian.future;
     final first = enFr(c);
     await pumpEventQueue();
     final second = c.setPair(userId: 7, nativeLanguage: 'en', learningLanguage: 'it');
@@ -125,6 +142,7 @@ void main() {
     italian.complete('Italian');
     await second;
     expect(c.board, 'Italian');
+    expect(c.written, [(7, 'Italian')]);
   });
 
   test("a slow kept board of the previous user never shows, and nothing is fetched for them", () async {
@@ -146,7 +164,7 @@ void main() {
     expect(c.board, 'new');
 
     final gate = Completer<String>();
-    c.answer = (_, __) => gate.future;
+    c.answer = (_) => gate.future;
     final refreshing = c.refresh();
     await pumpEventQueue();
     final drops = c.drops;
@@ -157,6 +175,7 @@ void main() {
     gate.complete('late');
     await refreshing;
     expect(c.board, isNull);
+    expect(c.written, [(7, 'new')], reason: 'the late answer is not kept either');
   });
 
   test('showKept reads the file again and makes no request', () async {
@@ -193,6 +212,7 @@ void main() {
     gate.complete('from before the lesson');
     await setting;
     expect(c.board, 'patched');
+    expect(c.written, isEmpty);
   });
 
   test('showKept of a user who signed out meanwhile shows nothing', () async {
@@ -219,6 +239,34 @@ void main() {
     expect(c.keptReads, isEmpty);
     expect(c.fetches, ['null en-fr']);
     expect(c.board, 'new');
+    expect(c.written, isEmpty);
+  });
+
+  test('a kept board the subject cannot use counts as none: the load goes on, nothing of it stays', () async {
+    final gate = Completer<String>();
+    final c = boards(kept: 'broken', fetch: () => gate.future)..broken = 'broken';
+    final setting = enFr(c);
+    await pumpEventQueue();
+    expect(c.board, isNull);
+    expect(c.shown, isNull);
+    expect(c.loading, isTrue);
+    gate.complete('new');
+    await setting;
+    expect(c.board, 'new');
+    expect(c.shown, 'new');
+
+    await c.showKept();
+    expect(c.board, 'new');
+    expect(c.shown, 'new');
+    expect(c.boardIsFresh, isTrue);
+  });
+
+  test('an answer the subject cannot use is a failed load, and is not kept', () async {
+    final c = boards()..broken = 'new';
+    await enFr(c);
+    expect(c.board, isNull);
+    expect(c.failed, isTrue);
+    expect(c.written, isEmpty);
   });
 
   test('resume: the same pair loads again once shown or failed, another pair is set', () async {
@@ -234,7 +282,7 @@ void main() {
     await first;
     expect(c.failed, isTrue);
 
-    c.answer = (_, pair) async => pair;
+    c.answer = (pair) async => pair;
     await resume('fr');
     expect(c.board, 'en-fr');
     await resume('fr');

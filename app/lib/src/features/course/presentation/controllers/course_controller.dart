@@ -2,6 +2,7 @@ import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
 import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/presentation/controllers/kept_board_controller.dart';
 
 /// The Course tab's board ([KeptBoardController]): its levels, the path through them and the level
@@ -34,8 +35,8 @@ class CourseController extends KeptBoardController<CourseBoard> {
       _service.keptBoard(userId: userId, nativeLanguage: native, learningLanguage: learning);
 
   @override
-  Future<CourseBoard> fetch(int? userId, String native, String learning) =>
-      _service.board(nativeLanguage: native, learningLanguage: learning, userId: userId);
+  Future<ApiAnswer<CourseBoard>> fetch(String native, String learning) =>
+      _service.board(nativeLanguage: native, learningLanguage: learning);
 
   @override
   void boardChanged({required bool keepSelection}) {

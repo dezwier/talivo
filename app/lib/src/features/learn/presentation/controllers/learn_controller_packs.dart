@@ -204,11 +204,16 @@ extension LearnControllerPacks on LearnController {
     return false;
   }
 
-  /// [LessonService.mayFetch] for the signed-in user, the hub told of the lessons sent.
+  /// [LessonService.mayFetch] for the signed-in user.
   Future<bool> _outboxSent() async {
     final user = _authProvider.currentUser;
     if (user == null) return false;
-    return LessonService.mayFetch(user.id, onSent: (_) => _lessonCompletionNotifier.notifyLessonCompleted());
+    _outboxChecks++;
+    try {
+      return await LessonService.mayFetch(user.id);
+    } finally {
+      _outboxChecks--;
+    }
   }
 
   /// Fetches the packs of [cardModes] that need it ([force]: all of them, and one that cannot be

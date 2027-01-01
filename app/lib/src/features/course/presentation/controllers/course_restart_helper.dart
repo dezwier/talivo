@@ -14,7 +14,7 @@ Future<void> restartCourse({
   bool startNew = false,
   CourseResetSignal? signal,
 }) async {
-  final board = await service.board(nativeLanguage: native, learningLanguage: learning);
+  final board = (await service.board(nativeLanguage: native, learningLanguage: learning)).value;
   await service.resetProgress(nativeLanguage: native, learningLanguage: learning, startNew: startNew);
   await LessonOutboxStore.dropTheoryAnswers(
     userId: userId,

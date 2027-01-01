@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
@@ -21,6 +23,10 @@ class LessonService {
   /// A waiting lesson holds up fetching for this long: one the API goes on failing on would
   /// otherwise do so until the outbox gives it up. The API ignores a repeated answer on a card.
   static const outboxHoldsUpFor = Duration(hours: 24);
+
+  /// How many lessons the API took in this run of the app. It changes, and tells its listeners,
+  /// once for each run through the outbox that sent any, whoever asked for it.
+  static ValueNotifier<int> sentCount = ValueNotifier(0);
 
   static Future<int>? _flushing;
 
@@ -76,22 +82,32 @@ class LessonService {
       _again = userId;
       return running;
     }
-    return _flushing = _flush(userId).whenComplete(() => _flushing = null);
+    return _flushing = _flush(userId).whenComplete(() => _flushing = null).then((taken) {
+      sentCount.value += taken;
+      return taken;
+    });
   }
 
-  /// Sends what waits of [userId]'s lessons ([onSent] gets how many the API took, when it took
-  /// any); true when none saved in the last [outboxHoldsUpFor] is left. Until then nothing about
-  /// lessons is fetched: the API would answer with the state from before that lesson. Never throws.
-  static Future<bool> mayFetch(int userId, {void Function(int sent)? onSent}) async {
+  /// Sends what waits of [userId]'s lessons; true when none saved in the last [outboxHoldsUpFor]
+  /// is left. Until then nothing about lessons is fetched: the API would answer with the state
+  /// from before that lesson. Never throws.
+  static Future<bool> mayFetch(int userId) async {
     try {
-      final sent = await sendPending(userId);
-      if (sent > 0) onSent?.call(sent);
+      await sendPending(userId);
       final waiting = await LessonOutboxStore.pending();
       final since = DateTime.now().subtract(outboxHoldsUpFor);
       return !waiting.any((lesson) => lesson.userId == userId && lesson.savedAt.isAfter(since));
     } catch (_) {
       return false;
     }
+  }
+
+  /// For the next test: nobody listens, and a run a finished test left behind holds up nothing.
+  @visibleForTesting
+  static void debugReset() {
+    sentCount = ValueNotifier(0);
+    _flushing = null;
+    _again = null;
   }
 
   static Future<int> _flush(int userId) async {

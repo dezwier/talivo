@@ -12,6 +12,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/common/exerc
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
@@ -46,9 +47,9 @@ class _FakeSymbols implements SymbolsService {
   int boardCalls = 0;
 
   @override
-  Future<SymbolBoard> board({required String nativeLanguage, required String learningLanguage, int? userId}) async {
+  Future<ApiAnswer<SymbolBoard>> board({required String nativeLanguage, required String learningLanguage}) async {
     boardCalls++;
-    return shown;
+    return (value: shown, keep: (_) async {});
   }
 
   @override

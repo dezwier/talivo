@@ -107,18 +107,12 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider =
         Provider.of<LanguagesProvider>(context, listen: false);
-    final lessonCompletionNotifier =
-        Provider.of<LessonCompletionNotifier>(context, listen: false);
     _authProviderRef = authProvider;
     _topicsProviderRef = topicsProvider;
     _languagesProviderRef = languagesProvider;
     _connectivityProviderRef = Provider.of<ConnectivityProvider>(context, listen: false);
     _wasOnline = _connectivityProviderRef.isOnline;
-    _controller = LearnController(
-      authProvider,
-      kind: widget.kind,
-      lessonCompletionNotifier: lessonCompletionNotifier,
-    );
+    _controller = LearnController(authProvider, kind: widget.kind);
     _userCardsDataRefreshNotifier =
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
     for (final (notifier, listener) in _listeners) {

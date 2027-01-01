@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 
 /// A [CourseService] answering from memory. A board for a pair can be held back with [holdBoard]
 /// to finish it later, out of order.
@@ -55,7 +56,10 @@ class FakeCourseService implements CourseService {
   }
 
   @override
-  Future<CourseBoard> board({required String nativeLanguage, required String learningLanguage, int? userId}) async {
+  Future<ApiAnswer<CourseBoard>> board({required String nativeLanguage, required String learningLanguage}) async =>
+      (value: await _board(nativeLanguage, learningLanguage), keep: (_) async {});
+
+  Future<CourseBoard> _board(String nativeLanguage, String learningLanguage) async {
     final key = pair(nativeLanguage, learningLanguage);
     boardCalls.add(key);
     final held = _held[key];

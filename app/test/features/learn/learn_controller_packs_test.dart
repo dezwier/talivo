@@ -18,7 +18,6 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_co
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 
 import '../../core/images/fake_image_disk_cache.dart';
 import '../../support/mock_api.dart';
@@ -43,11 +42,7 @@ void main() {
   late LearnController controller;
 
   LearnController newController() {
-    final made = LearnController(
-      auth,
-      kind: CardKind.words,
-      lessonCompletionNotifier: LessonCompletionNotifier(),
-    );
+    final made = LearnController(auth, kind: CardKind.words);
     made.filtersReady = true;
     addTearDown(made.dispose);
     return made;

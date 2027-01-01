@@ -83,16 +83,16 @@ class LessonResultsHelper {
   }
 
   /// Sends lessons the API does not have yet: one whose save failed, or one the app was closed
-  /// in the middle of. True when the API took any.
-  Future<bool> sendSaved() async {
+  /// in the middle of.
+  Future<void> sendSaved() async {
     final user = _auth.currentUser;
-    if (user == null) return false;
+    if (user == null) return;
     try {
       // A draft of no lesson running now was left by an earlier run of the app.
       await LessonOutboxStore.adoptDraft(exceptId: _lessons.lessonId);
-      return await LessonService.sendPending(user.id) > 0;
+      await LessonService.sendPending(user.id);
     } catch (_) {
-      return false;
+      // Tried again at the next moment.
     }
   }
 }

@@ -33,22 +33,16 @@ class CourseService {
 
   static String _code(String language) => language.trim().toLowerCase();
 
-  /// `GET /course`: the goose board of a language pair. With [userId] it is kept on the device ([keptBoard]).
-  Future<CourseBoard> board({
+  /// `GET /course`: the goose board of a language pair. Kept on the device, [keptBoard] reads it.
+  Future<ApiAnswer<CourseBoard>> board({
     required String nativeLanguage,
     required String learningLanguage,
-    int? userId,
   }) async {
     final data = await _transport.get(
       '/course',
       queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
     );
-    final json = Map<String, dynamic>.from(data as Map);
-    final board = CourseBoard.fromJson(json);
-    if (userId != null) {
-      await ApiResponseCache.instance.set(_boardName(nativeLanguage, learningLanguage), userId, json);
-    }
-    return board;
+    return ApiResponseCache.instance.answer(_boardName(nativeLanguage, learningLanguage), data, CourseBoard.fromJson);
   }
 
   static String _boardName(String native, String learning) => 'course_board_${_code(native)}_${_code(learning)}';
@@ -60,8 +54,7 @@ class CourseService {
     required String nativeLanguage,
     required String learningLanguage,
   }) =>
-      ApiResponseCache.instance
-          .getParsed(_boardName(nativeLanguage, learningLanguage), userId, CourseBoard.fromJson);
+      ApiResponseCache.instance.getParsed(_boardName(nativeLanguage, learningLanguage), userId, CourseBoard.fromJson);
 
   /// `GET /course/status`: whether the pair has a course for the learner (a catalog with 20+ written
   /// cards: the server decides); the app's Vocabulary | Theory switch shows only then. Read only

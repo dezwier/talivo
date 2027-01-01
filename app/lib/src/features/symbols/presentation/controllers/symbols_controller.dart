@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/presentation/controllers/kept_board_controller.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
@@ -54,8 +55,8 @@ class SymbolsController extends KeptBoardController<SymbolBoard> {
       _service.keptBoard(userId: userId, nativeLanguage: native, learningLanguage: learning);
 
   @override
-  Future<SymbolBoard> fetch(int? userId, String native, String learning) =>
-      _service.board(nativeLanguage: native, learningLanguage: learning, userId: userId);
+  Future<ApiAnswer<SymbolBoard>> fetch(String native, String learning) =>
+      _service.board(nativeLanguage: native, learningLanguage: learning);
 
   @override
   void boardDropped() => _deckKeys = null;

@@ -11,6 +11,10 @@ import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 /// Prefix of the keys of the entries that used to live in SharedPreferences.
 const String _oldKeyPrefix = 'api_cache_';
 
+/// An answer of the API, parsed, and how to keep it on the device for a user: for whoever asked to
+/// do when it still wants it. [ApiResponseCache.getParsed] reads it again.
+typedef ApiAnswer<T> = ({T value, Future<void> Function(int userId) keep});
+
 /// Persistent cache for API responses, one JSON file per entry:
 /// `<application support>/api_cache/<userId or 0>/<name>.json`. Used for cold start and
 /// without a connection: show the last known data, then replace it from the API.
@@ -108,6 +112,12 @@ class ApiResponseCache {
       debugPrint('ApiResponseCache.getParsed: $name is unreadable: $error');
       return null;
     }
+  }
+
+  /// The JSON map [data] the API answered with as [parse] makes it, to keep as [name].
+  ApiAnswer<T> answer<T>(String name, Object? data, T Function(Map<String, dynamic> json) parse) {
+    final json = Map<String, dynamic>.from(data as Map);
+    return (value: parse(json), keep: (userId) => set(name, userId, json));
   }
 
   /// Stores a JSON-serializable payload (will be encoded if not already a string).

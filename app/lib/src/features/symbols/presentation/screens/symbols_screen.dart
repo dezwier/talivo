@@ -20,7 +20,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_dist
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
@@ -179,20 +178,6 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     unawaited(_controller.refresh()); // the board said otherwise: it is out of date
   }
 
-  /// The last exercise is done: the report, while the lesson goes out.
-  void _finish() {
-    _lesson.finish();
-    unawaited(_tellWhenRecorded(_lesson.recorded));
-  }
-
-  /// Profile's activity follows these lessons as it follows the others.
-  Future<bool> _tellWhenRecorded(Future<bool> recorded) async {
-    final completions = Provider.of<LessonCompletionNotifier?>(context, listen: false);
-    final sent = await recorded;
-    if (sent) completions?.notifyLessonCompleted();
-    return sent;
-  }
-
   void _reportDone() {
     final recorded = _lesson.recorded;
     _lesson.closeReport();
@@ -212,7 +197,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
       await _lesson.leave(save: false);
       return;
     }
-    _refreshBoardAfter(_tellWhenRecorded(_lesson.leave(save: true)));
+    _refreshBoardAfter(_lesson.leave(save: true));
   }
 
   /// Reloads the board once [recorded] went out (the bins moved).
@@ -290,7 +275,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
                         child: ClearOfBottomBar(
                           child: SymbolLessonView(
                             controller: _lesson,
-                            onFinish: _finish,
+                            onFinish: _lesson.finish,
                             onDismiss: () => unawaited(_leave()),
                             onReportDone: _reportDone,
                           ),

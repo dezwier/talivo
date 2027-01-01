@@ -5,7 +5,6 @@ import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
-import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
@@ -34,7 +33,6 @@ part 'learn_controller_packs.dart';
 class LearnController extends ChangeNotifier implements FilterState {
   final CardKind kind;
   final AuthProvider _authProvider;
-  final LessonCompletionNotifier _lessonCompletionNotifier;
   final LearnStateController _stateController;
   final LearnFilterController _filterController;
   final LearnLessonController _lessonController;
@@ -61,6 +59,10 @@ class LearnController extends ChangeNotifier implements FilterState {
   final Map<(_PackPlace?, String, String, int?), ({int asked, Future<void> done})> _fetchesInFlight = {};
   int _topUpsAsked = 0;
 
+  /// The checks of the outbox before a pack fetch that run now ([LearnControllerPacks]).
+  int _outboxChecks = 0;
+  final _sentCount = LessonService.sentCount;
+
   /// The topics and saved filters of this user and language are in: LearnScreen sets it. Before
   /// that a pack would be fetched for the wrong cards, in place of a good one.
   bool filtersReady = false;
@@ -79,9 +81,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   LearnController(
     this._authProvider, {
     required this.kind,
-    required LessonCompletionNotifier lessonCompletionNotifier,
-  })  : _lessonCompletionNotifier = lessonCompletionNotifier,
-        _stateController = LearnStateController(),
+  })  : _stateController = LearnStateController(),
         _filterController = LearnFilterController(_authProvider, kind: kind),
         _lessonController = LearnLessonController() {
     // Listen to all sub-controllers
@@ -92,6 +92,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     // Initialize
     _previousUserKey = _authProvider.userDataKey;
     _authProvider.addListener(_onAuthChanged);
+    _sentCount.addListener(_onLessonsSent);
     _updateUserDependentState();
     unawaited(sendSavedLessons());
   }
@@ -171,6 +172,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   void dispose() {
     _disposed = true;
     _authProvider.removeListener(_onAuthChanged);
+    _sentCount.removeListener(_onLessonsSent);
     _stateController.removeListener(notifyListeners);
     _filterController.removeListener(notifyListeners);
     _lessonController.removeListener(notifyListeners);
@@ -310,20 +312,19 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
   }
 
-  Future<void> _syncLessonToBackend() async {
-    if (await _results.record()) {
-      _lessonCompletionNotifier.notifyLessonCompleted();
-    }
-  }
+  Future<void> _syncLessonToBackend() => _results.record();
 
   /// Sends lessons the API does not have yet (started, resumed, signed in, connected again),
-  /// then [then]. The packs are topped up when it took any.
+  /// then [then]. The packs are topped up when it took any ([_onLessonsSent]).
   Future<void> sendSavedLessons([VoidCallback? then]) async {
-    if (await _results.sendSaved()) {
-      _lessonCompletionNotifier.notifyLessonCompleted();
-      unawaited(topUpPacks());
-    }
+    await _results.sendSaved();
     then?.call();
+  }
+
+  /// The API took lessons, whoever sent them: the packs are topped up, unless a fetch of packs
+  /// sent them on its way.
+  void _onLessonsSent() {
+    if (_outboxChecks == 0) unawaited(topUpPacks());
   }
 
   Future<void> dismissLesson({bool saveProgress = false}) async {
