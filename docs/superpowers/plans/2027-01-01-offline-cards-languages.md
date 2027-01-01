@@ -26,7 +26,7 @@
 
 ## Decisions that differ from the spec
 
-- **The kept whole list is patched when the learner changes a card**, by the two methods `ApiResponseCache` already has for the first-page cache (`upsertDictionaryConcept`, `removeConceptFromDictionary`: they patch every entry whose name starts with `dictionary_`). The spec said "fetched again, never patched"; that would be 20 requests after each edit for a learner with 2,000 cards. The daily fetch still replaces the file.
+- **The kept whole list is never patched** (as the spec says). Any card change, anywhere in the app, marks the user's kept lists as due; a due list is fetched again in the background two minutes after the last change, or at the next list load. (The first version of this plan patched the list; the Task 1 review measured the cost of decoding megabytes on the UI thread at every edit and found change paths the patching missed.)
 - **Offline, the tab shows the kept whole list whenever the list request cannot reach the server**, also where the first-page cache could have answered: one path offline.
 - **New and Review wait after an offline language switch** (owner's decision): the spec said they work with older lessons.
 
