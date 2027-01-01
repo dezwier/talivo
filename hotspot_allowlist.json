@@ -7,7 +7,7 @@
     "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1538,
     "app/lib/src/features/dictionary/presentation/screens/edit_concept_screen.dart": 1489,
     "app/lib/src/features/dictionary/presentation/widgets/common/dictionary_item.dart": 3123,
-    "app/lib/src/features/learn/presentation/controllers/learn_controller.dart": 1273,
-    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 1808
+    "app/lib/src/features/learn/presentation/controllers/learn_controller.dart": 1152,
+    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 1791
   }
 }
