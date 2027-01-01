@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeTransport implements CourseTransport {
   String? method;
@@ -46,9 +50,11 @@ Map<String, dynamic> _cardJson(int id) => {
     };
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late _FakeTransport transport;
   late CourseService service;
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     transport = _FakeTransport();
     service = CourseService(transport: transport);
   });
@@ -96,6 +102,92 @@ void main() {
         await ApiResponseCache.instance.set('course_board_en_es', 7, broken);
         expect(await service.keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'es'), isNull);
       }
+    });
+  });
+
+  group('a lesson written into the kept board', () {
+    Map<String, dynamic> step(int id, {bool inDeck = false, int bin = 0, bool due = false}) => {
+          'id': id,
+          'name': 'n$id',
+          'category': 'syntax',
+          'cefr': 'A1',
+          'title': 'T$id',
+          'has_card': true,
+          'in_deck': inDeck,
+          'leitner_bin': bin,
+          'due': due,
+        };
+
+    setUp(() => transport.reply = {
+          'native_language': 'en',
+          'learning_language': 'fr',
+          'generation': 1,
+          'leitner_max_bins': 7,
+          'steps': [step(1), step(2, inDeck: true, bin: 3, due: true), step(3), step(4, inDeck: true, bin: 2, due: true)],
+        });
+
+    Future<ApiAnswer<CourseBoard>> ask() => service.board(nativeLanguage: 'en', learningLanguage: 'fr');
+    Future<void> patch({int userId = 7, Set<int> learned = const {1}, Set<int> reviewed = const {2}}) =>
+        service.patchKeptBoard(
+            userId: userId, nativeLanguage: ' EN', learningLanguage: 'fr', learned: learned, reviewed: reviewed);
+    Future<List<(int, bool, int, bool)>?> kept({int userId = 7}) async {
+      final board = await service.keptBoard(userId: userId, nativeLanguage: 'en', learningLanguage: 'fr');
+      return board == null
+          ? null
+          : [for (final step in board.steps) (step.id, step.inDeck, step.leitnerBin, step.due)];
+    }
+
+    const patched = [(1, true, 1, false), (2, true, 3, false), (3, false, 0, false), (4, true, 2, true)];
+    const asAnswered = [(1, false, 0, false), (2, true, 3, true), (3, false, 0, false), (4, true, 2, true)];
+
+    test('a learned card is in the deck and not due; a reviewed one is no longer due; the rest is as it was', () async {
+      await (await ask()).keep(7);
+      await patch();
+      expect(await kept(), patched);
+      final raw = jsonDecode((await ApiResponseCache.instance.get('course_board_en_fr', 7))!) as Map;
+      expect(raw['leitner_max_bins'], 7, reason: 'what the app does not read stays too');
+      expect((raw['steps'] as List).first['title'], 'T1');
+    });
+
+    test('is for that user alone', () async {
+      await (await ask()).keep(7);
+      await (await ask()).keep(8);
+      await patch(userId: 8);
+      expect(await kept(), asAnswered);
+      expect(await kept(userId: 8), patched);
+    });
+
+    test('without a kept board, or with one that cannot be read, it does nothing and does not throw', () async {
+      await patch();
+      expect(await kept(), isNull);
+      for (final broken in ['x', '[1]', '{"steps": 3}', '{"steps": [{"id": 3', '{"steps": [null, 4]}']) {
+        await ApiResponseCache.instance.set('course_board_en_fr', 7, broken);
+        await patch();
+      }
+    });
+
+    test('an answer asked for before it is outdated and is not kept; one asked for after it is', () async {
+      await (await ask()).keep(7);
+      final early = await ask();
+      expect(early.outdated(7), isFalse);
+      await patch();
+      expect(early.outdated(7), isTrue);
+      expect(early.outdated(8), isFalse, reason: 'another user');
+      await early.keep(7);
+      expect(await kept(), patched);
+
+      final late = await ask();
+      expect(late.outdated(7), isFalse);
+      await late.keep(7);
+      expect(await kept(), asAnswered);
+    });
+
+    test('with nothing kept to write it into, an answer on its way is still good', () async {
+      final early = await ask();
+      await patch();
+      expect(early.outdated(7), isFalse);
+      await early.keep(7);
+      expect(await kept(), asAnswered);
     });
   });
 

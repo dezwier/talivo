@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/controllers/symbols_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -135,6 +136,46 @@ void main() {
     expect(c.board!.symbols.where((card) => card.inDeck), hasLength(2));
     final kept = await service.keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'jp');
     expect(kept!.symbols.where((card) => card.inDeck), hasLength(2));
+  });
+
+  group('the hub and the Cards screen, each with its own controller', () {
+    int learned(SymbolBoard? board) => board!.symbols.where((card) => card.inDeck).length;
+    Future<SymbolBoard?> kept() => service.keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'jp');
+    Future<void> patch() => service
+        .patchKeptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'jp', learned: {'hiragana.0', 'hiragana.1'});
+
+    test('a request one has running when the other writes a lesson down does not undo it', () async {
+      final cards = controller();
+      await enJp(cards);
+      final held = api.held = Completer<void>();
+      final refreshing = cards.refresh();
+      await pumpEventQueue();
+      await patch();
+      held.complete();
+      await refreshing;
+      expect(learned(cards.board), 2);
+      expect(cards.boardIsFresh, isFalse);
+      expect(learned(await kept()), 2);
+
+      // The API took the lesson: what it says now is what shows and is kept.
+      api
+        ..held = null
+        ..reply = _boardJson(learned: 1);
+      await cards.refresh();
+      expect(learned(cards.board), 1);
+      expect(cards.boardIsFresh, isTrue);
+      expect(learned(await kept()), 1);
+    });
+
+    test("back on the one without a connection, the other's lesson shows", () async {
+      final cards = controller();
+      await enJp(cards);
+      await patch();
+      api.reply = null;
+      await cards.resume(userId: 7, nativeLanguage: 'en', learningLanguage: 'jp');
+      expect(learned(cards.board), 2);
+      expect(cards.boardIsFresh, isFalse);
+    });
   });
 
   test('an answer after the sign-out is not written', () async {

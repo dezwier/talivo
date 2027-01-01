@@ -5,10 +5,14 @@ import 'package:lfd_sounds/lfd_sounds.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
@@ -31,6 +35,7 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_car
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_flip_card.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_draw_exercise_widget.dart';
+import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_lesson_view.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_match_exercise_widget.dart';
 
 import '../../support/pump_app.dart';
@@ -39,6 +44,46 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_boa
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_tile.dart';
 
 import 'symbol_fixtures.dart';
+
+/// The API of the Symbols: [board] as it stands there; null: no connection.
+class _Api implements CourseTransport {
+  Map<String, dynamic>? board;
+  int boardGets = 0;
+
+  @override
+  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async {
+    boardGets++;
+    return board ?? (throw NetworkException('offline'));
+  }
+
+  @override
+  Future<dynamic> post(String path, {Object? body}) => throw UnimplementedError();
+
+  @override
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
+}
+
+/// `GET /symbols` of two symbols: `h.a`, new unless [learned], and `h.i`, in the deck and due unless
+/// [reviewed].
+Map<String, dynamic> _boardJson({bool learned = false, bool reviewed = false}) => {
+      'learning_language': 'jp',
+      'decks': [
+        {
+          'key': 'h',
+          'name': 'Hiragana',
+          'groups': [
+            {
+              'key': 'vowels',
+              'kind': 'basic',
+              'symbols': [
+                {'key': 'h.a', 'symbol': 'あ', 'romanization': 'a', 'in_deck': learned, 'leitner_bin': learned ? 1 : 0},
+                {'key': 'h.i', 'symbol': 'い', 'romanization': 'i', 'in_deck': true, 'leitner_bin': 2, 'due': !reviewed},
+              ],
+            },
+          ],
+        },
+      ],
+    };
 
 class _FakeSymbols implements SymbolsService {
   _FakeSymbols(this.shown);
@@ -49,7 +94,7 @@ class _FakeSymbols implements SymbolsService {
   @override
   Future<ApiAnswer<SymbolBoard>> board({required String nativeLanguage, required String learningLanguage}) async {
     boardCalls++;
-    return (value: shown, keep: (_) async {});
+    return (value: shown, outdated: (_) => false, keep: (_) async {});
   }
 
   @override
@@ -59,6 +104,15 @@ class _FakeSymbols implements SymbolsService {
     required String learningLanguage,
   }) async =>
       null;
+
+  @override
+  Future<void> patchKeptBoard({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+    Set<String> learned = const {},
+    Set<String> reviewed = const {},
+  }) async {}
 
   @override
   Future<bool> hasSymbols({required String learningLanguage}) async => true;
@@ -259,6 +313,84 @@ void main() {
     expect({for (final a in answers) a['symbol_key']}, {'katakana.a', 'katakana.i', 'katakana.u'});
     expect(answers.where((a) => a['exercise_type'] == 'symbol_trace').every((a) => a['result'] == 'fail'), isTrue);
     expect(answers.where((a) => a['exercise_type'] == 'symbol_draw').every((a) => a['result'] == 'success'), isTrue);
+  });
+
+  group('the kept board follows a lesson', () {
+    /// What today's lessons are made of: how many are new, due, and to practise.
+    (int, int, int) offered(WidgetTester tester) {
+      final cards = tester.widget<LearnHubSessionCards>(find.byType(LearnHubSessionCards));
+      return (cards.newAvailableCount, cards.dueCount, cards.practiceEligibleCount);
+    }
+
+    Future<void> letItRecord(WidgetTester tester) async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
+
+    /// Starts a lesson, answers all of it on its controller, and goes through its report.
+    Future<void> doLesson(WidgetTester tester, void Function() start) async {
+      start();
+      await tester.pumpAndSettle();
+      final view = tester.widget<SymbolLessonView>(find.byType(SymbolLessonView));
+      for (final exercise in view.controller.exercises) {
+        view.controller.completeExerciseTracking(exercise, ExerciseOutcome.succeeded);
+      }
+      view.onFinish();
+      await letItRecord(tester);
+      view.onReportDone();
+      await letItRecord(tester);
+      expect(byKey(SymbolsScreen.lessonKey), findsNothing);
+    }
+
+    void learn(WidgetTester tester) => tester.widget<LearnHubSessionCards>(find.byType(LearnHubSessionCards)).onLearn!();
+    void review(WidgetTester tester) =>
+        tester.widget<LearnHubSessionCards>(find.byType(LearnHubSessionCards)).onReview!();
+
+    testWidgets('without a connection: its symbols are not offered again, nor after a restart', (tester) async {
+      LessonService.send = (_) async => throw NetworkException('offline');
+      await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _boardJson());
+      final service = SymbolsService(transport: _Api());
+      await pump(tester, SymbolsScreen(service: service));
+      expect(offered(tester), (1, 1, 0));
+      await doLesson(tester, () => learn(tester));
+      expect(offered(tester), (0, 1, 1));
+      await doLesson(tester, () => review(tester));
+      expect(offered(tester), (0, 0, 2));
+
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, SymbolsScreen(service: service));
+      expect(offered(tester), (0, 0, 2));
+      expect(await LessonOutboxStore.pending(), hasLength(2));
+    });
+
+    testWidgets('online, the board is not fetched while the API refuses the lesson; once taken, it is, once',
+        (tester) async {
+      LessonService.send = (_) async => throw ServerException('no', 500);
+      final api = _Api()..board = _boardJson();
+      final service = SymbolsService(transport: api);
+      Future<void> awayAndBack() async {
+        await pump(tester, SymbolsScreen(service: service, isCurrentTab: false));
+        await pump(tester, SymbolsScreen(service: service));
+      }
+
+      await pump(tester, SymbolsScreen(service: service));
+      await doLesson(tester, () => learn(tester));
+      await awayAndBack();
+      expect(offered(tester), (0, 1, 1));
+      expect(api.boardGets, 1);
+
+      LessonService.send = (lesson) async => sent.add(lesson);
+      api.board = _boardJson(learned: true);
+      await awayAndBack();
+      expect(sent, hasLength(1));
+      expect(api.boardGets, 2);
+
+      api.board = _boardJson(learned: true, reviewed: true);
+      await doLesson(tester, () => review(tester));
+      expect(sent, hasLength(2));
+      expect(api.boardGets, 3);
+      expect(offered(tester), (0, 0, 2));
+    });
   });
 
   testWidgets('a bin of the chart opens its symbols as the grid\'s tiles, side by side; a tap opens the symbol',

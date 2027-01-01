@@ -17,6 +17,9 @@ class _Boards extends KeptBoardController<String> {
   /// What went to the device, and for whom.
   final written = <(int, String)>[];
 
+  /// A lesson was written into the kept board since the answer was asked for.
+  bool outdated = false;
+
   /// A board the subject cannot use; [shown] is what it holds of the one it can.
   String? broken;
   String? shown;
@@ -32,7 +35,11 @@ class _Boards extends KeptBoardController<String> {
   Future<ApiAnswer<String>> fetch(String native, String learning) async {
     fetches.add('$userId $native-$learning');
     final value = await answer('$native-$learning');
-    return (value: value, keep: (int userId) async => written.add((userId, value)));
+    return (
+      value: value,
+      outdated: (int userId) => outdated,
+      keep: (int userId) async => written.add((userId, value)),
+    );
   }
 
   @override
@@ -213,6 +220,60 @@ void main() {
     await setting;
     expect(c.board, 'patched');
     expect(c.written, isEmpty);
+  });
+
+  test('an answer from before a lesson another screen wrote down: the kept board shows, and stays', () async {
+    final gate = Completer<String>();
+    final c = boards(kept: 'old', fetch: () => gate.future);
+    final setting = enFr(c);
+    await pumpEventQueue();
+    c
+      ..kept = ((_, __) async => 'patched')
+      ..outdated = true;
+    gate.complete('from before the lesson');
+    await setting;
+    expect(c.board, 'patched');
+    expect(c.boardIsFresh, isFalse);
+    expect(c.written, isEmpty);
+    expect(c.changes.map((change) => change.$1), isNot(contains('from before the lesson')));
+
+    c.outdated = false;
+    c.answer = (_) async => 'after the lesson';
+    await c.refresh();
+    expect(c.board, 'after the lesson');
+    expect(c.boardIsFresh, isTrue);
+    expect(c.written, [(7, 'after the lesson')]);
+  });
+
+  test('resume shows the kept board again, before the request answers', () async {
+    final c = boards(kept: 'old');
+    await enFr(c);
+    final gate = Completer<String>();
+    c
+      ..kept = ((_, __) async => 'patched') // through another screen's controller
+      ..answer = (_) => gate.future;
+    final resuming = c.resume(userId: 7, nativeLanguage: 'en', learningLanguage: 'fr');
+    await pumpEventQueue();
+    expect(c.board, 'patched');
+    expect(c.boardIsFresh, isFalse);
+    expect(c.changes.last, ('patched', true));
+    gate.complete('newer');
+    await resuming;
+    expect(c.board, 'newer');
+    expect(c.boardIsFresh, isTrue);
+    expect(c.fetches, hasLength(2), reason: 'one request a load');
+  });
+
+  test('resume while a lesson waits to be sent ends on the kept board', () async {
+    var may = true;
+    final c = boards(kept: 'old', mayFetch: (_) async => may);
+    await enFr(c);
+    may = false;
+    c.kept = (_, __) async => 'patched';
+    await c.resume(userId: 7, nativeLanguage: 'en', learningLanguage: 'fr');
+    expect(c.board, 'patched');
+    expect(c.boardIsFresh, isFalse);
+    expect(c.fetches, hasLength(1));
   });
 
   test('showKept of a user who signed out meanwhile shows nothing', () async {

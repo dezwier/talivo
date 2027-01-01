@@ -66,11 +66,12 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
       userId == _userId && _code(nativeLanguage) == _native && _code(learningLanguage) == _learning;
 
   /// Back on the tab: the same user and pair load again (a lesson may have moved the bins
-  /// meanwhile), unless their first load still runs; a user or pair changed elsewhere loads only
-  /// its own board.
+  /// meanwhile), unless their first load still runs, and the kept board shows first (the lesson may
+  /// have been written into it from another screen); a user or pair changed elsewhere loads only its
+  /// own board.
   Future<void> resume({int? userId, required String? nativeLanguage, required String? learningLanguage}) {
     if (isCurrent(userId, nativeLanguage, learningLanguage)) {
-      return _board == null && !_failed ? Future<void>.value() : refresh();
+      return _board == null && !_failed ? Future<void>.value() : _refresh(keptFirst: true);
     }
     return setPair(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
   }
@@ -104,14 +105,16 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
 
   /// Loads the current pair's board again, keeping the one on screen meanwhile. Without
   /// [keepSelection] it opens as a new one.
-  Future<void> refresh({bool keepSelection = true}) async {
+  Future<void> refresh({bool keepSelection = true}) => _refresh(keepSelection: keepSelection);
+
+  Future<void> _refresh({bool keepSelection = true, bool keptFirst = false}) async {
     if (_native == null || _learning == null) return;
     if (_board == null) {
       _loading = true;
       _failed = false;
       notifyListeners();
     }
-    await _load(keepSelection: keepSelection);
+    await _load(keepSelection: keepSelection, keptFirst: keptFirst);
   }
 
   /// Shows the board on the device as it is now (a lesson was written into it). No request; an
@@ -134,12 +137,12 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     }
   }
 
-  Future<void> _load({required bool keepSelection}) async {
+  Future<void> _load({required bool keepSelection, bool keptFirst = false}) async {
     final ticket = ++_ticket;
     final (user, native, learning) = (_userId, _native!, _learning!);
     bool dropped() => _disposed || ticket != _ticket;
     var keep = keepSelection;
-    if (user != null && _board == null) {
+    if (user != null && (keptFirst || _board == null)) {
       final kept = await _readKept(user, native, learning);
       if (dropped()) return;
       if (kept != null && _show(kept, fresh: false, keepSelection: keep)) keep = true;
@@ -151,7 +154,12 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
       if (may) {
         final answer = await fetch(native, learning);
         if (dropped()) return;
-        if (_show(answer.value, fresh: true, keepSelection: keep)) {
+        if (user != null && answer.outdated(user)) {
+          // A lesson was written into the kept board since this was asked for: that board shows.
+          final kept = await _readKept(user, native, learning);
+          if (dropped()) return;
+          if (kept != null && _show(kept, fresh: false, keepSelection: keep)) return;
+        } else if (_show(answer.value, fresh: true, keepSelection: keep)) {
           if (user != null) await answer.keep(user);
           return;
         }

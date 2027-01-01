@@ -83,6 +83,10 @@ class CourseLessonController extends ChangeNotifier {
   List<TheoryAnswer> get theoryAnswers => _tracking.theoryAnswers;
   bool get hasAnswers => _tracking.hasAnswers;
 
+  /// Told once a lesson's answers are on their way to the outbox, with the cards answered: as
+  /// learned for a New lesson, as reviewed for a Review. Not for a Practice, which moves no bins.
+  Future<void> Function({required Set<int> learned, required Set<int> reviewed})? onAnswersKept;
+
   /// Completes once the finished lesson was tried: true when the API has it (false when it waits
   /// in the outbox, or nothing was answered).
   Future<bool> get recorded => _recording ?? Future.value(false);
@@ -183,7 +187,10 @@ class CourseLessonController extends ChangeNotifier {
     _active = false;
     _showReport = true;
     unawaited(LemmaAudioService.stop());
-    if (_auth.currentUser != null && _tracking.hasAnswers) _recording = _results.record();
+    if (_auth.currentUser != null && _tracking.hasAnswers) {
+      _recording = _results.record();
+      _tellAnswersKept();
+    }
     _notify();
   }
 
@@ -196,6 +203,7 @@ class CourseLessonController extends ChangeNotifier {
     if (!_active) return Future.value(false);
     final recording = save && _auth.currentUser != null && _tracking.hasAnswers ? _results.record() : null;
     _recording = recording;
+    if (recording != null) _tellAnswersKept();
     _close();
     return recording ?? Future.value(false);
   }
@@ -204,8 +212,21 @@ class CourseLessonController extends ChangeNotifier {
   /// outbox (sent now or at the next sign-in), and the lesson closes.
   void abandon() {
     if (!onScreen) return;
-    if (_active) _results.keepAnswers();
+    if (_active) {
+      _results.keepAnswers();
+      _tellAnswersKept();
+    }
     _close();
+  }
+
+  /// Before [_close], which clears the answers.
+  void _tellAnswersKept() {
+    final tell = onAnswersKept;
+    final answered = {for (final answer in theoryAnswers) answer.cardId};
+    if (tell == null || answered.isEmpty || _kind == CourseLessonKind.practice) return;
+    final isNew = _kind == CourseLessonKind.learn;
+    unawaited(tell(learned: isNew ? answered : const {}, reviewed: isNew ? const {} : answered)
+        .catchError((Object _) {})); // trouble there never reaches the lesson
   }
 
   /// Done on the report.

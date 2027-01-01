@@ -256,6 +256,99 @@ void main() {
     expect(waiting.single.theoryExercises, hasLength(1));
   });
 
+  group('onAnswersKept', () {
+    late List<({Set<int> learned, Set<int> reviewed})> told;
+    setUp(() {
+      told = [];
+      lesson.onAnswersKept = ({required learned, required reviewed}) async {
+        told.add((learned: learned, reviewed: reviewed));
+      };
+      for (final id in [31, 32]) {
+        service.cards[id] = questionFirstCard(id: id);
+      }
+    });
+
+    void answerFirst() => lesson.completeExerciseTracking(lesson.exercises.first, ExerciseOutcome.failed);
+
+    void expectTold({Set<int> learned = const {}, Set<int> reviewed = const {}}) {
+      expect(told, hasLength(1));
+      expect(told.single.learned, learned);
+      expect(told.single.reviewed, reviewed);
+    }
+
+    test('a finished New lesson tells its cards as learned, once', () async {
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      answerAll();
+      expect(told, isEmpty, reason: 'not before the lesson ends');
+      lesson.finish();
+      expectTold(learned: {21, 22});
+      await lesson.recorded;
+      lesson.abandon(); // the languages change under its report
+      expect(told, hasLength(1));
+    });
+
+    test('the lesson is in the outbox by then', () async {
+      LessonService.send = (_) async => throw NetworkException('offline');
+      late Future<List<PendingLesson>> waiting;
+      lesson.onAnswersKept = ({required learned, required reviewed}) async => waiting = LessonOutboxStore.pending();
+      await start(CourseLessonKind.learn, [courseStep(21)]);
+      answerAll();
+      lesson.finish();
+      expect(await waiting, hasLength(1));
+    });
+
+    test('a Review tells them as reviewed', () async {
+      service.due = [questionFirstCard(id: 31), questionFirstCard(id: 32)];
+      await start(CourseLessonKind.review, [courseStep(31, inDeck: true, bin: 2, due: true)]);
+      answerAll();
+      lesson.finish();
+      expectTold(reviewed: {31, 32});
+    });
+
+    test('a Practice tells nothing', () async {
+      await start(CourseLessonKind.practice, [courseStep(31, inDeck: true, bin: 2)]);
+      answerAll();
+      lesson.finish();
+      await lesson.recorded;
+      expect(told, isEmpty);
+    });
+
+    test('left with Save: the cards answered so far; without it, or without answers: nothing', () async {
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      answerFirst();
+      await lesson.leave(save: false);
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      await lesson.leave(save: true);
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      lesson.finish();
+      lesson.closeReport();
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      lesson.abandon();
+      expect(told, isEmpty);
+
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      answerFirst();
+      await lesson.leave(save: true);
+      expectTold(learned: {21});
+    });
+
+    test('abandoned: what was answered', () async {
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      answerFirst();
+      lesson.abandon();
+      expectTold(learned: {21});
+    });
+
+    test('trouble in it does not reach the lesson', () async {
+      lesson.onAnswersKept = ({required learned, required reviewed}) async => throw StateError('no');
+      await start(CourseLessonKind.learn, [courseStep(21)]);
+      answerAll();
+      lesson.finish();
+      expect(await lesson.recorded, isTrue);
+      expect(lesson.showReport, isTrue);
+    });
+  });
+
   test('closing the report clears the lesson', () async {
     await start(CourseLessonKind.learn, [courseStep(21)]);
     answerAll();

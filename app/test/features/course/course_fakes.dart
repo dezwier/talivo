@@ -46,6 +46,24 @@ class FakeCourseService implements CourseService {
   }) async =>
       kept[pair(nativeLanguage, learningLanguage)];
 
+  /// What lessons changed in the kept board.
+  final patchCalls = <({int userId, String pair, Set<int> learned, Set<int> reviewed})>[];
+
+  @override
+  Future<void> patchKeptBoard({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+    Set<int> learned = const {},
+    Set<int> reviewed = const {},
+  }) async =>
+      patchCalls.add((
+        userId: userId,
+        pair: pair(nativeLanguage, learningLanguage),
+        learned: learned,
+        reviewed: reviewed,
+      ));
+
   /// The next board asked for [native]-[learning] waits until [releaseBoard].
   void holdBoard(String native, String learning) => _held[pair(native, learning)] = Completer<CourseBoard>();
 
@@ -57,7 +75,7 @@ class FakeCourseService implements CourseService {
 
   @override
   Future<ApiAnswer<CourseBoard>> board({required String nativeLanguage, required String learningLanguage}) async =>
-      (value: await _board(nativeLanguage, learningLanguage), keep: (_) async {});
+      (value: await _board(nativeLanguage, learningLanguage), outdated: (_) => false, keep: (_) async {});
 
   Future<CourseBoard> _board(String nativeLanguage, String learningLanguage) async {
     final key = pair(nativeLanguage, learningLanguage);

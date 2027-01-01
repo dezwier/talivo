@@ -13,7 +13,14 @@ const String _oldKeyPrefix = 'api_cache_';
 
 /// An answer of the API, parsed, and how to keep it on the device for a user: for whoever asked to
 /// do when it still wants it. [ApiResponseCache.getParsed] reads it again.
-typedef ApiAnswer<T> = ({T value, Future<void> Function(int userId) keep});
+///
+/// It is `outdated` for a user whose kept entry was changed by [ApiResponseCache.patch] after it was
+/// asked for: it does not know of that change, so it is not to be shown, and `keep` does nothing.
+typedef ApiAnswer<T> = ({
+  T value,
+  bool Function(int userId) outdated,
+  Future<void> Function(int userId) keep,
+});
 
 /// Persistent cache for API responses, one JSON file per entry:
 /// `<application support>/api_cache/<userId or 0>/<name>.json`. Used for cold start and
@@ -30,6 +37,11 @@ class ApiResponseCache {
 
   static Directory? _debugRoot;
   Future<Directory>? _root;
+
+  /// Counts the patches; [_patchedAt] has the count at which an entry (by `user/name`) was last
+  /// patched. Only for answers on their way, so it need not outlive the app.
+  int _patches = 0;
+  final Map<String, int> _patchedAt = {};
 
   /// Tests keep the cache in [root]; null: back to the device folder.
   @visibleForTesting
@@ -81,21 +93,36 @@ class ApiResponseCache {
     };
   }
 
+  static String? _read(File file, {Duration? ttl}) {
+    if (!file.existsSync()) return null;
+    final map = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>?;
+    if (map == null) return null;
+    final data = map['data'];
+    final ts = map['ts'];
+    if (data == null || ts == null) return null;
+    final storedAt = DateTime.tryParse(ts as String);
+    if (storedAt == null || (ttl != null && DateTime.now().difference(storedAt) > ttl)) {
+      return null;
+    }
+    return data is String ? data : jsonEncode(data);
+  }
+
+  static void _write(File file, Object payload) {
+    final entry = {
+      'data': payload is String ? payload : jsonEncode(payload),
+      'ts': DateTime.now().toIso8601String(),
+    };
+    file.parent.createSync(recursive: true);
+    // Renamed into place: the entry is the old one or the new one, never half of it.
+    File('${file.path}.tmp')
+      ..writeAsStringSync(jsonEncode(entry), flush: true)
+      ..renameSync(file.path);
+  }
+
   /// The cached JSON payload, or null. With a [ttl], also null when the entry is older.
   Future<String?> get(String name, int? userId, {Duration? ttl}) async {
     try {
-      final file = await _file(name, userId);
-      if (!file.existsSync()) return null;
-      final map = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>?;
-      if (map == null) return null;
-      final data = map['data'];
-      final ts = map['ts'];
-      if (data == null || ts == null) return null;
-      final storedAt = DateTime.tryParse(ts as String);
-      if (storedAt == null || (ttl != null && DateTime.now().difference(storedAt) > ttl)) {
-        return null;
-      }
-      return data is String ? data : jsonEncode(data);
+      return _read(await _file(name, userId), ttl: ttl);
     } catch (error, stackTrace) {
       debugPrint('ApiResponseCache.get failed for $name: $error\n$stackTrace');
       return null;
@@ -114,26 +141,50 @@ class ApiResponseCache {
     }
   }
 
-  /// The JSON map [data] the API answered with as [parse] makes it, to keep as [name].
-  ApiAnswer<T> answer<T>(String name, Object? data, T Function(Map<String, dynamic> json) parse) {
-    final json = Map<String, dynamic>.from(data as Map);
-    return (value: parse(json), keep: (userId) => set(name, userId, json));
+  /// Sends [request], which the API answers with a JSON map: as [parse] makes it, to keep as [name].
+  Future<ApiAnswer<T>> ask<T>(
+    String name,
+    Future<dynamic> Function() request,
+    T Function(Map<String, dynamic> json) parse,
+  ) async {
+    final askedAt = _patches;
+    final json = Map<String, dynamic>.from(await request() as Map);
+    bool outdated(int userId) => (_patchedAt['$userId/$name'] ?? 0) > askedAt;
+    return (
+      value: parse(json),
+      outdated: outdated,
+      keep: (int userId) => _store(name, userId, json, unless: () => outdated(userId)),
+    );
+  }
+
+  /// Changes the JSON map kept as [name] with [change]; nothing when there is none, or none that
+  /// can be read or changed. An answer asked for before this does not undo it ([ApiAnswer]).
+  /// Never throws.
+  Future<void> patch(String name, int userId, void Function(Map<String, dynamic> json) change) async {
+    final at = ++_patches;
+    try {
+      final file = await _file(name, userId);
+      // From here to the write in one go: nothing else is written in between.
+      final raw = _read(file);
+      if (raw == null) return;
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      change(json);
+      _write(file, json);
+      _patchedAt['$userId/$name'] = at;
+    } catch (error) {
+      debugPrint('ApiResponseCache.patch failed for $name: $error');
+    }
   }
 
   /// Stores a JSON-serializable payload (will be encoded if not already a string).
-  Future<void> set(String name, int? userId, Object payload) async {
+  Future<void> set(String name, int? userId, Object payload) => _store(name, userId, payload);
+
+  /// Nothing is written when [unless] says so at the moment of writing.
+  Future<void> _store(String name, int? userId, Object payload, {bool Function()? unless}) async {
     try {
       final file = await _file(name, userId);
-      final dataJson = payload is String ? payload : jsonEncode(payload);
-      final entry = {
-        'data': dataJson,
-        'ts': DateTime.now().toIso8601String(),
-      };
-      file.parent.createSync(recursive: true);
-      // Renamed into place: the entry is the old one or the new one, never half of it.
-      File('${file.path}.tmp')
-        ..writeAsStringSync(jsonEncode(entry), flush: true)
-        ..renameSync(file.path);
+      if (unless?.call() ?? false) return;
+      _write(file, payload);
     } catch (error, stackTrace) {
       debugPrint('ApiResponseCache.set failed for $name: $error\n$stackTrace');
     }

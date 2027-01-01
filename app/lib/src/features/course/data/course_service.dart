@@ -2,6 +2,7 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/shared/data/kept_board_helper.dart';
 
 /// What [CourseService] needs from the network; replaced in tests.
 abstract class CourseTransport {
@@ -37,13 +38,15 @@ class CourseService {
   Future<ApiAnswer<CourseBoard>> board({
     required String nativeLanguage,
     required String learningLanguage,
-  }) async {
-    final data = await _transport.get(
-      '/course',
-      queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
-    );
-    return ApiResponseCache.instance.answer(_boardName(nativeLanguage, learningLanguage), data, CourseBoard.fromJson);
-  }
+  }) =>
+      ApiResponseCache.instance.ask(
+        _boardName(nativeLanguage, learningLanguage),
+        () => _transport.get(
+          '/course',
+          queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
+        ),
+        CourseBoard.fromJson,
+      );
 
   static String _boardName(String native, String learning) => 'course_board_${_code(native)}_${_code(learning)}';
 
@@ -55,6 +58,24 @@ class CourseService {
     required String learningLanguage,
   }) =>
       ApiResponseCache.instance.getParsed(_boardName(nativeLanguage, learningLanguage), userId, CourseBoard.fromJson);
+
+  /// A lesson just done goes into the kept board of [userId] and the pair: its cards are [learned]
+  /// or [reviewed] before the API says so ([writeLessonIntoKeptBoard]). No request.
+  Future<void> patchKeptBoard({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+    Set<int> learned = const {},
+    Set<int> reviewed = const {},
+  }) =>
+      writeLessonIntoKeptBoard(
+        _boardName(nativeLanguage, learningLanguage),
+        userId: userId,
+        cardsOf: (board) => jsonMaps(board['steps']),
+        idKey: 'id',
+        learned: learned,
+        reviewed: reviewed,
+      );
 
   /// `GET /course/status`: whether the pair has a course for the learner (a catalog with 20+ written
   /// cards: the server decides); the app's Vocabulary | Theory switch shows only then. Read only

@@ -64,10 +64,15 @@ class SymbolsScreenState extends State<SymbolsScreen> {
   final ScrollController _scrollController = ScrollController();
   late final SymbolsController _controller = SymbolsController(service: widget.service);
   late final AuthProvider _auth;
-  late final SymbolLessonController _lesson = SymbolLessonController(auth: _auth);
+  late final SymbolLessonController _lesson = SymbolLessonController(auth: _auth)
+    ..onAnswersKept = _keepLesson;
 
   /// Whose lesson is on screen: `user|native|learning`. Another user or pair ends it.
   String? _lessonOwner;
+  int? _lessonUserId;
+
+  /// The last lesson being written into the kept board.
+  Future<void> _lessonKept = Future.value();
 
   /// A symbol's card open over the hub (from a bin).
   SymbolCard? _reading;
@@ -163,6 +168,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     );
     if (started) {
       _lessonOwner = _owner(user);
+      _lessonUserId = user.id;
       return;
     }
     if (_lesson.onScreen) return;
@@ -200,11 +206,23 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     _refreshBoardAfter(_lesson.leave(save: true));
   }
 
-  /// Reloads the board once [recorded] went out (the bins moved).
+  /// What the lesson learned or reviewed goes into the board on the device, for its user alone: one
+  /// who signed out or changed has none to follow.
+  Future<void> _keepLesson({required Set<String> learned, required Set<String> reviewed}) async {
+    final (user, native, learning) = (_user?.id, _lesson.nativeLanguage, _lesson.learningLanguage);
+    if (user == null || user != _lessonUserId || native == null || learning == null) return;
+    await (_lessonKept = widget.service.patchKeptBoard(
+        userId: user, nativeLanguage: native, learningLanguage: learning, learned: learned, reviewed: reviewed));
+  }
+
+  /// Shows the lesson as the kept board has it, and reloads the board once [recorded] went out (the
+  /// bins moved).
   void _refreshBoardAfter(Future<bool> recorded) {
     late final Future<void> run;
     run = () async {
       try {
+        await _lessonKept;
+        await _controller.showKept();
         await recorded;
         await _controller.refresh();
       } finally {
@@ -212,7 +230,9 @@ class SymbolsScreenState extends State<SymbolsScreen> {
         if (mounted) setState(() {});
       }
     }();
-    setState(() => _afterLesson = run);
+    setState(() {
+      _afterLesson = run;
+    });
   }
 
   /// A bin of the chart: its symbols as the Cards tab's grid shows them.

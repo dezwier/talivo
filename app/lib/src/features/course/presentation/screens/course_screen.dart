@@ -93,13 +93,18 @@ class CourseScreenState extends State<CourseScreen> {
   final ScrollController _scrollController = ScrollController();
   late final CourseController _controller = CourseController(service: widget.service);
   late final AuthProvider _auth;
-  late final CourseLessonController _lesson = CourseLessonController(auth: _auth, service: widget.service);
+  late final CourseLessonController _lesson = CourseLessonController(auth: _auth, service: widget.service)
+    ..onAnswersKept = _keepLesson;
 
   /// Which cards the lessons take and the bins count.
   final RulesFilter _filter = RulesFilter();
 
   /// Whose lesson is on screen: `user|native|learning`. Another user or pair ends it.
   String? _lessonOwner;
+  int? _lessonUserId;
+
+  /// The last lesson being written into the kept board.
+  Future<void> _lessonKept = Future.value();
 
   /// The board reloading after a lesson; a new lesson starts once it has.
   Future<void>? _afterLesson;
@@ -390,17 +395,17 @@ class CourseScreenState extends State<CourseScreen> {
     _startsPending++;
     final CourseLessonStart result;
     final CourseLessonCounts counts;
-    final String? owner;
+    final User? user;
     try {
       final pending = _afterLesson;
       if (pending != null) await pending;
       final board = _controller.board;
-      if (!mounted || board == null || _user == null) return;
+      user = _user;
+      if (!mounted || board == null || user == null) return;
       counts = _counts;
       if (kind == CourseLessonKind.learn && counts.newBlocked == CourseNewBlocked.premium) {
         return unawaited(_showPremium('theory_level', _controller.path.premiumLevel, finished: _controller.path.finishedFreeLevel));
       }
-      owner = _owner(_user);
       result = await _lesson.start(
         kind,
         nativeLanguage: board.nativeLanguage,
@@ -414,7 +419,8 @@ class CourseScreenState extends State<CourseScreen> {
     final l10n = AppLocalizations.of(context)!;
     switch (result) {
       case CourseLessonStart.started:
-        _lessonOwner = owner;
+        _lessonOwner = _owner(user);
+        _lessonUserId = user.id;
       case CourseLessonStart.nothingToAsk:
         AppSnackbar.showNeutral(
             context,
@@ -458,11 +464,23 @@ class CourseScreenState extends State<CourseScreen> {
     _refreshBoardAfter(_lesson.leave(save: true));
   }
 
-  /// Reloads the board once [recorded] went out (the bins moved).
+  /// What the lesson learned or reviewed goes into the board on the device, for its user alone: one
+  /// who signed out or changed has none to follow.
+  Future<void> _keepLesson({required Set<int> learned, required Set<int> reviewed}) async {
+    final (user, native, learning) = (_user?.id, _lesson.nativeLanguage, _lesson.learningLanguage);
+    if (user == null || user != _lessonUserId || native == null || learning == null) return;
+    await (_lessonKept = widget.service.patchKeptBoard(
+        userId: user, nativeLanguage: native, learningLanguage: learning, learned: learned, reviewed: reviewed));
+  }
+
+  /// Shows the lesson as the kept board has it, and reloads the board once [recorded] went out (the
+  /// bins moved).
   void _refreshBoardAfter(Future<bool> recorded) {
     late final Future<void> run;
     run = () async {
       try {
+        await _lessonKept;
+        await _controller.showKept();
         await recorded;
         await _controller.refresh();
       } finally {

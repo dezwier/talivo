@@ -63,6 +63,9 @@ class SymbolLessonController extends ChangeNotifier {
   List<SymbolAnswer> get symbolAnswers => _tracking.symbolAnswers;
   bool get hasAnswers => _tracking.hasAnswers;
 
+  /// Told once a lesson's answers are on their way to the outbox, with the symbols answered: as
+  /// learned for a New lesson, as reviewed for a Review. Not for a Practice, which moves no bins.
+  Future<void> Function({required Set<String> learned, required Set<String> reviewed})? onAnswersKept;
 
   /// Completes once the finished lesson was tried: true when the API has it.
   Future<bool> get recorded => _recording ?? Future.value(false);
@@ -133,7 +136,10 @@ class SymbolLessonController extends ChangeNotifier {
     _active = false;
     _showReport = true;
     unawaited(LemmaAudioService.stop());
-    if (_auth.currentUser != null && _tracking.hasAnswers) _recording = _results.record();
+    if (_auth.currentUser != null && _tracking.hasAnswers) {
+      _recording = _results.record();
+      _tellAnswersKept();
+    }
     _notify();
   }
 
@@ -143,6 +149,7 @@ class SymbolLessonController extends ChangeNotifier {
     if (!_active) return Future.value(false);
     final recording = save && _auth.currentUser != null && _tracking.hasAnswers ? _results.record() : null;
     _recording = recording;
+    if (recording != null) _tellAnswersKept();
     _close();
     return recording ?? Future.value(false);
   }
@@ -151,8 +158,21 @@ class SymbolLessonController extends ChangeNotifier {
   /// outbox, and the lesson closes.
   void abandon() {
     if (!onScreen) return;
-    if (_active) _results.keepAnswers();
+    if (_active) {
+      _results.keepAnswers();
+      _tellAnswersKept();
+    }
     _close();
+  }
+
+  /// Before [_close], which clears the answers.
+  void _tellAnswersKept() {
+    final tell = onAnswersKept;
+    final answered = {for (final answer in symbolAnswers) answer.symbolKey};
+    if (tell == null || answered.isEmpty || _kind == SymbolLessonKind.practice) return;
+    final isNew = _kind == SymbolLessonKind.learn;
+    unawaited(tell(learned: isNew ? answered : const {}, reviewed: isNew ? const {} : answered)
+        .catchError((Object _) {})); // trouble there never reaches the lesson
   }
 
   /// Done on the report.
