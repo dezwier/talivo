@@ -259,8 +259,17 @@ extension LearnControllerPacks on LearnController {
   }
 
   /// The lesson on screen has an answer, safe in the outbox: a Review or New lesson leaves its
-  /// pack, so it is not offered again, also not after the app was closed. Practice stays.
+  /// pack, so it is not offered again, also not after the app was closed. Practice stays. The
+  /// card of a single-card lesson leaves the New pack: it is not new any more.
   void _useUpHubLesson() {
+    if (_hubLesson == null) {
+      final pack = _packs['new'];
+      final cardId = _stateController.concepts.firstOrNull?.conceptIdAsInt;
+      if (pack == null || cardId == null) return;
+      final left = pack.withoutCard(cardId);
+      if (!identical(left, pack)) _keepPack(left);
+      return;
+    }
     final pack = _packs[_stateController.cardMode];
     if (pack == null || !pack.hasLesson || !identical(pack.lessons.first, _hubLesson)) return;
     final left = pack.afterLessonUsed();

@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 
 /// How many cards a pack asks for, and how many make a lesson.
@@ -25,6 +27,33 @@ class PackLesson {
   final List<Map<String, dynamic>> exercises;
 
   const PackLesson({required this.concepts, required this.exercises});
+
+  /// Without card [conceptId] and its exercises; itself when the card is not in it. Exercises on
+  /// other cards may still offer it as a wrong answer.
+  PackLesson _withoutCard(int conceptId) {
+    bool isCard(Object? concept) => concept is Map<String, dynamic> && concept.conceptIdAsInt == conceptId;
+    if (!concepts.any(isCard)) return this;
+
+    // A summary is about no card of its own: it lists them all.
+    Map<String, dynamic> unlisted(Map<String, dynamic> exercise) {
+      final concept = exercise['concept'];
+      final data = exercise['exerciseData'];
+      if (concept is! Map<String, dynamic> || concept.conceptId != null || data is! Map<String, dynamic>) {
+        return exercise;
+      }
+      final all = data['all_concepts'];
+      if (all is! List) return exercise;
+      return {
+        ...exercise,
+        'exerciseData': {...data, 'all_concepts': all.where((concept) => !isCard(concept)).toList()},
+      };
+    }
+
+    return PackLesson(
+      concepts: [for (final concept in concepts) if (!isCard(concept)) concept],
+      exercises: [for (final exercise in exercises) if (!isCard(exercise['concept'])) unlisted(exercise)],
+    );
+  }
 
   Map<String, dynamic> toJson() => {'concepts': concepts, 'exercises': exercises};
 
@@ -112,16 +141,32 @@ class LessonPack {
   /// Without its first lesson (practice: unchanged).
   LessonPack afterLessonUsed() {
     if (_isPractice || !hasLesson) return this;
-    return LessonPack(
-      cardMode: cardMode,
-      scope: scope,
-      fetchedAt: fetchedAt,
+    return _with(
       lessons: lessons.sublist(1),
-      counts: counts,
       usedCards: usedCards + lessons.first.concepts.length,
-      partial: partial,
     );
   }
+
+  /// Without card [conceptId], learned outside the pack (a lesson left without cards goes too);
+  /// itself when the card is not in it. [usedCards] stays: that is about lessons of the pack.
+  LessonPack withoutCard(int conceptId) {
+    final left = [for (final lesson in lessons) lesson._withoutCard(conceptId)];
+    if (listEquals(left, lessons)) return this;
+    return _with(
+      lessons: left.where((lesson) => lesson.concepts.isNotEmpty).toList(),
+      usedCards: usedCards,
+    );
+  }
+
+  LessonPack _with({required List<PackLesson> lessons, required int usedCards}) => LessonPack(
+        cardMode: cardMode,
+        scope: scope,
+        fetchedAt: fetchedAt,
+        lessons: lessons,
+        counts: counts,
+        usedCards: usedCards,
+        partial: partial,
+      );
 
   /// `due_cards_count` of the fetch minus [usedCards], not below 0.
   int get dueCardsLeft => max(0, (counts['due_cards_count'] as int? ?? 0) - usedCards);

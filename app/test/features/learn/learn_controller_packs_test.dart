@@ -321,14 +321,24 @@ void main() {
       expect(controller.dueCardsCount, 24);
     });
 
-    test('the lesson of one card takes nothing from the New pack', () async {
+    test('a card learned in a lesson of its own leaves the New pack at its first answer', () async {
       seed('new');
       requestFor(fakeApi(concepts: 1));
       expect(canStart(controller, 'new'), isTrue);
       expect(await controller.generateSingleConceptLesson(conceptId: 1), isTrue);
       expect(controller.startLesson(), isTrue);
+      expect((await readPack('new'))!.lessons.first.concepts, hasLength(4));
       answerOne(controller);
-      expect((await readPack('new'))!.lessons.length, 2);
+      List<Object?> cardsOf(PackLesson lesson) => [for (final concept in lesson.concepts) concept['id']];
+      expect((await readPack('new'))!.lessons.map(cardsOf), [
+        [2, 3, 4],
+        [5, 6, 7, 8],
+      ]);
+      await controller.dismissLesson();
+
+      LearnService.post = (path, body) => fail('no request expected: $path');
+      expect(await generate('new'), isTrue);
+      expect([for (final exercise in controller.exercises) exercise.concept['id']], [2, 3, 4]);
     });
   });
 

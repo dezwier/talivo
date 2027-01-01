@@ -76,6 +76,50 @@ void main() {
     expect(needsTopUp({...json}..remove('partial')), isFalse);
   });
 
+  group('a pack without one of its cards', () {
+    test('loses the card and its exercises, and counts no card as used', () {
+      final pack = packOf('new', lessons: 2, cardsEach: 4, due: 9);
+      final left = pack.withoutCard(2);
+      expect(left.lessons.first.concepts.map((c) => c['id']), [1, 3, 4]);
+      expect(left.lessons.first.exercises.map((e) => e['id']), ['new-1', 'new-3', 'new-4']);
+      expect(left.lessons.last, same(pack.lessons.last));
+      expect(left.usedCards, 0);
+      expect(left.dueCardsLeft, 9);
+      expect(pack.lessons.first.concepts, hasLength(4));
+    });
+
+    test('loses a lesson that has no other card', () {
+      final pack = packOf('new', lessons: 2, cardsEach: 1);
+      expect(pack.withoutCard(1).lessons, [same(pack.lessons.last)]);
+    });
+
+    test('is the same pack when the card is not in it', () {
+      final pack = packOf('new');
+      expect(pack.withoutCard(99), same(pack));
+    });
+
+    test('no longer shows the card in the summary; as a wrong answer it stays', () {
+      final cards = [for (final id in [1, 2]) <String, dynamic>{'id': id}];
+      Map<String, dynamic> exercise(String type, Map<String, dynamic> concept) =>
+          {'id': type, 'type': type, 'concept': concept, 'exerciseData': <String, dynamic>{'all_concepts': cards}};
+      final pack = LessonPack(
+        cardMode: 'new',
+        scope: '',
+        fetchedAt: DateTime(2027),
+        counts: const {},
+        lessons: [
+          PackLesson(concepts: cards, exercises: [
+            exercise('summary', <String, dynamic>{}),
+            exercise('match_info_image', cards.last),
+          ]),
+        ],
+      );
+      final [summary, match] = pack.withoutCard(1).lessons.single.exercises;
+      expect(summary['exerciseData'], {'all_concepts': [cards.last]});
+      expect(match['exerciseData'], {'all_concepts': cards});
+    });
+  });
+
   test('what is not a pack reads as none', () {
     expect(LessonPack.fromJson({'cardMode': 'new'}), isNull);
     expect(LessonPack.fromJson('x'), isNull);
