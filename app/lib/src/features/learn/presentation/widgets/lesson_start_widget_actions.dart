@@ -50,10 +50,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       final config = LessonScenarioRegistry.configFor(scenario);
       return _startScenarioWithDelayedSpinner(
         scenario: scenario,
-        action: () => widget.onGenerateAndStartLesson!(
-          config.cardsToLearn,
-          config.startCardMode,
-        ),
+        action: () => widget.onGenerateAndStartLesson!(config.startCardMode),
       );
     }
 

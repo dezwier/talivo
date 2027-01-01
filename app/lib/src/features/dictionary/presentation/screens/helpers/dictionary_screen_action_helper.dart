@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
@@ -242,10 +243,12 @@ class DictionaryScreenActionHelper {
     if (confirmed == true && context.mounted) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
+      final userCards = context.read<UserCardsDataRefreshNotifier?>();
       final error = await controller.deleteItem(
         item,
         processingStore: processingStore,
       );
+      if (error == null) userCards?.request(userId: item.userId);
 
       if (!context.mounted) return;
       if (error == null) {

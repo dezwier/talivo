@@ -25,6 +25,19 @@ void main() {
     expect(packOf('learned', due: 3).afterLessonUsed().dueCardsLeft, 0);
   });
 
+  test('only a review lesson takes its cards off the due count', () {
+    final after = packOf('new', lessons: 2, due: 9).afterLessonUsed();
+    expect(after.usedCards, 4);
+    expect(after.dueCardsLeft, 9);
+  });
+
+  test('an outdated pack keeps its lessons and needs a top-up', () {
+    final pack = packOf('new', lessons: 2, scope: 's');
+    expect(pack.needsTopUp(scope: 's', now: DateTime.now()), isFalse);
+    expect(pack.outdated().needsTopUp(scope: 's', now: DateTime.now()), isTrue);
+    expect(pack.outdated().lessons, pack.lessons);
+  });
+
   test('practice never runs out and draws 20 from the pool', () {
     final pack = packOf('practice', lessons: 5, cardsEach: 20);
     final lesson = pack.afterLessonUsed().next(random: Random(1))!;

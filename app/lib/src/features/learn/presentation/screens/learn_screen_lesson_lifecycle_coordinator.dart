@@ -2,7 +2,6 @@ part of 'learn_screen.dart';
 
 extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
   Future<void> _handleFinishLesson() async {
-    _lastFinishedLessonScenario = _controller.activeLessonScenario;
     // Finish the lesson (shows report card and starts DB update)
     await _controller.finishLesson();
     // Don't refresh here — keep the report visible. Hub refresh starts when
@@ -27,16 +26,11 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
     _postLessonSyncInFlight = completer.future;
     try {
       await _controller.waitForDbUpdate();
-      final scenario = _lastFinishedLessonScenario;
       // Do not call authProvider.refreshUser() here: it would notify and trigger
       // _onAuthChanged -> _initializeController(), racing with workout refresh.
       await _controller.refreshUser();
       await _loadLeitnerDistribution();
-      await _runWorkoutRefresh(
-        LearnWorkoutRefreshTrigger.lessonFinish,
-        finishedScenario: scenario,
-      );
-      _lastFinishedLessonScenario = null;
+      _runWorkoutRefresh(LearnWorkoutRefreshTrigger.lessonFinish);
     } finally {
       completer.complete();
       _postLessonSyncInFlight = null;

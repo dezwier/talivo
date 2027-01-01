@@ -42,15 +42,12 @@ class LessonStartWidget extends StatefulWidget {
   /// Monotonic run id used to trigger the tutorial overlay from outside.
   final int? tutorialRunId;
 
-  final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
 
   /// A search or a filter (the topic decks aside) narrows the lessons: the filter button shows a dot.
   final bool filterActive;
   final ValueChanged<LeitnerBinData>? onLeitnerBinTap;
-  final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
-  final Future<void> Function(int cardsToLearn, String cardMode)?
-      onGenerateAndStartLesson;
+  final Future<void> Function(String cardMode)? onGenerateAndStartLesson;
   final bool Function(LessonScenario scenario)? isLessonReady;
   final bool sessionStatsRefreshing;
   final LeitnerDistribution? leitnerDistribution;
@@ -59,7 +56,6 @@ class LessonStartWidget extends StatefulWidget {
   final VoidCallback? onRefreshLeitner;
   final bool isLoadingLeitner;
   final int? intervalStartHours;
-  final VoidCallback? onConfigUpdated;
   final bool isOnline;
 
   /// Shown above the hub, full width (the Learn tab's greeting).
@@ -80,11 +76,9 @@ class LessonStartWidget extends StatefulWidget {
     required this.cardsToLearn,
     required this.cardMode,
     this.tutorialRunId,
-    this.onCardsToLearnChanged,
     this.onFilterPressed,
     this.filterActive = false,
     this.onLeitnerBinTap,
-    this.onSettingsChanged,
     this.onGenerateAndStartLesson,
     this.isLessonReady,
     this.sessionStatsRefreshing = false,
@@ -94,7 +88,6 @@ class LessonStartWidget extends StatefulWidget {
     this.onRefreshLeitner,
     this.isLoadingLeitner = false,
     this.intervalStartHours,
-    this.onConfigUpdated,
     this.isOnline = true,
     this.header,
   });

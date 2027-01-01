@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_tab_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
@@ -66,6 +67,7 @@ void main() {
 
   /// [decks] is read at every load of the decks: change it and refresh to add one.
   Future<CardsScreenHarness> open(WidgetTester tester, CardKind kind, {List<Topic>? decks}) async {
+    LessonOutboxStore.debugReset(); // in the test's own zone, or the hub waits for it forever
     final harness = CardsScreenHarness(kind: kind, user: _user, decks: decks ?? _decks);
     addTearDown(harness.dispose);
     harness.splashHold.setInitialPageReady(true); // as the home does before Learn shows
@@ -190,6 +192,7 @@ void main() {
   });
 
   testWidgets('the Words and Phrases hubs can be mounted together', (tester) async {
+    LessonOutboxStore.debugReset();
     final harness = CardsScreenHarness(user: _user, decks: _decks);
     addTearDown(harness.dispose);
     harness.splashHold.setInitialPageReady(true);

@@ -10,10 +10,28 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
   void _onUserCardsDataRefresh() {
     if (!mounted) return;
     if (_controller.currentUser == null) return;
-    unawaited(_handleRefresh());
+    unawaited(_controller.markCardsChanged().then((_) {
+      if (mounted) unawaited(_handleRefresh());
+    }));
   }
 
-  Future<void> _handleRefresh() async {
+  /// Connected again: the waiting lessons go first, then the hub loads what it missed.
+  void _onConnectivityChanged() {
+    final isOnline = _connectivityProviderRef.isOnline;
+    final isRestored = isOnline && !_wasOnline;
+    _wasOnline = isOnline;
+    if (!isRestored) return;
+    unawaited(_controller.sendSavedLessons(() {
+      if (!mounted || !_hasPerformedInitialLoad || _controller.currentUser == null) return;
+      unawaited(_handleRefresh());
+    }));
+  }
+
+  Future<void> _pullToRefresh() => _handleRefresh(LearnWorkoutRefreshTrigger.pullToRefresh);
+
+  Future<void> _handleRefresh([
+    LearnWorkoutRefreshTrigger trigger = LearnWorkoutRefreshTrigger.hubRefresh,
+  ]) async {
     if (_lessonStartSnapshotOverride != null && mounted) {
       _mutateState(() => _lessonStartSnapshotOverride = null);
     }
@@ -21,15 +39,16 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
       _loadLeitnerDistribution(),
       _controller.loadAccessibleCardCount(),
     ]);
-    await _runWorkoutRefresh(LearnWorkoutRefreshTrigger.pullToRefresh);
+    _runWorkoutRefresh(trigger);
   }
 
-  Future<void> _refreshDueCounts() async {
+  /// [cardsFellDue]: also a fresh Review pack is out of date.
+  Future<void> _refreshDueCounts({bool cardsFellDue = false}) async {
     await _loadLeitnerDistribution();
     if (!mounted) return;
     if (LessonCountsSummary.dueCount(_leitnerDistribution) > 0) {
       unawaited(
-        _controller.topUpPacks(cardModes: const ['learned']),
+        _controller.topUpPacks(cardModes: const ['learned'], force: cardsFellDue),
       );
     }
   }
@@ -44,29 +63,13 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     if (delay == null || delay <= Duration.zero) return;
     _dueCountRefreshTimer = Timer(delay, () {
       if (!mounted) return;
-      unawaited(_refreshDueCounts());
+      unawaited(_refreshDueCounts(cardsFellDue: true));
     });
   }
 
-  Future<void> _handleConfigUpdated() async {
-    if (_lessonStartSnapshotOverride != null && mounted) {
-      _mutateState(() => _lessonStartSnapshotOverride = null);
-    }
-    // Reload user data from SharedPreferences to get updated Leitner config
-    await _controller.refreshUser();
-    // Refresh Leitner distribution with new config
-    await _loadLeitnerDistribution();
-    // Due dates moved: a fresh pack is out of date too.
-    await _controller.refresh(force: true);
-    // Trigger UI update
-    if (mounted) {
-      _mutateState(() {});
-    }
-  }
-
   Future<void> _afterShellSharedFilterApplyLearn() async {
-    // Not awaited: the bins do not wait for a whole pack.
-    unawaited(_controller.refresh());
+    // Not awaited: the bins do not wait for the packs.
+    unawaited(_controller.topUpPacks());
     await _loadLeitnerDistribution();
   }
 

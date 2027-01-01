@@ -6,8 +6,10 @@ import 'package:archipelago/src/features/shared/services/lesson_completion_notif
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_pack_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_pack_store.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/loaded_workout.dart';
@@ -51,8 +53,13 @@ class LearnController extends ChangeNotifier implements FilterState {
   Future<void> _packsLoaded = Future.value();
 
   /// The running pack fetches, by place, filters, mode and number of cards (null: a whole
-  /// pack): two moments do not fetch twice.
-  final Map<(_PackPlace, String, String, int?), Future<void>> _fetchesInFlight = {};
+  /// pack), with [_topUpsAsked] at their start: two moments do not fetch twice.
+  final Map<(_PackPlace?, String, String, int?), ({int asked, Future<void> done})> _fetchesInFlight = {};
+  int _topUpsAsked = 0;
+
+  /// The topics and saved filters of this user and language are in: LearnScreen sets it. Before
+  /// that a pack would be fetched for the wrong cards, in place of a good one.
+  bool filtersReady = false;
 
   /// The pack's lesson on the hub or on screen; null for the lesson of one card.
   PackLesson? _hubLesson;
@@ -101,6 +108,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     // until LearnScreen arms its UI freeze, so it never paints an empty
     // cleared state mid-switch.
     unawaited(loadPacks());
+    if (userChanged || languageOnlyChange) filtersReady = false;
 
     // Another account or deleted data: nothing of the previous one stays, and
     // LearnScreen initializes again (concepts and counts are empty).
@@ -225,7 +233,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   // Setters - delegate to sub-controllers
   // ============================================================================
 
-  void setCardsToLearn(int count) => _stateController.setCardsToLearn(count);
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
 
@@ -233,10 +240,10 @@ class LearnController extends ChangeNotifier implements FilterState {
     _searchDebounceTimer?.cancel();
 
     if (query.trim().isEmpty) {
-      unawaited(refresh());
+      unawaited(topUpPacks());
     } else {
       _searchDebounceTimer = Timer(const Duration(milliseconds: 300), () {
-        unawaited(refresh());
+        unawaited(topUpPacks());
       });
     }
 
@@ -308,10 +315,12 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
   }
 
-  /// Sends lessons the API does not have yet (started, resumed, signed in), then [then].
+  /// Sends lessons the API does not have yet (started, resumed, signed in, connected again),
+  /// then [then]. The packs are topped up when it took any.
   Future<void> sendSavedLessons([VoidCallback? then]) async {
     if (await _results.sendSaved()) {
       _lessonCompletionNotifier.notifyLessonCompleted();
+      unawaited(topUpPacks());
     }
     then?.call();
   }
@@ -508,14 +517,12 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   Future<void> refreshUser() async {
     _updateUserDependentState();
-    // If we now have a learning language but were showing an error, try to load cards
+    // The language switch this is part of tops up the packs.
     if (_authProvider.currentUser != null &&
         _stateController.learningLanguage != null &&
         _stateController.learningLanguage!.isNotEmpty) {
       if (_stateController.hasNoLearningLanguageError) {
         _stateController.setErrorMessage(null);
-        // Not awaited: the language switch this is part of goes on meanwhile.
-        unawaited(topUpPacks(cardModes: const ['learned']));
       }
     }
   }

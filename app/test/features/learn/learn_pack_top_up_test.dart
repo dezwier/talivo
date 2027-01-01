@@ -1,0 +1,292 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/learn/data/learn_service.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
+import 'package:archipelago/src/features/learn/data/lesson_pack_store.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
+import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+
+import '../../support/mock_api.dart';
+import 'lesson_pack_fakes.dart';
+
+User _user({int id = 7, String learning = 'fr'}) => User(
+      id: id,
+      username: 'tester',
+      email: 'tester@example.com',
+      langNative: 'en',
+      langLearning: learning,
+      createdAt: '2026-01-01T00:00:00Z',
+    );
+
+/// A lesson of [userId] with one answer, as the outbox keeps it.
+PendingLesson pendingLesson({required int userId}) => PendingLesson(
+      id: 'lesson-$userId',
+      userId: userId,
+      kind: 'new',
+      exercises: const [
+        {'lemma_id': 51, 'script_id': 1, 'exercise_type': 'swipe', 'result': 'success'},
+      ],
+      savedAt: DateTime.now(),
+    );
+
+/// The lesson API's answer: eight cards, and one exercise for each card of a lesson.
+Map<String, dynamic> answerFor(String path, Map<String, dynamic> body) => switch (path) {
+      '/lessons/generate' => {
+          'concepts': [for (var id = 1; id <= 8; id++) <String, dynamic>{'id': id}],
+          'native_language': 'en',
+          'due_cards_count': 0,
+        },
+      '/lessons/generate-exercises' => {
+          'exercises': [
+            for (final concept in body['concepts'] as List<Map<String, dynamic>>)
+              <String, dynamic>{'id': 'made-${concept['id']}', 'type': 'discovery', 'concept': concept},
+          ],
+        },
+      _ => throw StateError('Unexpected path $path'),
+    };
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  MockApi(); // the card count the hub asks for
+  const volumeChannel = MethodChannel('com.kurenai7968.volume_controller.method');
+  final originalPost = LearnService.post;
+  final originalSend = LessonService.send;
+  late AuthProvider auth;
+  late LessonCompletionNotifier completions;
+  late LearnController controller;
+
+  /// Every request of a test, oldest first. A `fail()` in `LearnService.post` would not do: a
+  /// failed fetch is no error to the app.
+  late List<String> requests;
+  List<String> generates() => [for (final path in requests) if (path == '/lessons/generate') path];
+
+  setUp(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(volumeChannel, (_) async => 1.0);
+    SharedPreferences.setMockInitialValues({});
+    LessonOutboxStore.debugReset();
+    requests = [];
+    LearnService.post = (path, body) async {
+      requests.add(path);
+      return answerFor(path, body);
+    };
+    LessonService.send = (_) async {};
+    auth = AuthProvider()..debugSetCurrentUserForTest(_user());
+    completions = LessonCompletionNotifier();
+    controller = LearnController(auth, kind: CardKind.words, lessonCompletionNotifier: completions);
+    controller.filtersReady = true;
+    addTearDown(controller.dispose);
+    await pumpEventQueue(); // it sends the lessons saved earlier: none
+  });
+
+  tearDown(() {
+    LearnService.post = originalPost;
+    LessonService.send = originalSend;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(volumeChannel, null);
+  });
+
+  Future<LessonPack?> readPack(String cardMode) =>
+      LessonPackStore.read(userId: 7, kind: CardKind.words, cardMode: cardMode, native: 'en', learning: 'fr');
+
+  test('nothing is fetched while a lesson waits in the outbox', () async {
+    var tries = 0;
+    LessonService.send = (_) async {
+      tries++;
+      throw NetworkException('offline');
+    };
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    await controller.topUpPacks(force: true);
+    expect(tries, greaterThan(0));
+    expect(requests, isEmpty);
+  });
+
+  test("another user's waiting lesson holds nothing up", () async {
+    await LessonOutboxStore.put(pendingLesson(userId: 8));
+    await controller.topUpPacks(cardModes: const ['new']);
+    expect(generates(), hasLength(1));
+  });
+
+  test('the outbox is sent first, then the packs are fetched', () async {
+    LessonService.send = (_) async => requests.add('send');
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    await controller.topUpPacks(cardModes: const ['new'], force: true);
+    expect(requests.take(2), ['send', '/lessons/generate']);
+  });
+
+  test('a pack that is fresh and has a lesson is left alone', () async {
+    controller.debugSeedPackForTest(
+        packOf('new', lessons: 2, scope: controller.debugScope, fetchedAt: DateTime.now()));
+    await controller.topUpPacks(cardModes: const ['new']);
+    expect(requests, isEmpty);
+  });
+
+  test('a failed fetch keeps the old pack', () async {
+    controller.debugSeedPackForTest(packOf('new', lessons: 1, scope: 'other'));
+    LearnService.post = (path, body) async => throw NetworkException('offline');
+    await controller.topUpPacks(cardModes: const ['new']);
+    expect(await readPack('new'), isNotNull);
+  });
+
+  test('two moments at once fetch once', () async {
+    await Future.wait([
+      controller.topUpPacks(cardModes: const ['new'], force: true),
+      controller.topUpPacks(cardModes: const ['new'], force: true),
+    ]);
+    expect(generates(), hasLength(1));
+  });
+
+  /// Lets no `/lessons/generate` answer before the returned completer completes.
+  Completer<void> holdRequests() {
+    final gate = Completer<void>();
+    final answer = LearnService.post;
+    LearnService.post = (path, body) async {
+      final answered = await answer(path, body);
+      await gate.future;
+      return answered;
+    };
+    return gate;
+  }
+
+  test('a lesson put in the outbox during one fetch holds up the next', () async {
+    final gate = holdRequests();
+    final topUp = controller.topUpPacks(cardModes: const ['learned', 'new']);
+    await pumpEventQueue();
+    expect(generates(), hasLength(1));
+    LessonService.send = (_) async => throw NetworkException('offline');
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    gate.complete();
+    await topUp;
+    expect(generates(), hasLength(1));
+    expect(await readPack('new'), isNull);
+  });
+
+  test('a start without a pack fetches nothing either while a lesson waits', () async {
+    LessonService.send = (_) async => throw NetworkException('offline');
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    expect(await controller.generateWorkout('new'), isFalse);
+    expect(requests, isEmpty);
+    expect(controller.errorMessage, isNotNull);
+  });
+
+  test('the kept review lesson shows although nothing can be fetched', () async {
+    controller.debugSeedPackForTest(packOf('learned', scope: controller.debugScope));
+    LessonService.send = (_) async => throw NetworkException('offline');
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    await controller.topUpPacks();
+    expect(controller.exercises, hasLength(10));
+  });
+
+  test('a forced top-up during an unforced one fetches again after it', () async {
+    final gate = holdRequests();
+    final unforced = controller.topUpPacks(cardModes: const ['new']);
+    await pumpEventQueue();
+    final forced = controller.topUpPacks(cardModes: const ['new'], force: true);
+    await pumpEventQueue();
+    expect(generates(), hasLength(1));
+    gate.complete();
+    await Future.wait([unforced, forced]);
+    expect(generates(), hasLength(2));
+  });
+
+  test('an unforced top-up during another is content with its pack', () async {
+    final gate = holdRequests();
+    final first = controller.topUpPacks(cardModes: const ['new']);
+    await pumpEventQueue();
+    final second = controller.topUpPacks(cardModes: const ['new']);
+    await pumpEventQueue();
+    gate.complete();
+    await Future.wait([first, second]);
+    expect(generates(), hasLength(1));
+  });
+
+  test('nothing is fetched before the filters are ready, nor for the next language until they are again', () async {
+    controller.filtersReady = false;
+    await controller.topUpPacks(force: true);
+    expect(requests, isEmpty);
+
+    controller.filtersReady = true;
+    auth.debugSetCurrentUserForTest(_user(learning: 'es'));
+    await controller.topUpPacks(force: true);
+    expect(requests, isEmpty);
+
+    controller.filtersReady = true;
+    auth.debugSetCurrentUserForTest(_user(id: 8, learning: 'es'));
+    await controller.topUpPacks(force: true);
+    expect(requests, isEmpty);
+  });
+
+  test('lessons the API took are followed by a top-up, once the filters are ready', () async {
+    controller.filtersReady = false;
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    await controller.sendSavedLessons();
+    await pumpEventQueue();
+    expect(requests, isEmpty);
+
+    controller.filtersReady = true;
+    await controller.sendSavedLessons(); // none left
+    await pumpEventQueue();
+    expect(requests, isEmpty);
+
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    await controller.sendSavedLessons();
+    await pumpEventQueue();
+    expect(generates(), hasLength(3));
+  });
+
+  test('a lesson sent by a top-up is told like any other', () async {
+    var told = 0;
+    completions.addListener(() => told++);
+    await LessonOutboxStore.put(pendingLesson(userId: 7));
+    await controller.topUpPacks(cardModes: const ['new']);
+    expect(told, 1);
+  });
+
+  group('after the cards changed', () {
+    setUp(() {
+      for (final cardMode in ['learned', 'new', 'practice']) {
+        controller.debugSeedPackForTest(packOf(cardMode, scope: controller.debugScope));
+      }
+    });
+
+    test('New and Practice are fetched again, Review is not', () async {
+      await controller.markCardsChanged();
+      expect(requests, isEmpty);
+      await controller.topUpPacks();
+      expect(generates(), hasLength(2));
+      await controller.topUpPacks();
+      expect(generates(), hasLength(2));
+    });
+
+    test('their lessons start meanwhile, and a restart does not forget', () async {
+      await controller.markCardsChanged();
+      expect(controller.canStartLessonFromCurrentWorkout('new'), isTrue);
+      expect((await readPack('new'))!.needsTopUp(scope: controller.debugScope, now: DateTime.now()), isTrue);
+    });
+
+    test('a fetch that ran already does not count: it may not have the change', () async {
+      final gate = holdRequests();
+      final running = controller.topUpPacks(cardModes: const ['new'], force: true);
+      await pumpEventQueue();
+      await controller.markCardsChanged();
+      final after = controller.topUpPacks(cardModes: const ['new']);
+      await pumpEventQueue();
+      expect(generates(), hasLength(1));
+      gate.complete();
+      await Future.wait([running, after]);
+      expect(generates(), hasLength(2));
+      expect((await readPack('new'))!.partial, isFalse);
+    });
+  });
+}

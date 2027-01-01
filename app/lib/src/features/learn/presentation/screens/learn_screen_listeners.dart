@@ -132,6 +132,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
       if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
         return;
       }
+      _controller.filtersReady = true;
 
       await _loadLeitnerDistribution();
       if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
@@ -165,7 +166,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
     if (didCompleteSwitchLoad &&
         mounted &&
         _languageSwitchCoordinator.isCurrent(switchToken)) {
-      unawaited(_runWorkoutRefresh(LearnWorkoutRefreshTrigger.languageSwitch));
+      _runWorkoutRefresh(LearnWorkoutRefreshTrigger.languageSwitch);
     }
   }
 

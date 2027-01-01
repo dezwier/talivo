@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -27,10 +28,12 @@ Future<void> editConceptWithFeedback(
   bool recordInPlaceActivity = false,
   int? notifyUserId,
 }) async {
+  final userCards = context.read<UserCardsDataRefreshNotifier?>();
   final result = await showEditConceptDrawer(context, item, onDelete: onDelete);
   if (result?.success != true) return;
   // Before the mounted check: the lists are not this screen's.
   unawaited(result!.reloadLists?.call());
+  userCards?.request(userId: item.userId); // the Learn screens: their lessons have the old card
   if (!context.mounted) return;
   final saved = result;
   onEditDoneWithoutRegen?.call();
@@ -68,6 +71,7 @@ Future<void> editConceptWithFeedback(
   }).whenComplete(() {
     processingStore.removeEditInProgress(item.conceptId);
     unawaited(saved.reloadLists?.call());
+    userCards?.request(userId: item.userId);
     if (!context.mounted) return;
     notificationStore?.refreshInBackground(authenticatedUserId: notifyUserId!);
     refresh();
@@ -91,9 +95,11 @@ Future<void> confirmAndDeleteConcept(
     context,
     listen: false,
   );
+  final userCards = context.read<UserCardsDataRefreshNotifier?>();
   try {
     await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
     processingStore.forgetConcept(item.conceptId);
+    userCards?.request(userId: item.userId);
     await DictionaryLocalConceptSync.onConceptDeleted(
       conceptId: item.conceptId,
       userId: userId,

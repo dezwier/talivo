@@ -92,7 +92,8 @@ class LessonPack {
   /// Cards of lessons taken out since [fetchedAt].
   final int usedCards;
 
-  /// Fetched for one lesson only, to start at once: the next top-up replaces it.
+  /// Fetched for one lesson only, to start at once, or from before the user's cards changed: the
+  /// next top-up replaces it.
   final bool partial;
 
   const LessonPack({
@@ -158,18 +159,23 @@ class LessonPack {
     );
   }
 
-  LessonPack _with({required List<PackLesson> lessons, required int usedCards}) => LessonPack(
+  /// The same lessons, for as long as the next top-up has not replaced them ([partial]).
+  LessonPack outdated() => _with(lessons: lessons, usedCards: usedCards, partial: true);
+
+  LessonPack _with({required List<PackLesson> lessons, required int usedCards, bool? partial}) => LessonPack(
         cardMode: cardMode,
         scope: scope,
         fetchedAt: fetchedAt,
         lessons: lessons,
         counts: counts,
         usedCards: usedCards,
-        partial: partial,
+        partial: partial ?? this.partial,
       );
 
-  /// `due_cards_count` of the fetch minus [usedCards], not below 0.
-  int get dueCardsLeft => max(0, (counts['due_cards_count'] as int? ?? 0) - usedCards);
+  /// `due_cards_count` of the fetch, minus [usedCards] in a Review pack (the cards of the others
+  /// are not due ones); not below 0.
+  int get dueCardsLeft =>
+      max(0, (counts['due_cards_count'] as int? ?? 0) - (cardMode == 'learned' ? usedCards : 0));
 
   Map<String, dynamic> toJson() => {
         'cardMode': cardMode,

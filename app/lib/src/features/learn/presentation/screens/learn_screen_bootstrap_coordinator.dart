@@ -30,7 +30,7 @@ extension _LearnScreenStateBootstrapCoordinator on LearnScreenState {
       validScriptCodes: _scriptCodesForPrefsClamp(),
     );
     if (!mounted) return;
-    _learnFiltersReady = true;
+    _controller.filtersReady = true;
     if (_leitnerWaitsForFilters) {
       _leitnerWaitsForFilters = false;
       unawaited(_loadLeitnerDistribution());
@@ -52,7 +52,7 @@ extension _LearnScreenStateBootstrapCoordinator on LearnScreenState {
       _loadLeitnerDistribution();
     }
     _controller.initialize().whenComplete(() {
-      unawaited(_runWorkoutRefresh(LearnWorkoutRefreshTrigger.coldStart));
+      _runWorkoutRefresh(LearnWorkoutRefreshTrigger.coldStart);
       if (mounted) {
         _mutateState(() {
           _isInitializingController = false;

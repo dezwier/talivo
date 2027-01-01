@@ -26,7 +26,7 @@ extension _LearnScreenStateLeitner on LearnScreenState {
     }
 
     // Keeps the loading state: the load once the filters are in shows the bins.
-    if (!_learnFiltersReady) {
+    if (!_controller.filtersReady) {
       _leitnerWaitsForFilters = true;
       return;
     }

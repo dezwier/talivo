@@ -45,6 +45,7 @@ void main() {
       kind: CardKind.words,
       lessonCompletionNotifier: LessonCompletionNotifier(),
     );
+    made.filtersReady = true;
     addTearDown(made.dispose);
     return made;
   }
@@ -80,13 +81,9 @@ void main() {
         fetchedAt: fetchedAt,
       ));
 
-  bool canStart(LearnController learn, String cardMode) => learn.canStartLessonFromCurrentWorkout(
-        cardsToLearn: LessonPackSize.of(cardMode).lesson,
-        cardMode: cardMode,
-      );
+  bool canStart(LearnController learn, String cardMode) => learn.canStartLessonFromCurrentWorkout(cardMode);
 
-  Future<bool> generate(String cardMode) =>
-      controller.generateWorkout(cardsToLearn: LessonPackSize.of(cardMode).lesson, cardMode: cardMode);
+  Future<bool> generate(String cardMode) => controller.generateWorkout(cardMode);
 
   Future<LessonPack?> readPack(String cardMode, {int userId = 7, String learning = 'fr'}) => LessonPackStore.read(
         userId: userId,
@@ -461,7 +458,7 @@ void main() {
       for (final report in [false, true]) {
         if (report) await controller.finishLesson();
         expect(await generate('new'), isFalse);
-        await controller.refresh(force: true);
+        await controller.topUpPacks(cardModes: const ['learned'], force: true);
         expect(controller.isLessonActive, !report);
         expect(controller.showReportCard, report);
         expect(controller.exercises, same(shown));

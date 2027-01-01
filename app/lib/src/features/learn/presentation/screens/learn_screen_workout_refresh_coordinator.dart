@@ -1,21 +1,18 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenStateWorkoutRefreshCoordinator on LearnScreenState {
-  Future<void> _runWorkoutRefresh(
-    LearnWorkoutRefreshTrigger trigger, {
-    LessonScenario? finishedScenario,
-  }) async {
-    if (_controller.currentUser == null) return;
+/// The moments of the Learn hub at which the lesson packs are topped up.
+enum LearnWorkoutRefreshTrigger {
+  languageSwitch,
+  coldStart,
+  lessonFinish,
 
-    final config = LearnWorkoutRefreshPolicy.configFor(
-      trigger,
-      finishedScenario: finishedScenario,
-    );
-    unawaited(
-      _controller.topUpPacks(
-        cardModes: config.modesToPrefetch,
-        force: trigger == LearnWorkoutRefreshTrigger.pullToRefresh,
-      ),
-    );
-  }
+  /// The app came back, the connection came back, or the cards or decks changed.
+  hubRefresh,
+  pullToRefresh,
+}
+
+extension _LearnScreenStateWorkoutRefreshCoordinator on LearnScreenState {
+  /// Not awaited by anyone: the hub does not wait for a pack.
+  void _runWorkoutRefresh(LearnWorkoutRefreshTrigger trigger) =>
+      unawaited(_controller.topUpPacks(force: trigger == LearnWorkoutRefreshTrigger.pullToRefresh));
 }

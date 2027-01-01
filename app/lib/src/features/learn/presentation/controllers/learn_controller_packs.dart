@@ -133,23 +133,16 @@ extension LearnControllerPacks on LearnController {
 
   /// True when the [cardMode] pack has a lesson for the filters in use; puts it on the hub.
   /// False, and nothing changed, under a running lesson or its report.
-  bool canStartLessonFromCurrentWorkout({
-    required int cardsToLearn,
-    required String cardMode,
-  }) {
+  bool canStartLessonFromCurrentWorkout(String cardMode) {
     final pack = _packInUse(cardMode);
     if (pack == null || !pack.hasLesson || _stateController.lessonInProgress) return false;
     return _putOnHub(pack);
   }
 
   /// Puts the [cardMode] pack's lesson on the hub; without one, a lesson fetched on its own, so
-  /// the start does not wait for a whole pack (the next top-up fetches that). True when it is there, so a lesson may start from it. ([preferCached] is how every call
-  /// works now.)
-  Future<bool> generateWorkout({
-    required int cardsToLearn,
-    required String cardMode,
-    bool preferCached = false,
-  }) async {
+  /// the start does not wait for a whole pack (the next top-up fetches that). True when it is
+  /// there, so a lesson may start from it.
+  Future<bool> generateWorkout(String cardMode) async {
     if (_stateController.lessonInProgress) return false;
     if (_packPlace() == null) {
       _stateController.setNoLearningLanguageError();
@@ -159,7 +152,7 @@ extension LearnControllerPacks on LearnController {
 
     Future<bool> offer() async {
       await _checkVolume(cardMode);
-      return canStartLessonFromCurrentWorkout(cardsToLearn: cardsToLearn, cardMode: cardMode);
+      return canStartLessonFromCurrentWorkout(cardMode);
     }
 
     await loadPacks();
@@ -171,7 +164,9 @@ extension LearnControllerPacks on LearnController {
     final before = _packs[cardMode];
     _stateController.setRefreshing(true);
     try {
-      await _fetchPack(place, scope, cardMode, cards: LessonPackSize.of(cardMode).lesson);
+      if (await _outboxSent() && place == _packPlace()) {
+        await _fetchPack(place, scope, cardMode, cards: LessonPackSize.of(cardMode).lesson);
+      }
     } finally {
       _stateController.setRefreshing(false);
     }
@@ -184,23 +179,53 @@ extension LearnControllerPacks on LearnController {
     return false;
   }
 
+  /// Sends what waits in the outbox; true when nothing of this user is left in it. Until then
+  /// nothing is fetched: the API would hand out the answered cards again and count them twice.
+  Future<bool> _outboxSent() async {
+    final user = _authProvider.currentUser;
+    if (user == null) return false;
+    try {
+      if (await LessonService.sendPending(user.id) > 0) _lessonCompletionNotifier.notifyLessonCompleted();
+      final waiting = await LessonOutboxStore.pending();
+      return !waiting.any((lesson) => lesson.userId == user.id);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Fetches the packs of [cardModes] that need it ([force]: all of them), one after another: a
-  /// burst of lessons to make would hold up the API. The Review pack then shows on the hub.
+  /// burst of lessons to make would hold up the API. Nothing while a lesson waits to be sent, or
+  /// before the filters are in ([filtersReady]). The Review pack then shows on the hub.
   Future<void> topUpPacks({
     Iterable<String> cardModes = const ['learned', 'new', 'practice'],
     bool force = false,
   }) async {
+    final asked = ++_topUpsAsked;
     for (final cardMode in cardModes) {
+      // A fetch that ran before this was asked may miss what it was asked for: look after it.
+      final running = _fetchesInFlight[(_packPlace(), _packScope(), cardMode, null)];
+      if (running != null && running.asked < asked) await running.done;
+
+      final sent = await _outboxSent(); // again for each mode: a lesson may have ended meanwhile
       await loadPacks();
       final place = _packPlace();
-      if (place == null || _disposed) return;
+      if (place == null || _disposed || !filtersReady) return;
       final scope = _packScope();
       final pack = _packs[cardMode];
       final needed = force || pack == null || pack.needsTopUp(scope: scope, now: DateTime.now());
-      if (needed && !_isOnScreen(cardMode)) {
+      if (sent && needed && !_isOnScreen(cardMode)) {
         await _fetchPack(place, scope, cardMode);
       }
       if (cardMode == 'learned') await _showReviewOnHub();
+    }
+  }
+
+  /// The user made, changed or deleted cards: the next top-up replaces the New and Practice
+  /// packs. Until then their lessons can still be started.
+  Future<void> markCardsChanged() async {
+    await loadPacks();
+    for (final cardMode in const ['new', 'practice']) {
+      if (_packs[cardMode] case final pack?) _keepPack(pack.outdated());
     }
   }
 
@@ -212,10 +237,13 @@ extension LearnControllerPacks on LearnController {
   /// it runs already.
   Future<void> _fetchPack(_PackPlace place, String scope, String cardMode, {int? cards}) {
     final key = (place, scope, cardMode, cards);
-    return _fetchesInFlight[key] ??=
-        _fetchAndKeepPack(place, scope, cardMode, cards).whenComplete(() {
+    final running = _fetchesInFlight[key];
+    if (running != null) return running.done;
+    final done = _fetchAndKeepPack(place, scope, cardMode, cards).whenComplete(() {
       _fetchesInFlight.remove(key);
     });
+    _fetchesInFlight[key] = (asked: _topUpsAsked, done: done);
+    return done;
   }
 
   Future<void> _fetchAndKeepPack(_PackPlace place, String scope, String cardMode, int? cards) async {
@@ -276,8 +304,4 @@ extension LearnControllerPacks on LearnController {
     _keepPack(left);
     _stateController.setCounts(dueCardsCount: left.dueCardsLeft);
   }
-
-  /// The filters or the due dates changed: the Review pack for them ([force]: also when the kept
-  /// one is fresh). New and Practice are fetched when they are started.
-  Future<void> refresh({bool force = false}) => topUpPacks(cardModes: const ['learned'], force: force);
 }

@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -153,10 +154,15 @@ void main() {
       ],
     );
 
+    /// How many requests preceded each word to the Learn screens that the cards changed.
+    late List<int> learnTold;
+
     /// Opens the editor as the lists do, and notes how many requests preceded each reload.
     Future<List<int>> openFromList(WidgetTester tester) async {
       final harness = harnessFor();
       final reloads = <int>[];
+      learnTold = [];
+      harness.userCardsRefresh.addListener(() => learnTold.add(api.requests.length));
       harness.pendingCardsRefresh.attach(
         CardKind.sentences,
         PendingCardsListCallbacks(
@@ -172,7 +178,12 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => editConceptWithFeedback(context, card, onDelete: (_) async {}, refresh: () async {}),
+              onPressed: () => editConceptWithFeedback(
+                context,
+                card,
+                onDelete: (item) => confirmAndDeleteConcept(context, item, userId: 7),
+                refresh: () async {},
+              ),
               child: const Text('edit'),
             ),
           ),
@@ -202,6 +213,21 @@ void main() {
       expect(generate, greaterThan(put));
       expect(reloads.where((at) => at > put), isNotEmpty);
       expect(reloads.last, greaterThan(generate));
+      expect(learnTold.where((at) => at > put && at <= generate), isNotEmpty);
+      expect(learnTold.last, greaterThan(generate));
+      await closeApp(tester);
+    });
+
+    testWidgets('a deleted card is told to the Learn screens', (tester) async {
+      await openFromList(tester);
+      await tester.ensureVisible(find.text('Delete card'));
+      await tester.tap(find.text('Delete card'));
+      await pumpHubFrames(tester);
+      expect(learnTold, isEmpty);
+      await tester.tap(find.descendant(of: find.byType(DeleteDictionaryDialog), matching: find.byType(FilledButton)));
+      await pumpHubFrames(tester);
+      expect(api.requests.where((r) => r.method == 'DELETE'), hasLength(1));
+      expect(learnTold, hasLength(1));
       await closeApp(tester);
     });
 

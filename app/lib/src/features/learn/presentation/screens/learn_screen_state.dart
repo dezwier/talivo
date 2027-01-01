@@ -8,6 +8,8 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   late final AuthProvider _authProviderRef;
   late final TopicsProvider _topicsProviderRef;
   late final LanguagesProvider _languagesProviderRef;
+  late final ConnectivityProvider _connectivityProviderRef;
+  late bool _wasOnline;
 
   /// The decks of the screen's kind ([TopicsProvider] holds those of Words and of Phrases): every
   /// place that lists decks or falls back to all of them reads these.
@@ -42,15 +44,12 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   Timer? _dueCountRefreshTimer;
   int _lastHandledSingleConceptLessonKey = -1;
   bool _isStartingSingleConceptLesson = false;
-  LessonScenario? _lastFinishedLessonScenario;
   Future<void>? _postLessonSyncInFlight;
   late final _leitnerLoads = LatestLoadRunner(_loadLeitnerDistributionBody);
 
-  /// The topics and saved filters are in ([_prepareLearnFiltersBeforeWorkoutLoad]).
-  /// Before that a bins load would ask for the wrong cards (no topics: only
-  /// cards without a topic), so it waits ([_leitnerWaitsForFilters]) and runs
-  /// once they are.
-  bool _learnFiltersReady = false;
+  /// Before [LearnController.filtersReady] a bins load would ask for the wrong
+  /// cards (no topics: only cards without a topic), so it waits and runs once
+  /// they are ([_prepareLearnFiltersBeforeWorkoutLoad]).
   bool _leitnerWaitsForFilters = false;
   List<Map<String, dynamic>> _learningScriptOptions = [];
 
@@ -74,6 +73,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     (_languagesProviderRef, _onLanguagesChanged),
     (_authProviderRef, _onAuthChanged),
     (_userCardsDataRefreshNotifier, _onUserCardsDataRefresh),
+    (_connectivityProviderRef, _onConnectivityChanged),
     // Defer _loadTopics, _initializeController until tab is first shown (see build()).
     if (_authProviderRef.isInitializing)
       (_authProviderRef, _onAuthInitializedListener),
@@ -93,6 +93,8 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     _authProviderRef = authProvider;
     _topicsProviderRef = topicsProvider;
     _languagesProviderRef = languagesProvider;
+    _connectivityProviderRef = Provider.of<ConnectivityProvider>(context, listen: false);
+    _wasOnline = _connectivityProviderRef.isOnline;
     _controller = LearnController(
       authProvider,
       kind: widget.kind,
@@ -217,7 +219,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
   void _showDismissConfirmation() async {
     final hasProgress = _controller.hasLessonAnswers;
-    final finishedScenario = _controller.activeLessonScenario;
 
     if (!hasProgress) {
       // No progress to save — the lesson stays in its pack.
@@ -233,7 +234,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     if (result != null) {
       if (result == true) {
         // Save progress
-        _lastFinishedLessonScenario = finishedScenario;
         await _controller.dismissLesson(saveProgress: true);
         await _refreshAfterLessonSync();
       } else {
@@ -375,7 +375,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             cardsToLearn: effectiveStartSnapshot?.cardsToLearn ??
                 _controller.cardsToLearn,
             cardMode: effectiveStartSnapshot?.cardMode ?? _controller.cardMode,
-            onCardsToLearnChanged: _controller.setCardsToLearn,
             onFilterPressed: !effectiveIsLoggedOut && !freezeUi
                 ? () => unawaited(_showLearnFilterSheet())
                 : null,
@@ -384,13 +383,10 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             onLeitnerBinTap: !effectiveIsLoggedOut && !freezeUi
                 ? _openLeitnerBinDrawer
                 : null,
-            onSettingsChanged: effectiveIsLoggedOut
-                ? null
-                : (_, __) => unawaited(_controller.refresh()),
             onGenerateAndStartLesson:
                 effectiveIsLoggedOut || lessonActionsLocked
                     ? null
-                    : (cardsToLearn, cardMode) async {
+                    : (cardMode) async {
                         final pendingPostLessonSync = _postLessonSyncInFlight;
                         if (pendingPostLessonSync != null) {
                           await pendingPostLessonSync;
@@ -407,12 +403,9 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                         }
                         // Only the lesson asked for: without it, another
                         // one may still be on the hub.
-                        final started = await _controller.generateWorkout(
-                              cardsToLearn: cardsToLearn,
-                              cardMode: cardMode,
-                              preferCached: true,
-                            ) &&
-                            _controller.startLesson();
+                        final started =
+                            await _controller.generateWorkout(cardMode) &&
+                                _controller.startLesson();
                         if (!started && mounted) {
                           setState(() {
                             _lessonStartSnapshotOverride = null;
@@ -425,9 +418,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                     if (_postLessonSyncInFlight != null) return false;
                     final config = LessonScenarioRegistry.configFor(scenario);
                     return _controller.canStartLessonFromCurrentWorkout(
-                      cardsToLearn: config.cardsToLearn,
-                      cardMode: config.startCardMode,
-                    );
+                        config.startCardMode);
                   },
             sessionStatsRefreshing: !effectiveIsLoggedOut &&
                 !freezeUi &&
@@ -442,12 +433,11 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 : (frozenStart?.isLoadingLeitner ?? _isLoadingLeitner),
             intervalStartHours:
                 _controller.currentUser?.leitnerIntervalStart ?? 23,
-            onConfigUpdated: effectiveIsLoggedOut ? null : _handleConfigUpdated,
             isOnline: isOnline,
           );
 
           final startCardsTab = AppRefreshIndicator(
-            onRefresh: _handleRefresh,
+            onRefresh: _pullToRefresh,
             child: LearnHubScrollView(
               controller: _hubScrollController,
               child: learnHub,
@@ -467,7 +457,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           Widget? nonStartCardsTab;
           if (effectiveErrorMessage != null && !effectiveIsLoggedOut) {
             nonStartCardsTab = AppRefreshIndicator(
-              onRefresh: _handleRefresh,
+              onRefresh: _pullToRefresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [

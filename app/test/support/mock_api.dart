@@ -52,6 +52,9 @@ class MockApi {
             if ((jsonDecode(request.body) as Map<String, dynamic>)['concept_id'] case final int id) id,
       ];
 
+  /// Added to what every bins request answers with.
+  Map<String, dynamic> bins = {};
+
   /// The `filter_config` of each card list request, oldest first.
   List<Map<String, dynamic>> get listFilters => [
         for (final request in requests)
@@ -76,6 +79,7 @@ class MockApi {
     setupComplete = null;
     movePlan = null;
     concept = null;
+    bins = {};
   }
 
   Future<http.Response> _answer(http.Request request) async {
@@ -98,6 +102,8 @@ class MockApi {
       };
     } else if (request.method == 'PUT' && RegExp(r'/concepts/\d+$').hasMatch(path)) {
       body = concept ?? <String, dynamic>{};
+    } else if (request.method == 'DELETE' && RegExp(r'/concepts/\d+$').hasMatch(path)) {
+      body = <String, dynamic>{};
     } else if (request.method == 'GET' && RegExp(r'/concepts/\d+$').hasMatch(path) && concept != null) {
       body = concept;
     } else if (path.contains('/lemmas/concept/') && concept != null) {
@@ -135,7 +141,7 @@ class MockApi {
         ],
       };
     } else if (path.endsWith('/leitner-distribution')) {
-      body = {'language_code': 'it', 'distribution': <Object>[], 'new_concepts_count': 4};
+      body = {'language_code': 'it', 'distribution': <Object>[], 'new_concepts_count': 4, ...bins};
     } else if (path.endsWith('/scripts')) {
       body = {'scripts': <Object>[]};
     } else if (path.endsWith('/languages')) {
