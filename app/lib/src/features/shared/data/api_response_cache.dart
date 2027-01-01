@@ -1,44 +1,93 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
-/// Prefix for all API cache keys. Used for scoping and clear-on-logout.
-const String _keyPrefix = 'api_cache_';
+/// Prefix of the keys of the entries that used to live in SharedPreferences.
+const String _oldKeyPrefix = 'api_cache_';
 
-/// Default TTL: 24 hours. Entries older than this are treated as stale.
-const Duration _defaultTtl = Duration(hours: 24);
-
-/// Persistent cache for API responses. Used for cold start: show last known
-/// data immediately, then refresh from API and replace.
+/// Persistent cache for API responses, one JSON file per entry:
+/// `<application support>/api_cache/<userId or 0>/<name>.json`. Used for cold start and
+/// without a connection: show the last known data, then replace it from the API.
 ///
-/// - Keys include user id so cache is per user.
-/// - Optional TTL (default 24h); entries older than TTL are not returned.
+/// - Entries are per user.
+/// - An entry is kept until it is replaced or removed; [get] takes an optional ttl.
+/// - The files are small, so they are read and written synchronously: a write is never
+///   interleaved with another.
 /// - On logout, call [clearForUser] to remove that user's cache.
 class ApiResponseCache {
   ApiResponseCache._();
   static final ApiResponseCache instance = ApiResponseCache._();
 
-  String _key(String name, int? userId) {
-    return '$_keyPrefix${name}_${userId ?? 0}';
+  static Directory? _debugRoot;
+  Future<Directory>? _root;
+
+  /// Tests keep the cache in [root]; null: back to the device folder.
+  @visibleForTesting
+  static void debugUseDirectory(Directory? root) {
+    _debugRoot = root;
+    instance._root = null;
   }
 
-  /// Returns cached JSON payload if present and not expired; otherwise null.
-  Future<String?> get(String name, int? userId,
-      {Duration ttl = _defaultTtl}) async {
+  Future<Directory> _rootDirectory() => _root ??= _openRoot();
+
+  Future<Directory> _openRoot() async {
+    await _removeOldEntries();
+    try {
+      return _debugRoot ??
+          Directory('${(await getApplicationSupportDirectory()).path}/api_cache');
+    } catch (_) {
+      _root = null; // The next call tries again.
+      rethrow;
+    }
+  }
+
+  /// Removes what the cache kept in SharedPreferences. Failing at that does not stop it.
+  Future<void> _removeOldEntries() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key(name, userId));
-      if (raw == null) return null;
-      final map = jsonDecode(raw) as Map<String, dynamic>?;
+      for (final key in prefs.getKeys()) {
+        if (key.startsWith(_oldKeyPrefix)) await prefs.remove(key);
+      }
+    } catch (error, stackTrace) {
+      debugPrint('ApiResponseCache: old entries not removed: $error\n$stackTrace');
+    }
+  }
+
+  static String _safeName(String name) => name.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
+
+  Future<Directory> _userDirectory(int? userId) async =>
+      Directory('${(await _rootDirectory()).path}/${userId ?? 0}');
+
+  Future<File> _file(String name, int? userId) async =>
+      File('${(await _userDirectory(userId)).path}/${_safeName(name)}.json');
+
+  /// The entries in [directory] by their name.
+  Map<String, File> _entries(Directory directory) {
+    if (!directory.existsSync()) return const {};
+    return {
+      for (final file in directory.listSync().whereType<File>())
+        if (file.path.endsWith('.json'))
+          file.uri.pathSegments.last.replaceFirst(RegExp(r'\.json$'), ''): file,
+    };
+  }
+
+  /// The cached JSON payload, or null. With a [ttl], also null when the entry is older.
+  Future<String?> get(String name, int? userId, {Duration? ttl}) async {
+    try {
+      final file = await _file(name, userId);
+      if (!file.existsSync()) return null;
+      final map = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>?;
       if (map == null) return null;
       final data = map['data'];
       final ts = map['ts'];
       if (data == null || ts == null) return null;
       final storedAt = DateTime.tryParse(ts as String);
-      if (storedAt == null || DateTime.now().difference(storedAt) > ttl) {
+      if (storedAt == null || (ttl != null && DateTime.now().difference(storedAt) > ttl)) {
         return null;
       }
       return data is String ? data : jsonEncode(data);
@@ -51,15 +100,29 @@ class ApiResponseCache {
   /// Stores a JSON-serializable payload (will be encoded if not already a string).
   Future<void> set(String name, int? userId, Object payload) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final file = await _file(name, userId);
       final dataJson = payload is String ? payload : jsonEncode(payload);
       final entry = {
         'data': dataJson,
         'ts': DateTime.now().toIso8601String(),
       };
-      await prefs.setString(_key(name, userId), jsonEncode(entry));
+      file.parent.createSync(recursive: true);
+      // Renamed into place: the entry is the old one or the new one, never half of it.
+      File('${file.path}.tmp')
+        ..writeAsStringSync(jsonEncode(entry), flush: true)
+        ..renameSync(file.path);
     } catch (error, stackTrace) {
       debugPrint('ApiResponseCache.set failed for $name: $error\n$stackTrace');
+    }
+  }
+
+  /// Removes one entry.
+  Future<void> remove(String name, int? userId) async {
+    try {
+      final file = await _file(name, userId);
+      if (file.existsSync()) file.deleteSync();
+    } catch (error, stackTrace) {
+      debugPrint('ApiResponseCache.remove failed for $name: $error\n$stackTrace');
     }
   }
 
@@ -67,13 +130,8 @@ class ApiResponseCache {
   /// [userId] may be null for anonymous; we still clear keys that use 0.
   Future<void> clearForUser(int? userId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final id = userId ?? 0;
-      for (final key in prefs.getKeys()) {
-        if (key.startsWith(_keyPrefix) && key.endsWith('_$id')) {
-          await prefs.remove(key);
-        }
-      }
+      final directory = await _userDirectory(userId);
+      if (directory.existsSync()) directory.deleteSync(recursive: true);
     } catch (error, stackTrace) {
       debugPrint(
         'ApiResponseCache.clearForUser failed for user=$userId: $error\n$stackTrace',
@@ -84,14 +142,8 @@ class ApiResponseCache {
   /// Removes filter-sheet topic count entries (`filter_tc_*`) for [userId].
   Future<void> removeFilterTopicCountsForUser(int? userId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final id = userId ?? 0;
-      final suffix = '_$id';
-      for (final key in prefs.getKeys()) {
-        if (key.startsWith('$_keyPrefix' 'filter_tc_') &&
-            key.endsWith(suffix)) {
-          await prefs.remove(key);
-        }
+      for (final entry in _entries(await _userDirectory(userId)).entries) {
+        if (entry.key.startsWith('filter_tc_')) entry.value.deleteSync();
       }
     } catch (error, stackTrace) {
       debugPrint(
@@ -100,16 +152,16 @@ class ApiResponseCache {
     }
   }
 
-  /// Removes entries whose cache [name] is `gb_<lemmaId>_<lang>` for any language and user suffix.
+  /// Removes entries whose cache [name] is `gb_<lemmaId>_<lang>` for any language and user.
   /// Used when lemma text changes so stale grammar breakdown is not read from disk.
   Future<void> removeGrammarBreakdownForLemma(int lemmaId) async {
     if (lemmaId <= 0) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final needle = '$_keyPrefix' 'gb_$lemmaId' '_';
-      for (final key in prefs.getKeys()) {
-        if (key.startsWith(needle)) {
-          await prefs.remove(key);
+      final root = await _rootDirectory();
+      if (!root.existsSync()) return;
+      for (final user in root.listSync().whereType<Directory>()) {
+        for (final entry in _entries(user).entries) {
+          if (entry.key.startsWith('gb_${lemmaId}_')) entry.value.deleteSync();
         }
       }
     } catch (error, stackTrace) {
@@ -122,25 +174,10 @@ class ApiResponseCache {
   /// Cache names that store dictionary page-1 payloads for [userId]
   /// (`dictionary` legacy + `dictionary_<native>_<learning>`, each also with the
   /// [CardKind.storageSuffix] of Phrases).
-  Future<List<String>> _dictionaryCacheNamesForUser(int? userId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final id = userId ?? 0;
-    final suffix = '_$id';
-    const prefix = _keyPrefix;
-    final names = <String>{};
-    for (final key in prefs.getKeys()) {
-      if (!key.startsWith(prefix) || !key.endsWith(suffix)) continue;
-      final withoutPrefix = key.substring(prefix.length);
-      final name = withoutPrefix.substring(
-        0,
-        withoutPrefix.length - suffix.length,
-      );
-      if (name == 'dictionary' || name.startsWith('dictionary_')) {
-        names.add(name);
-      }
-    }
-    return names.toList(growable: false);
-  }
+  Future<List<String>> _dictionaryCacheNamesForUser(int? userId) async => [
+        for (final name in _entries(await _userDirectory(userId)).keys)
+          if (name == 'dictionary' || name.startsWith('dictionary_')) name,
+      ];
 
   /// Drops one concept from every cached dictionary page-1 payload, if present.
   Future<bool> removeConceptFromDictionary(int? userId, int conceptId) async {
@@ -247,12 +284,8 @@ class ApiResponseCache {
   /// Removes all API cache entries (all users). Use for testing or global clear.
   Future<void> clearAll() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      for (final key in prefs.getKeys()) {
-        if (key.startsWith(_keyPrefix)) {
-          await prefs.remove(key);
-        }
-      }
+      final root = await _rootDirectory();
+      if (root.existsSync()) root.deleteSync(recursive: true);
     } catch (error, stackTrace) {
       debugPrint('ApiResponseCache.clearAll failed: $error\n$stackTrace');
     }

@@ -289,26 +289,18 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
       }
     }
 
-    try {
-      final fresh = await widget.loadTopicCounts(_topics, langs);
-      if (!mounted) return;
-      if (fresh != null && fresh.isNotEmpty) {
-        FilterSheetResourceCache.instance.putTopicCounts(
-          widget.userId,
-          langs,
-          _topics,
-          fresh,
-        );
-        setState(() {
-          _topicCounts = Map<int, int>.from(fresh);
-          _stabilizeTopicOrder = false;
-        });
-      } else if (mounted) {
-        setState(() => _stabilizeTopicOrder = false);
-      }
-    } catch (_) {
-      if (mounted) setState(() => _stabilizeTopicOrder = false);
-    }
+    final topics = _topics;
+    final counts = await FilterSheetResourceCache.instance.fetchTopicCounts(
+      widget.userId,
+      langs,
+      topics,
+      () => widget.loadTopicCounts(topics, langs),
+    );
+    if (!mounted) return;
+    setState(() {
+      if (counts != null) _topicCounts = Map<int, int>.from(counts);
+      _stabilizeTopicOrder = false;
+    });
   }
 
   @override

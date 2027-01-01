@@ -102,19 +102,20 @@ class FilterSheetResourceCache {
     ApiResponseCache.instance.set(name, userId, payload);
   }
 
-  /// Disk-backed counts when memory is cold (async).
+  /// Disk-backed counts when memory is cold (async). [ttl] null: of any age.
   Future<Map<int, int>?> readTopicCountsFromDisk(
     int? userId,
     List<String> languageCodes,
-    List<Topic> topics,
-  ) async {
+    List<Topic> topics, {
+    Duration? ttl = FilterSheetCacheTtl.topicCounts,
+  }) async {
     if (languageCodes.isEmpty) return null;
     final ids = sortedTopicIds(topics);
     final name = topicCountsStorageName(languageCodes, ids);
     final raw = await ApiResponseCache.instance.get(
       name,
       userId,
-      ttl: FilterSheetCacheTtl.topicCounts,
+      ttl: ttl,
     );
     if (raw == null) return null;
     try {
@@ -126,6 +127,25 @@ class FilterSheetResourceCache {
     } catch (_) {
       return null;
     }
+  }
+
+  /// New counts from [request], kept for next time. When it fails (it throws or answers
+  /// nothing), the kept counts of any age.
+  Future<Map<int, int>?> fetchTopicCounts(
+    int? userId,
+    List<String> languageCodes,
+    List<Topic> topics,
+    Future<Map<int, int>?> Function() request,
+  ) async {
+    Map<int, int>? fresh;
+    try {
+      fresh = await request();
+    } catch (_) {}
+    if (fresh == null || fresh.isEmpty) {
+      return readTopicCountsFromDisk(userId, languageCodes, topics, ttl: null);
+    }
+    putTopicCounts(userId, languageCodes, topics, fresh);
+    return fresh;
   }
 
   /// `null` = miss or stale; empty list = valid cached empty response.
@@ -158,16 +178,18 @@ class FilterSheetResourceCache {
     ApiResponseCache.instance.set(name, 0, jsonEncode(copy));
   }
 
+  /// [ttl] null: of any age.
   Future<List<Map<String, dynamic>>?> readLanguageScriptsFromDisk(
-    String languageCode,
-  ) async {
+    String languageCode, {
+    Duration? ttl = FilterSheetCacheTtl.languageScripts,
+  }) async {
     final code = languageCode.trim().toLowerCase();
     if (code.isEmpty) return null;
     final name = 'filter_lang_scripts_v3_$code';
     final raw = await ApiResponseCache.instance.get(
       name,
       0,
-      ttl: FilterSheetCacheTtl.languageScripts,
+      ttl: ttl,
     );
     if (raw == null) return null;
     try {
@@ -193,21 +215,28 @@ class FilterSheetResourceCache {
     _lastLearnTopicsRefreshCompleted[userId] = DateTime.now();
   }
 
+  /// The scripts of a language: from memory, the disk or the API. When the request fails,
+  /// the kept ones of any age.
+  Future<List<Map<String, dynamic>>> loadLanguageScripts(String languageCode) async {
+    final peeked = peekLanguageScripts(languageCode);
+    if (peeked != null) return peeked;
+    var rows = await readLanguageScriptsFromDisk(languageCode);
+    if (rows == null) {
+      // Answers no rows when the request fails.
+      rows = await LearnService.getLanguageScripts(languageCode: languageCode);
+      if (rows.isEmpty) {
+        final kept = await readLanguageScriptsFromDisk(languageCode, ttl: null);
+        if (kept != null && kept.isNotEmpty) return kept;
+      }
+    }
+    putLanguageScripts(languageCode, rows);
+    return rows;
+  }
+
   /// Warm script cache when learning language is known (e.g. dictionary hub).
   Future<void> prefetchLanguageScripts(String? languageCode) async {
     final code = languageCode?.trim().toLowerCase() ?? '';
     if (code.isEmpty) return;
-    if (peekLanguageScripts(code) != null) return;
-    final fromDisk = await readLanguageScriptsFromDisk(code);
-    if (fromDisk != null) {
-      putLanguageScripts(code, fromDisk);
-      return;
-    }
-    try {
-      final rows =
-          await LearnService.getLanguageScripts(languageCode: code);
-      putLanguageScripts(code, rows);
-    } catch (_) {}
+    await loadLanguageScripts(code);
   }
-
 }

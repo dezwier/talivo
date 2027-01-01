@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/learning_script_filter_trailing.dart';
-import 'package:archipelago/src/features/learn/data/learn_service.dart';
 
 /// Script filter row for Learn filter sheet trailing; hydrates options from cache/API.
 class LearnFilterScriptTrailing extends StatefulWidget {
@@ -51,22 +50,7 @@ class _LearnFilterScriptTrailingState extends State<LearnFilterScriptTrailing> {
     final lang = widget.learningLanguageCode.trim();
     if (lang.isEmpty) return;
 
-    List<Map<String, dynamic>> rows;
-    final peeked =
-        FilterSheetResourceCache.instance.peekLanguageScripts(lang);
-    if (peeked != null) {
-      rows = List<Map<String, dynamic>>.from(peeked);
-    } else {
-      final fromDisk = await FilterSheetResourceCache.instance
-          .readLanguageScriptsFromDisk(lang);
-      if (fromDisk != null) {
-        FilterSheetResourceCache.instance.putLanguageScripts(lang, fromDisk);
-        rows = List<Map<String, dynamic>>.from(fromDisk);
-      } else {
-        rows = await LearnService.getLanguageScripts(languageCode: lang);
-        FilterSheetResourceCache.instance.putLanguageScripts(lang, rows);
-      }
-    }
+    final rows = await FilterSheetResourceCache.instance.loadLanguageScripts(lang);
 
     if (!mounted) return;
     final allCodes = rows
