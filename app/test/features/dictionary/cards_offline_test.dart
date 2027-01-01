@@ -105,7 +105,7 @@ void main() {
     connectivity.online = true;
   }
 
-  Future<CardsScreenHarness> open(WidgetTester tester, {int? kept, bool isCurrentTab = true}) async {
+  Future<CardsScreenHarness> open(WidgetTester tester, {int? kept, bool isCurrentTab = true, double height = 1400}) async {
     if (kept != null) await keep(kept);
     final harness = CardsScreenHarness(
       user: createTestUser,
@@ -113,7 +113,7 @@ void main() {
       connectivity: connectivity,
     );
     addTearDown(harness.dispose);
-    await harness.pump(tester, size: const Size(400, 1400), locale: const Locale('en'), isCurrentTab: isCurrentTab);
+    await harness.pump(tester, size: Size(400, height), locale: const Locale('en'), isCurrentTab: isCurrentTab);
     // Past the retries of the requests that fail.
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 500));
@@ -427,6 +427,129 @@ void main() {
     await closeApp(tester);
   });
 
+  /// Opens the tab online over a list of 125 cards, of which two pages load.
+  Future<void> openPaged(WidgetTester tester, {required bool kept}) async {
+    api
+      ..pagesDictionary = true
+      ..dictionaryItems = [for (var id = 125; id > 0; id--) _card(id)];
+    await open(tester, kept: kept ? 130 : null, height: 400);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await pumpHubFrames(tester);
+    // The list kept from page 1 on is not what the test is about.
+    if (!kept) await ApiResponseCache.instance.remove(CardsListStore.nameOf(CardKind.words, 'en', 'it'), 7);
+    expect(controllerOf(tester).pairedItems, hasLength(60));
+    expect(controllerOf(tester).hasNextPage, isTrue);
+    expect(controllerOf(tester).totalItems, 125);
+    api.requests.clear();
+  }
+
+  List<int> shown(WidgetTester tester) => [for (final item in controllerOf(tester).pairedItems) item.conceptId];
+
+  Future<void> scrollToEnd(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
+      await pumpHubFrames(tester);
+    }
+  }
+
+  testWidgets('the connection drops in the middle of the list: the kept cards follow those on screen', (tester) async {
+    await openPaged(tester, kept: true);
+    final before = shown(tester);
+    goOffline();
+    await scrollToEnd(tester);
+
+    expect(shown(tester).take(60), before, reason: 'the learner stays where they are');
+    expect(shown(tester).toSet(), {for (var id = 1; id <= 130; id++) id});
+    expect(shown(tester), hasLength(130));
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(controllerOf(tester).showsKeptList, isTrue);
+    expect(controllerOf(tester).totalItems, 130);
+    expect(listRequests(), hasLength(1), reason: 'the one that failed');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 20000));
+    await pumpHubFrames(tester);
+    expect(count(130), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('connected again but the server not reached yet: the list stays in its order', (tester) async {
+    await openPaged(tester, kept: true);
+    goOffline();
+    await scrollToEnd(tester);
+    final before = shown(tester);
+    api.requests.clear();
+    connectivity.online = true;
+    await pumpHubFrames(tester);
+    expect(listRequests(), hasLength(1));
+    expect(controllerOf(tester).showsKeptList, isTrue);
+    expect(controllerOf(tester).isLoading, isFalse);
+    expect(shown(tester), before);
+    await closeApp(tester);
+  });
+
+  testWidgets('the connection drops in the middle of the list with nothing kept: no endless spinner', (tester) async {
+    await openPaged(tester, kept: false);
+    final before = shown(tester);
+    goOffline();
+    await scrollToEnd(tester);
+    expect(shown(tester), before);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(DictionaryErrorView), findsNothing);
+    await closeApp(tester);
+  });
+
+  testWidgets('a short drop leaves a list from the API as it is', (tester) async {
+    await openPaged(tester, kept: true);
+    final before = shown(tester);
+    final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final offset = position.pixels;
+    expect(offset, greaterThan(0));
+    connectivity.online = false;
+    await pumpHubFrames(tester);
+    connectivity.online = true;
+    await pumpHubFrames(tester);
+    expect(api.requests, isEmpty);
+    expect(shown(tester), before);
+    expect(position.pixels, offset);
+    await closeApp(tester);
+  });
+
+  testWidgets('connected again after a next page failed, the list loads once', (tester) async {
+    await openPaged(tester, kept: false);
+    goOffline();
+    await scrollToEnd(tester);
+    expect(listRequests(), isNotEmpty);
+    expect(controllerOf(tester).showsKeptList, isFalse);
+    api.requests.clear();
+    goOnline();
+    await tester.pump();
+    await tester.pump();
+    expect(listRequests().where((body) => body['page_size'] == 20), hasLength(1));
+    await pumpHubFrames(tester);
+    connectivity.online = false;
+    await pumpHubFrames(tester);
+    connectivity.online = true;
+    await pumpHubFrames(tester);
+    expect(listRequests().where((body) => body['page_size'] == 20), hasLength(1), reason: 'the list is healthy again');
+    await closeApp(tester);
+  });
+
+  testWidgets('the server answers with an error once connected again: the kept list stays', (tester) async {
+    goOffline();
+    await open(tester, kept: 130);
+    api.requests.clear();
+    goOnline();
+    api.dictionaryStatus = 502;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(listRequests(), isNotEmpty);
+    expect(find.byType(DictionaryErrorView), findsNothing);
+    expect(controllerOf(tester).showsKeptList, isTrue);
+    expect(controllerOf(tester).isLoading, isFalse);
+    expect(count(130), findsOneWidget);
+    await closeApp(tester);
+  });
+
   testWidgets('online, a list request that cannot reach the server shows the kept list', (tester) async {
     api.offline = true;
     await open(tester, kept: 130);
@@ -451,10 +574,12 @@ void main() {
   group('the controller', () {
     late AuthProvider auth;
     late DictionaryController controller;
+    late bool isOnline;
 
     setUp(() {
       auth = AuthProvider()..debugSetCurrentUserForTest(createTestUser);
-      controller = DictionaryController(auth, kind: CardKind.words)..enableListFetches();
+      isOnline = true;
+      controller = DictionaryController(auth, kind: CardKind.words, isOnline: () => isOnline)..enableListFetches();
     });
     tearDown(() {
       controller.dispose();
@@ -473,9 +598,10 @@ void main() {
       expect(controller.isRefreshing, isFalse);
     });
 
-    test('a filter, a sort or a changed card does nothing while the kept list shows', () async {
+    test('offline, a filter, a sort or a changed card does nothing while the kept list shows', () async {
       await keep(3);
       api.offline = true;
+      isOnline = false;
       await controller.refresh();
       api.requests.clear();
 
@@ -483,6 +609,7 @@ void main() {
       controller.setSortOption(SortOption.timeCreatedOldFirst);
       controller.batchUpdateFilters(topicIds: {2});
       controller.reloadFirstPage();
+      await controller.refresh();
       await controller.loadMoreDictionary();
       await CardsListStore.markDue(7);
       await controller.keepWholeList();
@@ -492,9 +619,53 @@ void main() {
       expect(controller.totalItems, 3);
 
       api.offline = false;
+      isOnline = true;
       await controller.reloadAfterReconnect();
       expect(controller.showsKeptList, isFalse);
       expect(api.listFilters.single['topic_ids'], '2');
+      await pumpEventQueue();
+    });
+
+    test('online, a search, a sort and a filter change are asked of the API, and the kept list comes back', () async {
+      await keep(12);
+      api.offline = true;
+      await controller.refresh();
+
+      api.requests.clear();
+      controller.setSearchQuery('parola1');
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      await pumpEventQueue();
+      expect(api.listFilters.single['search'], 'parola1');
+      expect(controller.showsKeptList, isTrue);
+      expect(controller.pairedItems.map((item) => item.conceptId), [1, 10, 11, 12]);
+
+      api.requests.clear();
+      controller.setSearchQuery('');
+      await pumpEventQueue();
+      expect(api.bodiesTo('/dictionary'), hasLength(1));
+      expect(controller.totalItems, 12);
+
+      api.requests.clear();
+      controller.setSortOption(SortOption.timeCreatedOldFirst);
+      await pumpEventQueue();
+      expect(api.bodiesTo('/dictionary').single['sort_by'], 'recent_asc');
+      expect(controller.showsKeptList, isTrue);
+      expect(controller.totalItems, 12);
+      expect(controller.sortOption, SortOption.timeCreatedOldFirst);
+
+      api.requests.clear();
+      controller.batchUpdateFilters(topicIds: {2});
+      await pumpEventQueue();
+      expect(api.listFilters.single['topic_ids'], '2');
+      expect(controller.showsKeptList, isTrue);
+      expect(controller.totalItems, 12);
+      expect(controller.selectedTopicIds, {2});
+
+      api.offline = false;
+      await controller.refresh();
+      expect(controller.showsKeptList, isFalse);
+      expect(api.bodiesTo('/dictionary').last['sort_by'], 'recent_asc');
+      expect(api.listFilters.last['topic_ids'], '2');
       await pumpEventQueue();
     });
 

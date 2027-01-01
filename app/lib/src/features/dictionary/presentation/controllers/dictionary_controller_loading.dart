@@ -9,30 +9,37 @@ extension DictionaryControllerLoading on DictionaryController {
     int page, {
     int? pageSize,
     bool startsList = true,
-  }) {
+  }) async {
     final search = _searchController.searchQuery.trim();
     // A random list is reshuffled when it loads again from its start; its next pages keep the
     // shuffle, so they neither repeat nor skip cards.
     if (startsList) _randomSeed = Random().nextInt(1 << 30);
-    return _dictionaryService.getDictionary(
-      userId: _authProvider.currentUser?.id,
-      page: page,
-      pageSize: pageSize ?? DictionaryStateController.pageSize,
-      sortBy: _stateController.getSortByParameter(),
-      randomSeed: _randomSeed,
-      search: search.isEmpty ? null : search,
-      visibleLanguageCodes: requestVisibleLanguageCodes,
-      topicIds: _filterController.topicIdsForApi(),
-      availableTopicIds: _filterController.availableTopicIdsForApi(),
-      includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-      hasImages: _filterController.getEffectiveHasImages(),
-      hasAudio: _filterController.getEffectiveHasAudio(),
-      isComplete: _filterController.getEffectiveIsComplete(),
-      leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
-      cardKinds: _filterController.getEffectiveCardKinds(),
-      wordTypes: _filterController.getEffectiveWordTypes(),
-      includeTotalCount: startsList,
-    );
+    try {
+      final result = await _dictionaryService.getDictionary(
+        userId: _authProvider.currentUser?.id,
+        page: page,
+        pageSize: pageSize ?? DictionaryStateController.pageSize,
+        sortBy: _stateController.getSortByParameter(),
+        randomSeed: _randomSeed,
+        search: search.isEmpty ? null : search,
+        visibleLanguageCodes: requestVisibleLanguageCodes,
+        topicIds: _filterController.topicIdsForApi(),
+        availableTopicIds: _filterController.availableTopicIdsForApi(),
+        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+        hasImages: _filterController.getEffectiveHasImages(),
+        hasAudio: _filterController.getEffectiveHasAudio(),
+        isComplete: _filterController.getEffectiveIsComplete(),
+        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
+        cardKinds: _filterController.getEffectiveCardKinds(),
+        wordTypes: _filterController.getEffectiveWordTypes(),
+        includeTotalCount: startsList,
+      );
+      _listFailedOffline = false;
+      return result;
+    } catch (_) {
+      _listFailedOffline = !_isOnline();
+      rethrow;
+    }
   }
 
   /// What [_fetchDictionaryPage] asks besides the page: the cold-start cache
@@ -131,11 +138,13 @@ extension DictionaryControllerLoading on DictionaryController {
   }
 
   /// Loads page 1. A result that arrives after a newer first-page load started
-  /// is dropped; [onComplete] still runs.
+  /// is dropped; [onComplete] still runs. One [afterReconnect] that fails leaves the kept list as it
+  /// is on screen.
   Future<void> _loadUserAndDictionary(
       {bool reset = false,
       bool showLoading = true,
       bool isRefresh = false,
+      bool afterReconnect = false,
       void Function()? onComplete}) async {
     if (!_listFetchesEnabled) {
       onComplete?.call();
@@ -193,7 +202,9 @@ extension DictionaryControllerLoading on DictionaryController {
       await _writeDictionaryCache(userId, result, request);
       unawaited(keepWholeList());
     } catch (e) {
-      final keptShown = e is NetworkException && await _showKeptList(generation);
+      final keptShown = afterReconnect && showsKeptList && generation == _listGeneration
+          ? _settleKeptList(generation)
+          : e is NetworkException && await _showKeptList(generation);
       if (!keptShown && generation == _listGeneration) {
         _finishFirstPageLoad(
             error: 'Error loading dictionary: ${e.toString()}');

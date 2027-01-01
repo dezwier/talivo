@@ -14,9 +14,11 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 import '../../support/cards_screen_harness.dart';
 import '../../support/create_harness.dart';
+import '../../support/fake_connectivity.dart';
 import '../../support/mock_api.dart';
 
 PairedDictionaryItem _card({int owner = 7, List<int> decks = const [1]}) => PairedDictionaryItem(
@@ -50,10 +52,11 @@ void main() {
     api.reset();
   });
 
-  CardsScreenHarness harnessFor({User? user}) {
+  CardsScreenHarness harnessFor({User? user, FakeConnectivity? connectivity}) {
     final harness = CardsScreenHarness(
       user: user ?? createTestUser,
       decks: [ownDeck(1, 'My words', CardKind.words), ownDeck(2, 'My sentences', CardKind.sentences)],
+      connectivity: connectivity,
     );
     addTearDown(harness.dispose);
     return harness;
@@ -70,8 +73,9 @@ void main() {
   }
 
   group('screen', () {
-    Future<CardsScreenHarness> openEditor(WidgetTester tester, PairedDictionaryItem item, {User? user}) async {
-      final harness = harnessFor(user: user);
+    Future<CardsScreenHarness> openEditor(WidgetTester tester, PairedDictionaryItem item,
+        {User? user, FakeConnectivity? connectivity}) async {
+      final harness = harnessFor(user: user, connectivity: connectivity);
       await harness.pump(
         tester,
         size: const Size(400, 1400),
@@ -91,6 +95,30 @@ void main() {
 
       await openEditor(tester, _card(owner: 3));
       expect(find.byType(KindPickerRow), findsNothing);
+      await closeApp(tester);
+    });
+
+    testWidgets('without a connection, Save and the AI image start nothing and what was typed stays', (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final connectivity = FakeConnectivity();
+      await openEditor(tester, _card(), connectivity: connectivity);
+      await tester.enterText(find.widgetWithText(TextField, 'house'), 'home');
+      await tester.pump();
+      connectivity.online = false;
+      await pumpHubFrames(tester);
+      api.requests.clear();
+
+      for (final button in [find.byIcon(Icons.auto_awesome), find.text('Save')]) {
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await pumpHubFrames(tester);
+        expect(api.requests, isEmpty, reason: '$button');
+        expect(find.text(l10n.offlineReconnectToContinue), findsOneWidget, reason: '$button');
+        expect(find.byType(EditConceptScreen), findsOneWidget);
+        expect(find.widgetWithText(TextField, 'home'), findsOneWidget);
+        ScaffoldMessenger.of(tester.element(find.byType(EditConceptScreen))).clearSnackBars();
+        await pumpHubFrames(tester);
+      }
       await closeApp(tester);
     });
 

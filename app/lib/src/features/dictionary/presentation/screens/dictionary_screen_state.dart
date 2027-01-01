@@ -90,7 +90,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _authProviderRef = authProvider;
     _topicsProviderRef = topicsProvider;
     _languagesProviderRef = languagesProvider;
-    _controller = DictionaryController(authProvider, kind: widget.kind);
+    final connectivity = Provider.of<ConnectivityProvider>(context, listen: false);
+    _controller = DictionaryController(authProvider, kind: widget.kind, isOnline: () => connectivity.isOnline);
     _languageVisibilityManager = LanguageVisibilityHelper();
 
     _dataHelper = DictionaryScreenDataHelper(

@@ -26,6 +26,7 @@ import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dar
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
@@ -139,7 +140,15 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
 
   void _mutateState(VoidCallback fn) => setState(fn);
 
+  /// Without a connection: says so, and what was typed stays.
+  bool _stopsOffline() {
+    if (Provider.of<ConnectivityProvider>(context, listen: false).isOnline) return false;
+    AppSnackbar.showError(context, AppLocalizations.of(context)!.offlineReconnectToContinue);
+    return true;
+  }
+
   Future<void> _handleSave() async {
+    if (_stopsOffline()) return;
     final originalTerm = (widget.item.conceptTerm ?? '').trim();
     final newTerm = _controller.termController.text.trim();
     final phraseChanged = newTerm != originalTerm;
@@ -298,7 +307,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
   }
 
   Future<void> _generateImageFromCaption() async {
-    if (_isBusy) return;
+    if (_isBusy || _stopsOffline()) return;
     final caption = _controller.termController.text.trim();
     if (caption.isEmpty) {
       AppSnackbar.showError(

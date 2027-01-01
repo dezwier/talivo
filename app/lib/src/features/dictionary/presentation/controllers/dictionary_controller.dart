@@ -76,11 +76,19 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   List<PairedDictionaryItem>? _keptItems;
   int _keptGeneration = 0;
 
+  /// Whether the phone has a connection.
+  final bool Function() _isOnline;
+
+  /// The newest request for the list failed while the phone had no connection.
+  bool _listFailedOffline = false;
+
   DictionaryController(
     this._authProvider, {
     required this.kind,
+    bool Function()? isOnline,
     @visibleForTesting Duration wholeListDelay = const Duration(minutes: 2),
-  })  : _wholeListDelay = wholeListDelay,
+  })  : _isOnline = isOnline ?? (() => true),
+        _wholeListDelay = wholeListDelay,
         _searchController = DictionarySearchController(),
         _dictionaryService = DictionaryService.instance {
     _stateController = DictionaryStateController();
@@ -389,7 +397,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // ============================================================================
 
   /// Appends the next page. A page that arrives after a newer first-page load
-  /// started is dropped; a failure is only logged (the loaded list stays).
+  /// started is dropped. When it cannot reach the server the kept cards follow instead; any other
+  /// failure is only logged (the loaded list stays).
   Future<void> loadMoreDictionary() async {
     if (_stateController.isLoadingMore || !_stateController.hasNextPage) {
       return;
@@ -423,6 +432,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     } catch (error, stackTrace) {
       debugPrint('Error loading more dictionary: $error\n$stackTrace');
       _loadMoreRetryAt = DateTime.now().add(const Duration(seconds: 2));
+      if (error is NetworkException) await _showKeptList(generation, continues: true);
     } finally {
       _stateController.setLoadingMore(false);
       notifyListeners();
@@ -477,6 +487,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   Future<void> refresh() async {
+    if (_restsOnKeptList) return;
     await _loadConceptCountTotal();
     return _loadUserAndDictionary(reset: true, isRefresh: true);
   }

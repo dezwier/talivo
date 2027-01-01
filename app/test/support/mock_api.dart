@@ -24,6 +24,12 @@ class MockApi {
   /// The cards every `POST /dictionary` answers with.
   List<Map<String, dynamic>> dictionaryItems = [];
 
+  /// `POST /dictionary` answers with the page asked for, and says whether more follow.
+  bool pagesDictionary = false;
+
+  /// What `POST /dictionary` fails with; null: it answers.
+  int? dictionaryStatus;
+
   /// The card a lesson asked for by its id is about, with its one exercise; null: no lesson.
   Map<String, dynamic>? lessonConcept;
 
@@ -85,6 +91,8 @@ class MockApi {
     offline = false;
     hanging = null;
     dictionaryItems = [];
+    pagesDictionary = false;
+    dictionaryStatus = null;
     lessonConcept = null;
     decks = [];
     languages = [];
@@ -132,12 +140,16 @@ class MockApi {
     } else if (path.endsWith('/concepts/kind-suggestions/answer')) {
       body = {'moved': 0};
     } else if (path.endsWith('/dictionary')) {
+      if (dictionaryStatus case final status?) return http.Response('{"detail": "broken"}', status);
+      final sent = jsonDecode(request.body) as Map<String, dynamic>;
+      final page = pagesDictionary ? sent['page'] as int : 1;
+      final size = pagesDictionary ? sent['page_size'] as int : 20;
       body = {
-        'items': dictionaryItems,
+        'items': pagesDictionary ? dictionaryItems.skip((page - 1) * size).take(size).toList() : dictionaryItems,
         'total': dictionaryItems.length,
-        'page': 1,
-        'page_size': 20,
-        'has_next': false,
+        'page': page,
+        'page_size': size,
+        'has_next': pagesDictionary && page * size < dictionaryItems.length,
         'has_previous': false,
       };
     } else if (path.endsWith('/concepts/count/total')) {

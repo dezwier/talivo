@@ -141,7 +141,8 @@ class DictionaryScreenBody extends StatelessWidget {
                     ),
                   // There for as long as more cards exist, so a page that starts or lands
                   // never moves the list; pages are fetched ahead, so it is rarely reached.
-                  if (isLoggedIn && hasItems && !showCardPlaceholders && controller.hasNextPage)
+                  // Without a connection no page comes.
+                  if (!readOnly && isLoggedIn && hasItems && !showCardPlaceholders && controller.hasNextPage)
                     const SliverToBoxAdapter(
                       child: SizedBox(
                         height: 68,
