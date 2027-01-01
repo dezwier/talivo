@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
@@ -78,9 +77,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   /// Whether the phone has a connection.
   final bool Function() _isOnline;
-
-  /// The newest request for the list failed while the phone had no connection.
-  bool _listFailedOffline = false;
 
   DictionaryController(
     this._authProvider, {
@@ -363,9 +359,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   void setSearchQuery(String query) {
     _searchController.setSearchQuery(query, onSearch: () {
-      if (_restsOnKeptList) {
-        _showKeptItems();
-      } else if (query.trim().isEmpty) {
+      // At once: on a connection that leads nowhere the API's answer takes a time-out.
+      if (showsKeptList) _showKeptItems();
+      if (_restsOnKeptList) return;
+      if (query.trim().isEmpty) {
         _loadUserAndDictionary(reset: true, showLoading: false);
       } else {
         _performSearch();

@@ -11,10 +11,8 @@ extension DictionaryControllerWholeList on DictionaryController {
   /// way: nothing is asked of the API. With a connection each change asks it again.
   bool get _restsOnKeptList => showsKeptList && !_isOnline() && _keptGeneration == _listGeneration;
 
-  /// The list on screen did not survive the time without a connection: it is the kept one, an error,
-  /// or misses what a request then did not get.
-  bool get needsReloadAfterReconnect =>
-      showsKeptList || _stateController.errorMessage != null || _listFailedOffline;
+  /// The list on screen did not survive the time without a connection: it is the kept one or an error.
+  bool get needsReloadAfterReconnect => showsKeptList || _stateController.errorMessage != null;
 
   /// Page 1 from the API, for a changed filter. Not while the list rests on the kept one, which has
   /// no filter: the next load asks with the new one.
@@ -46,31 +44,19 @@ extension DictionaryControllerWholeList on DictionaryController {
     final user = _authProvider.userDataKey;
     if (user == null || generation != _listGeneration) return false;
     final pair = (_sourceLanguageCode, _targetLanguageCode);
-    try {
-      final json = await CardsListStore.read(
-        userId: user.$1,
-        kind: kind,
-        native: pair.$1 ?? '',
-        learning: pair.$2 ?? '',
-      );
-      if (json == null) return false;
-      final items = json.length > _parsedAtOnce ? await compute(_parseKept, json) : _parseKept(json);
-      if (generation != _listGeneration || pair != (_sourceLanguageCode, _targetLanguageCode)) return false;
-      _keptItems = items;
-      _keptGeneration = generation;
-      _showKeptItems(continues: continues);
-      return true;
-    } catch (error, stackTrace) {
-      debugPrint('The kept Cards list cannot be shown: $error\n$stackTrace');
-      return false;
-    }
+    final items = await CardsListStore.read(
+      userId: user.$1,
+      kind: kind,
+      native: pair.$1 ?? '',
+      learning: pair.$2 ?? '',
+    );
+    if (items == null || generation != _listGeneration) return false;
+    if (pair != (_sourceLanguageCode, _targetLanguageCode)) return false;
+    _keptItems = items;
+    _keptGeneration = generation;
+    _showKeptItems(continues: continues);
+    return true;
   }
-
-  /// Up to this many cards are parsed at once; more of them off the UI thread.
-  static const int _parsedAtOnce = 200;
-
-  static List<PairedDictionaryItem> _parseKept(List<Map<String, dynamic>> json) =>
-      json.map(PairedDictionaryItem.fromJson).toList();
 
   /// Shows what the search finds in [_keptItems], all of them without one: as the list, or after the
   /// cards on screen when it [continues] them.
@@ -88,23 +74,25 @@ extension DictionaryControllerWholeList on DictionaryController {
   /// after a list load from the API and some time after the last change of a card, in the background:
   /// the tab shows nothing of it. Never throws.
   ///
-  /// Not while the kept list shows: the server cannot be reached. What was kept stays, and stays due,
+  /// Not while the kept list shows: the server cannot be reached. Nor while a change of languages waits:
+  /// the API chooses the cards, and their order, for the language the account has. What was kept stays, and stays due,
   /// when a page fails or when the user, the pair or a card changes meanwhile.
   Future<void> keepWholeList() async {
     final user = _authProvider.userDataKey;
     final native = (_sourceLanguageCode ?? '').trim();
     final learning = (_targetLanguageCode ?? '').trim();
-    if (showsKeptList || _wholeListRun != null || user == null || native.isEmpty || learning.isEmpty) return;
+    if (showsKeptList || _authProvider.languageChangeWaiting || _wholeListRun != null) return;
+    if (user == null || native.isEmpty || learning.isEmpty) return;
     final run = _wholeListRun = Object();
     final (userId, _) = user;
     try {
       if (!await CardsListStore.isDue(userId: userId, kind: kind, native: native, learning: learning)) return;
 
-      final startedAt = DateTime.now();
       final changes = CardsListStore.changes.value;
       bool stillWanted() =>
           identical(_wholeListRun, run) &&
           _authProvider.userDataKey == user &&
+          !_authProvider.languageChangeWaiting &&
           CardsListStore.changes.value == changes;
       final items = await _dictionaryService.wholeList(
         userId: userId,
@@ -118,7 +106,6 @@ extension DictionaryControllerWholeList on DictionaryController {
         native: native,
         learning: learning,
         items: items,
-        now: startedAt,
         unless: () => !stillWanted(),
       );
     } catch (error) {

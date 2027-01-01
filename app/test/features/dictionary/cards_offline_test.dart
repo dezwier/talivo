@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -16,7 +17,6 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen_body.dart';
-import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_fab_buttons.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_image_action_overlay.dart';
@@ -33,6 +33,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+import '../../support/account_server.dart';
 import '../../support/cards_screen_harness.dart';
 import '../../support/create_harness.dart';
 import '../../support/fake_connectivity.dart';
@@ -89,8 +90,6 @@ void main() {
     await ApiResponseCache.instance.set(CardsListStore.nameOf(CardKind.words, 'en', learning), 7, {
       'items': [for (final id in cards) _card(id)],
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('cards_list_fetched_v1_7_words_en_$learning', DateTime.now().microsecondsSinceEpoch);
   }
 
   Future<void> keep(int count) => keepCards([for (var id = 1; id <= count; id++) id]);
@@ -272,33 +271,34 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('a card opened while online whose edit is tapped after the connection dropped starts nothing',
+  testWidgets('a card with its actions shown: they go when the connection drops, also one that waited',
       (tester) async {
     await open(tester);
     final create = tester.widget<DictionaryFabButtons>(find.byType(DictionaryFabButtons)).onCreatePressed!;
-    final card = await openFirstCard(tester);
+    await openFirstCard(tester);
     await tester.longPress(find.byType(DictionaryItemWidget).first, warnIfMissed: false);
     await pumpHubFrames(tester);
-    expect(find.byType(DictionaryItemImageActionOverlay), findsOneWidget);
-
-    goOffline();
-    api.requests.clear();
+    final actions = find.byType(DictionaryItemImageActionOverlay);
+    expect(actions, findsOneWidget);
     final lesson = SingleConceptLessonNotifier();
     final lessonBefore = lesson.requested;
-    // As tapped before the next frame takes the controls away.
-    card.onEditPressed();
-    card.onLearnPressed();
-    card.onReportPressed();
-    card.onDelete!();
-    card.onTopicTap!({'id': 1});
-    create();
-    expect(await card.onLearnBlockedMessage!(), isNull);
-    await pumpHubFrames(tester);
+    final answer = api.hanging = Completer<void>();
+    api.requests.clear();
+    unawaited(tester.widget<DictionaryItemImageActionOverlay>(actions).onLearn(tester.element(actions)));
+    await tester.pump();
+    expect(api.requests, hasLength(1), reason: 'it asks whether the card can be learned');
 
-    expect(find.byType(DictionaryItemImageActionOverlay), findsNothing);
-    expect(find.byType(EditConceptScreen), findsNothing);
-    expect(find.byType(DeleteDictionaryDialog), findsNothing);
-    expect(find.byType(BottomSheet), findsNothing);
+    goOffline();
+    await tester.pump();
+    expect(actions, findsNothing);
+    final card = tester.widget<DictionaryItemWidget>(find.byType(DictionaryItemWidget).first);
+    expect(card.showLongPressActions, isFalse);
+    expect(card.onDelete, isNull);
+    expect(card.onTopicTap, isNull);
+    answer.complete();
+    api.requests.clear();
+    create(); // as tapped before that frame
+    await pumpHubFrames(tester);
     expect(find.byType(GenerateFlashcardsScreen), findsNothing);
     expect(lesson.requested, lessonBefore);
     expect(api.requests, isEmpty);
@@ -427,6 +427,58 @@ void main() {
     await closeApp(tester);
   });
 
+  /// The tab after a switch to Spanish made without a connection, which is back; the switch is not sent.
+  Future<CardsScreenHarness> openSwitched(WidgetTester tester) async {
+    api.account = AccountServer.userJson(7);
+    goOffline();
+    final harness = await open(tester, kept: 130);
+    await harness.auth.updateUserLanguages(null, 'es');
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    goOnline();
+    await pumpHubFrames(tester);
+    expect(harness.auth.languageChangeWaiting, isTrue);
+    expect(controllerOf(tester).showsKeptList, isFalse);
+    expect(api.bodiesTo('/dictionary').where((body) => body['page_size'] == 100), isEmpty);
+    api.requests.clear();
+    return harness;
+  }
+
+  testWidgets('once the language change is sent the list loads once, and the whole list is kept', (tester) async {
+    final harness = await openSwitched(tester);
+    unawaited(harness.auth.sendLanguageChange());
+    await pumpHubFrames(tester);
+    await pumpHubFrames(tester);
+    expect(harness.auth.languageChangeWaiting, isFalse);
+    expect(listRequests().map((body) => body['page']), [1]);
+    expect(api.bodiesTo('/dictionary').where((body) => body['page_size'] == 100), hasLength(1));
+    expect(await CardsListStore.read(userId: 7, kind: CardKind.words, native: 'en', learning: 'es'), hasLength(2));
+
+    api.requests.clear();
+    unawaited(harness.auth.sendLanguageChange()); // nothing waits
+    await pumpHubFrames(tester);
+    expect(api.requests, isEmpty);
+    await closeApp(tester);
+  });
+
+  testWidgets('a language change sent while another tab shows, or under an open card: the list loads after that',
+      (tester) async {
+    final harness = await openSwitched(tester);
+    Future<void> show(bool isCurrentTab) => harness.pump(tester,
+        size: const Size(400, 1400), locale: const Locale('en'), isCurrentTab: isCurrentTab);
+    await openFirstCard(tester);
+    api.requests.clear();
+    unawaited(harness.auth.sendLanguageChange());
+    await pumpHubFrames(tester);
+    expect(listRequests(), isEmpty);
+    await show(false);
+    expect(listRequests(), isEmpty);
+    await show(true);
+    expect(listRequests(), hasLength(1));
+    await closeApp(tester);
+  });
+
   /// Opens the tab online over a list of 125 cards, of which two pages load.
   Future<void> openPaged(WidgetTester tester, {required bool kept}) async {
     api
@@ -529,23 +581,22 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('connected again after a next page failed, the list loads once', (tester) async {
+  testWidgets('connected again after a next page failed with nothing kept, scrolling asks for it again', (tester) async {
     await openPaged(tester, kept: false);
+    final before = shown(tester);
     goOffline();
     await scrollToEnd(tester);
     expect(listRequests(), isNotEmpty);
     expect(controllerOf(tester).showsKeptList, isFalse);
     api.requests.clear();
     goOnline();
-    await tester.pump();
-    await tester.pump();
-    expect(listRequests().where((body) => body['page_size'] == 20), hasLength(1));
     await pumpHubFrames(tester);
-    connectivity.online = false;
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2050))); // it asks no sooner
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 100));
     await pumpHubFrames(tester);
-    connectivity.online = true;
-    await pumpHubFrames(tester);
-    expect(listRequests().where((body) => body['page_size'] == 20), hasLength(1), reason: 'the list is healthy again');
+    expect(listRequests().first['page'], 2);
+    expect(shown(tester).take(60), before);
+    expect(shown(tester), hasLength(greaterThan(60)));
     await closeApp(tester);
   });
 
@@ -683,6 +734,29 @@ void main() {
       expect(api.bodiesTo('/dictionary').last['sort_by'], 'recent_asc');
       expect(api.listFilters.last['topic_ids'], '2');
       await pumpEventQueue();
+    });
+
+    test('a search in the kept list shows at once what is found there, and then what the API finds', () async {
+      await keep(12);
+      api.offline = true;
+      await controller.refresh();
+      expect(controller.showsKeptList, isTrue);
+      final answer = Completer<void>();
+      api
+        ..offline = false
+        ..hanging = answer
+        ..requests.clear();
+
+      controller.setSearchQuery('parola1');
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      expect(api.listFilters, hasLength(1), reason: 'the phone says it is online: the API is asked');
+      expect(controller.pairedItems.map((item) => item.conceptId), [1, 10, 11, 12]);
+      expect(controller.totalItems, 4);
+
+      answer.complete();
+      await pumpEventQueue();
+      expect(controller.pairedItems.map((item) => item.conceptId), [500, 501]);
+      expect(controller.showsKeptList, isFalse);
     });
 
     test('online, a next page that cannot reach the server is asked again after a while, without kept cards', () async {

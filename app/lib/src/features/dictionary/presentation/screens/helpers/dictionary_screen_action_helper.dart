@@ -223,30 +223,27 @@ class DictionaryScreenActionHelper {
   Future<void> handleEdit(
     PairedDictionaryItem item,
     void Function()? onEditDoneWithoutRegen,
-  ) async {
-    if (isOffline()) return;
-    await editConceptWithFeedback(
-      context,
-      item,
-      onDelete: handleDelete,
-      refresh: () => controller.refreshConceptItem(item.conceptId),
-      onEditDoneWithoutRegen: onEditDoneWithoutRegen,
-      recordInPlaceActivity: true,
-      beforeRefresh: () {
-        final topicIds = topicIdsFromConceptTopicMaps(item.topics);
-        if (controller.enableFiltersForConceptTopics(
-          topicIds: topicIds,
-          hasNoTopic: topicIds.isEmpty,
-        )) {
-          final persist = persistFilterPrefs;
-          if (persist != null) unawaited(persist());
-        }
-      },
-    );
-  }
+  ) =>
+      editConceptWithFeedback(
+        context,
+        item,
+        onDelete: handleDelete,
+        refresh: () => controller.refreshConceptItem(item.conceptId),
+        onEditDoneWithoutRegen: onEditDoneWithoutRegen,
+        recordInPlaceActivity: true,
+        beforeRefresh: () {
+          final topicIds = topicIdsFromConceptTopicMaps(item.topics);
+          if (controller.enableFiltersForConceptTopics(
+            topicIds: topicIds,
+            hasNoTopic: topicIds.isEmpty,
+          )) {
+            final persist = persistFilterPrefs;
+            if (persist != null) unawaited(persist());
+          }
+        },
+      );
 
   Future<void> handleDelete(PairedDictionaryItem item) async {
-    if (isOffline()) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => const DeleteDictionaryDialog(),

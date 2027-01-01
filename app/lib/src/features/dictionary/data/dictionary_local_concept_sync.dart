@@ -26,6 +26,7 @@ class DictionaryLocalConceptSync {
     required int? userId,
     required Map<String, dynamic> itemJson,
   }) async {
+    if (userId != null) unawaited(CardsListStore.markDue(userId));
     await ApiResponseCache.instance.upsertDictionaryConcept(userId, itemJson);
   }
 }

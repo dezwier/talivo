@@ -14,32 +14,25 @@ extension DictionaryControllerLoading on DictionaryController {
     // A random list is reshuffled when it loads again from its start; its next pages keep the
     // shuffle, so they neither repeat nor skip cards.
     if (startsList) _randomSeed = Random().nextInt(1 << 30);
-    try {
-      final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
-        page: page,
-        pageSize: pageSize ?? DictionaryStateController.pageSize,
-        sortBy: _stateController.getSortByParameter(),
-        randomSeed: _randomSeed,
-        search: search.isEmpty ? null : search,
-        visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.topicIdsForApi(),
-        availableTopicIds: _filterController.availableTopicIdsForApi(),
-        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        hasImages: _filterController.getEffectiveHasImages(),
-        hasAudio: _filterController.getEffectiveHasAudio(),
-        isComplete: _filterController.getEffectiveIsComplete(),
-        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
-        cardKinds: _filterController.getEffectiveCardKinds(),
-        wordTypes: _filterController.getEffectiveWordTypes(),
-        includeTotalCount: startsList,
-      );
-      _listFailedOffline = false;
-      return result;
-    } catch (_) {
-      _listFailedOffline = !_isOnline();
-      rethrow;
-    }
+    return _dictionaryService.getDictionary(
+      userId: _authProvider.currentUser?.id,
+      page: page,
+      pageSize: pageSize ?? DictionaryStateController.pageSize,
+      sortBy: _stateController.getSortByParameter(),
+      randomSeed: _randomSeed,
+      search: search.isEmpty ? null : search,
+      visibleLanguageCodes: requestVisibleLanguageCodes,
+      topicIds: _filterController.topicIdsForApi(),
+      availableTopicIds: _filterController.availableTopicIdsForApi(),
+      includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+      hasImages: _filterController.getEffectiveHasImages(),
+      hasAudio: _filterController.getEffectiveHasAudio(),
+      isComplete: _filterController.getEffectiveIsComplete(),
+      leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
+      cardKinds: _filterController.getEffectiveCardKinds(),
+      wordTypes: _filterController.getEffectiveWordTypes(),
+      includeTotalCount: startsList,
+    );
   }
 
   /// What [_fetchDictionaryPage] asks besides the page: the cold-start cache

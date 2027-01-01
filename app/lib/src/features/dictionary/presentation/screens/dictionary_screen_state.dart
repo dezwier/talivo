@@ -10,6 +10,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   late final LanguagesProvider _languagesProviderRef;
   late final PendingCardsRefreshBridge _refreshBridgeRef;
   late final PendingCardsListCallbacks _pendingCardsCallbacks;
+
+  /// Torn off once: every tear-off of an extension method is a new closure.
+  late final VoidCallback _changeSentListener = _onLanguageChangeSent;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _createFabKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -60,6 +63,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// ([_followConnection]).
   bool? _wasOnline;
   bool _reloadsWhenInView = false;
+
+  /// The API took a change of languages that waited, and the list has not loaded since.
+  bool _languageChangeSent = false;
   final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
   late final ConceptFilterSheetPrefsStore _cardsFilterPrefsStore =
       ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.cards, kind: widget.kind);
@@ -153,6 +159,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
     // Listen to provider changes
     authProvider.addListener(_onAuthChanged);
+    authProvider.languageChangesSent.addListener(_changeSentListener);
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
 
@@ -535,6 +542,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   void dispose() {
     _topicsDebounceTimer?.cancel();
     _authProviderRef.removeListener(_onAuthChanged);
+    _authProviderRef.languageChangesSent.removeListener(_changeSentListener);
     _topicsProviderRef.removeListener(_onTopicsChanged);
     _languagesProviderRef.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);

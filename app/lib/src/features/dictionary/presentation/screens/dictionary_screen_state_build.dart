@@ -229,16 +229,15 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       onEditPressed: () => _handlersHelper.handleEdit(item, null),
       learnEnabled: learnEnabled,
       learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
-      onLearnPressed: () {
-        if (_isOffline) return;
-        SingleConceptLessonNotifier().request(item.conceptId, kind: item.kind, context: context);
-      },
+      onLearnPressed: () => SingleConceptLessonNotifier().request(
+        item.conceptId,
+        kind: item.kind,
+        context: context,
+      ),
       onLearnBlockedMessage: () => _learnBlockedMessage(item),
       reportEnabled: reportEnabled,
       reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
-      onReportPressed: () {
-        if (!_isOffline) showReportContentDrawer(context, item: item);
-      },
+      onReportPressed: () => showReportContentDrawer(context, item: item),
       onDelete: isDummyItem || readOnly ? null : () => _handlersHelper.handleDelete(item),
       onItemUpdated:
           isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),
@@ -274,7 +273,6 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
   }
 
   Future<String?> _learnBlockedMessage(PairedDictionaryItem item) async {
-    if (_isOffline) return null;
     final user = _controller.currentUser;
     final learningCode =
         (_controller.targetLanguageCode ?? '').trim().toLowerCase();
@@ -288,7 +286,6 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
   }
 
   void _handleDictionaryItemTopicTap(Map<String, dynamic> topicData) {
-    if (_isOffline) return;
     final currentUser = _controller.currentUser;
     if (currentUser == null) return;
     final topicId = topicData['id'] as int?;

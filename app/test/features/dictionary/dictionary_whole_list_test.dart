@@ -15,6 +15,8 @@ import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
+import '../../support/kept_cards_list.dart';
+
 User _user({int id = 7, String learning = 'fr'}) => User(
       id: id,
       username: 'tester',
@@ -42,6 +44,9 @@ void main() {
   /// Runs before a whole-list page is answered.
   FutureOr<void> Function(int page)? onWholePage;
 
+  /// A change of the languages cannot be sent.
+  var changeFails = false;
+
   Future<http.Response> answer(http.Request request) async {
     final path = request.url.path;
     Object? body;
@@ -62,6 +67,9 @@ void main() {
         'has_next': rest.length > size,
         'has_previous': page > 1,
       };
+    } else if (path.endsWith('/auth/update-languages')) {
+      if (changeFails) throw http.ClientException('offline');
+      body = {'user': _user(learning: 'es').toJson(), 'message': 'ok'};
     } else if (path.endsWith('/concepts/count/total')) {
       body = {'count': serverIds.length};
     } else if (path.contains('/lemmas/concept/')) {
@@ -84,6 +92,7 @@ void main() {
     serverIds = [for (var id = 230; id > 0; id--) id];
     wholePages.clear();
     onWholePage = null;
+    changeFails = false;
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     controller = DictionaryController(auth, kind: CardKind.words)..enableListFetches();
   });
@@ -107,17 +116,19 @@ void main() {
 
   Future<List<int>?> kept({CardKind kind = CardKind.words, int userId = 7, String learning = 'fr'}) async {
     final items = await CardsListStore.read(userId: userId, kind: kind, native: 'en', learning: learning);
-    return items?.map((item) => item['concept_id'] as int).toList();
+    return items?.map((item) => item.conceptId).toList();
   }
 
-  Future<void> keep(List<int> ids, {required Duration age, CardKind kind = CardKind.words}) => CardsListStore.write(
-        userId: 7,
-        kind: kind,
-        native: 'en',
-        learning: 'fr',
-        items: [for (final id in ids) _item(id, kind.apiValue)],
-        now: DateTime.now().subtract(age),
-      );
+  Future<void> keep(List<int> ids, {required Duration age}) async {
+    await CardsListStore.write(
+      userId: 7,
+      kind: CardKind.words,
+      native: 'en',
+      learning: 'fr',
+      items: [for (final id in ids) _item(id)],
+    );
+    ageKeptCards(age);
+  }
 
   test('the whole list is fetched in pages of 100 and kept', () async {
     await controller.keepWholeList();
@@ -166,6 +177,31 @@ void main() {
     expect(wholePages, hasLength(2));
     expect(await kept(), isNull);
     expect(await kept(learning: 'es'), isNull);
+  });
+
+  test('no whole list is kept while a change of languages waits; it is fetched once that is sent', () async {
+    changeFails = true;
+    await auth.updateUserLanguages(null, 'es');
+    expect(auth.languageChangeWaiting, isTrue);
+    await controller.refresh();
+    await controller.keepWholeList();
+    await pumpEventQueue();
+    expect(controller.pairedItems, hasLength(20));
+    expect(wholePages, isEmpty, reason: 'the API would choose the cards for the language before');
+    expect(await kept(learning: 'es'), isNull);
+
+    changeFails = false;
+    await auth.sendLanguageChange();
+    await controller.refresh();
+    await until(() async => await kept(learning: 'es') != null);
+    expect(await kept(learning: 'es'), serverIds);
+  });
+
+  test('a card whose words come from the API later makes the kept lists due', () async {
+    await keep([1], age: const Duration(seconds: 5));
+    expect(await due(), isFalse);
+    expect(await controller.refreshConceptItem(1), isTrue);
+    expect(await due(), isTrue);
   });
 
   test('a user change during the last page writes nothing of the first user', () async {
@@ -257,6 +293,7 @@ void main() {
     expect(wholePages, hasLength(3), reason: 'once a day');
 
     await CardsListStore.markDue(7);
+    await nextSecond();
     await controller.refresh();
     await until(() async => !await due());
     expect(wholePages, hasLength(6), reason: 'a card changed');
@@ -293,6 +330,7 @@ void main() {
     await controller.refreshConceptItem(2);
     await ApiResponseCache.instance.removeConceptFromDictionary(7, 2);
     await CardsListStore.markDue(7);
+    await nextSecond();
     await controller.refresh();
     await until(() async => !await due()); // fetched again after the change
     await controller.refresh();
@@ -318,7 +356,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 15));
         expect(wholePages, isEmpty);
       }
-      await until(() async => !await due());
+      await until(() async => wholePages.length == 3 && (await kept())!.length > 1);
       await Future<void>.delayed(const Duration(milliseconds: 150));
       expect(wholePages, hasLength(3));
       expect(await kept(), serverIds);

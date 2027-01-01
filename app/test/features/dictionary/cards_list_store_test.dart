@@ -8,6 +8,8 @@ import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
+import '../../support/kept_cards_list.dart';
+
 Map<String, dynamic> _item(int id) => {'concept_id': id, 'kind': 'words', 'lemmas': <Object>[], 'term': 'x' * 300};
 
 void main() {
@@ -31,22 +33,24 @@ void main() {
     List<int> ids, {
     int userId = 1,
     CardKind kind = CardKind.words,
-    DateTime? now,
+    Duration? age,
     bool Function()? unless,
-  }) =>
-      CardsListStore.write(
-        userId: userId,
-        kind: kind,
-        native: 'en',
-        learning: 'fr',
-        items: [for (final id in ids) _item(id)],
-        now: now,
-        unless: unless,
-      );
+  }) async {
+    final written = await CardsListStore.write(
+      userId: userId,
+      kind: kind,
+      native: 'en',
+      learning: 'fr',
+      items: [for (final id in ids) _item(id)],
+      unless: unless,
+    );
+    if (age != null) ageKeptCards(age, userId: userId, kind: kind);
+    return written;
+  }
 
   Future<List<Object?>?> read({int userId = 1, CardKind kind = CardKind.words, String learning = 'fr'}) async =>
       (await CardsListStore.read(userId: userId, kind: kind, native: 'en', learning: learning))
-          ?.map((item) => item['concept_id'])
+          ?.map((item) => item.conceptId)
           .toList();
 
   Future<bool> due({int userId = 1, CardKind kind = CardKind.words}) =>
@@ -55,7 +59,8 @@ void main() {
   test('a list written is read back, per user, subject and pair', () async {
     expect(await write([7]), isTrue);
 
-    expect(await CardsListStore.read(userId: 1, kind: CardKind.words, native: 'EN', learning: ' fr'), [_item(7)]);
+    final kept = await CardsListStore.read(userId: 1, kind: CardKind.words, native: 'EN', learning: ' fr');
+    expect(kept!.single.conceptId, 7);
     expect(await read(userId: 2), isNull);
     expect(await read(kind: CardKind.sentences), isNull);
     expect(await read(learning: 'es'), isNull);
@@ -81,11 +86,13 @@ void main() {
 
   for (final count in [1, 30]) {
     test('a write called off at the last moment leaves the list and its time as they were ($count cards)', () async {
-      final at = DateTime.now().subtract(const Duration(hours: 1));
-      await write([7], now: at);
+      await write([7], age: const Duration(hours: 1));
+      Future<DateTime?> time() =>
+          ApiResponseCache.instance.writtenAt(CardsListStore.nameOf(CardKind.words, 'en', 'fr'), 1);
+      final at = await time();
       expect(await write([for (var id = 0; id < count; id++) id], unless: () => true), isFalse);
       expect(await read(), [7]);
-      expect(await CardsListStore.fetchedAt(userId: 1, kind: CardKind.words, native: 'en', learning: 'fr'), at);
+      expect(await time(), at);
       expect(files(), ['cards_all_en_fr.json']);
     });
   }
@@ -107,13 +114,13 @@ void main() {
     });
 
     test('when it is a day old', () async {
-      await write([7], now: DateTime.now().subtract(const Duration(hours: 23)));
+      await write([7], age: const Duration(hours: 23));
       expect(await due(), isFalse);
-      await write([7], now: DateTime.now().subtract(const Duration(hours: 24)));
+      await write([7], age: const Duration(hours: 24));
       expect(await due(), isTrue);
     });
 
-    test('when a card changed since its fetch began, for that user only', () async {
+    test('when a card changed since it was fetched, for that user only', () async {
       await write([7]);
       await write([7], userId: 2);
       await write([7], kind: CardKind.sentences);
@@ -122,13 +129,13 @@ void main() {
       expect(await due(kind: CardKind.sentences), isTrue);
       expect(await due(userId: 2), isFalse);
 
-      await Future<void>.delayed(const Duration(milliseconds: 2));
+      await nextSecond();
       await write([7]);
       expect(await due(), isFalse);
     });
 
     test('when its time is still to come', () async {
-      await write([7], now: DateTime.now().add(const Duration(hours: 1)));
+      await write([7], age: const Duration(hours: -1));
       expect(await due(), isTrue);
     });
 
@@ -136,7 +143,7 @@ void main() {
       final ahead = DateTime.now().add(const Duration(days: 3)).microsecondsSinceEpoch;
       SharedPreferences.setMockInitialValues({'cards_lists_due_v1_1': ahead});
       expect(await due(), isTrue);
-      await Future<void>.delayed(const Duration(milliseconds: 2));
+      await nextSecond();
       await write([7]);
       expect(await due(), isFalse);
     });

@@ -37,6 +37,10 @@ class ApiResponseCache {
   static final ApiResponseCache instance = ApiResponseCache._();
 
   static Directory? _debugRoot;
+
+  @visibleForTesting
+  static Directory? get debugRoot => _debugRoot;
+
   Future<Directory>? _root;
 
   /// Counts the files [setLarge] has in the making, each of its own name.
@@ -143,7 +147,10 @@ class ApiResponseCache {
       ..writeAsStringSync(jsonEncode(entry), flush: true);
   }
 
-  static Map<String, dynamic>? _readMapAt(String path) => _readMap(File(path));
+  static T? _parseAt<T>(({String path, T Function(Map<String, dynamic> json) parse}) job) {
+    final json = _readMap(File(job.path));
+    return json == null ? null : job.parse(json);
+  }
 
   /// The cached JSON payload, or null. With a [ttl], also null when the entry is older.
   Future<String?> get(String name, int? userId, {Duration? ttl}) async {
@@ -247,21 +254,26 @@ class ApiResponseCache {
     }
   }
 
-  /// The JSON map kept as [name], decoded off the UI thread when it is large; null when there is
-  /// none, or none that can be read.
-  Future<Map<String, dynamic>?> getLarge(String name, int? userId) async {
+  /// As [getParsed], read and parsed off the UI thread when the file is large: [parse] is a static
+  /// function.
+  Future<T?> getLarge<T>(String name, int? userId, T Function(Map<String, dynamic> json) parse) async {
     try {
       final file = await _file(name, userId);
       if (!file.existsSync()) return null;
-      return file.lengthSync() <= _smallFileBytes ? _readMap(file) : await compute(_readMapAt, file.path);
+      final job = (path: file.path, parse: parse);
+      return file.lengthSync() <= _smallFileBytes ? _parseAt(job) : await compute(_parseAt<T>, job);
     } catch (error, stackTrace) {
       debugPrint('ApiResponseCache.getLarge failed for $name: $error\n$stackTrace');
       return null;
     }
   }
 
-  /// Whether there is an entry, without reading it.
-  Future<bool> has(String name, int? userId) async => (await _file(name, userId)).existsSync();
+  /// When the entry was written, without reading it; null when there is none. Never later than it
+  /// was: a file system may keep whole seconds.
+  Future<DateTime?> writtenAt(String name, int? userId) async {
+    final file = await _file(name, userId);
+    return file.existsSync() ? file.lastModifiedSync() : null;
+  }
 
   /// Removes one entry.
   Future<void> remove(String name, int? userId) async {
