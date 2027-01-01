@@ -274,6 +274,21 @@ extension LearnControllerPacks on LearnController {
     final now = _packOf(cardMode);
     if (_isOnScreen(cardMode) || (now != null && !identical(now, old))) return;
     _setPack(fetched);
+    // A kept pack is for use without a connection: so are its audio and images. Not awaited: a
+    // lesson start waits on this fetch.
+    if (!_isSearching) {
+      unawaited(LearnControllerAudioHelper.keepPackAudio(fetched));
+      unawaited(_keepPackImages(fetched));
+    }
+  }
+
+  /// Puts the image of every card of [pack] on the device, one after another.
+  Future<void> _keepPackImages(LessonPack pack) async {
+    for (final lesson in pack.lessons) {
+      for (final concept in lesson.concepts) {
+        if (concept['image_url'] case final String url) await ConceptImageCache.keep(url);
+      }
+    }
   }
 
   /// The cards of a pack, for the filters in use.

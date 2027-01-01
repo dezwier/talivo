@@ -3,7 +3,8 @@ import 'package:archipelago/src/features/learn/data/lesson_pack_service.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
 
 /// A pack of made-up lessons, for tests. Every exercise has its own id and concept; [due] is the
-/// fetch's `due_cards_count`.
+/// fetch's `due_cards_count`. With [lemmasFrom], card `n` has learning lemma `lemmasFrom + n`, with
+/// an audio link.
 LessonPack packOf(
   String cardMode, {
   int lessons = 1,
@@ -11,6 +12,7 @@ LessonPack packOf(
   int due = 0,
   String scope = '',
   DateTime? fetchedAt,
+  int? lemmasFrom,
 }) {
   final perLesson = cardsEach ?? LessonPackSize.of(cardMode).lesson;
   return LessonPack(
@@ -19,15 +21,20 @@ LessonPack packOf(
     fetchedAt: fetchedAt ?? DateTime.now(),
     lessons: [
       for (var lesson = 0; lesson < lessons; lesson++)
-        _lessonOf(cardMode, first: lesson * perLesson + 1, cards: perLesson),
+        _lessonOf(cardMode, first: lesson * perLesson + 1, cards: perLesson, lemmasFrom: lemmasFrom),
     ],
     counts: {'due_cards_count': due, 'native_language': 'en'},
   );
 }
 
-PackLesson _lessonOf(String cardMode, {required int first, required int cards}) {
+/// The learning lemma [id] of a made-up card, with its clip's link.
+Map<String, dynamic> _lemma(int id) =>
+    {'id': id, 'translation': 'mot $id', 'language_code': 'fr', 'audio_path': 'https://media.talivo.org/a/$id.mp3'};
+
+PackLesson _lessonOf(String cardMode, {required int first, required int cards, int? lemmasFrom}) {
   final concepts = [
-    for (var id = first; id < first + cards; id++) <String, dynamic>{'id': id},
+    for (var id = first; id < first + cards; id++)
+      <String, dynamic>{'id': id, if (lemmasFrom != null) 'learning_lemma': _lemma(lemmasFrom + id)},
   ];
   return PackLesson(
     concepts: concepts,
@@ -50,10 +57,13 @@ class FakeApi {
   /// The `generate-exercises` request (from 1) that answers no exercises.
   final int? noExercisesAt;
 
+  /// With it, card `n` has an image and learning lemma `mediaFrom + n`, with an audio link.
+  final int? mediaFrom;
+
   final List<Map<String, dynamic>> generate = [];
   final List<Map<String, dynamic>> generateExercises = [];
 
-  FakeApi._(this.concepts, this.failGenerate, this.failExercisesAt, this.noExercisesAt);
+  FakeApi._(this.concepts, this.failGenerate, this.failExercisesAt, this.noExercisesAt, this.mediaFrom);
 
   Future<dynamic> _post(String path, Map<String, dynamic> body) async {
     switch (path) {
@@ -62,7 +72,14 @@ class FakeApi {
         if (failGenerate) throw Exception('generate failed');
         return <String, dynamic>{
           'concepts': [
-            for (var id = 1; id <= concepts; id++) <String, dynamic>{'id': id},
+            for (var id = 1; id <= concepts; id++)
+              <String, dynamic>{
+                'id': id,
+                if (mediaFrom case final from?) ...{
+                  'image_url': 'https://media.talivo.org/assets/$id.webp',
+                  'learning_lemma': _lemma(from + id),
+                },
+              },
           ],
           'native_language': 'en',
           'total_concepts_count': concepts,
@@ -89,8 +106,14 @@ class FakeApi {
   }
 }
 
-FakeApi fakeApi({int concepts = 0, bool failGenerate = false, int? failExercisesAt, int? noExercisesAt}) =>
-    FakeApi._(concepts, failGenerate, failExercisesAt, noExercisesAt);
+FakeApi fakeApi({
+  int concepts = 0,
+  bool failGenerate = false,
+  int? failExercisesAt,
+  int? noExercisesAt,
+  int? mediaFrom,
+}) =>
+    FakeApi._(concepts, failGenerate, failExercisesAt, noExercisesAt, mediaFrom);
 
 /// Puts [api] behind `LearnService.post` (restore it after the test) and asks for a pack's cards
 /// the way the controller does, without filters.

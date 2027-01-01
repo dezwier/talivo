@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 /// Volume-aware audio exercise filtering and lesson lemma prefetch.
@@ -63,12 +64,28 @@ class LearnControllerAudioHelper {
     }
   }
 
+  /// Fetches the clip of every learning lemma of [pack], one after another; never throws.
+  static Future<void> keepPackAudio(LessonPack pack) async {
+    final asked = <Object?>{};
+    for (final lesson in pack.lessons) {
+      for (final raw in lesson.exercises) {
+        try {
+          for (final lemma in _learningLemmasOf(Exercise.fromJson(raw))) {
+            if (asked.add(lemma['id'])) await _prefetchOneLessonLemma(lemma);
+          }
+        } catch (_) {
+          // An exercise that cannot be read has no clip to keep.
+        }
+      }
+    }
+  }
+
   static Future<void> _prefetchOneLessonLemma(
     Map<String, dynamic> lemma, {
-    required void Function({
+    void Function({
       required int lemmaId,
       required String audioPath,
-    }) onBackfill,
+    })? onBackfill,
   }) async {
     final lemmaId = lemma['id'];
     if (lemmaId is! int || lemmaId == 0) return;
@@ -81,7 +98,7 @@ class LearnControllerAudioHelper {
       useTermOverride: true,
     );
     if (url == null || url.isEmpty) return;
-    onBackfill(lemmaId: lemmaId, audioPath: url);
+    onBackfill?.call(lemmaId: lemmaId, audioPath: url);
   }
 
   /// The lemma ids prefetching [exercises] would fetch audio for.

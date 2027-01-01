@@ -19,15 +19,39 @@ String conceptImagePath(int conceptId) => '/assets/$conceptId.webp';
 class ConceptImageCache {
   static const int maxMemoryEntries = 100;
 
-  static final CacheManager _cacheManager = CacheManager(
+  static final BaseCacheManager _deviceCache = CacheManager(
     Config(
-      // v3: eviction must cover CDN URLs (`media.talivo.org?...v=`), not only
-      // the API host. Bump the store so leftover v2 entries cannot resurface.
-      'concept_image_cache_v3',
-      stalePeriod: const Duration(days: 7),
-      maxNrOfCacheObjects: 300,
+      // v3 made eviction cover CDN URLs (`media.talivo.org?...v=`); a new name leaves the
+      // entries of older stores behind. v4: room for the images of the lesson packs.
+      'concept_image_cache_v4',
+      stalePeriod: const Duration(days: 30),
+      maxNrOfCacheObjects: 1000,
     ),
   );
+  static BaseCacheManager? _debugDiskCache;
+  static BaseCacheManager get _cacheManager => _debugDiskCache ?? _deviceCache;
+
+  /// Tests keep images in [cache]; null: back to the device's.
+  @visibleForTesting
+  static void debugUseDiskCache(BaseCacheManager? cache) => _debugDiskCache = cache;
+
+  /// Downloads [url] into the disk cache if it is not there; never throws.
+  static Future<void> keep(String url) async {
+    final normalizedUrl = normalizeUrl(url);
+    if (normalizedUrl == null) return;
+    try {
+      if (await _cacheManager.getFileFromCache(normalizedUrl) != null) return;
+      final headers = await _buildHeaders(normalizedUrl);
+      await _cacheManager.downloadFile(
+        normalizedUrl,
+        authHeaders: headers ?? const <String, String>{},
+      );
+    } catch (_) {
+      // It is fetched when it is shown.
+    }
+  }
+
+
   static final Map<int, int> _conceptRevisions = <int, int>{};
   static final Map<int, Set<String>> _cachedUrlsByConceptId =
       <int, Set<String>>{};
@@ -143,10 +167,17 @@ class ConceptImageCache {
 
     try {
       final headers = await _buildHeaders(normalizedUrl);
-      final file = await _cacheManager.getSingleFile(
+      final file = await _cacheManager
+          .getSingleFile(
         normalizedUrl,
         headers: headers ?? const <String, String>{},
-      );
+      )
+          .onError((Object error, StackTrace stackTrace) async {
+        // Past its age and not to be fetched again (no connection): the kept one still shows.
+        final kept = await _cacheManager.getFileFromCache(normalizedUrl);
+        if (kept == null) Error.throwWithStackTrace(error, stackTrace);
+        return kept.file;
+      });
       final bytes = await file.readAsBytes();
       _rememberBytes(normalizedUrl, bytes);
       final conceptId = _extractConceptIdFromUrl(normalizedUrl);

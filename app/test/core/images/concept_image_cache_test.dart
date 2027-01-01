@@ -1,11 +1,56 @@
 import 'dart:typed_data';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/core/images/concept_card_image.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 
+import 'fake_image_disk_cache.dart';
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(ConceptImageCache.debugResetMemory);
+
+  group('on the device', () {
+    const url = 'https://media.talivo.org/assets/3.webp';
+    late FakeImageDiskCache disk;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      disk = FakeImageDiskCache();
+      ConceptImageCache.debugUseDiskCache(disk);
+    });
+    tearDown(() => ConceptImageCache.debugUseDiskCache(null));
+
+    test('keep downloads an image once', () async {
+      await ConceptImageCache.keep(url);
+      await ConceptImageCache.keep(url);
+      expect(disk.downloads, [url]);
+      expect(ConceptImageCache.getMemoryImageBytes(url), isNull);
+    });
+
+    test('keep never throws', () async {
+      disk.offline = true;
+      await ConceptImageCache.keep(url);
+      await ConceptImageCache.keep('');
+      expect(disk.downloads, isEmpty);
+    });
+
+    test('a kept image past its age is shown when it cannot be fetched again', () async {
+      await ConceptImageCache.keep(url);
+      disk
+        ..expired = true
+        ..offline = true;
+      expect(await ConceptImageCache.getImageBytes(url), [1, 2, 3]);
+    });
+
+    test('an image neither kept nor to be fetched is none', () async {
+      disk.offline = true;
+      expect(await ConceptImageCache.getImageBytes(url), isNull);
+    });
+  });
 
   test('concept ids come from WebP links and JPEG links from before', () {
     expect(conceptImagePath(7), '/assets/7.webp');

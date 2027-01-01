@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_clip_store.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_pack_store.dart';
@@ -18,6 +20,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 
+import '../../core/images/fake_image_disk_cache.dart';
 import '../../support/mock_api.dart';
 import '../course/course_fakes.dart' show mockAudioPlayerChannels;
 import 'lesson_pack_fakes.dart';
@@ -32,7 +35,7 @@ User _user({int id = 7, String learning = 'fr'}) => User(
     );
 
 void main() {
-  MockApi(); // the card count the hub asks for
+  final mockApi = MockApi(); // the card count the hub asks for
   const volumeChannel = MethodChannel('com.kurenai7968.volume_controller.method');
   final originalPost = LearnService.post;
   final originalSend = LessonService.send;
@@ -275,6 +278,41 @@ void main() {
       await restarted.topUpPacks(cardModes: const ['learned']);
       expect(api.generate, hasLength(1));
       expect(canStart(restarted, 'learned'), isTrue);
+    });
+  });
+
+  group("a pack's audio and images", () {
+    late FakeImageDiskCache disk;
+
+    setUp(() {
+      mockApi.reset();
+      disk = FakeImageDiskCache();
+      ConceptImageCache.debugUseDiskCache(disk);
+    });
+    tearDown(() => ConceptImageCache.debugUseDiskCache(null));
+
+    List<String> clipRequests() => [
+          for (final request in mockApi.requests)
+            if (request.url.path.endsWith('.mp3')) request.url.pathSegments.last,
+        ];
+
+    test('are fetched when a pack is kept', () async {
+      requestFor(fakeApi(concepts: 3, mediaFrom: 900));
+      await controller.topUpPacks(cardModes: const ['new']);
+      await pumpEventQueue();
+      expect(clipRequests(), containsAll(['901.mp3', '902.mp3', '903.mp3']));
+      expect(disk.downloads, [for (var id = 1; id <= 3; id++) 'https://media.talivo.org/assets/$id.webp']);
+    });
+
+    test('are not fetched ahead for a lesson under a search', () async {
+      controller.setSearchQuery('cat');
+      await pumpEventQueue();
+      requestFor(fakeApi(concepts: 3, mediaFrom: 950));
+      expect(await generate('new'), isTrue);
+      await pumpEventQueue();
+      expect(clipRequests(), isEmpty);
+      expect(disk.downloads, isEmpty);
+      expect(await LemmaClipStore.read(951), isNull);
     });
   });
 
