@@ -157,8 +157,9 @@ keys and the refresh policy's per-mode invalidation.
   not when it is fetched.
 - **Starting a lesson** takes the first lesson of the pack, online and offline alike. A
   lesson online therefore starts without a request.
-- **Using up.** A Review or New lesson leaves the pack when it ends or is left with answers
-  given (the moment its draft goes to the outbox). Cards of it that were not answered come
+- **Using up.** A Review or New lesson leaves the pack at its first answer: from then on its
+  answers are safe in the outbox, so an app closed half-way cannot offer the lesson again. A
+  lesson left without an answer stays. Cards of it that were not answered come
   back with the next top-up, since the server still has them as due or new. Practice leaves
   the pool as it is.
 - **Topping up**, only when connected, and only once `sendPending` has left nothing of this
