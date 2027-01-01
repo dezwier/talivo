@@ -397,8 +397,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // ============================================================================
 
   /// Appends the next page. A page that arrives after a newer first-page load
-  /// started is dropped. When it cannot reach the server the kept cards follow instead; any other
-  /// failure is only logged (the loaded list stays).
+  /// started is dropped. Without a connection the kept cards follow instead; any other failure is
+  /// only logged (the loaded list stays) and the page asked for again later.
   Future<void> loadMoreDictionary() async {
     if (_stateController.isLoadingMore || !_stateController.hasNextPage) {
       return;
@@ -432,7 +432,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     } catch (error, stackTrace) {
       debugPrint('Error loading more dictionary: $error\n$stackTrace');
       _loadMoreRetryAt = DateTime.now().add(const Duration(seconds: 2));
-      if (error is NetworkException) await _showKeptList(generation, continues: true);
+      if (error is NetworkException && !_isOnline()) await _showKeptList(generation, continues: true);
     } finally {
       _stateController.setLoadingMore(false);
       notifyListeners();

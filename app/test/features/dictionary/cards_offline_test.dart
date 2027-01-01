@@ -497,6 +497,22 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('the connection drops: the title counts the cards on screen', (tester) async {
+    await openPaged(tester, kept: true);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 20000));
+    await pumpHubFrames(tester);
+    final listed = shown(tester).length;
+    expect(listed, lessThan(125));
+    expect(count(125), findsOneWidget);
+    connectivity.online = false;
+    await pumpHubFrames(tester);
+    expect(count(listed), findsOneWidget);
+    connectivity.online = true;
+    await pumpHubFrames(tester);
+    expect(count(125), findsOneWidget);
+    await closeApp(tester);
+  });
+
   testWidgets('a short drop leaves a list from the API as it is', (tester) async {
     await openPaged(tester, kept: true);
     final before = shown(tester);
@@ -667,6 +683,33 @@ void main() {
       expect(api.bodiesTo('/dictionary').last['sort_by'], 'recent_asc');
       expect(api.listFilters.last['topic_ids'], '2');
       await pumpEventQueue();
+    });
+
+    test('online, a next page that cannot reach the server is asked again after a while, without kept cards', () async {
+      await keep(130);
+      api
+        ..pagesDictionary = true
+        ..dictionaryItems = [for (var id = 125; id > 0; id--) _card(id)];
+      await controller.refresh();
+      await controller.loadMoreDictionary();
+      expect(controller.pairedItems, hasLength(60));
+
+      api
+        ..offline = true
+        ..requests.clear();
+      await controller.loadMoreDictionary();
+      await controller.loadMoreDictionary(); // too soon
+      expect(api.bodiesTo('/dictionary'), hasLength(1));
+      expect(controller.pairedItems, hasLength(60));
+      expect(controller.showsKeptList, isFalse);
+      expect(controller.hasNextPage, isTrue);
+      expect(controller.totalItems, 125);
+
+      api.offline = false;
+      await Future<void>.delayed(const Duration(milliseconds: 2050));
+      await controller.loadMoreDictionary();
+      expect(api.bodiesTo('/dictionary').map((body) => body['page']), [2, 2]);
+      expect(controller.pairedItems, hasLength(120));
     });
 
     test('a filter changed while the list loads again is asked for', () async {

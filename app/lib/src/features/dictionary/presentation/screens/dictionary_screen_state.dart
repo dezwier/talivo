@@ -394,7 +394,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       if (n.value != null) n.value = null;
       return;
     }
-    final count = _controller.totalItems;
+    // Without a connection no more cards come than those listed.
+    final count = _isOffline ? _controller.pairedItems.length : _controller.totalItems;
     if (n.value != count) n.value = count;
   }
 

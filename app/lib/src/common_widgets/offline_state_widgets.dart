@@ -1,4 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+/// Whether an action stops here for want of a connection; then it says so.
+bool stopsOffline(BuildContext context) {
+  if (Provider.of<ConnectivityProvider>(context, listen: false).isOnline) return false;
+  AppSnackbar.showError(context, AppLocalizations.of(context)!.offlineReconnectToContinue);
+  return true;
+}
+
 
 class OfflineInlineHint extends StatelessWidget {
   const OfflineInlineHint({

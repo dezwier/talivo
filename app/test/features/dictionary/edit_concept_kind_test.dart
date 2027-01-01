@@ -122,6 +122,22 @@ void main() {
       await closeApp(tester);
     });
 
+    testWidgets('without a connection, Delete card asks and deletes nothing', (tester) async {
+      final connectivity = FakeConnectivity();
+      await openEditor(tester, _card(), connectivity: connectivity);
+      connectivity.online = false;
+      await pumpHubFrames(tester);
+      api.requests.clear();
+      await tester.ensureVisible(find.text('Delete card'));
+      await tester.tap(find.text('Delete card'));
+      await pumpHubFrames(tester);
+      expect(find.text(lookupAppLocalizations(const Locale('en')).offlineReconnectToContinue), findsOneWidget);
+      expect(find.byType(DeleteDictionaryDialog), findsNothing);
+      expect(find.byType(EditConceptScreen), findsOneWidget);
+      expect(api.requests, isEmpty);
+      await closeApp(tester);
+    });
+
     testWidgets('Save asks, moves, and saves the card without its old deck', (tester) async {
       api.movePlan = {
         'moved_cards': 1,
