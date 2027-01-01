@@ -242,6 +242,39 @@ void main() {
     expect(c.board, 'new');
   });
 
+  test('showKept says whether it showed one', () async {
+    final c = boards(kept: 'old');
+    expect(await c.showKept(), isFalse, reason: 'no pair yet');
+    await enFr(c);
+    expect(await c.showKept(), isTrue);
+    c.broken = 'cut off';
+    c.kept = (_, __) async => 'cut off';
+    expect(await c.showKept(), isFalse);
+    c.kept = (_, __) async => null;
+    expect(await c.showKept(), isFalse);
+  });
+
+  test('needsApi: once nothing is found on the device, until the API answers', () async {
+    final looking = Completer<String?>();
+    final asking = Completer<String>();
+    final c = boards(fetch: () => asking.future)..kept = (_, __) => looking.future;
+    final setting = enFr(c);
+    expect(c.needsApi, isFalse, reason: 'the device was not looked at yet');
+    looking.complete(null);
+    await pumpEventQueue();
+    expect(c.needsApi, isTrue);
+    expect(c.failed, isFalse);
+    asking.complete('new');
+    await setting;
+    expect(c.needsApi, isFalse);
+    c.forgetUnless(8);
+    expect(c.needsApi, isFalse, reason: 'another user, not looked at');
+
+    final kept = boards(kept: 'old', fetch: () async => throw Exception('offline'));
+    await enFr(kept);
+    expect(kept.needsApi, isFalse);
+  });
+
   test('an answer asked for before showKept does not replace the board it showed', () async {
     final gate = Completer<String>();
     final c = boards(kept: 'old', fetch: () => gate.future);

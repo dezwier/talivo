@@ -28,6 +28,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/lesson_repor
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,7 @@ import 'package:lfd_sounds/lfd_sounds.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_connectivity.dart';
 import '../../support/pump_app.dart';
 import 'course_fakes.dart';
 import 'theory_card_fixtures.dart';
@@ -91,6 +93,7 @@ Future<void> closeCard(WidgetTester tester) async {
 
 void main() {
   late AuthProvider auth;
+  late FakeConnectivity connectivity;
   late List<PendingLesson> sent;
 
   final originalSend = LessonService.send;
@@ -98,6 +101,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     LessonOutboxStore.debugReset();
+    connectivity = FakeConnectivity();
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     sent = [];
     LessonService.send = (lesson) async => sent.add(lesson);
@@ -106,6 +110,7 @@ void main() {
   });
   tearDown(() {
     auth.dispose();
+    connectivity.dispose();
     LessonService.send = originalSend;
     AnswerSounds.debugOnPlay = null;
   });
@@ -121,6 +126,7 @@ void main() {
       ),
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
         if (completions != null) ChangeNotifierProvider<LessonCompletionNotifier>.value(value: completions),
       ],
       size: const Size(420, 1600),
@@ -344,7 +350,10 @@ void main() {
     await pumpLocalizedApp(
       tester,
       CourseScreen(key: key, service: service),
-      providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+      ],
       size: const Size(420, 520),
     );
     await tester.pumpAndSettle();

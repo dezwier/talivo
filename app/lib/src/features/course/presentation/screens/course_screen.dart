@@ -8,6 +8,7 @@ import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/data/new_course_store.dart';
@@ -48,7 +49,9 @@ import 'package:archipelago/src/features/membership/presentation/widgets/premium
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/presentation/coordinators/kept_board_coordinator.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
@@ -89,7 +92,7 @@ class CourseScreen extends StatefulWidget {
   State<CourseScreen> createState() => CourseScreenState();
 }
 
-class CourseScreenState extends State<CourseScreen> {
+class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
   final ScrollController _scrollController = ScrollController();
   late final CourseController _controller = CourseController(service: widget.service);
   late final AuthProvider _auth;
@@ -102,13 +105,7 @@ class CourseScreenState extends State<CourseScreen> {
   /// Whose lesson is on screen: `user|native|learning`. Another user or pair ends it.
   String? _lessonOwner;
 
-  /// The last lesson being written into the kept board.
-  Future<void> _lessonKept = Future.value();
-
-  /// The board reloading after a lesson; a new lesson starts once it has.
-  Future<void>? _afterLesson;
-
-  /// Lesson starts on their way (waiting for the board after a lesson, or for its cards):
+  /// Lesson starts on their way (waiting for the last lesson to be in the board, or for its cards):
   /// the board page does not open over a lesson about to show.
   int _startsPending = 0;
 
@@ -126,6 +123,12 @@ class CourseScreenState extends State<CourseScreen> {
 
   /// The course was reset while the tab was away: the next [_resume] loads the board as a new one.
   bool _restartOnResume = false;
+
+  @override
+  CourseController get keptBoard => _controller;
+
+  @override
+  bool get hubInView => widget.isCurrentTab && !_lesson.onScreen;
 
   @override
   void initState() {
@@ -267,7 +270,7 @@ class CourseScreenState extends State<CourseScreen> {
       mounted &&
       widget.isCurrentTab &&
       !_lessonComing &&
-      _afterLesson == null &&
+      !reloadsAfterLesson &&
       !_boardShown &&
       _reading == null &&
       (ModalRoute.of(context)?.isCurrent ?? true);
@@ -398,8 +401,7 @@ class CourseScreenState extends State<CourseScreen> {
     final CourseLessonCounts counts;
     final User? user;
     try {
-      final pending = _afterLesson;
-      if (pending != null) await pending;
+      if (beforeStart case final pending?) await pending;
       final board = _controller.board;
       user = _user;
       if (!mounted || board == null || user == null) return;
@@ -436,7 +438,7 @@ class CourseScreenState extends State<CourseScreen> {
             });
         unawaited(_controller.refresh()); // the board said otherwise: it is out of date
       case CourseLessonStart.failed:
-        AppSnackbar.showWarning(context, l10n.courseLessonLoadFailed);
+        AppSnackbar.showWarning(context, isOnline ? l10n.courseLessonLoadFailed : l10n.needsConnection);
       case CourseLessonStart.busy:
         break;
     }
@@ -445,7 +447,7 @@ class CourseScreenState extends State<CourseScreen> {
   void _reportDone() {
     final recorded = _lesson.recorded;
     _lesson.closeReport();
-    _refreshBoardAfter(recorded);
+    _reloadAfter(recorded);
   }
 
   /// The close button or the edge swipe during a lesson: as on the Learn tab, answers ask whether
@@ -462,38 +464,21 @@ class CourseScreenState extends State<CourseScreen> {
       await _lesson.leave(save: false);
       return;
     }
-    _refreshBoardAfter(_lesson.leave(save: true));
+    _reloadAfter(_lesson.leave(save: true));
   }
 
-  /// What the lesson learned or reviewed goes into the board on the device, for its user alone: one
-  /// who signed out or changed has none to follow.
-  Future<void> _keepLesson({required Set<int> learned, required Set<int> reviewed}) async {
-    final (user, native, learning) = (_user?.id, _lesson.nativeLanguage, _lesson.learningLanguage);
-    if (user == null || user != _lesson.userId || native == null || learning == null) return;
-    await (_lessonKept = widget.service.patchKeptBoard(
-        userId: user, nativeLanguage: native, learningLanguage: learning, learned: learned, reviewed: reviewed));
-  }
+  void _reloadAfter(Future<bool> recorded) => unawaited(reloadAfterLesson(recorded).then((_) {
+        if (mounted) unawaited(_tellFinishedLevel());
+      }));
 
-  /// Shows the lesson as the kept board has it, and reloads the board once [recorded] went out (the
-  /// bins moved).
-  void _refreshBoardAfter(Future<bool> recorded) {
-    late final Future<void> run;
-    run = () async {
-      try {
-        await _lessonKept;
-        await _controller.showKept();
-        await recorded;
-        await _controller.refresh();
-      } finally {
-        if (identical(_afterLesson, run)) _afterLesson = null;
-        if (mounted) setState(() {});
-      }
-      if (mounted) unawaited(_tellFinishedLevel());
-    }();
-    setState(() {
-      _afterLesson = run;
-    });
-  }
+  /// What the lesson learned or reviewed goes into the board on the device.
+  Future<void> _keepLesson({required Set<int> learned, required Set<int> reviewed}) => keepLesson(
+        (user, native, learning) => widget.service.patchKeptBoard(
+            userId: user, nativeLanguage: native, learningLanguage: learning, learned: learned, reviewed: reviewed),
+        lessonUser: _lesson.userId,
+        native: _lesson.nativeLanguage,
+        learning: _lesson.learningLanguage,
+      );
 
   String? _learningLanguageName(BuildContext context, String? code) {
     if (code == null || code.isEmpty) return null;
@@ -591,12 +576,19 @@ class CourseScreenState extends State<CourseScreen> {
     final learning = _user?.langLearning?.trim().toLowerCase();
     final hasPair = (learning ?? '').isNotEmpty && (_user?.langNative ?? '').trim().isNotEmpty;
     final board = _controller.board;
-    final greeting = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: HubGreeting(
-        languageCode: learning,
-        subtitle: courseHubIntroSubtitle(l10n, _learningLanguageName(context, learning)),
-      ),
+    final online = context.watch<ConnectivityProvider>().isOnline;
+    final greeting = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: HubGreeting(
+            languageCode: learning,
+            subtitle: courseHubIntroSubtitle(l10n, _learningLanguageName(context, learning)),
+          ),
+        ),
+        const OfflineNote(),
+      ],
     );
     Widget alone(Widget child) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -610,15 +602,15 @@ class CourseScreenState extends State<CourseScreen> {
         text: l10n.authSelectNativeAndLearningLanguage,
       ));
     }
-    if (board == null && _controller.failed) {
+    if (online ? board == null && _controller.failed : _controller.needsApi) {
       return alone(_CourseNote(
         key: const ValueKey<String>(CourseScreen.failedKey),
         icon: Icons.cloud_off_rounded,
-        text: l10n.courseBoardLoadFailed,
-        action: OutlinedButton(
-          onPressed: () => unawaited(_controller.refresh()),
-          child: Text(l10n.commonRetry),
-        ),
+        text: online ? l10n.courseBoardLoadFailed : l10n.needsConnection,
+        // Offline there is nothing to retry: the board loads once the connection is back.
+        action: online
+            ? OutlinedButton(onPressed: () => unawaited(_controller.refresh()), child: Text(l10n.commonRetry))
+            : null,
       ));
     }
     if (board == null) return alone(const LearnHubLoadingPlaceholder(stripHeight: CoursePathStrip.height));
@@ -641,7 +633,7 @@ class CourseScreenState extends State<CourseScreen> {
             ? CourseLessonStartCard(
                 counts: counts,
                 starting: _lesson.starting,
-                refreshing: _afterLesson != null,
+                refreshing: beforeStart != null,
                 onStart: idle ? _startFromCard : null,
               )
             : CoursePathStrip(
@@ -649,7 +641,7 @@ class CourseScreenState extends State<CourseScreen> {
                 isLocked: path.isLocked,
                 counts: counts,
                 starting: _lesson.starting,
-                refreshing: _afterLesson != null,
+                refreshing: beforeStart != null,
                 onTap: idle ? _openBoard : null,
                 onStart: idle ? _startFromCard : null,
               ),
@@ -663,7 +655,7 @@ class CourseScreenState extends State<CourseScreen> {
         distribution: courseLeitnerDistribution(board, path: _controller.path, where: _where),
         userId: _user?.id ?? 0,
         onBinTap: idle ? _openBin : null,
-        countsRefreshing: _afterLesson != null,
+        countsRefreshing: reloadsAfterLesson,
       ),
       chartAction: HeaderChipButton(
         key: CourseScreen.filterButtonKey,

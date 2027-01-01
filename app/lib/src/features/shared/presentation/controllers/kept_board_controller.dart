@@ -25,6 +25,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   bool _loading = false;
   bool _failed = false;
   bool _updating = false;
+  bool _noneKept = false;
   int _ticket = 0;
   bool _disposed = false;
 
@@ -59,6 +60,10 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
 
   /// The last load failed and there is no board to show.
   bool get failed => _failed;
+
+  /// There is no board to show, nor one on the device: it takes the API. False until the device
+  /// was looked at.
+  bool get needsApi => _board == null && (_failed || _noneKept);
 
   static String? _code(String? language) {
     final code = language?.trim().toLowerCase();
@@ -103,6 +108,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     _fresh = false;
     _failed = false;
     _updating = false;
+    _noneKept = false;
     _loading = native != null && learning != null;
     boardDropped();
     notifyListeners();
@@ -123,19 +129,20 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   }
 
   /// Shows the board on the device as it is now (a lesson was written into it). No request; an
-  /// answer asked for before this is dropped.
-  Future<void> showKept() async {
+  /// answer asked for before this is dropped. False when none is kept that it can show.
+  Future<bool> showKept() async {
     final (user, native, learning) = (_userId, _native, _learning);
-    if (user == null || native == null || learning == null) return;
+    if (user == null || native == null || learning == null) return false;
     final ticket = _ticket;
     final kept = await _readKept(user, native, learning);
-    if (kept == null || _disposed || !isCurrent(user, native, learning)) return;
+    if (kept == null || _disposed || !isCurrent(user, native, learning)) return false;
     final running = _updating;
     final dropsIt = ticket == _ticket; // a load started since then goes on
     if (dropsIt) _updating = false;
     final shown = _show(kept, fresh: false, keepSelection: true);
     if (!shown && dropsIt) _updating = running;
     if (shown && ticket == _ticket) _ticket++;
+    return shown;
   }
 
   Future<B?> _readKept(int userId, String native, String learning) async {
@@ -157,6 +164,11 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
       if (dropped()) return;
       if (kept != null && _show(kept, fresh: false, keepSelection: keep)) keep = true;
       if (dropped()) return;
+      if (_board == null && !_noneKept) {
+        _noneKept = true;
+        notifyListeners();
+        if (dropped()) return;
+      }
     }
     try {
       final may = user == null || await _mayFetch(user);

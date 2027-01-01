@@ -8,6 +8,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/clear_of_bottom_bar.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
+import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_layout.dart';
@@ -19,7 +20,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/presentation/coordinators/kept_board_coordinator.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
@@ -60,7 +63,7 @@ class SymbolsScreen extends StatefulWidget {
   State<SymbolsScreen> createState() => SymbolsScreenState();
 }
 
-class SymbolsScreenState extends State<SymbolsScreen> {
+class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator {
   final ScrollController _scrollController = ScrollController();
   late final SymbolsController _controller = SymbolsController(service: widget.service);
   late final AuthProvider _auth;
@@ -71,14 +74,14 @@ class SymbolsScreenState extends State<SymbolsScreen> {
   String? _lessonOwner;
   int? _lessonUserId;
 
-  /// The last lesson being written into the kept board.
-  Future<void> _lessonKept = Future.value();
-
   /// A symbol's card open over the hub (from a bin).
   SymbolCard? _reading;
 
-  /// The board reloading after a lesson.
-  Future<void>? _afterLesson;
+  @override
+  SymbolsController get keptBoard => _controller;
+
+  @override
+  bool get hubInView => widget.isCurrentTab && !_lesson.onScreen;
 
   @override
   void initState() {
@@ -153,8 +156,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
   }
 
   Future<void> _start(SymbolLessonKind kind) async {
-    final pending = _afterLesson;
-    if (pending != null) await pending;
+    if (beforeStart case final pending?) await pending;
     final board = _controller.board;
     final user = _user;
     if (!mounted || board == null || user == null) return;
@@ -185,7 +187,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
   void _reportDone() {
     final recorded = _lesson.recorded;
     _lesson.closeReport();
-    _refreshBoardAfter(recorded);
+    unawaited(reloadAfterLesson(recorded));
   }
 
   /// The close button or the edge swipe during a lesson: answers ask whether to keep them.
@@ -201,37 +203,17 @@ class SymbolsScreenState extends State<SymbolsScreen> {
       await _lesson.leave(save: false);
       return;
     }
-    _refreshBoardAfter(_lesson.leave(save: true));
+    unawaited(reloadAfterLesson(_lesson.leave(save: true)));
   }
 
-  /// What the lesson learned or reviewed goes into the board on the device, for its user alone: one
-  /// who signed out or changed has none to follow.
-  Future<void> _keepLesson({required Set<String> learned, required Set<String> reviewed}) async {
-    final (user, native, learning) = (_user?.id, _lesson.nativeLanguage, _lesson.learningLanguage);
-    if (user == null || user != _lessonUserId || native == null || learning == null) return;
-    await (_lessonKept = widget.service.patchKeptBoard(
-        userId: user, nativeLanguage: native, learningLanguage: learning, learned: learned, reviewed: reviewed));
-  }
-
-  /// Shows the lesson as the kept board has it, and reloads the board once [recorded] went out (the
-  /// bins moved).
-  void _refreshBoardAfter(Future<bool> recorded) {
-    late final Future<void> run;
-    run = () async {
-      try {
-        await _lessonKept;
-        await _controller.showKept();
-        await recorded;
-        await _controller.refresh();
-      } finally {
-        if (identical(_afterLesson, run)) _afterLesson = null;
-        if (mounted) setState(() {});
-      }
-    }();
-    setState(() {
-      _afterLesson = run;
-    });
-  }
+  /// What the lesson learned or reviewed goes into the board on the device.
+  Future<void> _keepLesson({required Set<String> learned, required Set<String> reviewed}) => keepLesson(
+        (user, native, learning) => widget.service.patchKeptBoard(
+            userId: user, nativeLanguage: native, learningLanguage: learning, learned: learned, reviewed: reviewed),
+        lessonUser: _lessonUserId,
+        native: _lesson.nativeLanguage,
+        learning: _lesson.learningLanguage,
+      );
 
   /// A bin of the chart: its symbols as the Cards tab's grid shows them.
   void _openBin(LeitnerBinData bin) {
@@ -313,16 +295,23 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     final theme = Theme.of(context);
     final learning = _user?.langLearning?.trim().toLowerCase();
     final board = _controller.board;
-    final greeting = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: HubGreeting(languageCode: learning, subtitle: l10n.symbolsHubDescription),
+    final online = context.watch<ConnectivityProvider>().isOnline;
+    final greeting = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: HubGreeting(languageCode: learning, subtitle: l10n.symbolsHubDescription),
+        ),
+        const OfflineNote(),
+      ],
     );
     Widget alone(Widget child) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [greeting, Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), child: child)],
         );
     if (_user == null) return alone(const SizedBox.shrink());
-    if (board == null && _controller.failed) {
+    if (online ? board == null && _controller.failed : _controller.needsApi) {
       return alone(Padding(
         key: const ValueKey<String>(SymbolsScreen.failedKey),
         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
@@ -330,9 +319,16 @@ class SymbolsScreenState extends State<SymbolsScreen> {
           children: [
             Icon(Icons.cloud_off_rounded, size: 40, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: 12),
-            Text(l10n.symbolsLoadFailed, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: () => unawaited(_controller.refresh()), child: Text(l10n.commonRetry)),
+            Text(
+              online ? l10n.symbolsLoadFailed : l10n.needsConnection,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+            // Offline there is nothing to retry: the board loads once the connection is back.
+            if (online) ...[
+              const SizedBox(height: 16),
+              OutlinedButton(onPressed: () => unawaited(_controller.refresh()), child: Text(l10n.commonRetry)),
+            ],
           ],
         ),
       ));
@@ -356,7 +352,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
           masteredFraction: counts.masteredFraction,
           started: deckSize > 0,
           canStart: idle,
-          countsRefreshing: _afterLesson != null,
+          countsRefreshing: beforeStart != null,
           newLessonSize: counts.newCards.isEmpty ? symbolNewLessonSize : counts.newCards.length,
           learnSubtitle: counts.newCards.isEmpty ? l10n.symbolsNewAllInDeck : deck?.name,
           practiceSubtitle:
@@ -388,7 +384,7 @@ class SymbolsScreenState extends State<SymbolsScreen> {
         distribution: symbolLeitnerDistribution(picked),
         userId: _user?.id ?? 0,
         onBinTap: idle ? _openBin : null,
-        countsRefreshing: _afterLesson != null,
+        countsRefreshing: reloadsAfterLesson,
       ),
       footer: const [SizedBox(height: LearnHubLayout.bottomGap)],
     );

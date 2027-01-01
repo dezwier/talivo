@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_ui/lfd_ui.dart';
@@ -12,6 +14,7 @@ import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
@@ -19,6 +22,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/lesson_repor
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
 import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
@@ -37,7 +41,9 @@ import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_fli
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_draw_exercise_widget.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_lesson_view.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/lesson/symbol_match_exercise_widget.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations_en.dart';
 
+import '../../support/fake_connectivity.dart';
 import '../../support/pump_app.dart';
 import '../course/course_fakes.dart' show mockAudioPlayerChannels;
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_board_tile.dart';
@@ -50,9 +56,13 @@ class _Api implements CourseTransport {
   Map<String, dynamic>? board;
   int boardGets = 0;
 
+  /// While set, every request waits for it.
+  Completer<void>? hanging;
+
   @override
   Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async {
     boardGets++;
+    await hanging?.future;
     return board ?? (throw NetworkException('offline'));
   }
 
@@ -123,6 +133,7 @@ class _FakeSymbols implements SymbolsService {
 
 void main() {
   late AuthProvider auth;
+  late FakeConnectivity connectivity;
   late List<PendingLesson> sent;
   late SymbolAudioService realAudio;
   late FakeSymbolAudio audio;
@@ -133,6 +144,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     SymbolsView.instance.value = SymbolsViewMode.both;
     LessonOutboxStore.debugReset();
+    connectivity = FakeConnectivity();
     auth = AuthProvider()
       ..debugSetCurrentUserForTest(User(
         id: 7,
@@ -154,6 +166,7 @@ void main() {
 
   tearDown(() {
     auth.dispose();
+    connectivity.dispose();
     LessonService.send = originalSend;
     AnswerSounds.debugOnPlay = null;
     SymbolAudioService.instance = realAudio;
@@ -167,7 +180,10 @@ void main() {
     await pumpLocalizedApp(
       tester,
       screen,
-      providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+      ],
       size: const Size(420, 1200),
     );
     await tester.pumpAndSettle();
@@ -473,6 +489,131 @@ void main() {
       expect(sent, hasLength(2));
       expect(api.boardGets, 3);
       expect(offered(tester), (0, 0, 2));
+    });
+
+    final l10n = AppLocalizationsEn();
+    final failed = byKey(SymbolsScreen.failedKey);
+
+    /// For a hub that pulses, which never settles.
+    Future<void> pumpFrames(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    testWidgets('offline: the note shows, and New, Review and Practice start', (tester) async {
+      connectivity.online = false;
+      LessonService.send = (_) async => throw NetworkException('offline');
+      await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _boardJson());
+      await pump(tester, SymbolsScreen(service: SymbolsService(transport: _Api())));
+      expect(find.text(l10n.offlineNote), findsOneWidget);
+      await doLesson(tester, () => learn(tester));
+      await doLesson(tester, () => review(tester));
+      await doLesson(
+          tester, tester.widget<LearnHubSessionCards>(find.byType(LearnHubSessionCards)).onPractice!);
+      expect(await LessonOutboxStore.pending(), hasLength(3));
+    });
+
+    testWidgets('the connection comes back: the board is fetched once; not during a lesson or off the tab',
+        (tester) async {
+      connectivity.online = false;
+      await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _boardJson());
+      final api = _Api();
+      final service = SymbolsService(transport: api);
+      await pump(tester, SymbolsScreen(service: service));
+      expect(api.boardGets, 1);
+      api.board = _boardJson(learned: true);
+      connectivity.online = true;
+      await letItRecord(tester);
+      expect(api.boardGets, 2);
+      expect(offered(tester), (0, 1, 1));
+      expect(find.text(l10n.offlineNote), findsNothing);
+      connectivity.online = true; // told again, online all along
+      await letItRecord(tester);
+      expect(api.boardGets, 2);
+
+      Future<void> offAndOn() async {
+        connectivity.online = false;
+        await tester.pumpAndSettle();
+        connectivity.online = true;
+        await letItRecord(tester);
+        expect(api.boardGets, 2);
+      }
+
+      review(tester);
+      await tester.pumpAndSettle();
+      await offAndOn();
+      await tester.widget<SymbolLessonView>(find.byType(SymbolLessonView)).controller.leave(save: false);
+      await pump(tester, SymbolsScreen(service: service, isCurrentTab: false));
+      await offAndOn();
+    });
+
+    testWidgets('offline with nothing kept: it needs a connection, also while a request hangs; once back it loads',
+        (tester) async {
+      final api = _Api()..hanging = Completer<void>();
+      await pumpLocalizedApp(tester, SymbolsScreen(service: SymbolsService(transport: api)), providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+      ]);
+      await pumpFrames(tester);
+      final skeleton = byKey(LearnHubLoadingPlaceholder.keyName);
+      expect(skeleton, findsOneWidget);
+      connectivity.online = false;
+      await tester.pump();
+      expect(skeleton, findsNothing);
+      expect(find.text(l10n.offlineNote), findsOneWidget);
+      expect(find.descendant(of: failed, matching: find.text(l10n.needsConnection)), findsOneWidget);
+      api.hanging!.complete();
+      api.hanging = null;
+      await letItRecord(tester);
+      expect(find.descendant(of: failed, matching: find.text(l10n.needsConnection)), findsOneWidget);
+      expect(find.text(l10n.commonRetry), findsNothing);
+
+      api.board = _boardJson();
+      connectivity.online = true;
+      await letItRecord(tester);
+      expect(failed, findsNothing);
+      expect(offered(tester), (1, 1, 0));
+    });
+
+    testWidgets('the send of a lesson hangs: the next one starts at once from the board with that lesson in it',
+        (tester) async {
+      final hanging = Completer<void>();
+      LessonService.send = (lesson) async {
+        await hanging.future;
+        sent.add(lesson);
+      };
+      final api = _Api()..board = _boardJson();
+      await pump(tester, SymbolsScreen(service: SymbolsService(transport: api)));
+      learn(tester);
+      await tester.pumpAndSettle();
+      final first = tester.widget<SymbolLessonView>(find.byType(SymbolLessonView));
+      for (final exercise in first.controller.exercises) {
+        first.controller.completeExerciseTracking(exercise, ExerciseOutcome.succeeded);
+      }
+      first.onFinish();
+      first.onReportDone();
+      await pumpFrames(tester);
+      expect(offered(tester), (0, 1, 1));
+
+      review(tester);
+      await pumpFrames(tester);
+      Set<String> asked() => {
+            for (final exercise
+                in tester.widget<SymbolLessonView>(find.byType(SymbolLessonView)).controller.exercises)
+              exercise.symbolTask!.card.key,
+          };
+      expect(asked(), {'h.i'});
+      expect(sent, isEmpty);
+      expect(api.boardGets, 1);
+
+      // The board that comes during the lesson leaves it as it is.
+      api.board = _boardJson(learned: true);
+      hanging.complete();
+      await letItRecord(tester);
+      expect(api.boardGets, 2);
+      expect(asked(), {'h.i'});
     });
   });
 

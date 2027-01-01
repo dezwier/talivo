@@ -2,11 +2,14 @@ import 'package:archipelago/src/features/course/presentation/controllers/course_
 import 'package:archipelago/src/features/course/presentation/widgets/course_reset_row.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_connectivity.dart';
 import 'course_fakes.dart';
 
 PendingLesson _lesson(String id, {List<int> cards = const [], bool words = false, int userId = 7}) => PendingLesson(
@@ -36,6 +39,7 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
   late FakeCourseService service;
   late CourseResetSignal signal;
+  late FakeConnectivity connectivity;
   var fired = 0;
 
   setUp(() {
@@ -45,6 +49,8 @@ void main() {
       FakeCourseService.pair('en', 'it'): courseBoard([courseStep(1), courseStep(2)]),
     });
     signal = CourseResetSignal.forTest();
+    connectivity = FakeConnectivity();
+    addTearDown(connectivity.dispose);
     fired = 0;
     signal.addListener(() => fired++);
   });
@@ -53,17 +59,20 @@ void main() {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: CourseResetRow(
-          userId: 7,
-          nativeLanguageCode: 'en',
-          learningLanguageCode: learning,
-          service: service,
-          signal: signal,
+    await tester.pumpWidget(ChangeNotifierProvider<ConnectivityProvider>.value(
+      value: connectivity,
+      child: MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CourseResetRow(
+            userId: 7,
+            nativeLanguageCode: 'en',
+            learningLanguageCode: learning,
+            service: service,
+            signal: signal,
+          ),
         ),
       ),
     ));
@@ -145,5 +154,28 @@ void main() {
   testWidgets('no learning language: no row', (tester) async {
     await pumpRow(tester, learning: null);
     expect(find.text('Reset course'), findsNothing);
+  });
+
+  testWidgets('offline the row is off and says it needs a connection; back online it works', (tester) async {
+    for (final (newCourse, action) in [(null, 'Reset'), (2, 'Start')]) {
+      service.newCourse = newCourse;
+      connectivity.online = true;
+      await tester.pumpWidget(const SizedBox());
+      await pumpRow(tester);
+      await tester.pumpAndSettle();
+      final button = find.ancestor(of: find.text(action), matching: find.bySubtype<ButtonStyleButton>());
+      bool enabled() => tester.widget<ButtonStyleButton>(button).onPressed != null;
+      expect(enabled(), isTrue);
+      expect(find.text('Needs a connection'), findsNothing);
+
+      connectivity.online = false;
+      await tester.pump();
+      expect(enabled(), isFalse);
+      expect(find.text('Needs a connection'), findsOneWidget);
+
+      connectivity.online = true;
+      await tester.pump();
+      expect(enabled(), isTrue);
+    }
   });
 }

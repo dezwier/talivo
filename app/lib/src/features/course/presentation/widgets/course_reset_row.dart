@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lfd_settings/lfd_settings.dart';
+import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_restart_helper.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
@@ -15,6 +17,7 @@ import 'package:archipelago/src/utils/language_display_name.dart';
 /// current language pair starts over (the cards stay), the Course board loads again, and answers
 /// still waiting on the device for that board's cards are dropped so they cannot bring it back.
 /// While a newer version of the course is ready, the row is "New course available" and starts that.
+/// Without a connection it is off and says it needs one.
 class CourseResetRow extends StatefulWidget {
   const CourseResetRow({
     super.key,
@@ -151,19 +154,25 @@ class _CourseResetRowState extends State<CourseResetRow> {
     }
     final l10n = AppLocalizations.of(context)!;
     final error = Theme.of(context).colorScheme.error;
+    final online = context.watch<ConnectivityProvider>().isOnline;
+    final onPressed = _busy || !online ? null : () => _reset(native, learning);
     return SettingsFormStyles.settingsRow(
       context: context,
       label: _hasNew ? l10n.newCourseSettingsLabel : l10n.settingsCourseResetLabel,
-      description: _hasNew ? l10n.newCourseSettingsDescription : l10n.settingsCourseResetDescription,
+      description: !online
+          ? l10n.needsConnection
+          : _hasNew
+              ? l10n.newCourseSettingsDescription
+              : l10n.settingsCourseResetDescription,
       control: Align(
         alignment: Alignment.centerRight,
         child: _hasNew
             ? FilledButton(
-                onPressed: _busy ? null : () => _reset(native, learning),
+                onPressed: onPressed,
                 child: Text(l10n.newCourseSettingsStart),
               )
             : OutlinedButton(
-          onPressed: _busy ? null : () => _reset(native, learning),
+          onPressed: onPressed,
           style: OutlinedButton.styleFrom(
             foregroundColor: error,
             side: BorderSide(color: error.withValues(alpha: 0.6)),

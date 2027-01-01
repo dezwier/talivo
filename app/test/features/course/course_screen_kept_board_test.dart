@@ -4,6 +4,7 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_strip.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/lesson/course_lesson_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
@@ -11,16 +12,20 @@ import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_sounds/lfd_sounds.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_connectivity.dart';
 import '../../support/pump_app.dart';
 import 'course_fakes.dart';
 import 'theory_card_fixtures.dart';
@@ -101,6 +106,7 @@ Map<String, dynamic> _boardJson({bool learned = false, bool reviewed = false}) =
 
 void main() {
   late AuthProvider auth;
+  late FakeConnectivity connectivity;
   late List<PendingLesson> sent;
 
   final originalSend = LessonService.send;
@@ -108,6 +114,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     LessonOutboxStore.debugReset();
+    connectivity = FakeConnectivity();
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     sent = [];
     LessonService.send = (lesson) async => sent.add(lesson);
@@ -116,6 +123,7 @@ void main() {
   });
   tearDown(() {
     auth.dispose();
+    connectivity.dispose();
     LessonService.send = originalSend;
     AnswerSounds.debugOnPlay = null;
   });
@@ -125,7 +133,10 @@ void main() {
     await pumpLocalizedApp(
       tester,
       CourseScreen(isCurrentTab: isCurrentTab, service: service),
-      providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+      ],
       size: const Size(420, 1600),
     );
     await tester.pumpAndSettle();
@@ -316,5 +327,236 @@ void main() {
     await open(2, 12);
     expect(find.byType(TheoryFlipCard), findsNothing);
     expect(failed, findsOneWidget);
+  });
+
+  group('the connection', () {
+    final l10n = AppLocalizationsEn();
+    final failed = find.byKey(const ValueKey<String>(CourseScreen.failedKey));
+
+    /// For a hub whose counts pulse, which never settles.
+    Future<void> pumpFrames(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    testWidgets('offline with a kept board: the note shows, and New, Review and Practice start', (tester) async {
+      connectivity.online = false;
+      await ApiResponseCache.instance.set('course_board_en_it', 7, _boardJson(learned: true));
+      await keepCards([12, 21]);
+      await pumpScreen(tester, CourseService(transport: _Api()));
+      expect(find.text(l10n.offlineNote), findsOneWidget);
+      final practice = find.byKey(const ValueKey<String>(CoursePathStrip.practiceCellKey));
+      for (final start in [_reviewMini, practice]) {
+        await tapAndSettle(tester, start);
+        expect(find.byType(ExerciseCarouselWidget), findsOneWidget);
+        await tapAndSettle(tester, find.byTooltip('Dismiss lesson'));
+        expect(find.byType(ExerciseCarouselWidget), findsNothing);
+      }
+
+      await tester.pumpWidget(const SizedBox());
+      await ApiResponseCache.instance.set('course_board_en_it', 7, _boardJson());
+      await pumpScreen(tester, CourseService(transport: _Api()));
+      await tapAndSettle(tester, _learnStart);
+      expect(find.byType(ExerciseCarouselWidget), findsOneWidget);
+    });
+
+    testWidgets('a start without kept cards: offline it needs a connection, online it did not load', (tester) async {
+      await ApiResponseCache.instance.set('course_board_en_it', 7, _boardJson());
+      await pumpScreen(tester, CourseService(transport: _Api()));
+      expect(find.text(l10n.offlineNote), findsNothing);
+      await tapAndSettle(tester, _learnStart);
+      expect(find.text(l10n.courseLessonLoadFailed), findsOneWidget);
+      expect(find.text(l10n.needsConnection), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      connectivity.online = false;
+      await pumpScreen(tester, CourseService(transport: _Api()));
+      await tapAndSettle(tester, _learnStart);
+      expect(find.text(l10n.needsConnection), findsOneWidget);
+      expect(find.text(l10n.courseLessonLoadFailed), findsNothing);
+      expect(find.byType(ExerciseCarouselWidget), findsNothing);
+    });
+
+    testWidgets('it comes back: the lesson that waits goes out first, then the board is fetched, once', (tester) async {
+      connectivity.online = false;
+      LessonService.send = (_) async => throw NetworkException('offline');
+      await ApiResponseCache.instance.set('course_board_en_it', 7, _boardJson());
+      await keepCards([12, 21]);
+      final api = _Api();
+      await pumpScreen(tester, CourseService(transport: api));
+      await tapAndSettle(tester, _learnStart);
+      await finishLesson(tester, discover: true);
+      expect(api.boardGets, 1, reason: 'the load at the start; none while the lesson waits');
+
+      api.board = _boardJson(learned: true, reviewed: true);
+      LessonService.send = (lesson) async {
+        expect(api.boardGets, 1);
+        sent.add(lesson);
+      };
+      connectivity.online = true;
+      await letItRecord(tester);
+      expect(sent, hasLength(1));
+      expect(api.boardGets, 2);
+      expect(offered(tester), 'new [], deck [12, 21], due 0');
+      expect(find.text(l10n.offlineNote), findsNothing);
+
+      connectivity.online = true; // told again, online all along
+      await letItRecord(tester);
+      expect(api.boardGets, 2);
+    });
+
+    testWidgets('it comes back during a lesson, or with another tab shown: no fetch', (tester) async {
+      final api = _Api()..board = _boardJson();
+      final service = CourseService(transport: api);
+      Future<void> offAndOn() async {
+        connectivity.online = false;
+        await tester.pumpAndSettle();
+        connectivity.online = true;
+        await letItRecord(tester);
+      }
+
+      await pumpScreen(tester, service);
+      await tapAndSettle(tester, _learnStart);
+      await offAndOn();
+      expect(api.boardGets, 1);
+      await tapAndSettle(tester, find.byTooltip('Dismiss lesson'));
+      await pumpScreen(tester, service, isCurrentTab: false);
+      await offAndOn();
+      expect(api.boardGets, 1);
+    });
+
+    testWidgets('offline with nothing kept: it needs a connection; once back the board loads by itself',
+        (tester) async {
+      connectivity.online = false;
+      final api = _Api();
+      await pumpScreen(tester, CourseService(transport: api));
+      expect(find.text(l10n.offlineNote), findsOneWidget);
+      expect(find.descendant(of: failed, matching: find.text(l10n.needsConnection)), findsOneWidget);
+      expect(find.text(l10n.commonRetry), findsNothing);
+
+      api.board = _boardJson();
+      connectivity.online = true;
+      await letItRecord(tester);
+      expect(failed, findsNothing);
+      expect(offered(tester), 'new [21], deck [12], due 1');
+    });
+
+    testWidgets('lost while the first board loads: no skeleton until the request gives up', (tester) async {
+      final api = _Api()..hanging = Completer<void>();
+      await pumpLocalizedApp(
+        tester,
+        CourseScreen(service: CourseService(transport: api)),
+        providers: [
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+        ],
+      );
+      await pumpFrames(tester);
+      final skeleton = find.byKey(const ValueKey<String>(LearnHubLoadingPlaceholder.keyName));
+      expect(skeleton, findsOneWidget);
+      connectivity.online = false;
+      await tester.pump();
+      expect(skeleton, findsNothing);
+      expect(find.text(l10n.needsConnection), findsOneWidget);
+    });
+
+    testWidgets('the send of a lesson hangs: the next one starts at once from the board with that lesson in it',
+        (tester) async {
+      final hanging = Completer<void>();
+      LessonService.send = (lesson) async {
+        await hanging.future;
+        sent.add(lesson);
+      };
+      final api = _Api()..board = _boardJson();
+      await pumpScreen(tester, CourseService(transport: api));
+      await tapAndSettle(tester, _learnStart);
+      await tapAndSettle(tester, find.text('Next'));
+      await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+      await tapAndSettle(tester, find.text('Next'));
+      await tester.tap(find.text('Finish lesson'));
+      await pumpFrames(tester);
+      expect(find.byKey(const ValueKey<String>(CourseScreen.lessonKey)), findsNothing);
+      expect(offered(tester), 'new [], deck [12, 21], due 1');
+
+      await tester.tap(_reviewMini);
+      await pumpFrames(tester);
+      List<int?> asked() => [
+            for (final exercise
+                in tester.widget<CourseLessonView>(find.byType(CourseLessonView)).controller.exercises)
+              exercise.theoryCard?.id,
+          ];
+      expect(asked(), [12]);
+      expect(sent, isEmpty);
+      expect(api.boardGets, 1);
+
+      // The board that comes during the lesson leaves it as it is.
+      api.board = _boardJson(learned: true);
+      hanging.complete();
+      await letItRecord(tester);
+      expect(api.boardGets, 2);
+      expect(asked(), [12]);
+      api.board = _boardJson(learned: true, reviewed: true);
+      await finishLesson(tester, discover: false);
+      expect(sent, hasLength(2));
+      expect(api.boardGets, 3);
+      expect(offered(tester), 'new [], deck [12, 21], due 0');
+    });
+
+    testWidgets('two lessons end while the first hangs: the board is fetched once for both', (tester) async {
+      final hanging = Completer<void>();
+      LessonService.send = (lesson) async {
+        await hanging.future;
+        sent.add(lesson);
+      };
+      final api = _Api()..board = _boardJson();
+      await pumpScreen(tester, CourseService(transport: api));
+      for (final (start, discover) in [(_learnStart, true), (_reviewMini, false)]) {
+        await tester.tap(start);
+        await pumpFrames(tester);
+        for (final step in [
+          if (discover) find.text('Next'),
+          find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))),
+          find.text('Next'),
+          find.text('Finish lesson'),
+        ]) {
+          await tester.tap(step);
+          await pumpFrames(tester);
+        }
+      }
+      expect(offered(tester), 'new [], deck [12, 21], due 0');
+      expect(api.boardGets, 1);
+
+      api.board = _boardJson(learned: true, reviewed: true);
+      hanging.complete();
+      await letItRecord(tester);
+      expect(sent, hasLength(2));
+      expect(api.boardGets, 2);
+    });
+
+    testWidgets('no board on the device after a lesson: the next one waits for the API\'s', (tester) async {
+      final hanging = Completer<void>();
+      LessonService.send = (_) => hanging.future;
+      final service = FakeCourseService(
+        boards: {
+          'en-it': courseBoard([courseStep(21), courseStep(12, inDeck: true, bin: 2, due: true)]),
+        },
+        cards: {21: ruleFirstCard(id: 21), 12: questionFirstCard()},
+      );
+      await pumpScreen(tester, service);
+      await tapAndSettle(tester, _learnStart);
+      await tapAndSettle(tester, find.text('Next'));
+      await tapAndSettle(tester, find.byTooltip('Dismiss lesson'));
+      await tester.tap(find.text('Save Progress'));
+      await pumpFrames(tester);
+      await tester.tap(_reviewMini);
+      await pumpFrames(tester);
+      expect(find.byType(ExerciseCarouselWidget), findsNothing);
+      hanging.complete();
+      await letItRecord(tester);
+      expect(service.boardCalls, hasLength(2));
+      expect(find.byType(ExerciseCarouselWidget), findsOneWidget);
+    });
   });
 }
