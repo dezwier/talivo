@@ -31,8 +31,10 @@ extension _LearnScreenStateBootstrapCoordinator on LearnScreenState {
     if (!mounted) return;
     final unknown = topicsProvider.topics.isEmpty &&
         (!_connectivityProviderRef.isOnline || topicsProvider.errorMessage != null);
-    _controller.filtersUnknown = unknown;
-    _controller.filtersReady = !unknown;
+    _mutateState(() {
+      _controller.filtersUnknown = unknown;
+      _controller.filtersReady = !unknown;
+    });
     if (_leitnerWaitsForFilters) {
       _leitnerWaitsForFilters = false;
       unawaited(_loadLeitnerDistribution());

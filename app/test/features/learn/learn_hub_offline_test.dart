@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -80,15 +81,19 @@ void main() {
   /// The bodies of the packs asked for, oldest first.
   late List<Map<String, dynamic>> asked;
   late _Connectivity connectivity;
+  late Directory cacheRoot;
 
   List<Object?> askedModes() => [for (final body in asked) body['card_mode']];
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    cacheRoot = Directory.systemTemp.createTempSync('learn_hub_offline');
+    ApiResponseCache.debugUseDirectory(cacheRoot);
     mockAudioPlayerChannels();
     api.reset();
     asked = [];
     LearnService.post = (path, body) async {
+      await api.hanging?.future;
       if (api.offline) throw NetworkException('offline');
       if (path == '/lessons/generate') {
         asked.add(body);
@@ -112,6 +117,7 @@ void main() {
   });
 
   tearDown(() {
+    if (cacheRoot.existsSync()) cacheRoot.deleteSync(recursive: true);
     LearnService.post = originalPost;
     LessonService.send = originalSend;
   });
@@ -131,15 +137,25 @@ void main() {
   Future<void> keepPack(LessonPack pack, {String learning = 'it'}) =>
       LessonPackStore.write(userId: 7, kind: CardKind.words, native: 'en', learning: learning, pack: pack);
 
-  Future<void> seedLeitner({int due = 0, int newCards = 0}) => ApiResponseCache.instance.set(
-        'leitner_words_en_it',
+  Future<void> seedLeitner({int due = 0, int newCards = 0, String learning = 'it'}) => ApiResponseCache.instance.set(
+        'leitner_words_en_$learning',
         7,
         LeitnerDistribution(
-          languageCode: 'it',
+          languageCode: learning,
           distribution: [LeitnerBinData(bin: 1, count: due + 3, countDue: due, countNotDue: 3)],
           newConceptsCount: newCards,
         ).toJson(),
       );
+
+  /// The one script of [learning], on the device for longer than it is used without asking again.
+  Future<void> seedOldScripts(String learning) async {
+    final name = 'filter_lang_scripts_v3_$learning';
+    await ApiResponseCache.instance.set(name, 0, jsonEncode([{'script_code': 'latn'}]));
+    final file = File('${cacheRoot.path}/0/$name.json');
+    final entry = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    entry['ts'] = DateTime.now().subtract(const Duration(days: 3)).toIso8601String();
+    file.writeAsStringSync(jsonEncode(entry));
+  }
 
   /// A cold start of the hub, [packs] and (with [deckKept]) the deck on the device. [online] is what
   /// the phone says; [reachable] (null: the same) whether requests get through.
@@ -426,6 +442,76 @@ void main() {
       expect(find.text('Failed to load new cards'), findsNothing);
       await start(tester, practiceKey);
       expect(find.byType(LearnLessonView), findsOneWidget);
+      await close(tester);
+    });
+  });
+
+  group('the phone says online, but requests hang', () {
+    void hang() {
+      final gate = api.hanging = Completer<void>();
+      LessonService.send = (_) => gate.future;
+    }
+
+    /// The requests answer after all.
+    Future<void> release(WidgetTester tester) async {
+      api.hanging!.complete();
+      api.hanging = null;
+      await pumpHubFrames(tester);
+      await pumpHubFrames(tester);
+    }
+
+    void dueOnline(int due) => api.bins = {
+          'distribution': [
+            {'bin': 1, 'count': due + 3, 'count_due': due, 'count_not_due': 3},
+          ],
+        };
+
+    testWidgets('the kept bins show at once, and the fresh ones replace them', (tester) async {
+      await seedLeitner(due: 12);
+      dueOnline(7);
+      hang();
+      await pumpHub(tester, online: true);
+      expect(find.text('Review 12 cards'), findsOneWidget);
+      expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
+      expect(find.text('Offline'), findsNothing);
+      // Which filters are in use is not known yet: nothing to start, so nothing fetched for others.
+      expect(tester.widget<InkWell>(find.byKey(reviewStartKey)).onTap, isNull);
+
+      await release(tester);
+      expect(find.text('Review 7 cards'), findsOneWidget);
+      expect(tester.widget<InkWell>(find.byKey(reviewStartKey)).onTap, isNotNull);
+      await close(tester);
+    });
+
+    testWidgets('kept Practice starts, also with scripts of days ago', (tester) async {
+      await seedLeitner(due: 12, learning: 'bs');
+      await seedOldScripts('bs');
+      hang();
+      await pumpHub(tester,
+          online: true, learning: 'bs', packs: (scope) => [packOf('practice', scope: scope)]);
+      expect(find.text('Review 12 cards'), findsOneWidget);
+      await start(tester, practiceKey);
+      expect(lesson(tester).cardMode, 'practice');
+      await release(tester);
+      await close(tester);
+    });
+
+    testWidgets('a second lesson does not wait for the sync of the first, and its end is synced too',
+        (tester) async {
+      dueOnline(30);
+      await pumpHub(tester, online: true);
+      await start(tester, reviewStartKey);
+      hang();
+      await doWholeLesson(tester);
+      await start(tester, practiceKey);
+      expect(lesson(tester).cardMode, 'practice');
+      await doWholeLesson(tester);
+
+      api.requests.clear();
+      await release(tester);
+      expect(await LessonOutboxStore.pending(), isEmpty);
+      expect(
+          api.requests.where((request) => request.url.path.endsWith('/leitner-distribution')), hasLength(2));
       await close(tester);
     });
   });

@@ -26,21 +26,22 @@ extension _LearnScreenStateLeitner on LearnScreenState {
       return;
     }
 
-    // Keeps the loading state: the load once the filters are in shows the bins.
-    if (!_controller.filtersReady && !_controller.filtersUnknown) {
-      _leitnerWaitsForFilters = true;
-      return;
-    }
-
     final userId = user.id;
     final name = 'leitner_${_controller.kind.name}_${user.langNative}_$learningLanguage';
     final old = _leitnerDistribution;
     if (old == null) {
-      if (_usesKept) {
-        _showLeitner(await _keptLeitner(name, userId), userId: userId, isFresh: false);
-      } else {
-        _mutateState(() => _isLoadingLeitner = true);
+      // The kept bins at once, whatever the request does; it replaces them when it answers.
+      if (!_usesKept) _mutateState(() => _isLoadingLeitner = true);
+      final kept = await _keptLeitner(name, userId);
+      if (kept != null || (_usesKept && _filtersSettled)) {
+        _showLeitner(kept, userId: userId, isFresh: false);
       }
+    }
+
+    // The load once the filters are in goes on from here.
+    if (!_filtersSettled) {
+      _leitnerWaitsForFilters = true;
+      return;
     }
 
     final loaded = _controller.filtersReady ? await _requestLeitner(userId, learningLanguage, name) : null;
@@ -57,7 +58,7 @@ extension _LearnScreenStateLeitner on LearnScreenState {
     final isCurrent = _controller.currentUser?.id == userId;
     _mutateState(() {
       _leitnerDistribution = isCurrent ? distribution : null;
-      _leitnerLoadFailed = isCurrent && !isFresh;
+      _leitnerIsKept = isCurrent && !isFresh;
       _isLoadingLeitner = false;
     });
     _maybeSignalInitialPageReady();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -16,6 +17,9 @@ class MockApi {
 
   /// No connection: every request fails.
   bool offline = false;
+
+  /// A connection on which requests hang: none answers before this completes.
+  Completer<void>? hanging;
 
   /// The cards every `POST /dictionary` answers with.
   List<Map<String, dynamic>> dictionaryItems = [];
@@ -75,6 +79,7 @@ class MockApi {
   void reset() {
     requests.clear();
     offline = false;
+    hanging = null;
     dictionaryItems = [];
     lessonConcept = null;
     decks = [];
@@ -88,6 +93,7 @@ class MockApi {
 
   Future<http.Response> _answer(http.Request request) async {
     requests.add(request);
+    await hanging?.future;
     if (offline) throw http.ClientException('offline');
     final path = request.url.path;
     final Object? body;

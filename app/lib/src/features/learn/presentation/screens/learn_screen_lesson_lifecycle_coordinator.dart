@@ -10,7 +10,7 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
 
   void _handleReportCardDone() {
     // Return to the cards hub immediately. Lesson sync and hub refresh keep
-    // running in the background; starting another lesson still awaits them.
+    // running in the background; only a lesson that must be fetched awaits them.
     _controller.dismissReportCard();
     unawaited(_refreshAfterLessonSync());
     if (mounted) _mutateState(() {});
@@ -18,9 +18,9 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
 
   /// Refresh all Learn-tab data that depends on lesson sync results.
   Future<void> _refreshAfterLessonSync() async {
-    if (_postLessonSyncInFlight != null) {
+    // Of the lesson before: that refresh may not count this one.
+    while (_postLessonSyncInFlight != null) {
       await _postLessonSyncInFlight;
-      return;
     }
     final completer = Completer<void>();
     _postLessonSyncInFlight = completer.future;

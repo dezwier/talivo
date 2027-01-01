@@ -57,8 +57,8 @@ class LessonStartWidget extends StatefulWidget {
   final int? intervalStartHours;
   final bool isOnline;
 
-  /// The counts could not be loaded, also when the phone says it [isOnline]: what is kept on the
-  /// device counts too. Always so without a connection.
+  /// The counts could not be loaded, or not yet, also when the phone says it [isOnline]: what is
+  /// kept on the device counts too. Always so without a connection.
   final bool usesKept;
 
   /// How many cards the lessons kept on the device for a card mode have: without a connection
@@ -125,8 +125,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     required Future<void> Function() action,
   }) async {
     final requestToken = ++_startScenarioRequestToken;
-    final lessonReady = !widget.sessionStatsRefreshing &&
-        (widget.isLessonReady?.call(scenario) ?? true);
+    final lessonReady = widget.isLessonReady?.call(scenario) ?? true;
     Timer? spinnerDelay;
     if (!lessonReady) {
       setState(() => _startingScenario = scenario);

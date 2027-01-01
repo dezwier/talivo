@@ -132,7 +132,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('cards changed: no pack is fetched until the next moment, then New and Practice', (tester) async {
+  testWidgets('cards changed: no pack is fetched until the next moment, then all three', (tester) async {
     final harness = await open(tester);
     harness.userCardsRefresh.request(userId: 7);
     await pumpHubFrames(tester);
@@ -140,7 +140,7 @@ void main() {
 
     backInTheApp(tester);
     await pumpHubFrames(tester);
-    expect(asked, ['new', 'practice']);
+    expect(asked, ['learned', 'new', 'practice']);
     await close(tester);
   });
 
@@ -168,14 +168,14 @@ void main() {
       ],
       savedAt: DateTime.now(),
     ));
-    harness.userCardsRefresh.request(userId: 7); // the New and Practice packs are out of date
+    harness.userCardsRefresh.request(userId: 7); // the packs are out of date
     await pumpHubFrames(tester);
     expect(asked, isEmpty);
 
     LessonService.send = (_) async => asked.add('sent');
     connectivity.online = true;
     await pumpHubFrames(tester);
-    expect(asked, ['sent', 'new', 'practice']);
+    expect(asked, ['sent', 'learned', 'new', 'practice']);
     await close(tester);
   });
 
@@ -209,7 +209,7 @@ void main() {
 
     tester.widget<LessonReportCardWidget>(find.byType(LessonReportCardWidget)).onDone();
     await pumpHubFrames(tester);
-    expect(asked, ['new', 'practice']);
+    expect(asked, ['learned', 'new', 'practice']);
     await close(tester);
   });
 

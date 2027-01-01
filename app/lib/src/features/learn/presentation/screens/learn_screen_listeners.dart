@@ -74,7 +74,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
       if (mounted) {
         _mutateState(() {
           _leitnerDistribution = null;
-          _leitnerLoadFailed = false;
+          _leitnerIsKept = false;
           _isLoadingLeitner = false;
           _isInitializingController = false;
         });
@@ -217,15 +217,20 @@ extension _LearnScreenStateListeners on LearnScreenState {
       }
       return;
     }
-    final scripts = await FilterSheetResourceCache.instance.loadLanguageScripts(
-      learningLanguage,
-      online: _connectivityProviderRef.isOnline,
-    );
-    if (!mounted) return;
-    _mutateState(() {
-      _learningScriptOptions = scripts;
-    });
-    unawaited(_clampLearningScriptCodesAfterScriptsLoaded());
+    void show(List<Map<String, dynamic>> scripts) {
+      if (!mounted || _controller.learningLanguage != learningLanguage) return;
+      _mutateState(() => _learningScriptOptions = scripts);
+      unawaited(_clampLearningScriptCodesAfterScriptsLoaded());
+    }
+
+    // Kept ones of any age will do until the API answers: the hub does not wait for it then.
+    final cache = FilterSheetResourceCache.instance;
+    final kept = await cache.readLanguageScriptsFromDisk(learningLanguage, ttl: null) ?? const [];
+    if (kept.isNotEmpty) show(kept);
+    final loading = cache
+        .loadLanguageScripts(learningLanguage, online: _connectivityProviderRef.isOnline)
+        .then(show);
+    if (kept.isEmpty) await loading;
   }
 
   Future<void> _tryHandleSingleConceptLessonRequest() async {
