@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/presentation/controllers/kept_board_controller.dart';
+import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
+import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
@@ -48,6 +52,25 @@ class SymbolsController extends KeptBoardController<SymbolBoard> {
     if (setEquals(next, _deckKeys)) return;
     _deckKeys = next;
     notifyListeners();
+  }
+
+  /// The board whose lessons were last fetched for.
+  SymbolBoard? _keptAheadOf;
+
+  /// Fetches ahead what the next lessons of the picked decks need from the network, once for each
+  /// board that came from the API: the sounds, and the handwriting model where symbols are drawn.
+  void keepLessonsAhead() {
+    final (board, user, native, learning) = (this.board, userId, nativeLanguage, learningLanguage);
+    if (board == null || user == null || !boardIsFresh || identical(board, _keptAheadOf)) return;
+    _keptAheadOf = board;
+    unawaited(SymbolAudioService.instance.keepAhead(
+      counts,
+      learningLanguage: board.learningLanguage,
+      wanted: () => isCurrent(user, native, learning),
+    ));
+    if (board.symbols.any((card) => !card.traceOnly)) {
+      MlKitHandwritingReader.instance.prepare(board.learningLanguage).ignore();
+    }
   }
 
   @override

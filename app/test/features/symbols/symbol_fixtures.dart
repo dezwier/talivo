@@ -1,6 +1,8 @@
 import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
+import 'package:archipelago/src/features/symbols/data/symbol_audio_service.dart';
 import 'package:archipelago/src/features/symbols/domain/ink.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
+import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
 
 SymbolCard kana(
   String key,
@@ -64,6 +66,26 @@ SymbolBoard board({Set<String> learned = const {}, Set<String> due = const {}, i
   ]);
 }
 
+/// Has every sound, without a player or a connection; [ahead] says what it was asked to fetch ahead.
+class FakeSymbolAudio implements SymbolAudioService {
+  final ahead = <({List<String> keys, String language, bool Function()? wanted})>[];
+
+  @override
+  Future<void> play(SymbolCard card, {required String learningLanguage}) async {}
+
+  @override
+  Future<void> keepAhead(
+    SymbolLessonCounts counts, {
+    required String learningLanguage,
+    bool Function()? wanted,
+  }) async =>
+      ahead.add((
+        keys: [for (final card in symbolsToHearNext(counts)) card.key],
+        language: learningLanguage,
+        wanted: wanted,
+      ));
+}
+
 /// A reader that reads every drawing as [reads] (null: it cannot read).
 class FakeReader implements HandwritingReader {
   FakeReader(this.reads);
@@ -71,8 +93,14 @@ class FakeReader implements HandwritingReader {
   List<String>? reads;
   int asked = 0;
 
+  /// The languages it was asked to get ready for.
+  final prepared = <String>[];
+
   @override
-  Future<bool> prepare(String language) async => reads != null;
+  Future<bool> prepare(String language) async {
+    prepared.add(language);
+    return reads != null;
+  }
 
   @override
   Future<List<String>?> read(String language, List<InkStroke> strokes, {required double padSize}) async {

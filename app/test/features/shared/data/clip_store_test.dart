@@ -21,10 +21,12 @@ void main() {
   test('a clip written is read back, and removed', () async {
     await ClipStore.write(_name(7), _clip(3));
     expect(await ClipStore.read(_name(7)), [3]);
+    expect(await ClipStore.has(_name(7)), isTrue);
     expect(File('${root.path}/${_name(7)}.mp3').existsSync(), isTrue);
 
     await ClipStore.remove(_name(7));
     expect(await ClipStore.read(_name(7)), isNull);
+    expect(await ClipStore.has(_name(7)), isFalse);
   });
 
   test('one clip per name, read by the address it was fetched for', () async {

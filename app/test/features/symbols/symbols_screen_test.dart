@@ -125,6 +125,7 @@ void main() {
   late AuthProvider auth;
   late List<PendingLesson> sent;
   late SymbolAudioService realAudio;
+  late FakeSymbolAudio audio;
   late HandwritingReader realReader;
   final originalSend = LessonService.send;
 
@@ -148,7 +149,7 @@ void main() {
     realAudio = SymbolAudioService.instance;
     realReader = MlKitHandwritingReader.instance;
     MlKitHandwritingReader.instance = FakeReader(null);
-    SymbolAudioService.instance = SymbolAudioService(player: (_) async {});
+    SymbolAudioService.instance = audio = FakeSymbolAudio();
   });
 
   tearDown(() {
@@ -313,6 +314,74 @@ void main() {
     expect({for (final a in answers) a['symbol_key']}, {'katakana.a', 'katakana.i', 'katakana.u'});
     expect(answers.where((a) => a['exercise_type'] == 'symbol_trace').every((a) => a['result'] == 'fail'), isTrue);
     expect(answers.where((a) => a['exercise_type'] == 'symbol_draw').every((a) => a['result'] == 'success'), isTrue);
+  });
+
+  group('what the next lessons need is fetched ahead', () {
+    late FakeReader reader;
+    setUp(() => MlKitHandwritingReader.instance = reader = FakeReader(const []));
+
+    testWidgets('once for each board of the API\'s, whatever else the hub shows', (tester) async {
+      final service = _FakeSymbols(board(learned: {'hiragana.a', 'hiragana.i'}, due: {'hiragana.i'}));
+      await pump(tester, SymbolsScreen(service: service));
+      final fetched = audio.ahead.single;
+      expect(fetched.language, 'jp');
+      expect(fetched.keys, [
+        'hiragana.u', 'hiragana.e', 'hiragana.o', 'hiragana.ka', 'hiragana.ki', //
+        'katakana.a', 'katakana.i', 'katakana.u', 'hiragana.i', 'hiragana.a',
+      ]);
+      expect(reader.prepared, ['jp']);
+      await filterOut(tester, 'hiragana');
+      expect(audio.ahead, hasLength(1));
+
+      service.shown = board(learned: {'hiragana.a'});
+      await pump(tester, SymbolsScreen(service: service, isCurrentTab: false));
+      await pump(tester, SymbolsScreen(service: service));
+      expect(audio.ahead, hasLength(2));
+      expect(reader.prepared, ['jp', 'jp']);
+
+      expect(fetched.wanted!(), isTrue);
+      auth.debugSetCurrentUserForTest(null);
+      await tester.pumpAndSettle();
+      expect(fetched.wanted!(), isFalse, reason: 'signed out');
+    });
+
+    testWidgets('not for a kept board', (tester) async {
+      await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _boardJson());
+      await pump(tester, SymbolsScreen(service: SymbolsService(transport: _Api())));
+      expect(find.byType(LearnHubSessionCards), findsOneWidget);
+      expect(audio.ahead, isEmpty);
+      expect(reader.prepared, isEmpty);
+    });
+
+    testWidgets('a board that comes during a lesson waits for its end', (tester) async {
+      final service = _FakeSymbols(board());
+      await pump(tester, SymbolsScreen(service: service));
+      tester.widget<LearnHubSessionCards>(find.byType(LearnHubSessionCards)).onLearn!();
+      await tester.pumpAndSettle();
+      service.shown = board(learned: {'hiragana.a'});
+      await pump(tester, SymbolsScreen(service: service, isCurrentTab: false));
+      await pump(tester, SymbolsScreen(service: service));
+      expect(service.boardCalls, 2);
+      expect(audio.ahead, hasLength(1));
+
+      await tester.widget<SymbolLessonView>(find.byType(SymbolLessonView)).controller.leave(save: false);
+      await tester.pumpAndSettle();
+      expect(audio.ahead, hasLength(2));
+    });
+
+    testWidgets('no handwriting model where every symbol is traced', (tester) async {
+      const traced = SymbolCard(key: 'e.a', symbol: 'ـا', romanization: 'a', traceOnly: true);
+      await pump(
+        tester,
+        SymbolsScreen(
+          service: _FakeSymbols(const SymbolBoard(learningLanguage: 'ar', decks: [
+            SymbolDeck(key: 'e', name: 'End', groups: [SymbolGroup(key: 'g', kind: 'basic', symbols: [traced])]),
+          ])),
+        ),
+      );
+      expect(audio.ahead, hasLength(1));
+      expect(reader.prepared, isEmpty);
+    });
   });
 
   group('the kept board follows a lesson', () {

@@ -85,20 +85,18 @@ class SymbolsScreenState extends State<SymbolsScreen> {
     super.initState();
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
-    _controller.addListener(_warmReader);
+    _controller.addListener(_prepareLessons);
+    _lesson.addListener(_prepareLessons);
     scheduleMicrotask(_syncPair);
   }
 
-  String? _warmed;
-
-  /// The handwriting model is fetched once the hub shows, well before the first drawing.
-  void _warmReader() {
+  /// The sounds and the handwriting model are fetched once the hub shows, well before the first
+  /// drawing; for a board that comes during a lesson, once that is over.
+  void _prepareLessons() {
     final board = _controller.board;
-    final language = board?.learningLanguage;
-    if (board == null || language == null || language == _warmed) return;
-    _warmed = language;
-    MlKitHandwritingReader.useModel(language, board.handwritingModel);
-    unawaited(MlKitHandwritingReader.instance.prepare(language));
+    if (board == null) return;
+    MlKitHandwritingReader.useModel(board.learningLanguage, board.handwritingModel); // a kept board's too
+    if (!_lesson.onScreen) _controller.keepLessonsAhead();
   }
 
   @override

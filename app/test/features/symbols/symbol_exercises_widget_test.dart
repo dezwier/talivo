@@ -24,7 +24,7 @@ void main() {
   setUp(() {
     AnswerSounds.debugOnPlay = (_) {};
     realAudio = SymbolAudioService.instance;
-    SymbolAudioService.instance = SymbolAudioService(player: (_) async {});
+    SymbolAudioService.instance = SymbolAudioService(player: (_, {keepAs}) async {});
   });
 
   tearDown(() {

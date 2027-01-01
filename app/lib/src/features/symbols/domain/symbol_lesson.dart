@@ -61,7 +61,7 @@ class SymbolTask {
 class SymbolLessonCounts {
   const SymbolLessonCounts({
     required this.newCards,
-    required this.freshCount,
+    required this.freshCards,
     required this.dueCards,
     required this.deckCards,
     required this.masteredFraction,
@@ -80,7 +80,7 @@ class SymbolLessonCounts {
     ];
     return SymbolLessonCounts(
       newCards: fresh.take(symbolNewLessonSize).toList(),
-      freshCount: all.where((card) => !card.inDeck).length,
+      freshCards: [for (final card in all) if (!card.inDeck) card],
       dueCards: [for (final card in all) if (card.inDeck && card.due) card],
       deckCards: [for (final card in all) if (card.inDeck) card],
       masteredFraction: all.isEmpty ? 0 : all.where((card) => card.graduated).length / all.length,
@@ -88,13 +88,14 @@ class SymbolLessonCounts {
   }
 
   static const empty =
-      SymbolLessonCounts(newCards: [], freshCount: 0, dueCards: [], deckCards: [], masteredFraction: 0);
+      SymbolLessonCounts(newCards: [], freshCards: [], dueCards: [], deckCards: [], masteredFraction: 0);
 
   /// The symbols of the next New lesson, in teaching order.
   final List<SymbolCard> newCards;
 
-  /// Symbols of the picked decks not learned yet.
-  final int freshCount;
+  /// Symbols of the picked decks not learned yet, in the order the New lessons take them.
+  final List<SymbolCard> freshCards;
+  int get freshCount => freshCards.length;
   final List<SymbolCard> dueCards;
   final List<SymbolCard> deckCards;
 
@@ -106,6 +107,17 @@ class SymbolLessonCounts {
       ];
   final double masteredFraction;
 }
+
+/// The symbols whose sound the next lessons need: the next 20 new ones, up to 50 that are due and up
+/// to 100 to practise; not the silent ones.
+List<SymbolCard> symbolsToHearNext(SymbolLessonCounts counts) => [
+      for (final card in [
+        ...counts.freshCards.take(20),
+        ...counts.dueCards.take(50),
+        ...counts.practiceCards.take(100),
+      ])
+        if (!card.silent) card,
+    ];
 
 /// The deck New learns from when none is picked: the first with a symbol left to learn.
 SymbolDeck? symbolDeckToLearn(SymbolBoard board) {

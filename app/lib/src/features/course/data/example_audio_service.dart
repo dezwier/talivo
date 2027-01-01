@@ -1,15 +1,16 @@
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/features/shared/data/clip_store.dart';
 
 /// Claims the player, then plays the absolute URL [resolveUrl] gives (unless it was stopped
-/// meanwhile): [LemmaAudioService.playResolved]; replaced in tests.
-typedef ExampleClipPlayer = Future<void> Function(Future<String> Function() resolveUrl);
+/// meanwhile), and keeps the clip as [keepAs]: [LemmaAudioService.playResolved]; replaced in tests.
+typedef ExampleClipPlayer = Future<void> Function(Future<String> Function() resolveUrl, {String? keepAs});
 
 /// The sound of a theory card's examples: `POST /course/cards/{id}/examples/{index}/audio` gives
 /// the clip's URL (the server makes it on first ask, from the card's stored text only), which is
 /// kept in memory per card, example and its text (a card made again in place asks again) and played
-/// on the vocab cards' player.
+/// on the vocab cards' player. A clip played once is kept on the device and plays without a connection.
 class ExampleAudioService {
   ExampleAudioService({CourseTransport transport = const ApiClientCourseTransport(), ExampleClipPlayer? player})
       : _transport = transport,
@@ -49,5 +50,8 @@ class ExampleAudioService {
   /// Claim the player at once, ask for the clip (when not known yet) and play it to its end; a
   /// stop meanwhile (the learner moved on) leaves it unplayed.
   Future<void> play({required int cardId, required int index, String text = ''}) =>
-      _player(() async => ApiConfig.absoluteUrl(await url(cardId: cardId, index: index, text: text)));
+      _player(
+        () async => ApiConfig.absoluteUrl(await url(cardId: cardId, index: index, text: text)),
+        keepAs: ClipStore.nameOf('example', '$cardId|$index|$text'),
+      );
 }

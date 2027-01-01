@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/theory_card
 import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
+import 'package:archipelago/src/features/shared/data/clip_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,12 +100,16 @@ void main() {
   group('ExampleAudioService', () {
     late _Transport transport;
     late List<String> played;
+    late String? keptAs;
     late ExampleAudioService service;
 
     setUp(() {
       transport = _Transport();
       played = [];
-      service = ExampleAudioService(transport: transport, player: (resolve) async => played.add(await resolve()));
+      service = ExampleAudioService(transport: transport, player: (resolve, {keepAs}) async {
+        played.add(await resolve());
+        keptAs = keepAs;
+      });
     });
 
     test('asks the card\'s example once, then plays from memory', () async {
@@ -114,6 +119,11 @@ void main() {
       await service.play(cardId: 11, index: 0);
       expect(transport.posts, ['/course/cards/11/examples/1/audio', '/course/cards/11/examples/0/audio']);
       expect(played, [ApiConfig.absoluteUrl('/assets/audio/examples/it/abc.mp3?v=1')]);
+    });
+
+    test('a played clip is kept for its card, example and text', () async {
+      await service.play(cardId: 11, index: 2, text: 'la nonna');
+      expect(keptAs, ClipStore.nameOf('example', '11|2|la nonna'));
     });
 
     test('the same example with another text (the card made again in place) is asked again', () async {

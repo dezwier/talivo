@@ -83,6 +83,16 @@ class ClipStore {
     }
   }
 
+  /// Whether a clip is kept under [name], whatever link it was fetched for; it is not read.
+  static Future<bool> has(String name) async {
+    try {
+      return (await _names()).contains(name);
+    } catch (error) {
+      debugPrint('ClipStore.has failed for $name: $error');
+      return false;
+    }
+  }
+
   /// Keeps [bytes], fetched for [url] ('' when no link named it), in place of the clip [name].
   static Future<void> write(String name, Uint8List bytes, {String url = ''}) async {
     if (bytes.isEmpty) return;
