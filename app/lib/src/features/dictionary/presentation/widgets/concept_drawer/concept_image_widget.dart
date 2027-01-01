@@ -197,9 +197,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   }
 
   /// Makes [bytes] the card's image; the kept Cards lists have the old one from then on, also when
-  /// this is no longer on screen by the time it is done.
-  Future<Map<String, dynamic>> _upload(List<int> bytes, String filename) async {
-    final userId = context.read<AuthProvider?>()?.currentUser?.id;
+  /// this is no longer on screen by the time it is done. [userId]: read before anything was awaited.
+  Future<Map<String, dynamic>> _upload(List<int> bytes, String filename, {required int? userId}) async {
     final result = await FlashcardService.uploadConceptImage(
       conceptId: _item.conceptId,
       bytes: bytes,
@@ -212,6 +211,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
   Future<void> _reloadFromLibrary() async {
     if (_isLoadingGallery) return;
+    final userId = context.read<AuthProvider?>()?.currentUser?.id;
 
     try {
       // Use full quality to preserve EXIF (photo date, GPS)
@@ -233,7 +233,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       final filename = image.name;
 
       // Upload the selected image (bytes work on web and mobile)
-      final uploadResult = await _upload(bytes, filename);
+      final uploadResult = await _upload(bytes, filename, userId: userId);
 
       if (!mounted) return;
 
@@ -248,6 +248,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
               updatePhotoMetadata: true,
               photoCreatedAt: exifMeta.photoCreatedAt,
             );
+            if (userId != null) unawaited(CardsListStore.markDue(userId));
           } catch (_) {
             // Non-fatal: image is uploaded; metadata update may fail
           }
@@ -321,6 +322,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           context, AppLocalizations.of(context)!.createCaptionRequired);
       return;
     }
+    final userId = context.read<AuthProvider?>()?.currentUser?.id;
 
     setState(() {
       _isGeneratingFromCaption = true;
@@ -364,7 +366,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         }
       }
 
-      final uploadResult = await _upload(bytes, filename);
+      final uploadResult = await _upload(bytes, filename, userId: userId);
       if (!mounted) return;
       if (uploadResult['success'] != true) {
         final message = uploadResult['message'] as String? ??

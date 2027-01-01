@@ -76,8 +76,12 @@ class MockApi {
             (jsonDecode(request.body) as Map<String, dynamic>)['filter_config'] as Map<String, dynamic>,
       ];
 
+  /// Whether `POST /concept-image/upload/{id}` succeeds.
+  bool takesImages = false;
+
   void reset() {
     requests.clear();
+    takesImages = false;
     offline = false;
     hanging = null;
     dictionaryItems = [];
@@ -97,7 +101,9 @@ class MockApi {
     if (offline) throw http.ClientException('offline');
     final path = request.url.path;
     final Object? body;
-    if (path.endsWith('/concepts/generate-only')) {
+    if (path.contains('/concept-image/upload/') && takesImages) {
+      body = {'image_url': '/assets/4.webp'};
+    } else if (path.endsWith('/concepts/generate-only')) {
       body = {
         'concept': {'id': 99},
       };

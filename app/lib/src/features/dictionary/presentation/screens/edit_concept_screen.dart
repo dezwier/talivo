@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:math' as math;
 
@@ -17,6 +18,7 @@ import 'package:archipelago/src/common_widgets/kind_picker_row.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_kind_save_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/edit_concept_borders.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
+import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
@@ -141,6 +143,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     final originalTerm = (widget.item.conceptTerm ?? '').trim();
     final newTerm = _controller.termController.text.trim();
     final phraseChanged = newTerm != originalTerm;
+    final userId = _controller.authProvider.currentUser?.id;
     setState(() => _isApplyingChanges = true);
     final autoGenerateLanguages = <String>[];
     final manualLemmaUpdates = <ManualLemmaUpdate>[];
@@ -166,6 +169,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
               AppLocalizations.of(context)!.createImageUploadFailed;
           throw Exception(message);
         }
+        if (userId != null) unawaited(CardsListStore.markDue(userId));
       }
 
       for (final state in _controller.languageLemmaStates) {

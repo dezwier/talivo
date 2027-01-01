@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
+import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -371,6 +372,12 @@ class EditConceptController extends ChangeNotifier {
     return trimmed == (original ?? '').trim() ? null : trimmed;
   }
 
+  /// A save goes on after its drawer was swiped away.
+  @override
+  void notifyListeners() {
+    if (!_isDisposed) super.notifyListeners();
+  }
+
   Future<bool> updateConcept() async {
     if (termController.text.trim().isEmpty) {
       errorMessage = 'Term cannot be empty';
@@ -381,6 +388,7 @@ class EditConceptController extends ChangeNotifier {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
+    final userId = authProvider.currentUser?.id;
 
     try {
       await DictionaryService.instance.updateConcept(
@@ -395,6 +403,7 @@ class EditConceptController extends ChangeNotifier {
         photoCreatedAt: photoCreatedAt,
       );
 
+      if (userId != null) unawaited(CardsListStore.markDue(userId));
       FilterSheetTopicCountsRefresh.request(userId: item.userId);
       isLoading = false;
       notifyListeners();

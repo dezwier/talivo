@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,10 +15,14 @@ import 'package:archipelago/src/features/create/presentation/controllers/create_
 import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/create_cards_button.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/create_selection_card.dart';
+import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/word_card_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
@@ -27,12 +34,37 @@ import 'package:archipelago/src/features/shared/providers/user_notification_stor
 
 import '../../support/cards_screen_harness.dart';
 import '../../support/create_harness.dart';
+import '../../support/fake_connectivity.dart';
 import '../../support/mock_api.dart';
 
 /// A 1x1 image.
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
 );
+
+/// [_png], read once [read] completes.
+class _Picture extends XFile {
+  _Picture(this.read) : super('cane.png');
+  final Completer<void> read;
+
+  @override
+  Future<Uint8List> readAsBytes() async {
+    await read.future;
+    return _png;
+  }
+}
+
+/// A gallery whose one picture is a [_Picture].
+class _Gallery extends ImagePickerPlatform {
+  final read = Completer<void>();
+
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async =>
+      _Picture(read);
+}
 
 /// Every way the learner's cards change makes the Cards lists kept on the device due.
 void main() {
@@ -116,6 +148,101 @@ void main() {
     expect(CardsListStore.changes.value, marked());
     await closeApp(tester);
   });
+
+  group('the drawer swiped away', () {
+    /// Opens the editor of the card, and closes it while its save is under way.
+    Future<void> closeDuringSave(WidgetTester tester, {bool withImage = false}) async {
+      ConceptImageCache.debugResetMemory();
+      final card = PairedDictionaryItem.fromJson(api.dictionaryItems.single);
+      late BuildContext context;
+      // Real time passes in here, in which the device's own connectivity would answer.
+      final harness = CardsScreenHarness(
+        user: createTestUser,
+        decks: [ownDeck(1, 'My words', CardKind.words)],
+        connectivity: FakeConnectivity(),
+      );
+      addTearDown(harness.dispose);
+      await harness.pump(
+        tester,
+        size: const Size(400, 1400),
+        home: Scaffold(
+          body: Builder(builder: (c) {
+            context = c;
+            return const SizedBox();
+          }),
+        ),
+      );
+      unawaited(showEditConceptDrawer(context, card));
+      await pumpHubFrames(tester);
+      if (withImage) {
+        ImagePickerPlatform.instance = _Gallery()..read.complete();
+        await tester.tap(find.byIcon(Icons.photo_library).first);
+        await tester.pump();
+        // Its date is read through a file.
+        for (var i = 0; i < 100 && find.text('Save').evaluate().isEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump();
+        }
+      }
+      await tester.ensureVisible(find.text('Save'));
+      startCounting();
+      final answer = api.hanging = Completer<void>();
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      Navigator.of(context).pop();
+      await pumpHubFrames(tester);
+      expect(find.byType(EditConceptScreen), findsNothing);
+      expect(CardsListStore.changes.value, before);
+      answer.complete();
+      await pumpHubFrames(tester);
+    }
+
+    testWidgets('during its save', (tester) async {
+      await closeDuringSave(tester);
+      expect(CardsListStore.changes.value, before + 1);
+      expect(await dueSince(7), isNotNull);
+      await closeApp(tester);
+    });
+
+    for (final takesImages in [true, false]) {
+      testWidgets('during its save, before an upload that ${takesImages ? 'succeeds' : 'fails'}', (tester) async {
+        api.takesImages = takesImages;
+        await closeDuringSave(tester, withImage: true);
+        expect(api.requests.where((r) => r.url.path.contains('/concept-image/upload/')), hasLength(1));
+        expect(CardsListStore.changes.value, before + (takesImages ? 2 : 1));
+        await closeApp(tester);
+      });
+    }
+  });
+
+  for (final closed in [false, true]) {
+    testWidgets('a new image on a card${closed ? ', gone before it is read' : ''}', (tester) async {
+      ConceptImageCache.debugResetMemory();
+      api.takesImages = true;
+      final gallery = _Gallery();
+      ImagePickerPlatform.instance = gallery;
+      await openWithDecks(
+        tester,
+        CardKind.words,
+        Scaffold(
+          body: ConceptImageWidget(
+            item: PairedDictionaryItem.fromJson(api.dictionaryItems.single),
+            size: 200,
+            showEditButtons: true,
+          ),
+        ),
+      );
+      startCounting();
+      await tester.tap(find.byIcon(Icons.photo_library));
+      await tester.pump();
+      if (closed) await tester.pumpWidget(const SizedBox());
+      gallery.read.complete();
+      await pumpHubFrames(tester);
+      expect(CardsListStore.changes.value, marked());
+      expect(await dueSince(7), isNotNull);
+      await closeApp(tester);
+    });
+  }
 
   for (final (name, drawer) in [
     ('the Profile deck drawer', TopicDrawer(topic: ownDeck(1, 'My words', CardKind.words), currentUser: createTestUser)),
