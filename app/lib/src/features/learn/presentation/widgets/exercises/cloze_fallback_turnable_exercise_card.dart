@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/common_widgets/talivo_turnable_card_look.dart';
 import 'package:archipelago/src/core/images/concept_card_image.dart';
 import 'package:lfd_ui/lfd_ui.dart';
@@ -54,12 +55,14 @@ class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
                             conceptId: resolvedConceptId,
                             imageUrl: imageUrl,
                           )
-                        : Image.network(
-                            imageUrl,
+                        : Image(
+                            image: ResizeImage(
+                              CachedConceptImage(imageUrl),
+                              width: 1024,
+                              height: 1024,
+                            ),
                             fit: BoxFit.cover,
                             gaplessPlayback: true,
-                            cacheWidth: 1024,
-                            cacheHeight: 1024,
                             filterQuality: FilterQuality.medium,
                             errorBuilder: (context, error, stackTrace) {
                               return Container(

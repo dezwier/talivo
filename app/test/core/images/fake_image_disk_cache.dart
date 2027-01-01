@@ -6,8 +6,11 @@ import 'package:file/file.dart';
 import 'package:file/memory.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
-/// The image disk cache without its plugins: every image is the bytes 1, 2, 3.
+/// The image disk cache without its plugins: every image is [bytes].
 class FakeImageDiskCache implements BaseCacheManager {
+  FakeImageDiskCache({this.bytes = const [1, 2, 3]});
+
+  final List<int> bytes;
   final _files = MemoryFileSystem();
   final _kept = <String, FileInfo>{};
 
@@ -27,7 +30,7 @@ class FakeImageDiskCache implements BaseCacheManager {
   Future<FileInfo> downloadFile(String url, {String? key, Map<String, String>? authHeaders, bool force = false}) async {
     if (offline) throw Exception('offline');
     downloads.add(url);
-    final file = _files.file('/${_kept.length}')..writeAsBytesSync(Uint8List.fromList([1, 2, 3]));
+    final file = _files.file('/${_kept.length}')..writeAsBytesSync(Uint8List.fromList(bytes));
     return _kept[key ?? url] =
         FileInfo(file, FileSource.Online, DateTime.now().add(const Duration(days: 1)), url);
   }

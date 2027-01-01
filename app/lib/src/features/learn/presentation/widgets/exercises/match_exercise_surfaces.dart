@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
@@ -125,11 +126,13 @@ class MatchPromptImage extends StatelessWidget {
             borderRadius: BorderRadius.circular(12.0),
             child: AspectRatio(
               aspectRatio: 1.0,
-              child: Image.network(
-                imageUrl,
+              child: Image(
+                image: ResizeImage(
+                  CachedConceptImage(imageUrl),
+                  width: 1024,
+                  height: 1024,
+                ),
                 fit: BoxFit.cover,
-                cacheWidth: 1024,
-                cacheHeight: 1024,
                 filterQuality: FilterQuality.medium,
                 errorBuilder: (context, error, stackTrace) {
                   return Container(
@@ -303,11 +306,13 @@ class MatchImageOptionGrid extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     imageUrl != null
-                        ? Image.network(
-                            imageUrl,
+                        ? Image(
+                            image: ResizeImage(
+                              CachedConceptImage(imageUrl),
+                              width: 768,
+                              height: 768,
+                            ),
                             fit: BoxFit.cover,
-                            cacheWidth: 768,
-                            cacheHeight: 768,
                             filterQuality: FilterQuality.medium,
                             errorBuilder: (context, error, stackTrace) {
                               return Container(

@@ -104,11 +104,13 @@ extension _ScaffoldFromImageExerciseContent
                   borderRadius: BorderRadius.circular(12.0),
                   child: AspectRatio(
                     aspectRatio: 1.0,
-                    child: Image.network(
-                      imageUrl,
+                    child: Image(
+                      image: ResizeImage(
+                        CachedConceptImage(imageUrl),
+                        width: 1024,
+                        height: 1024,
+                      ),
                       fit: BoxFit.cover,
-                      cacheWidth: 1024,
-                      cacheHeight: 1024,
                       filterQuality: FilterQuality.medium,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(

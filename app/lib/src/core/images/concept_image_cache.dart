@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:collection';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/core/api/app_session.dart';
@@ -331,4 +334,36 @@ class ConceptImageCache {
 
   @visibleForTesting
   static int get debugMemoryUrlCount => _memoryBytesByUrl.length;
+}
+
+/// The image at a URL through [ConceptImageCache], for an [Image] widget: one kept on the device
+/// shows without a connection.
+class CachedConceptImage extends ImageProvider<CachedConceptImage> {
+  CachedConceptImage(String url) : url = ConceptImageCache.normalizeUrl(url) ?? url;
+
+  /// As the cache keys it: a regenerated image is another provider.
+  final String url;
+
+  @override
+  Future<CachedConceptImage> obtainKey(ImageConfiguration configuration) => SynchronousFuture<CachedConceptImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(CachedConceptImage key, ImageDecoderCallback decode) =>
+      MultiFrameImageStreamCompleter(codec: _load(key, decode), scale: 1);
+
+  Future<ui.Codec> _load(CachedConceptImage key, ImageDecoderCallback decode) async {
+    final bytes = await ConceptImageCache.getImageBytes(key.url);
+    if (bytes == null) {
+      // Not to be remembered as failed: the next widget asks again.
+      scheduleMicrotask(() => PaintingBinding.instance.imageCache.evict(key));
+      throw StateError('No image at ${key.url}');
+    }
+    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  }
+
+  @override
+  bool operator ==(Object other) => other is CachedConceptImage && other.url == url;
+
+  @override
+  int get hashCode => url.hashCode;
 }
