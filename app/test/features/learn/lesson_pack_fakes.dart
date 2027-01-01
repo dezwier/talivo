@@ -1,3 +1,5 @@
+import 'package:archipelago/src/features/learn/data/learn_service.dart';
+import 'package:archipelago/src/features/learn/data/lesson_pack_service.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
 
 /// A pack of made-up lessons, for tests. Every exercise has its own id and concept; [due] is the
@@ -34,4 +36,70 @@ PackLesson _lessonOf(String cardMode, {required int first, required int cards}) 
         {'id': '$cardMode-${concept['id']}', 'type': 'discovery', 'concept': concept},
     ],
   );
+}
+
+/// A made-up lesson API: [concepts] cards, all due, and one exercise per card. It records the
+/// bodies it is sent.
+class FakeApi {
+  final int concepts;
+  final bool failGenerate;
+
+  /// The `generate-exercises` request (from 1) that fails.
+  final int? failExercisesAt;
+
+  /// The `generate-exercises` request (from 1) that answers no exercises.
+  final int? noExercisesAt;
+
+  final List<Map<String, dynamic>> generate = [];
+  final List<Map<String, dynamic>> generateExercises = [];
+
+  FakeApi._(this.concepts, this.failGenerate, this.failExercisesAt, this.noExercisesAt);
+
+  Future<dynamic> _post(String path, Map<String, dynamic> body) async {
+    switch (path) {
+      case '/lessons/generate':
+        generate.add(body);
+        if (failGenerate) throw Exception('generate failed');
+        return <String, dynamic>{
+          'concepts': [
+            for (var id = 1; id <= concepts; id++) <String, dynamic>{'id': id},
+          ],
+          'native_language': 'en',
+          'total_concepts_count': concepts,
+          'filtered_concepts_count': concepts,
+          'filtered_cards_count': concepts,
+          'concepts_with_both_languages_count': concepts,
+          'concepts_without_cards_count': 0,
+          'due_concept_ids': [for (var id = 1; id <= concepts; id++) id],
+          'due_cards_count': concepts,
+        };
+      case '/lessons/generate-exercises':
+        generateExercises.add(body);
+        if (generateExercises.length == failExercisesAt) throw Exception('exercises failed');
+        return <String, dynamic>{
+          'exercises': [
+            if (generateExercises.length != noExercisesAt)
+              for (final concept in body['concepts'] as List<Map<String, dynamic>>)
+                <String, dynamic>{'id': 'exercise-${concept['id']}', 'type': 'discovery', 'concept': concept},
+          ],
+        };
+      default:
+        throw StateError('Unexpected path $path');
+    }
+  }
+}
+
+FakeApi fakeApi({int concepts = 0, bool failGenerate = false, int? failExercisesAt, int? noExercisesAt}) =>
+    FakeApi._(concepts, failGenerate, failExercisesAt, noExercisesAt);
+
+/// Puts [api] behind `LearnService.post` (restore it after the test) and asks for a pack's cards
+/// the way the controller does, without filters.
+PackRequest requestFor(FakeApi api) {
+  LearnService.post = api._post;
+  return ({required String cardMode, required int maxN}) => LearnService.getNewCards(
+        userId: 1,
+        language: 'fr',
+        cardMode: cardMode,
+        maxN: maxN,
+      );
 }
