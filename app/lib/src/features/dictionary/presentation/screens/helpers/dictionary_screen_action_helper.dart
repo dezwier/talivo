@@ -34,6 +34,9 @@ class DictionaryScreenActionHelper {
   final List<Topic> Function() _getAllTopics;
   final bool Function() _getIsLoadingTopics;
   final BuildContext context;
+
+  /// Without a connection the cards are read-only: what changes one does nothing.
+  final bool Function() isOffline;
   final bool Function() mounted;
   final VoidCallback setState;
   final Future<void> Function()? persistFilterPrefs;
@@ -44,6 +47,7 @@ class DictionaryScreenActionHelper {
     required List<Topic> Function() getAllTopics,
     required bool Function() getIsLoadingTopics,
     required this.context,
+    required this.isOffline,
     required this.mounted,
     required this.setState,
     this.persistFilterPrefs,
@@ -58,7 +62,7 @@ class DictionaryScreenActionHelper {
     Future<void> Function()? onApplied,
     bool hideTopicsSection = false,
   }) async {
-    await controller.refreshTotalConceptsWithoutTopic();
+    if (!isOffline()) await controller.refreshTotalConceptsWithoutTopic();
     if (!context.mounted) return;
     final langs = [...controller.requestVisibleLanguageCodes]..sort();
     showHydratingFilterSheet(
@@ -101,10 +105,13 @@ class DictionaryScreenActionHelper {
       searchQuery: controller.searchQuery,
       onSearchQueryChanged: (value) => controller.setSearchQuery(value),
       trailingContent: trailingContent,
-      onTrailingApplyPending: onTrailingApplyPending,
+      onTrailingApplyPending: () {
+        if (!isOffline()) onTrailingApplyPending?.call();
+      },
+      applyNeedsConnection: true,
       countWithoutTopic: controller.totalConceptsWithoutTopic,
       onRefreshCountWithoutTopic: () async {
-        await controller.refreshTotalConceptsWithoutTopic();
+        if (!isOffline()) await controller.refreshTotalConceptsWithoutTopic();
         return controller.totalConceptsWithoutTopic;
       },
       appliedCountFiltered: controller.totalItems,
@@ -112,6 +119,7 @@ class DictionaryScreenActionHelper {
       hideHeaderCountsUntilFirstPreview: true,
       hideTopicsSection: hideTopicsSection,
       fetchCountPreview: (pending) async {
+        if (isOffline()) return null;
         try {
           final total = await DictionaryService.instance.getConceptCountTotal(
             userId: controller.currentUser?.id,
@@ -192,6 +200,7 @@ class DictionaryScreenActionHelper {
         );
       },
       loadTopicCounts: (topics, languageCodes) async {
+        if (isOffline()) return null;
         final topicUserPairs = topicUserPairsForDictionaryCounts(
           topics,
           controller.currentUser?.id,
@@ -214,33 +223,37 @@ class DictionaryScreenActionHelper {
   Future<void> handleEdit(
     PairedDictionaryItem item,
     void Function()? onEditDoneWithoutRegen,
-  ) =>
-      editConceptWithFeedback(
-        context,
-        item,
-        onDelete: handleDelete,
-        refresh: () => controller.refreshConceptItem(item.conceptId),
-        onEditDoneWithoutRegen: onEditDoneWithoutRegen,
-        recordInPlaceActivity: true,
-        beforeRefresh: () {
-          final topicIds = topicIdsFromConceptTopicMaps(item.topics);
-          if (controller.enableFiltersForConceptTopics(
-            topicIds: topicIds,
-            hasNoTopic: topicIds.isEmpty,
-          )) {
-            final persist = persistFilterPrefs;
-            if (persist != null) unawaited(persist());
-          }
-        },
-      );
+  ) async {
+    if (isOffline()) return;
+    await editConceptWithFeedback(
+      context,
+      item,
+      onDelete: handleDelete,
+      refresh: () => controller.refreshConceptItem(item.conceptId),
+      onEditDoneWithoutRegen: onEditDoneWithoutRegen,
+      recordInPlaceActivity: true,
+      beforeRefresh: () {
+        final topicIds = topicIdsFromConceptTopicMaps(item.topics);
+        if (controller.enableFiltersForConceptTopics(
+          topicIds: topicIds,
+          hasNoTopic: topicIds.isEmpty,
+        )) {
+          final persist = persistFilterPrefs;
+          if (persist != null) unawaited(persist());
+        }
+      },
+    );
+  }
 
   Future<void> handleDelete(PairedDictionaryItem item) async {
+    if (isOffline()) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => const DeleteDictionaryDialog(),
     );
 
-    if (confirmed == true && context.mounted) {
+    // The connection may have dropped under the dialog.
+    if (confirmed == true && context.mounted && !isOffline()) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
       final userCards = context.read<UserCardsDataRefreshNotifier?>();

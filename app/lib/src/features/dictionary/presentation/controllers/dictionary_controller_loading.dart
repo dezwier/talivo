@@ -73,6 +73,7 @@ extension DictionaryControllerLoading on DictionaryController {
     String? error,
     bool fromCache = false,
   }) {
+    _keptItems = null;
     if (payload != null) {
       _isShowingCachedPage = fromCache;
       final items = _itemsOf(payload);
@@ -192,7 +193,8 @@ extension DictionaryControllerLoading on DictionaryController {
       await _writeDictionaryCache(userId, result, request);
       unawaited(keepWholeList());
     } catch (e) {
-      if (generation == _listGeneration) {
+      final keptShown = e is NetworkException && await _showKeptList(generation);
+      if (!keptShown && generation == _listGeneration) {
         _finishFirstPageLoad(
             error: 'Error loading dictionary: ${e.toString()}');
       }
@@ -223,6 +225,7 @@ extension DictionaryControllerLoading on DictionaryController {
       _notifyChanged();
     } catch (error, stackTrace) {
       debugPrint('Cards cold-start revalidation failed: $error\n$stackTrace');
+      if (error is NetworkException && await _showKeptList(generation)) return;
       if (generation == _listGeneration) _settleCachedPage();
     }
   }

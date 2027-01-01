@@ -2,17 +2,79 @@ part of 'dictionary_controller.dart';
 
 /// The whole list kept on the device ([CardsListStore]), for the Cards tab without a connection.
 extension DictionaryControllerWholeList on DictionaryController {
+  /// The list on screen is the kept one: all cards of the subject and pair, whatever the filter and
+  /// the sort, or those the search finds among them.
+  bool get showsKeptList => _keptItems != null;
+
+  /// The kept list shows and no load that may replace it is under way.
+  bool get _restsOnKeptList => showsKeptList && _keptGeneration == _listGeneration;
+
+  /// Page 1 from the API, for a changed filter. Not while the kept list shows, which has no filter:
+  /// the next load asks with the new one.
+  void _reloadUnlessKept({required bool showLoading}) {
+    if (_restsOnKeptList) return;
+    unawaited(_loadUserAndDictionary(reset: true, showLoading: showLoading));
+  }
+
+  /// Connected again: page 1 from the API, for the filter, sort and search of now. What is on screen
+  /// stays until it is in.
+  Future<void> reloadAfterReconnect() =>
+      _loadUserAndDictionary(reset: true, showLoading: _stateController.pairedItems.isEmpty);
+
+  /// Ends the load [generation], which could not reach the server, with the kept list. False when
+  /// none is kept or a newer load owns the list.
+  Future<bool> _showKeptList(int generation) async {
+    final user = _authProvider.userDataKey;
+    if (user == null || generation != _listGeneration) return false;
+    final pair = (_sourceLanguageCode, _targetLanguageCode);
+    try {
+      final json = await CardsListStore.read(
+        userId: user.$1,
+        kind: kind,
+        native: pair.$1 ?? '',
+        learning: pair.$2 ?? '',
+      );
+      if (json == null) return false;
+      final items = json.length > _parsedAtOnce ? await compute(_parseKept, json) : _parseKept(json);
+      if (generation != _listGeneration || pair != (_sourceLanguageCode, _targetLanguageCode)) return false;
+      _keptItems = items;
+      _keptGeneration = generation;
+      _showKeptItems();
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint('The kept Cards list cannot be shown: $error\n$stackTrace');
+      return false;
+    }
+  }
+
+  /// Up to this many cards are parsed at once; more of them off the UI thread.
+  static const int _parsedAtOnce = 200;
+
+  static List<PairedDictionaryItem> _parseKept(List<Map<String, dynamic>> json) =>
+      json.map(PairedDictionaryItem.fromJson).toList();
+
+  /// Shows what the search finds in [_keptItems]; all of them without one.
+  void _showKeptItems() {
+    final items = List.of(searchCards(_keptItems!, _searchController.searchQuery));
+    _isShowingCachedPage = false;
+    _stateController.setItems(items);
+    _stateController.setPagination(1, items.length, false);
+    _stateController.setLoading(false);
+    _stateController.setRefreshing(false);
+    _stateController.setErrorMessage(null);
+  }
+
   /// Fetches every card of this subject and pair and keeps them, when what is kept is due. Called
   /// after a list load from the API and some time after the last change of a card, in the background:
   /// the tab shows nothing of it. Never throws.
   ///
-  /// What was kept stays, and stays due, when a page fails or when the user, the pair or a card
-  /// changes meanwhile.
+  /// Not while the kept list shows: the server cannot be reached. What was kept stays, and stays due,
+  /// when a page fails or when the user, the pair or a card changes meanwhile.
   Future<void> keepWholeList() async {
     final user = _authProvider.userDataKey;
     final native = (_sourceLanguageCode ?? '').trim();
     final learning = (_targetLanguageCode ?? '').trim();
-    if (_wholeListRun != null || user == null || native.isEmpty || learning.isEmpty) return;
+    if (showsKeptList || _wholeListRun != null || user == null || native.isEmpty || learning.isEmpty) return;
     final run = _wholeListRun = Object();
     final (userId, _) = user;
     try {

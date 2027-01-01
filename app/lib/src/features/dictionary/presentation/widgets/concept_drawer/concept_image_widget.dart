@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -209,8 +210,10 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     return result;
   }
 
+  bool get _isOffline => context.read<ConnectivityProvider?>()?.isOnline == false;
+
   Future<void> _reloadFromLibrary() async {
-    if (_isLoadingGallery) return;
+    if (_isLoadingGallery || _isOffline) return;
     final userId = context.read<AuthProvider?>()?.currentUser?.id;
 
     try {
@@ -315,7 +318,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   }
 
   Future<void> _generateFromCaption() async {
-    if (_isGeneratingFromCaption || _isLoadingGallery) return;
+    if (_isGeneratingFromCaption || _isLoadingGallery || _isOffline) return;
     final caption = _item.conceptTerm?.trim() ?? '';
     if (caption.isEmpty) {
       AppSnackbar.showError(

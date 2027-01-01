@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 
 /// The bottom-nav "Cards" tab of Words or Phrases: your cards of that [kind], filtered on
 /// their own (not Learn's filters).
@@ -45,7 +47,7 @@ class CardsScreenState extends State<CardsScreen> {
   }
 
   void _openCreate() {
-    if (_isCreateOpen) return;
+    if (_isCreateOpen || !context.read<ConnectivityProvider>().isOnline) return;
     setState(() => _isCreateOpen = true);
   }
 

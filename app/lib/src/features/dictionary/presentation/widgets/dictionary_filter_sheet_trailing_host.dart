@@ -15,12 +15,16 @@ class DictionaryFilterSheetTrailingHost extends StatefulWidget {
     required this.scriptCodes,
     required this.controller,
     required this.visibilityContentKey,
+    this.online = true,
   });
 
   final String? learningLanguageCode;
   final FilterSheetPendingScriptCodes scriptCodes;
   final DictionaryController controller;
   final GlobalKey<VisibilityOptionsContentState> visibilityContentKey;
+
+  /// False: the scripts come from the device only.
+  final bool online;
 
   @override
   State<DictionaryFilterSheetTrailingHost> createState() =>
@@ -51,7 +55,7 @@ class _DictionaryFilterSheetTrailingHostState
     final lang = widget.learningLanguageCode?.trim() ?? '';
     if (lang.isEmpty) return;
 
-    final rows = await FilterSheetResourceCache.instance.loadLanguageScripts(lang);
+    final rows = await FilterSheetResourceCache.instance.loadLanguageScripts(lang, online: widget.online);
 
     if (!mounted) return;
     final allCodes = rows

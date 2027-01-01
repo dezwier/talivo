@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
@@ -10,6 +12,7 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_local_concep
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/words_first_open_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/dictionary/domain/cards_search.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_first_page.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -68,6 +71,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   Timer? _wholeListTimer;
   final Duration _wholeListDelay;
 
+  /// All cards of the kept whole list while the list on screen comes from it ([_showKeptList]), and
+  /// the load that ended with it.
+  List<PairedDictionaryItem>? _keptItems;
+  int _keptGeneration = 0;
+
   DictionaryController(
     this._authProvider, {
     required this.kind,
@@ -80,7 +88,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _filterController = DictionaryFilterController(_authProvider, kind: kind);
 
     _filterController.onFiltersChanged =
-        () => _loadUserAndDictionary(reset: true, showLoading: false);
+        () => _reloadUnlessKept(showLoading: false);
 
     _stateController.addListener(notifyListeners);
     _filterController.addListener(notifyListeners);
@@ -123,6 +131,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       // Nothing of the previous account (or deleted data) may stay or land late.
       _listGeneration++;
       _wholeListRun = null;
+      _keptItems = null;
       _stateController.clearItems();
       _stateController.setPagination(1, 0, false);
       _reloadAfterInitialization =
@@ -142,8 +151,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   void _updateUserDependentState() {
     final user = _authProvider.currentUser;
-    // Another pair: what a running fetch of the whole list still gets is of two pairs.
-    if (user?.langNative != _sourceLanguageCode || user?.langLearning != _targetLanguageCode) _wholeListRun = null;
+    if (user?.langNative != _sourceLanguageCode || user?.langLearning != _targetLanguageCode) {
+      // Another pair: what a running fetch of the whole list still gets is of two pairs.
+      _wholeListRun = null;
+      _keptItems = null;
+    }
     if (user != null) {
       _sourceLanguageCode = user.langNative;
       _targetLanguageCode = user.langLearning;
@@ -159,6 +171,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   @override
   void dispose() {
+    _listGeneration++; // what a running load still gets is dropped
     _reloadAfterInitialization = false;
     _wholeListRun = null;
     _wholeListTimer?.cancel();
@@ -260,7 +273,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _filterController.setLanguageCodes(languageCodes);
     if (triggerSearchReload &&
         _searchController.searchQuery.trim().isNotEmpty) {
-      _loadUserAndDictionary(reset: true, showLoading: false);
+      _reloadUnlessKept(showLoading: false);
     }
   }
 
@@ -335,13 +348,16 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   void resetFiltersToDefault() => _filterController.resetFiltersToDefault();
 
   void setSortOption(SortOption option) {
+    if (_restsOnKeptList) return;
     _stateController.setSortOption(option);
     _loadUserAndDictionary(reset: true);
   }
 
   void setSearchQuery(String query) {
     _searchController.setSearchQuery(query, onSearch: () {
-      if (query.trim().isEmpty) {
+      if (_restsOnKeptList) {
+        _showKeptItems();
+      } else if (query.trim().isEmpty) {
         _loadUserAndDictionary(reset: true, showLoading: false);
       } else {
         _performSearch();
@@ -443,6 +459,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final conceptId = item.conceptId;
       final userId = _authProvider.currentUser?.id;
       await _dictionaryService.deleteConcept(conceptId: conceptId);
+      _keptItems = null; // the API answers, and the kept list still has the card
       _stateController.removeItemByConceptId(conceptId);
       processingStore?.forgetConcept(conceptId);
       await DictionaryLocalConceptSync.onConceptDeleted(
@@ -466,12 +483,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   /// Page 1 again for the current filters. An empty list shows its loading
   /// placeholders meanwhile; cards on screen stay until the new page is in.
-  void reloadFirstPage() {
-    unawaited(_loadUserAndDictionary(
-      reset: true,
-      showLoading: _stateController.pairedItems.isEmpty,
-    ));
-  }
+  void reloadFirstPage() =>
+      _reloadUnlessKept(showLoading: _stateController.pairedItems.isEmpty);
 
   /// Language-switch load: prefer pair-scoped disk cache so Cards can unfreeze
   /// immediately; always refresh from the network in the background when cached.
@@ -510,6 +523,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         'Background dictionary reload after language switch failed: '
         '$error\n$stackTrace',
       );
+      if (error is NetworkException && await _showKeptList(generation)) return;
       if (generation == _listGeneration) _settleCachedPage();
     }
   }
@@ -540,6 +554,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         nativeLanguageCode:
             _authProvider.currentUser?.langNative.trim().toLowerCase(),
       );
+      _keptItems = null; // the API answers, and the kept list has the card as it was
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) {
         return false;
@@ -648,6 +663,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       if (generation != _listGeneration) return;
       _finishFirstPageLoad(payload: result);
     } catch (e) {
+      if (e is NetworkException && await _showKeptList(generation)) return;
       if (generation != _listGeneration) return;
       _finishFirstPageLoad(
           error: 'Error searching dictionary: ${e.toString()}');

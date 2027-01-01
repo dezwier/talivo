@@ -222,7 +222,8 @@ class DictionaryScreenDataHelper {
     required bool Function() isMounted,
   }) async {
     final ids = store.recentlyTouchedConceptIdsNewestFirst;
-    if (ids.isEmpty) return false;
+    // The kept list has its cards whole, and no server to ask.
+    if (ids.isEmpty || controller.showsKeptList) return false;
 
     final serverById = {
       for (final item in controller.filteredItems) item.conceptId: item,

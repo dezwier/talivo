@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
+import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_loading_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
@@ -24,6 +25,9 @@ class DictionaryScreenBody extends StatelessWidget {
   final GlobalKey filterButtonKey;
   final GlobalKey createButtonKey;
   final bool isLoggedIn;
+
+  /// No connection: nothing that adds cards is shown.
+  final bool readOnly;
   final RefreshCallback onRefresh;
   final VoidCallback? onFilterPressed;
   final VoidCallback? onNavigateToProfile;
@@ -55,6 +59,7 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.filterButtonKey,
     required this.createButtonKey,
     required this.isLoggedIn,
+    this.readOnly = false,
     required this.onRefresh,
     this.onFilterPressed,
     this.onNavigateToProfile,
@@ -97,7 +102,8 @@ class DictionaryScreenBody extends StatelessWidget {
         languageSwitching: showLanguageSwitchIndicator,
       ),
     );
-    final showPublicIslandsTail = isLoggedIn &&
+    final showPublicIslandsTail = !readOnly &&
+        isLoggedIn &&
         !waitingForCards &&
         !showCardPlaceholders &&
         hasItems &&
@@ -118,6 +124,7 @@ class DictionaryScreenBody extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   if (hubHeader != null) SliverToBoxAdapter(child: hubHeader),
+                  const SliverToBoxAdapter(child: OfflineNote()),
                   if (showCardPlaceholders)
                     DictionaryCardsLoadingSliver(kind: controller.kind)
                   else if (hasItems)
@@ -130,7 +137,7 @@ class DictionaryScreenBody extends StatelessWidget {
                       hasScrollBody: false,
                       child: controller.searchQuery.isNotEmpty
                           ? const DictionaryEmptySearchView()
-                          : DictionaryEmptyView(kind: controller.kind, extraBottomSpacing: 90),
+                          : DictionaryEmptyView(kind: controller.kind, extraBottomSpacing: 90, readOnly: readOnly),
                     ),
                   // There for as long as more cards exist, so a page that starts or lands
                   // never moves the list; pages are fetched ahead, so it is rarely reached.
@@ -209,7 +216,7 @@ class DictionaryScreenBody extends StatelessWidget {
                     onFilteringPressed: isLoggedIn ? onFilterPressed : null,
                     filterActive: controller.searchQuery.trim().isNotEmpty,
                     showViewButton: isLoggedIn,
-                    onCreatePressed: onCreatePressed,
+                    onCreatePressed: readOnly ? null : onCreatePressed,
                     createFabTooltip: l10n.navCreate,
                   ),
                 ),

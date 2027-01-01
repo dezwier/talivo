@@ -85,8 +85,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   @override
   void didUpdateWidget(covariant DictionaryItemWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.item.conceptId != widget.item.conceptId &&
-        _showActionOverlay) {
+    if (oldWidget.item.conceptId != widget.item.conceptId ||
+        !widget.showLongPressActions) {
       _showActionOverlay = false;
     }
     if (oldWidget.item.conceptId != widget.item.conceptId) {

@@ -5,6 +5,9 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
   Widget buildDictionaryScreen(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
+    _followConnection(isOnline: isOnline);
+    // Without a connection: nothing that changes data or asks the AI is shown, here or on a card.
+    final readOnly = !isOnline;
     if (widget.isCurrentTab) {
       StartupTrace.mark('dictionary_tab_visible');
     }
@@ -71,6 +74,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           filterButtonKey: _filterButtonKey,
           createButtonKey: _createFabKey,
           isLoggedIn: isLoggedIn,
+          readOnly: readOnly,
           onRefresh: _onDictionaryRefresh,
           onFilterPressed: isLoggedIn
               ? () {
@@ -110,7 +114,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
                   itemBuilder: (context, index) => Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 520),
-                      child: _buildDictionaryItem(items[index]),
+                      child: _buildDictionaryItem(items[index], readOnly: readOnly),
                     ),
                   ),
                 ),
@@ -119,7 +123,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
     );
   }
 
-  Widget _buildDictionaryItem(PairedDictionaryItem item) {
+  Widget _buildDictionaryItem(PairedDictionaryItem item, {required bool readOnly}) {
     final processingStore = context.watch<CardProcessingStore>();
     final isDummyItem = item.conceptId == 0;
     final isPendingItem = processingStore.isPendingPlaceholder(item.conceptId);
@@ -142,7 +146,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
         : _controller.getEffectiveLearningScriptCodes();
     final uid = _controller.currentUser?.id;
     final l10n = AppLocalizations.of(context)!;
-    final showLongPress = !isDummyItem && !isPendingItem && uid != null;
+    final showLongPress = !readOnly && !isDummyItem && !isPendingItem && uid != null;
     final editEnabled = showLongPress &&
         userCanEditConcept(
           item,
@@ -216,7 +220,8 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       showTopicIconsInCenteredMetadata: true,
       allItems: effectiveAllItems,
       onTap: null,
-      onTopicTap: _handleDictionaryItemTopicTap,
+      // A deck opens with its own controls: edit, follow, share.
+      onTopicTap: readOnly ? null : _handleDictionaryItemTopicTap,
       showLongPressActions: showLongPress,
       editEnabled: editEnabled,
       editDisabledMessage:
@@ -224,16 +229,17 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       onEditPressed: () => _handlersHelper.handleEdit(item, null),
       learnEnabled: learnEnabled,
       learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
-      onLearnPressed: () => SingleConceptLessonNotifier().request(
-        item.conceptId,
-        kind: item.kind,
-        context: context,
-      ),
+      onLearnPressed: () {
+        if (_isOffline) return;
+        SingleConceptLessonNotifier().request(item.conceptId, kind: item.kind, context: context);
+      },
       onLearnBlockedMessage: () => _learnBlockedMessage(item),
       reportEnabled: reportEnabled,
       reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
-      onReportPressed: () => showReportContentDrawer(context, item: item),
-      onDelete: isDummyItem ? null : () => _handlersHelper.handleDelete(item),
+      onReportPressed: () {
+        if (!_isOffline) showReportContentDrawer(context, item: item);
+      },
+      onDelete: isDummyItem || readOnly ? null : () => _handlersHelper.handleDelete(item),
       onItemUpdated:
           isDummyItem ? null : (updatedItem) => _handleItemUpdated(updatedItem),
       currentUserId: _controller.currentUser?.id,
@@ -241,7 +247,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       flashcardFacePair: facePair,
       enableHorizontalFlipDrag: kDictionaryCardHorizontalFlipDragEnabled,
       isLemmaGenerationInProgress: isLemmaGenerationInProgress,
-      isFromCache: _isLanguageSwitchInProgress || _controller.isShowingCachedPage,
+      isFromCache: _isLanguageSwitchInProgress || _controller.isShowingCachedPage || _controller.showsKeptList,
       cardOuterPaddingOverride: EdgeInsets.zero,
     );
 
@@ -268,6 +274,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
   }
 
   Future<String?> _learnBlockedMessage(PairedDictionaryItem item) async {
+    if (_isOffline) return null;
     final user = _controller.currentUser;
     final learningCode =
         (_controller.targetLanguageCode ?? '').trim().toLowerCase();
@@ -281,6 +288,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
   }
 
   void _handleDictionaryItemTopicTap(Map<String, dynamic> topicData) {
+    if (_isOffline) return;
     final currentUser = _controller.currentUser;
     if (currentUser == null) return;
     final topicId = topicData['id'] as int?;

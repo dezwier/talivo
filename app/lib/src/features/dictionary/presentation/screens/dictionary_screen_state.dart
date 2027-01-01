@@ -55,6 +55,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// Where the grid's small cards are: the full cards open out of them and close into them.
   final CardGridAnchors<int> _tileAnchors = CardGridAnchors<int>();
   final GlobalKey _filterButtonKey = GlobalKey();
+
+  /// The connection at the last build, and whether it came back since the list last loaded
+  /// ([_followConnection]).
+  bool? _wasOnline;
+  bool _reloadsWhenInView = false;
   final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
   late final ConceptFilterSheetPrefsStore _cardsFilterPrefsStore =
       ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.cards, kind: widget.kind);
@@ -130,6 +135,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       getAllTopics: () => _allTopics,
       getIsLoadingTopics: () => _isLoadingTopics,
       context: context,
+      isOffline: () => _isOffline,
       mounted: () => mounted,
       setState: () => _updateDictionaryScreenState(() {}),
       persistFilterPrefs: _persistCardsFilterPrefs,
@@ -364,6 +370,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   Future<void> _onDictionaryRefresh() async {
+    if (_isOffline) return;
     final extra = widget.onHubRefreshExtra;
     if (!_hasPerformedConceptLoad) {
       if (extra != null) await extra();
@@ -575,16 +582,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         _needsResetOnLogin = false;
       }
     }
-    unawaited(
-      FilterSheetResourceCache.instance.prefetchLanguageScripts(
-        _controller.targetLanguageCode,
-      ),
-    );
-    final nativeCode = Provider.of<AuthProvider>(context, listen: false)
-        .currentUser
-        ?.langNative;
-    unawaited(
-        FilterSheetResourceCache.instance.prefetchLanguageScripts(nativeCode));
+    if (!_isOffline) {
+      final scripts = FilterSheetResourceCache.instance;
+      unawaited(scripts.prefetchLanguageScripts(_controller.targetLanguageCode));
+      unawaited(scripts.prefetchLanguageScripts(_controller.currentUser?.langNative));
+    }
     _syncFilteredCardCountNotifier();
     // A list too short to scroll gets no scroll event: its next page is asked for here.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -620,6 +622,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       scriptCodes: scriptCodes,
       controller: _controller,
       visibilityContentKey: _visibilityContentKey,
+      online: !_isOffline,
     );
 
     _handlersHelper.showFilteringMenu(

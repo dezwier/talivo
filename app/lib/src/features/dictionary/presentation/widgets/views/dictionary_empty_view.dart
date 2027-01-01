@@ -10,10 +10,14 @@ class DictionaryEmptyView extends StatelessWidget {
   /// Extra space below the public topic islands (e.g. Cards hub) for longer scroll.
   final double extraBottomSpacing;
 
+  /// No connection to add cards with: only says there are none.
+  final bool readOnly;
+
   const DictionaryEmptyView({
     super.key,
     required this.kind,
     this.extraBottomSpacing = 0,
+    this.readOnly = false,
   });
 
   @override
@@ -33,30 +37,32 @@ class DictionaryEmptyView extends StatelessWidget {
             'No cards yet',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Create new cards or remove your filters',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 40),
-          Text(
-            AppLocalizations.of(context)!.cardsOrAddFromCommunityDecks,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          CommunityDecksCardSection(kind: kind),
+          if (!readOnly) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Create new cards or remove your filters',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 40),
+            Text(
+              AppLocalizations.of(context)!.cardsOrAddFromCommunityDecks,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            CommunityDecksCardSection(kind: kind),
+          ],
           if (extraBottomSpacing > 0) SizedBox(height: extraBottomSpacing),
         ],
       ),
