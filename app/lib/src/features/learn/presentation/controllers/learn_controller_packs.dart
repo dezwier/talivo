@@ -142,8 +142,8 @@ extension LearnControllerPacks on LearnController {
     return _putOnHub(pack);
   }
 
-  /// Puts the [cardMode] pack's lesson on the hub; without one, after one top-up of that mode.
-  /// True when it is there, so a lesson may start from it. ([preferCached] is how every call
+  /// Puts the [cardMode] pack's lesson on the hub; without one, a lesson fetched on its own, so
+  /// the start does not wait for a whole pack (the next top-up fetches that). True when it is there, so a lesson may start from it. ([preferCached] is how every call
   /// works now.)
   Future<bool> generateWorkout({
     required int cardsToLearn,
@@ -165,16 +165,20 @@ extension LearnControllerPacks on LearnController {
     await loadPacks();
     if (await offer()) return true;
 
-    final before = (_packPlace(), _packScope(), _packs[cardMode]);
+    final place = _packPlace();
+    if (place == null) return false; // signed out meanwhile
+    final scope = _packScope();
+    final before = _packs[cardMode];
     _stateController.setRefreshing(true);
     try {
-      await topUpPacks(cardModes: [cardMode]);
+      await _fetchPack(place, scope, cardMode, cards: LessonPackSize.of(cardMode).lesson);
     } finally {
       _stateController.setRefreshing(false);
     }
     if (await offer()) return true;
     // Nothing new came for what was asked: the fetch failed.
-    if (before == (_packPlace(), _packScope(), _packs[cardMode]) && !_stateController.lessonInProgress) {
+    final sameAsk = place == _packPlace() && scope == _packScope();
+    if (sameAsk && identical(before, _packs[cardMode]) && !_stateController.lessonInProgress) {
       _stateController.setErrorMessage('Failed to load new cards');
     }
     return false;
@@ -194,11 +198,7 @@ extension LearnControllerPacks on LearnController {
       final pack = _packs[cardMode];
       final needed = force || pack == null || pack.needsTopUp(scope: scope, now: DateTime.now());
       if (needed && !_isOnScreen(cardMode)) {
-        final key = (place, scope, cardMode);
-        await (_topUpsInFlight[key] ??=
-            _topUp(place, scope, cardMode).whenComplete(() {
-          _topUpsInFlight.remove(key);
-        }));
+        await _fetchPack(place, scope, cardMode);
       }
       if (cardMode == 'learned') await _showReviewOnHub();
     }
@@ -208,12 +208,23 @@ extension LearnControllerPacks on LearnController {
   bool _isOnScreen(String cardMode) =>
       _stateController.lessonInProgress && _stateController.cardMode == cardMode;
 
-  Future<void> _topUp(_PackPlace place, String scope, String cardMode) async {
+  /// Fetches and keeps a [cardMode] pack, whole or of [cards] cards; joins the same fetch when
+  /// it runs already.
+  Future<void> _fetchPack(_PackPlace place, String scope, String cardMode, {int? cards}) {
+    final key = (place, scope, cardMode, cards);
+    return _fetchesInFlight[key] ??=
+        _fetchAndKeepPack(place, scope, cardMode, cards).whenComplete(() {
+      _fetchesInFlight.remove(key);
+    });
+  }
+
+  Future<void> _fetchAndKeepPack(_PackPlace place, String scope, String cardMode, int? cards) async {
     final old = _packs[cardMode];
     final fetched = await LessonPackService.fetch(
       cardMode: cardMode,
       scope: scope,
       request: _requestPackCards,
+      cards: cards,
     );
     if (fetched == null || place != _packPlace() || scope != _packScope()) return;
     // A lesson of the old pack was started meanwhile: the new one has its cards again.

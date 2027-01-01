@@ -50,8 +50,9 @@ class LearnController extends ChangeNotifier implements FilterState {
   _PackPlace? _packsPlace;
   Future<void> _packsLoaded = Future.value();
 
-  /// The running top-ups, by place, filters and mode: two moments do not fetch twice.
-  final Map<(_PackPlace, String, String), Future<void>> _topUpsInFlight = {};
+  /// The running pack fetches, by place, filters, mode and number of cards (null: a whole
+  /// pack): two moments do not fetch twice.
+  final Map<(_PackPlace, String, String, int?), Future<void>> _fetchesInFlight = {};
 
   /// The pack's lesson on the hub or on screen; null for the lesson of one card.
   PackLesson? _hubLesson;

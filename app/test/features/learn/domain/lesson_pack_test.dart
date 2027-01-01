@@ -68,6 +68,14 @@ void main() {
     expect(read.dueCardsLeft, 24);
   });
 
+  test('a partial pack needs a top-up while it has a lesson, also after a restart', () {
+    final json = packOf('practice', scope: 's').toJson();
+    bool needsTopUp(Map<String, dynamic> json) => LessonPack.fromJson(jsonDecode(jsonEncode(json)))!
+        .needsTopUp(scope: 's', now: DateTime.now());
+    expect(needsTopUp({...json, 'partial': true}), isTrue);
+    expect(needsTopUp({...json}..remove('partial')), isFalse);
+  });
+
   test('what is not a pack reads as none', () {
     expect(LessonPack.fromJson({'cardMode': 'new'}), isNull);
     expect(LessonPack.fromJson('x'), isNull);

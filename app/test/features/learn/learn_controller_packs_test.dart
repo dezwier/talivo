@@ -176,18 +176,51 @@ void main() {
       expect(controller.isLessonActive, isFalse);
     });
 
-    test('without a pack, one top-up and then the lesson', () async {
-      final api = fakeApi(concepts: 20);
+    test('without a pack, two requests for one lesson and then the lesson', () async {
+      final api = fakeApi(concepts: 4);
       requestFor(api);
       expect(await generate('new'), isTrue);
       expect(api.generate.single['card_mode'], 'new');
-      expect(api.generate.single['max_n'], 20);
+      expect(api.generate.single['max_n'], 4);
+      expect(api.generateExercises, hasLength(1));
       expect(api.generate.single['include_without_user_lemma'], isTrue);
       expect(api.generate.single['include_with_user_lemma'], isFalse);
       expect(controller.exercises.length, 4);
       expect(controller.cardMode, 'new');
       expect(controller.isRefreshing, isFalse);
-      expect((await readPack('new'))!.lessons.length, 5);
+      expect(controller.startLesson(), isTrue);
+      expect((await readPack('new'))!.lessons.length, 1);
+    });
+
+    test('a start does not wait for a running top-up of the whole pack', () async {
+      final (gate, paths) = slowApi(concepts: 10);
+      final topUp = controller.topUpPacks(cardModes: const ['learned']);
+      await pumpEventQueue();
+      expect(paths, hasLength(1));
+
+      final api = fakeApi(concepts: 10);
+      requestFor(api);
+      expect(await generate('learned'), isTrue);
+      expect(api.generate.single['max_n'], 10);
+      expect(controller.startLesson(), isTrue);
+      final shown = controller.exercises;
+      gate.complete();
+      await topUp;
+      expect(controller.exercises, same(shown));
+    });
+
+    test('the next top-up fills the practice pool of a start without a pack', () async {
+      requestFor(fakeApi(concepts: 20));
+      expect(await generate('practice'), isTrue);
+      expect((await readPack('practice'))!.lessons.length, 1);
+
+      final api = fakeApi(concepts: 100);
+      requestFor(api);
+      await controller.topUpPacks(cardModes: const ['practice']);
+      expect(api.generate.single['max_n'], 100);
+      expect((await readPack('practice'))!.lessons.length, 5);
+      await controller.topUpPacks(cardModes: const ['practice']);
+      expect(api.generate, hasLength(1));
     });
 
     test('a failed top-up says so and starts nothing', () async {
@@ -207,6 +240,12 @@ void main() {
       auth.debugSetCurrentUserForTest(null);
       expect(await generate('learned'), isFalse);
       expect(controller.errorMessage, contains('learning language'));
+    });
+
+    test('signing out while a start gets ready starts nothing', () async {
+      final starting = generate('learned');
+      auth.debugSetCurrentUserForTest(null);
+      expect(await starting, isFalse);
     });
 
     test('listening exercises are left out when the device is silent at the start', () async {

@@ -24,6 +24,19 @@ void main() {
     expect(pack.usedCards, 0);
   });
 
+  test('a fetch of one lesson makes one lesson, and the pack says it is partial', () async {
+    final calls = fakeApi(concepts: 10);
+    final pack = await LessonPackService.fetch(
+        cardMode: 'learned', scope: 's', request: requestFor(calls), cards: 10);
+    expect(calls.generate.single['max_n'], 10);
+    expect(calls.generateExercises, hasLength(1));
+    expect(pack!.lessons, hasLength(1));
+    expect(pack.partial, isTrue);
+
+    final whole = await LessonPackService.fetch(cardMode: 'learned', scope: 's', request: requestFor(calls));
+    expect(whole!.partial, isFalse);
+  });
+
   test('lessons keep the order of the cards and the exercises as sent', () async {
     final calls = fakeApi(concepts: 6);
     final pack = await LessonPackService.fetch(cardMode: 'new', scope: 's', request: requestFor(calls));

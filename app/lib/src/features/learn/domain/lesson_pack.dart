@@ -63,6 +63,9 @@ class LessonPack {
   /// Cards of lessons taken out since [fetchedAt].
   final int usedCards;
 
+  /// Fetched for one lesson only, to start at once: the next top-up replaces it.
+  final bool partial;
+
   const LessonPack({
     required this.cardMode,
     required this.scope,
@@ -70,16 +73,17 @@ class LessonPack {
     required this.lessons,
     required this.counts,
     this.usedCards = 0,
+    this.partial = false,
   });
 
   bool get _isPractice => cardMode == 'practice';
 
   bool get hasLesson => lessons.isNotEmpty;
 
-  /// Less than one lesson left, older than 24 hours (or fetched in the future), or another scope.
+  /// [partial], less than one lesson left, older than 24 hours (or fetched in the future), or another scope.
   bool needsTopUp({required String scope, required DateTime now}) {
     final age = now.difference(fetchedAt);
-    return !hasLesson || age.isNegative || age > _maxAge || scope != this.scope;
+    return partial || !hasLesson || age.isNegative || age > _maxAge || scope != this.scope;
   }
 
   /// The lesson to start: the first one; for practice, one drawn from the whole pool.
@@ -115,6 +119,7 @@ class LessonPack {
       lessons: lessons.sublist(1),
       counts: counts,
       usedCards: usedCards + lessons.first.concepts.length,
+      partial: partial,
     );
   }
 
@@ -128,6 +133,7 @@ class LessonPack {
         'lessons': [for (final lesson in lessons) lesson.toJson()],
         'counts': counts,
         'usedCards': usedCards,
+        'partial': partial,
       };
 
   /// Null for anything that is not a pack.
@@ -157,6 +163,7 @@ class LessonPack {
         lessons: lessons,
         counts: counts,
         usedCards: usedCards,
+        partial: json['partial'] == true,
       );
     }
     return null;
