@@ -75,7 +75,6 @@ extension LearnControllerFilters on LearnController {
       wordTypes: wordTypes,
       learningScriptCodes: learningScriptCodes,
     );
-    _clearWorkoutCache();
     if (hadDisplayedWorkout && _stateController.clearWorkoutUnlessInLesson()) {
       _lessonController.clearPerformance();
     }
@@ -83,7 +82,6 @@ extension LearnControllerFilters on LearnController {
 
   void resetFiltersToDefault() {
     _filterController.resetFiltersToDefault();
-    _clearWorkoutCache();
   }
 
   List<int> getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();

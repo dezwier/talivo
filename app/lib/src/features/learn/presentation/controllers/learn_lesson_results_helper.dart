@@ -49,10 +49,13 @@ class LessonResultsHelper {
     );
   }
 
-  /// After every answer: a lesson survives the app being closed half-way.
-  void saveDraft() {
+  /// After every answer: a lesson survives the app being closed half-way. True when the lesson
+  /// has something to send.
+  bool saveDraft() {
     final results = _current();
-    if (results != null) _quietly(LessonOutboxStore.saveDraft(results));
+    if (results == null) return false;
+    _quietly(LessonOutboxStore.saveDraft(results));
+    return true;
   }
 
   /// The user left the lesson without ending it (another language, another card's lesson, signed

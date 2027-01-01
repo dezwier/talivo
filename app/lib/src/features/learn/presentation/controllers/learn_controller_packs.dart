@@ -1,0 +1,263 @@
+part of 'learn_controller.dart';
+
+/// Whose packs: the user (again after "Delete my data") and the language pair.
+typedef _PackPlace = ({(int, int) user, String native, String learning});
+
+/// The lesson packs kept on the device ([LessonPack]): every lesson of the hub starts from one.
+extension LearnControllerPacks on LearnController {
+  _PackPlace? _packPlace() {
+    final user = _authProvider.currentUser;
+    final key = _authProvider.userDataKey;
+    final learning = user?.langLearning;
+    if (user == null || key == null || learning == null || learning.isEmpty) return null;
+    return (user: key, native: user.langNative, learning: learning);
+  }
+
+  /// The filters in use: a pack fetched for others is not offered.
+  String _packScope() {
+    String csv<T extends Comparable<dynamic>>(Iterable<T> values) => (values.toList()..sort()).join(',');
+    return [
+      _searchQuery.trim(),
+      csv(getEffectiveTopicIds()),
+      _filterController.showLemmasWithoutTopic ? '1' : '0',
+      getEffectiveHasImages()?.toString() ?? '',
+      getEffectiveHasAudio()?.toString() ?? '',
+      getEffectiveIsComplete()?.toString() ?? '',
+      getEffectiveLeitnerBinsForUser() ?? '',
+      csv(getEffectiveLearningScriptCodes() ?? const <String>[]),
+      getEffectiveWordTypes() ?? '',
+      getEffectiveCardKinds(),
+    ].join('|');
+  }
+
+  /// Reads the three packs of the current user, subject and language pair from the device; once
+  /// for each: from then on the ones in memory are the newest.
+  Future<void> loadPacks() {
+    final place = _packPlace();
+    if (place == _packsPlace) return _packsLoaded;
+    _packsPlace = place;
+    _packs.clear();
+    return _packsLoaded = _readPacks(place);
+  }
+
+  Future<void> _readPacks(_PackPlace? place) async {
+    if (place == null) return;
+    for (final cardMode in const ['learned', 'new', 'practice']) {
+      final pack = await LessonPackStore.read(
+        userId: place.user.$1,
+        kind: kind,
+        cardMode: cardMode,
+        native: place.native,
+        learning: place.learning,
+      );
+      if (place != _packsPlace) return;
+      if (pack != null) _packs[cardMode] = pack;
+    }
+  }
+
+  /// [pack] is the one of its mode from now on, also on the device.
+  void _keepPack(LessonPack pack) {
+    _packs[pack.cardMode] = pack;
+    final place = _packsPlace;
+    if (place == null) return;
+    unawaited(LessonPackStore.write(
+      userId: place.user.$1,
+      kind: kind,
+      native: place.native,
+      learning: place.learning,
+      pack: pack,
+    ));
+  }
+
+  /// The [cardMode] pack, when it was fetched for the filters in use.
+  LessonPack? _packInUse(String cardMode) {
+    final pack = _packs[cardMode];
+    return pack?.scope == _packScope() ? pack : null;
+  }
+
+  /// Puts the next lesson of [pack] on the hub (none left: its counts only). True when there is
+  /// something to start. A pack whose exercises cannot be read is dropped: no pack.
+  bool _putOnHub(LessonPack pack) {
+    final cardMode = pack.cardMode;
+    final lesson = pack.next();
+    final LoadedWorkout workout;
+    try {
+      workout = LoadedWorkout.fromResponse(
+        {...pack.counts, 'due_cards_count': pack.dueCardsLeft},
+        concepts: lesson?.concepts ?? const [],
+        exercises: LearnControllerAudioHelper.playable(lesson?.exercises, audible: _deviceAudible),
+      );
+    } catch (_) {
+      _packs.remove(cardMode);
+      return false;
+    }
+    _hubLesson = lesson;
+    _stateController.setCardMode(cardMode);
+    _stateController.setCardsToLearn(LessonPackSize.of(cardMode).lesson);
+    _stateController.setConcepts(workout.concepts);
+    _stateController.setExercises(workout.exercises);
+    _stateController.setNativeLanguage(workout.nativeLanguage);
+    _stateController.setCountsFrom(workout);
+    _stateController.setActiveLessonScenario(switch (cardMode) {
+      'new' => LessonScenario.newCards,
+      'practice' => LessonScenario.practiceCards,
+      _ => LessonScenario.reviewCards,
+    });
+    _stateController.setErrorMessage(null);
+    _stateController.resetLessonState();
+    _lessonController.clearPerformance();
+    return workout.exercises.isNotEmpty;
+  }
+
+  /// Reads the device's volume when the [cardMode] pack has a lesson to leave listening
+  /// exercises out of.
+  Future<void> _checkVolume(String cardMode) async {
+    if (_packInUse(cardMode)?.hasLesson ?? false) {
+      _deviceAudible = await LearnControllerAudioHelper.hasAudibleDeviceVolume();
+    }
+  }
+
+  /// The hub at rest shows the Review pack: its counts, and its next lesson with the audio on
+  /// its way. Not under a lesson or its report.
+  Future<void> _showReviewOnHub() async {
+    await _checkVolume('learned');
+    final pack = _packInUse('learned');
+    if (_disposed || pack == null || _stateController.lessonInProgress) return;
+    if (!_putOnHub(pack)) return;
+    LearnControllerAudioHelper.prefetchLessonAudioFrom(
+      exercises: _stateController.exercises,
+      fromIndex: 0,
+      onBackfill: backfillLemmaAudioInLesson,
+    );
+  }
+
+  /// True when the [cardMode] pack has a lesson for the filters in use; puts it on the hub.
+  /// False, and nothing changed, under a running lesson or its report.
+  bool canStartLessonFromCurrentWorkout({
+    required int cardsToLearn,
+    required String cardMode,
+  }) {
+    final pack = _packInUse(cardMode);
+    if (pack == null || !pack.hasLesson || _stateController.lessonInProgress) return false;
+    return _putOnHub(pack);
+  }
+
+  /// Puts the [cardMode] pack's lesson on the hub; without one, after one top-up of that mode.
+  /// True when it is there, so a lesson may start from it. ([preferCached] is how every call
+  /// works now.)
+  Future<bool> generateWorkout({
+    required int cardsToLearn,
+    required String cardMode,
+    bool preferCached = false,
+  }) async {
+    if (_stateController.lessonInProgress) return false;
+    if (_packPlace() == null) {
+      _stateController.setNoLearningLanguageError();
+      return false;
+    }
+    _stateController.setErrorMessage(null);
+
+    Future<bool> offer() async {
+      await _checkVolume(cardMode);
+      return canStartLessonFromCurrentWorkout(cardsToLearn: cardsToLearn, cardMode: cardMode);
+    }
+
+    await loadPacks();
+    if (await offer()) return true;
+
+    final before = (_packPlace(), _packScope(), _packs[cardMode]);
+    _stateController.setRefreshing(true);
+    try {
+      await topUpPacks(cardModes: [cardMode]);
+    } finally {
+      _stateController.setRefreshing(false);
+    }
+    if (await offer()) return true;
+    // Nothing new came for what was asked: the fetch failed.
+    if (before == (_packPlace(), _packScope(), _packs[cardMode]) && !_stateController.lessonInProgress) {
+      _stateController.setErrorMessage('Failed to load new cards');
+    }
+    return false;
+  }
+
+  /// Fetches the packs of [cardModes] that need it ([force]: all of them), one after another: a
+  /// burst of lessons to make would hold up the API. The Review pack then shows on the hub.
+  Future<void> topUpPacks({
+    Iterable<String> cardModes = const ['learned', 'new', 'practice'],
+    bool force = false,
+  }) async {
+    for (final cardMode in cardModes) {
+      await loadPacks();
+      final place = _packPlace();
+      if (place == null || _disposed) return;
+      final scope = _packScope();
+      final pack = _packs[cardMode];
+      final needed = force || pack == null || pack.needsTopUp(scope: scope, now: DateTime.now());
+      if (needed && !_isOnScreen(cardMode)) {
+        final key = (place, scope, cardMode);
+        await (_topUpsInFlight[key] ??=
+            _topUp(place, scope, cardMode).whenComplete(() {
+          _topUpsInFlight.remove(key);
+        }));
+      }
+      if (cardMode == 'learned') await _showReviewOnHub();
+    }
+  }
+
+  /// A lesson of [cardMode], or its report, is on screen.
+  bool _isOnScreen(String cardMode) =>
+      _stateController.lessonInProgress && _stateController.cardMode == cardMode;
+
+  Future<void> _topUp(_PackPlace place, String scope, String cardMode) async {
+    final old = _packs[cardMode];
+    final fetched = await LessonPackService.fetch(
+      cardMode: cardMode,
+      scope: scope,
+      request: _requestPackCards,
+    );
+    if (fetched == null || place != _packPlace() || scope != _packScope()) return;
+    // A lesson of the old pack was started meanwhile: the new one has its cards again.
+    final now = _packs[cardMode];
+    if (_isOnScreen(cardMode) || (now != null && !identical(now, old))) return;
+    _keepPack(fetched);
+  }
+
+  /// The cards of a pack, for the filters in use.
+  Future<Map<String, dynamic>> _requestPackCards({required String cardMode, required int maxN}) {
+    final user = _authProvider.currentUser!;
+    final search = _searchQuery.trim();
+    return LearnService.getNewCards(
+      userId: user.id,
+      language: user.langLearning!,
+      nativeLanguage: user.langNative,
+      maxN: maxN,
+      search: search.isEmpty ? null : search,
+      topicIds: getEffectiveTopicIds(),
+      includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+      hasImages: getEffectiveHasImages(),
+      hasAudio: getEffectiveHasAudio(),
+      isComplete: getEffectiveIsComplete(),
+      includeWithUserLemma: cardMode != 'new',
+      includeWithoutUserLemma: cardMode == 'new',
+      leitnerBins: getEffectiveLeitnerBinsForUser(),
+      learningScriptCodes: getEffectiveLearningScriptCodes(),
+      cardKinds: getEffectiveCardKinds(),
+      wordTypes: getEffectiveWordTypes(),
+      cardMode: cardMode,
+    );
+  }
+
+  /// The lesson on screen has an answer, safe in the outbox: a Review or New lesson leaves its
+  /// pack, so it is not offered again, also not after the app was closed. Practice stays.
+  void _useUpHubLesson() {
+    final pack = _packs[_stateController.cardMode];
+    if (pack == null || !pack.hasLesson || !identical(pack.lessons.first, _hubLesson)) return;
+    final left = pack.afterLessonUsed();
+    _keepPack(left);
+    _stateController.setCounts(dueCardsCount: left.dueCardsLeft);
+  }
+
+  /// The filters or the due dates changed: the Review pack for them ([force]: also when the kept
+  /// one is fresh). New and Practice are fetched when they are started.
+  Future<void> refresh({bool force = false}) => topUpPacks(cardModes: const ['learned'], force: force);
+}

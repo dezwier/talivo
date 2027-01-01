@@ -53,8 +53,6 @@ class LessonStartWidget extends StatefulWidget {
       onGenerateAndStartLesson;
   final bool Function(LessonScenario scenario)? isLessonReady;
   final bool sessionStatsRefreshing;
-  final void Function(Map<String, dynamic> Function() getCurrentSettings)?
-      onGetCurrentSettingsReady;
   final LeitnerDistribution? leitnerDistribution;
   final int? userId;
   final VoidCallback? onNavigateToProfile;
@@ -90,7 +88,6 @@ class LessonStartWidget extends StatefulWidget {
     this.onGenerateAndStartLesson,
     this.isLessonReady,
     this.sessionStatsRefreshing = false,
-    this.onGetCurrentSettingsReady,
     this.leitnerDistribution,
     this.userId,
     this.onNavigateToProfile,
@@ -229,21 +226,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       await _ensureTutorialTargetVisible(key);
       if (!mounted || _tutorialStep != step) return;
       _insertTutorialOverlay(config);
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-
-    // Register callback to expose current settings
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.onGetCurrentSettingsReady?.call(() {
-        return {
-          'cardsToLearn': 10,
-          'cardMode': 'learned',
-        };
-      });
     });
   }
 

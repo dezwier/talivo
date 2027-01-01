@@ -28,13 +28,16 @@ class LearnControllerAudioHelper {
     List<dynamic>? exercisesList,
   ) async {
     if (exercisesList == null || exercisesList.isEmpty) return <Exercise>[];
-    final audible = await hasAudibleDeviceVolume();
-    return exercisesList
-        .whereType<Map<String, dynamic>>()
-        .where((e) => audible || !audioExerciseApiTypes.contains(e['type']))
-        .map(Exercise.fromJson)
-        .toList();
+    return playable(exercisesList, audible: await hasAudibleDeviceVolume());
   }
+
+  /// [exercisesList] without the audio ones unless [audible].
+  static List<Exercise> playable(List<dynamic>? exercisesList, {required bool audible}) =>
+      (exercisesList ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .where((e) => audible || !audioExerciseApiTypes.contains(e['type']))
+          .map(Exercise.fromJson)
+          .toList();
 
   static void prefetchLessonAudioFrom({
     required List<Exercise> exercises,

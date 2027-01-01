@@ -29,7 +29,7 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     if (!mounted) return;
     if (LessonCountsSummary.dueCount(_leitnerDistribution) > 0) {
       unawaited(
-        _controller.prefetchWorkoutsForModes(cardModes: const ['learned']),
+        _controller.topUpPacks(cardModes: const ['learned']),
       );
     }
   }
@@ -56,16 +56,8 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     await _controller.refreshUser();
     // Refresh Leitner distribution with new config
     await _loadLeitnerDistribution();
-    // Refresh lesson counts and next lesson (due cards count may have changed after SRS recomputation)
-    if (_getCurrentWidgetSettings != null) {
-      final settings = _getCurrentWidgetSettings!();
-      await _controller.refresh(
-        cardsToLearn: settings['cardsToLearn'] as int,
-        cardMode: settings['cardMode'] as String,
-      );
-    } else {
-      await _controller.refresh();
-    }
+    // Due dates moved: a fresh pack is out of date too.
+    await _controller.refresh(force: true);
     // Trigger UI update
     if (mounted) {
       _mutateState(() {});
@@ -73,15 +65,8 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
   }
 
   Future<void> _afterShellSharedFilterApplyLearn() async {
-    if (_getCurrentWidgetSettings != null) {
-      final settings = _getCurrentWidgetSettings!();
-      await _controller.refresh(
-        cardsToLearn: settings['cardsToLearn'] as int,
-        cardMode: settings['cardMode'] as String,
-      );
-    } else {
-      await _controller.refresh();
-    }
+    // Not awaited: the bins do not wait for a whole pack.
+    unawaited(_controller.refresh());
     await _loadLeitnerDistribution();
   }
 

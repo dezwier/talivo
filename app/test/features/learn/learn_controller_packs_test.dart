@@ -1,0 +1,431 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/learn/data/learn_service.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
+import 'package:archipelago/src/features/learn/data/lesson_pack_store.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+
+import '../../support/mock_api.dart';
+import '../course/course_fakes.dart' show mockAudioPlayerChannels;
+import 'lesson_pack_fakes.dart';
+
+User _user({int id = 7, String learning = 'fr'}) => User(
+      id: id,
+      username: 'tester',
+      email: 'tester@example.com',
+      langNative: 'en',
+      langLearning: learning,
+      createdAt: '2026-01-01T00:00:00Z',
+    );
+
+void main() {
+  MockApi(); // the card count the hub asks for
+  const volumeChannel = MethodChannel('com.kurenai7968.volume_controller.method');
+  final originalPost = LearnService.post;
+  final originalSend = LessonService.send;
+  late AuthProvider auth;
+  late LearnController controller;
+
+  LearnController newController() {
+    final made = LearnController(
+      auth,
+      kind: CardKind.words,
+      lessonCompletionNotifier: LessonCompletionNotifier(),
+    );
+    addTearDown(made.dispose);
+    return made;
+  }
+
+  void setVolume(double volume) => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(volumeChannel, (_) async => volume);
+
+  setUp(() {
+    mockAudioPlayerChannels(); // a lesson's end stops its audio
+    SharedPreferences.setMockInitialValues({});
+    LessonOutboxStore.debugReset();
+    setVolume(1);
+    LearnService.post = (path, body) => fail('no request expected: $path');
+    LessonService.send = (_) async {};
+    auth = AuthProvider()..debugSetCurrentUserForTest(_user());
+    controller = newController();
+  });
+
+  tearDown(() {
+    LearnService.post = originalPost;
+    LessonService.send = originalSend;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(volumeChannel, null);
+  });
+
+  void seed(String cardMode, {int lessons = 2, int? cardsEach, int due = 0, String? scope, DateTime? fetchedAt}) =>
+      controller.debugSeedPackForTest(packOf(
+        cardMode,
+        lessons: lessons,
+        cardsEach: cardsEach,
+        due: due,
+        scope: scope ?? controller.debugScope,
+        fetchedAt: fetchedAt,
+      ));
+
+  bool canStart(LearnController learn, String cardMode) => learn.canStartLessonFromCurrentWorkout(
+        cardsToLearn: LessonPackSize.of(cardMode).lesson,
+        cardMode: cardMode,
+      );
+
+  Future<bool> generate(String cardMode) =>
+      controller.generateWorkout(cardsToLearn: LessonPackSize.of(cardMode).lesson, cardMode: cardMode);
+
+  Future<LessonPack?> readPack(String cardMode, {int userId = 7, String learning = 'fr'}) => LessonPackStore.read(
+        userId: userId,
+        kind: CardKind.words,
+        cardMode: cardMode,
+        native: 'en',
+        learning: learning,
+      );
+
+  /// Answers the exercise on screen; the made-up ones have no lemma, which an answer needs.
+  void answerOne(LearnController learn) {
+    final shown = learn.exercises[learn.currentLessonIndex];
+    learn.completeExerciseTracking(
+      shown.copyWith(type: ExerciseType.swipeExercise, concept: {
+        ...shown.concept,
+        'learning_lemma': {'id': 51, 'script_id': 1, 'translation': 'chat', 'language_code': 'fr'},
+      }),
+      ExerciseOutcome.succeeded,
+    );
+  }
+
+  void startAndAnswerOne(LearnController learn, {required String cardMode}) {
+    expect(canStart(learn, cardMode), isTrue);
+    expect(learn.startLesson(), isTrue);
+    answerOne(learn);
+  }
+
+  Future<void> switchLearningLanguage(String code) async {
+    auth.debugSetCurrentUserForTest(_user(learning: code));
+    await controller.loadPacks();
+  }
+
+  /// Puts an API of [concepts] cards behind the app that answers nothing before the returned
+  /// completer completes; the requests so far are in the returned list.
+  (Completer<void>, List<String>) slowApi({required int concepts}) {
+    requestFor(fakeApi(concepts: concepts));
+    final answer = LearnService.post;
+    final gate = Completer<void>();
+    final paths = <String>[];
+    LearnService.post = (path, body) async {
+      paths.add(path);
+      await gate.future;
+      return answer(path, body);
+    };
+    return (gate, paths);
+  }
+
+  group('starting a lesson', () {
+    test('a lesson starts from the pack without a request', () {
+      seed('learned', cardsEach: 10);
+      expect(canStart(controller, 'learned'), isTrue);
+      expect(controller.startLesson(), isTrue);
+      expect(controller.exercises.length, 10);
+    });
+
+    test('a day-old pack still starts without a request', () async {
+      seed('learned', fetchedAt: DateTime.now().subtract(const Duration(days: 3)));
+      expect(await generate('learned'), isTrue);
+      expect(controller.startLesson(), isTrue);
+    });
+
+    test('a pack of other filters is not offered', () {
+      seed('new', scope: 'other');
+      expect(canStart(controller, 'new'), isFalse);
+    });
+
+    test('a filter change takes the pack off, and back again', () {
+      seed('learned');
+      final before = controller.selectedTopicIds;
+      controller.batchUpdateFilters(topicIds: {42});
+      expect(controller.exercises, isEmpty);
+      expect(canStart(controller, 'learned'), isFalse);
+      controller.batchUpdateFilters(topicIds: before);
+      expect(canStart(controller, 'learned'), isTrue);
+    });
+
+    test('the word types are part of the filters', () {
+      final before = controller.debugScope;
+      controller.batchUpdateFilters(wordTypes: {'noun'});
+      expect(controller.debugScope, isNot(before));
+    });
+
+    test('a pack without a lesson starts nothing', () {
+      seed('learned', lessons: 0);
+      expect(canStart(controller, 'learned'), isFalse);
+      expect(controller.startLesson(), isFalse);
+      expect(controller.isLessonActive, isFalse);
+    });
+
+    test('without a pack, one top-up and then the lesson', () async {
+      final api = fakeApi(concepts: 20);
+      requestFor(api);
+      expect(await generate('new'), isTrue);
+      expect(api.generate.single['card_mode'], 'new');
+      expect(api.generate.single['max_n'], 20);
+      expect(api.generate.single['include_without_user_lemma'], isTrue);
+      expect(api.generate.single['include_with_user_lemma'], isFalse);
+      expect(controller.exercises.length, 4);
+      expect(controller.cardMode, 'new');
+      expect(controller.isRefreshing, isFalse);
+      expect((await readPack('new'))!.lessons.length, 5);
+    });
+
+    test('a failed top-up says so and starts nothing', () async {
+      requestFor(fakeApi(failGenerate: true));
+      expect(await generate('new'), isFalse);
+      expect(controller.errorMessage, isNotNull);
+      expect(controller.isRefreshing, isFalse);
+    });
+
+    test('nothing due is not an error', () async {
+      requestFor(fakeApi());
+      expect(await generate('learned'), isFalse);
+      expect(controller.errorMessage, isNull);
+    });
+
+    test('without a user the language error shows', () async {
+      auth.debugSetCurrentUserForTest(null);
+      expect(await generate('learned'), isFalse);
+      expect(controller.errorMessage, contains('learning language'));
+    });
+
+    test('listening exercises are left out when the device is silent at the start', () async {
+      final pack = packOf('learned', cardsEach: 3, scope: controller.debugScope);
+      pack.lessons.first.exercises.first['type'] = 'match_audio_image';
+      controller.debugSeedPackForTest(pack);
+
+      setVolume(0);
+      expect(await generate('learned'), isTrue);
+      expect(controller.exercises.length, 2);
+
+      setVolume(1);
+      expect(await generate('learned'), isTrue);
+      expect(controller.exercises.length, 3);
+    });
+
+    test('an exercise that cannot be read makes the pack no pack', () async {
+      final pack = packOf('learned', scope: controller.debugScope);
+      pack.lessons.first.exercises.first.remove('concept');
+      controller.debugSeedPackForTest(pack);
+      final restarted = newController();
+      await restarted.initialize();
+      await pumpEventQueue(); // the card count
+      expect(restarted.exercises, isEmpty);
+      expect(canStart(restarted, 'learned'), isFalse);
+
+      // It is fetched again although it is fresh.
+      final api = fakeApi(concepts: 10);
+      requestFor(api);
+      await restarted.topUpPacks(cardModes: const ['learned']);
+      expect(api.generate, hasLength(1));
+      expect(canStart(restarted, 'learned'), isTrue);
+    });
+  });
+
+  group('using a lesson up', () {
+    test('a review lesson leaves the pack at its first answer, and stays gone after a restart', () async {
+      seed('learned', cardsEach: 10);
+      startAndAnswerOne(controller, cardMode: 'learned');
+      final usedLesson = controller.exercises.first.id;
+      answerOne(controller); // a second answer takes no second lesson
+      expect((await readPack('learned'))!.lessons.length, 1);
+
+      final restarted = newController();
+      await restarted.loadPacks();
+      expect(canStart(restarted, 'learned'), isTrue);
+      expect(restarted.exercises.first.id, isNot(usedLesson));
+    });
+
+    test('a lesson left without an answer is still there', () async {
+      seed('new', cardsEach: 4);
+      expect(canStart(controller, 'new'), isTrue);
+      controller.startLesson();
+      await controller.dismissLesson();
+      expect((await readPack('new'))!.lessons.length, 2);
+      expect(canStart(controller, 'new'), isTrue);
+    });
+
+    test('practice starts again and again', () async {
+      seed('practice', lessons: 5, cardsEach: 20);
+      for (var i = 0; i < 3; i++) {
+        startAndAnswerOne(controller, cardMode: 'practice');
+        expect(controller.exercises.length, 20);
+        await controller.finishLesson();
+        controller.dismissReportCard();
+      }
+      expect((await readPack('practice'))!.lessons.length, 5);
+    });
+
+    test("the due count is the fetch's minus the cards used", () {
+      seed('learned', cardsEach: 10, due: 34);
+      startAndAnswerOne(controller, cardMode: 'learned');
+      expect(controller.dueCardsCount, 24);
+    });
+
+    test('the lesson of one card takes nothing from the New pack', () async {
+      seed('new');
+      requestFor(fakeApi(concepts: 1));
+      expect(canStart(controller, 'new'), isTrue);
+      expect(await controller.generateSingleConceptLesson(conceptId: 1), isTrue);
+      expect(controller.startLesson(), isTrue);
+      answerOne(controller);
+      expect((await readPack('new'))!.lessons.length, 2);
+    });
+  });
+
+  group('another language or user', () {
+    test("switching language keeps the other pair's pack on the device", () async {
+      seed('learned');
+      await switchLearningLanguage('es');
+      expect(await readPack('learned'), isNotNull);
+      expect(canStart(controller, 'learned'), isFalse);
+
+      await switchLearningLanguage('fr');
+      expect(canStart(controller, 'learned'), isTrue);
+    });
+
+    test('another user gets nothing of the first', () async {
+      seed('learned');
+      auth.debugSetCurrentUserForTest(_user(id: 8));
+      await controller.loadPacks();
+      expect(canStart(controller, 'learned'), isFalse);
+      expect(controller.exercises, isEmpty);
+    });
+
+    test('a pack fetched for the language before the switch is dropped', () async {
+      final (gate, paths) = slowApi(concepts: 3);
+      final topUp = controller.topUpPacks(cardModes: const ['learned']);
+      await pumpEventQueue();
+      expect(paths, hasLength(1));
+      await switchLearningLanguage('es');
+      gate.complete();
+      await topUp;
+      expect(await readPack('learned'), isNull);
+      expect(await readPack('learned', learning: 'es'), isNull);
+      expect(controller.dueCardsCount, 0);
+    });
+  });
+
+  group('topping up', () {
+    test('opening the hub shows the kept review lesson', () async {
+      seed('learned', due: 12);
+      final restarted = newController();
+      await restarted.initialize();
+      await pumpEventQueue(); // the card count
+      expect(restarted.exercises, hasLength(10));
+      expect(restarted.dueCardsCount, 12);
+    });
+
+    test('a fresh pack is left alone unless forced', () async {
+      seed('new');
+      await controller.topUpPacks(cardModes: const ['new']);
+      final api = fakeApi(concepts: 8);
+      requestFor(api);
+      await controller.topUpPacks(cardModes: const ['new'], force: true);
+      expect(api.generate, hasLength(1));
+    });
+
+    test('a failed fetch keeps the old pack', () async {
+      seed('new', scope: 'other');
+      requestFor(fakeApi(failGenerate: true));
+      await controller.topUpPacks(cardModes: const ['new']);
+      expect((await readPack('new'))!.scope, 'other');
+      LearnService.post = (path, body) async => throw NetworkException('offline');
+      await controller.topUpPacks(cardModes: const ['new']);
+      expect(await readPack('new'), isNotNull);
+    });
+
+    test('two moments at once fetch once', () async {
+      final api = fakeApi(concepts: 4);
+      requestFor(api);
+      await Future.wait([
+        controller.topUpPacks(cardModes: const ['new'], force: true),
+        controller.topUpPacks(cardModes: const ['new'], force: true),
+      ]);
+      expect(api.generate, hasLength(1));
+    });
+
+    test('filters changed during a fetch: the packs of the new filters are fetched', () async {
+      final (gate, paths) = slowApi(concepts: 4);
+      final first = controller.topUpPacks(cardModes: const ['new']);
+      await pumpEventQueue();
+      controller.batchUpdateFilters(topicIds: {42});
+      final second = controller.topUpPacks(cardModes: const ['new']);
+      await pumpEventQueue();
+      expect(paths, hasLength(2));
+      gate.complete();
+      await Future.wait([first, second]);
+      expect((await readPack('new'))!.scope, controller.debugScope);
+      expect(canStart(controller, 'new'), isTrue);
+    });
+
+    for (final answered in [false, true]) {
+      test('a pack fetched while a lesson was started (answered: $answered) does not bring it back', () async {
+        seed('learned');
+        final (gate, paths) = slowApi(concepts: 30);
+        final topUp = controller.topUpPacks(cardModes: const ['learned'], force: true);
+        await pumpEventQueue();
+        expect(paths, hasLength(1));
+        expect(canStart(controller, 'learned'), isTrue);
+        expect(controller.startLesson(), isTrue);
+        if (answered) {
+          answerOne(controller);
+          await controller.finishLesson();
+          controller.dismissReportCard();
+        }
+        gate.complete();
+        await topUp;
+        expect((await readPack('learned'))!.lessons.length, answered ? 1 : 2);
+        expect(controller.isLessonActive, !answered);
+      });
+    }
+
+    test('nothing replaces a running lesson or its report', () async {
+      seed('learned');
+      requestFor(fakeApi(concepts: 20));
+      expect(canStart(controller, 'learned'), isTrue);
+      expect(controller.startLesson(), isTrue);
+      final shown = controller.exercises;
+
+      // What a topics refresh or a script clamp does in the background.
+      controller.batchUpdateFilters(topicIds: {1, 2, 3});
+      for (final report in [false, true]) {
+        if (report) await controller.finishLesson();
+        expect(await generate('new'), isFalse);
+        await controller.refresh(force: true);
+        expect(controller.isLessonActive, !report);
+        expect(controller.showReportCard, report);
+        expect(controller.exercises, same(shown));
+        expect(controller.cardMode, 'learned');
+      }
+    });
+  });
+
+  test('clearDisplayedStateForLanguageSwitch clears the hub', () {
+    seed('learned', due: 5);
+    expect(canStart(controller, 'learned'), isTrue);
+    controller.clearDisplayedStateForLanguageSwitch();
+    expect(controller.exercises, isEmpty);
+    expect(controller.dueCardsCount, 0);
+  });
+}

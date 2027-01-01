@@ -12,7 +12,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// The decks of the screen's kind ([TopicsProvider] holds those of Words and of Phrases): every
   /// place that lists decks or falls back to all of them reads these.
   List<Topic> get _topics => topicsOfKind(_topicsProviderRef.topics, _controller.kind);
-  Map<String, dynamic> Function()? _getCurrentWidgetSettings;
   Set<int>? _previousTopicIds;
 
   // Leitner distribution state
@@ -221,7 +220,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     final finishedScenario = _controller.activeLessonScenario;
 
     if (!hasProgress) {
-      // No progress to save — keep the prefetched workouts as-is.
+      // No progress to save — the lesson stays in its pack.
       await _controller.dismissLesson();
       if (_lessonStartSnapshotOverride != null && mounted) {
         _mutateState(() => _lessonStartSnapshotOverride = null);
@@ -238,7 +237,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         await _controller.dismissLesson(saveProgress: true);
         await _refreshAfterLessonSync();
       } else {
-        // Discard progress — do not invalidate or refetch workouts.
+        // Discard progress — nothing is fetched: its cards come back with a later top-up.
         await _controller.dismissLesson(saveProgress: false);
         if (_lessonStartSnapshotOverride != null && mounted) {
           _mutateState(() => _lessonStartSnapshotOverride = null);
@@ -387,12 +386,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 : null,
             onSettingsChanged: effectiveIsLoggedOut
                 ? null
-                : (cardsToLearn, cardMode) async {
-                    await _controller.refresh(
-                      cardsToLearn: cardsToLearn,
-                      cardMode: cardMode,
-                    );
-                  },
+                : (_, __) => unawaited(_controller.refresh()),
             onGenerateAndStartLesson:
                 effectiveIsLoggedOut || lessonActionsLocked
                     ? null
@@ -411,22 +405,14 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                             );
                           });
                         }
-                        var started = false;
-                        if (_controller.canStartLessonFromCurrentWorkout(
-                          cardsToLearn: cardsToLearn,
-                          cardMode: cardMode,
-                        )) {
-                          started = _controller.startLesson();
-                        } else {
-                          // Only the workout asked for: a failed or replaced
-                          // load leaves the previous one in place.
-                          started = await _controller.generateWorkout(
-                                cardsToLearn: cardsToLearn,
-                                cardMode: cardMode,
-                                preferCached: true,
-                              ) &&
-                              _controller.startLesson();
-                        }
+                        // Only the lesson asked for: without it, another
+                        // one may still be on the hub.
+                        final started = await _controller.generateWorkout(
+                              cardsToLearn: cardsToLearn,
+                              cardMode: cardMode,
+                              preferCached: true,
+                            ) &&
+                            _controller.startLesson();
                         if (!started && mounted) {
                           setState(() {
                             _lessonStartSnapshotOverride = null;
@@ -446,9 +432,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             sessionStatsRefreshing: !effectiveIsLoggedOut &&
                 !freezeUi &&
                 _postLessonSyncInFlight != null,
-            onGetCurrentSettingsReady: (getCurrentSettings) {
-              _getCurrentWidgetSettings = getCurrentSettings;
-            },
             leitnerDistribution: displayLeitnerDistribution,
             userId: _controller.currentUser?.id,
             onNavigateToProfile: widget.onNavigateToProfile,

@@ -6,10 +6,13 @@ import 'package:archipelago/src/features/shared/services/lesson_completion_notif
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
+import 'package:archipelago/src/features/learn/data/lesson_pack_service.dart';
+import 'package:archipelago/src/features/learn/data/lesson_pack_store.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/loaded_workout.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -20,7 +23,7 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_le
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller_audio_helper.dart';
 
 part 'learn_controller_filters.dart';
-part 'learn_controller_workout_cache.dart';
+part 'learn_controller_packs.dart';
 
 /// Main learn controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing LearnScreen.
@@ -40,14 +43,21 @@ class LearnController extends ChangeNotifier implements FilterState {
   (int, int)? _previousUserKey;
   int? _initializedUserId;
   Future<void>? _initializeInFlight;
-  String? _workoutCacheScopeKey;
+  bool _disposed = false;
 
-  /// Newest wins: a load or prefetch applies only if this is unchanged since it started.
-  int _workoutGeneration = 0;
-  int _newestLoadGeneration = 0;
-  final Map<String, LoadedWorkout> _workoutCache = {};
-  final Map<String, Future<void>> _prefetchInFlight = <String, Future<void>>{};
-  final Set<String> _staleWorkoutKeys = <String>{};
+  /// The packs of [_packsPlace] by mode ([LearnControllerPacks]).
+  final Map<String, LessonPack> _packs = {};
+  _PackPlace? _packsPlace;
+  Future<void> _packsLoaded = Future.value();
+
+  /// The running top-ups, by place, filters and mode: two moments do not fetch twice.
+  final Map<(_PackPlace, String, String), Future<void>> _topUpsInFlight = {};
+
+  /// The pack's lesson on the hub or on screen; null for the lesson of one card.
+  PackLesson? _hubLesson;
+
+  /// The device's volume was up when last read.
+  bool _deviceAudible = true;
   int? _accessibleCardCount;
 
   LearnController(
@@ -86,10 +96,10 @@ class LearnController extends ChangeNotifier implements FilterState {
         currentUserKey != null &&
         (learningBefore != learningAfter || nativeBefore != nativeAfter);
 
-    // Same user switched learning language: drop workout *cache* only.
-    // Leave displayed concepts/counts until LearnScreen arms its UI freeze so
-    // the hub never paints an empty cleared state mid-switch.
-    if (languageOnlyChange) _clearWorkoutCache();
+    // The packs of another user or language pair. What the hub displays stays
+    // until LearnScreen arms its UI freeze, so it never paints an empty
+    // cleared state mid-switch.
+    unawaited(loadPacks());
 
     // Another account or deleted data: nothing of the previous one stays, and
     // LearnScreen initializes again (concepts and counts are empty).
@@ -112,7 +122,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   /// Clears hub workout/lesson display after Learn UI freeze is armed.
   void clearDisplayedStateForLanguageSwitch() {
     _results.keepAnswers(); // a lesson left this way still counts
-    _clearWorkoutCache();
     _stateController.clearConceptsAndExercises();
     _stateController.resetLessonState();
     _stateController.setCounts(
@@ -141,6 +150,7 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   @override
   void dispose() {
+    _disposed = true;
     _searchDebounceTimer?.cancel();
     _authProvider.removeListener(_onAuthChanged);
     _stateController.removeListener(notifyListeners);
@@ -219,7 +229,6 @@ class LearnController extends ChangeNotifier implements FilterState {
     if (_searchQuery == query) return;
 
     _searchQuery = query;
-    _clearWorkoutCache();
     _searchDebounceTimer?.cancel();
 
     if (query.trim().isEmpty) {
@@ -301,7 +310,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   /// Sends lessons the API does not have yet (started, resumed, signed in), then [then].
   Future<void> sendSavedLessons([VoidCallback? then]) async {
     if (await _results.sendSaved()) {
-      if (!isLessonActive) invalidateAllWorkouts();
       _lessonCompletionNotifier.notifyLessonCompleted();
     }
     then?.call();
@@ -344,7 +352,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       hintCount: hintCount,
       failureReason: failureReason,
     );
-    _results.saveDraft();
+    if (_results.saveDraft()) _useUpHubLesson();
   }
 
   /// Backfill generated lemma audio URL across all in-memory lesson exercises.
@@ -421,7 +429,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   // Card loading and workout generation
   // ============================================================================
   //
-  // Most workout fetch/cache logic lives in `_LearnControllerWorkoutCache`;
+  // Where lessons come from lives in `LearnControllerPacks`;
   // only `initialize`, `refreshUser`, and the user-facing entry points stay
   // here so the controller body still reads top-down.
 
@@ -450,6 +458,8 @@ class LearnController extends ChangeNotifier implements FilterState {
         _stateController.setRefreshing(false);
         _stateController.setErrorMessage(null);
         _initializedUserId = userId;
+        await loadPacks();
+        await _showReviewOnHub();
       } else {
         _stateController.setLoading(false);
         // Only set error message if user is logged in but missing language
@@ -503,8 +513,8 @@ class LearnController extends ChangeNotifier implements FilterState {
         _stateController.learningLanguage!.isNotEmpty) {
       if (_stateController.hasNoLearningLanguageError) {
         _stateController.setErrorMessage(null);
-        _stateController.setLoading(true);
-        await loadNewCards(cardMode: 'learned');
+        // Not awaited: the language switch this is part of goes on meanwhile.
+        unawaited(topUpPacks(cardModes: const ['learned']));
       }
     }
   }
@@ -520,7 +530,6 @@ class LearnController extends ChangeNotifier implements FilterState {
       return false;
     }
 
-    _supersedeWorkoutLoads(); // A hub load landing later must not replace this lesson.
     _stateController.setRefreshing(true);
     _stateController.setLoading(false);
     _stateController.setErrorMessage(null);
@@ -583,6 +592,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.setNativeLanguage(workout.nativeLanguage);
       _stateController.setCountsFrom(workout);
       _stateController.setExercises(exercises);
+      _hubLesson = null;
       _stateController.resetLessonState();
       _lessonController.clearPerformance();
       _stateController.setErrorMessage(null);
@@ -630,31 +640,14 @@ class LearnController extends ChangeNotifier implements FilterState {
     );
   }
 
+  /// The filters in use as a pack keeps them.
   @visibleForTesting
-  void debugSeedWorkoutCacheForTest({
-    required String cardMode,
-    required int cardsToLearn,
-    required List<Exercise> exercises,
-  }) {
-    _syncWorkoutCacheScope();
-    _putWorkoutCache(
-      cardMode: cardMode,
-      cardsToLearn: cardsToLearn,
-      payload: LoadedWorkout(
-        concepts: exercises.map((e) => e.concept).toList(),
-        exercises: exercises,
-        nativeLanguage: 'en',
-        totalConceptsCount: exercises.length,
-        filteredConceptsCount: exercises.length,
-        conceptsWithBothLanguagesCount: exercises.length,
-        conceptsWithoutCardsCount: 0,
-        dueCardsCount: exercises.length,
-      ),
-    );
-    debugSeedDisplayedWorkoutForTest(
-      exercises: exercises,
-      cardMode: cardMode,
-      cardsToLearn: cardsToLearn,
-    );
+  String get debugScope => _packScope();
+
+  /// Keeps [pack], as after a top-up.
+  @visibleForTesting
+  void debugSeedPackForTest(LessonPack pack) {
+    _packsPlace = _packPlace();
+    _keepPack(pack);
   }
 }

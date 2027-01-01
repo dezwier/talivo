@@ -11,21 +11,10 @@ extension _LearnScreenStateWorkoutRefreshCoordinator on LearnScreenState {
       trigger,
       finishedScenario: finishedScenario,
     );
-    if (config.modesToPrefetch.isEmpty) return;
-
-    if (config.invalidateAll) {
-      _controller.invalidateAllWorkouts();
-    } else {
-      _controller.invalidateWorkoutsForModes(
-        config.modesToPrefetch,
-        clearDisplayed: config.clearDisplayedWorkout,
-      );
-    }
-
-    if (!mounted) return;
     unawaited(
-      _controller.prefetchWorkoutsForModes(
+      _controller.topUpPacks(
         cardModes: config.modesToPrefetch,
+        force: trigger == LearnWorkoutRefreshTrigger.pullToRefresh,
       ),
     );
   }
