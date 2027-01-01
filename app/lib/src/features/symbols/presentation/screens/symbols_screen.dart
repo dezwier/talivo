@@ -22,7 +22,6 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/presentation/coordinators/kept_board_coordinator.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/symbols/data/handwriting_service.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
@@ -292,10 +291,8 @@ class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator 
   }
 
   Widget _hub(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
     final learning = _user?.langLearning?.trim().toLowerCase();
     final board = _controller.board;
-    final online = context.watch<ConnectivityProvider>().isOnline;
     final greeting = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -311,28 +308,12 @@ class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator 
           children: [greeting, Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), child: child)],
         );
     if (_user == null) return alone(const SizedBox.shrink());
-    if (online ? board == null && _controller.failed : _controller.needsApi) {
-      return alone(Padding(
-        key: const ValueKey<String>(SymbolsScreen.failedKey),
-        padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
-        child: Column(
-          children: [
-            Icon(Icons.cloud_off_rounded, size: 40, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(
-              online ? l10n.symbolsLoadFailed : l10n.needsConnection,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
-            ),
-            // Offline there is nothing to retry: the board loads once the connection is back.
-            if (online) ...[
-              const SizedBox(height: 16),
-              OutlinedButton(onPressed: () => unawaited(_controller.refresh()), child: Text(l10n.commonRetry)),
-            ],
-          ],
-        ),
-      ));
-    }
+    final note = noBoardNote(
+      context,
+      key: const ValueKey<String>(SymbolsScreen.failedKey),
+      loadFailed: l10n.symbolsLoadFailed,
+    );
+    if (note != null) return alone(note);
     if (board == null) return alone(const LearnHubLoadingPlaceholder());
     final idle = !_lesson.onScreen;
     final counts = _controller.counts;

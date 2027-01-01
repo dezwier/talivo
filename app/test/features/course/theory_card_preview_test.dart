@@ -67,6 +67,17 @@ void main() {
     await close(tester);
   });
 
+  testWidgets("a card that is being tested, kept without a question: the API's card with one replaces it",
+      (tester) async {
+    final held = await open(tester, FakeCourseService(cards: {11: card('new', prompt: 'This one?')}),
+        kept: ruleFirstCard(title: 'kept', question: false), test: true);
+    expect(shown(tester).question, isNull);
+    held.complete();
+    await tester.pumpAndSettle();
+    expect(shown(tester).question!.prompt, 'This one?');
+    await close(tester);
+  });
+
   testWidgets('the request fails, or the API no longer has the card: the kept card stays', (tester) async {
     for (final service in [FakeCourseService()..cardError = NetworkException('offline'), FakeCourseService()]) {
       final held = await open(tester, service, kept: card('kept'));

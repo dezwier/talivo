@@ -41,6 +41,7 @@ void main() {
   late CourseResetSignal signal;
   late FakeConnectivity connectivity;
   var fired = 0;
+  List<String>? forgottenWhenFired;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -52,7 +53,11 @@ void main() {
     connectivity = FakeConnectivity();
     addTearDown(connectivity.dispose);
     fired = 0;
-    signal.addListener(() => fired++);
+    forgottenWhenFired = null;
+    signal.addListener(() {
+      fired++;
+      forgottenWhenFired = [...service.forgetCalls];
+    });
   });
 
   Future<void> pumpRow(WidgetTester tester, {String? learning = 'it'}) async {
@@ -96,6 +101,7 @@ void main() {
 
     expect(service.resetCalls, ['en-it']);
     expect(fired, 1);
+    expect(forgottenWhenFired, ['7 en-it'], reason: 'the kept board and cards go before the board loads again');
     expect(find.text('Course reset. The path starts over.'), findsOneWidget);
     final pending = {for (final l in (await tester.runAsync(LessonOutboxStore.pending))!) l.id: l};
     expect(pending.keys, unorderedEquals(['b', 'c'])); // 'a' held nothing else
@@ -125,6 +131,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
     await _settle(tester);
     expect(find.text("Couldn't reset the course. Try again."), findsOneWidget);
+    expect(service.forgetCalls, isEmpty);
     expect(fired, 0);
     expect(await tester.runAsync(LessonOutboxStore.pending), hasLength(1));
     await tester.pump(const Duration(seconds: 5));

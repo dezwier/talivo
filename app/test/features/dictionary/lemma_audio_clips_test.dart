@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -195,44 +194,45 @@ void main() {
     Future<void> playUnasked(String keepAs) =>
         LemmaAudioService.playResolved(() async => throw NetworkException('off'), keepAs: keepAs);
 
-    test('kept under its name, then played offline when the link cannot be asked', () async {
+    test('kept under its name, then played with no link asked, also after a restart', () async {
       answerClipRequestsWith(bytesA);
       await play('https://x/1.mp3?v=1', keepAs: 'symbol_1');
+      LemmaAudioService.debugForgetClips();
       failOnAnyRequest();
-      await playUnasked('symbol_1');
+      await LemmaAudioService.playResolved(() async => fail('no link expected'), keepAs: 'symbol_1');
       expect(playedBytes, [bytesA, bytesA]);
+    });
+
+    group('a kept clip that cannot be played', () {
+      setUp(() async {
+        answerClipRequestsWith(bytesA);
+        await play('https://x/7.mp3', keepAs: 'symbol_7');
+        playedBytes.clear();
+        LemmaAudioService.debugPlaySource = (source) async {
+          if (listEquals(bytesOf(source), bytesA)) throw StateError('not a sound');
+          expect(LemmaAudioService.playingLemmaIdNotifier.value, LemmaAudioService.otherClipId);
+          playedBytes.add(bytesOf(source));
+        };
+      });
+
+      test('is downloaded again, played and kept, though its link is the same', () async {
+        answerClipRequestsWith(bytesB);
+        await play('https://x/7.mp3', keepAs: 'symbol_7');
+        expect(playedBytes, [bytesB]);
+        expect(await ClipStore.read('symbol_7'), bytesB);
+      });
+
+      test('is gone when there is no other', () async {
+        await expectLater(playUnasked('symbol_7'), throwsA(isA<NetworkException>()));
+        expect(await ClipStore.has('symbol_7'), isFalse);
+        expect(LemmaAudioService.playingLemmaIdNotifier.value, isNull);
+      });
     });
 
     test('without a kept clip the failure is thrown as now', () async {
       await expectLater(playUnasked('symbol_2'), throwsA(isA<NetworkException>()));
       expect(playedBytes, isEmpty);
       expect(LemmaAudioService.playingLemmaIdNotifier.value, isNull);
-    });
-
-    test('another link downloads again and replaces the kept clip', () async {
-      answerClipRequestsWith(bytesA);
-      await play('https://x/3.mp3?v=1', keepAs: 'symbol_3');
-      answerClipRequestsWith(bytesB);
-      await play('https://x/3.mp3?v=2', keepAs: 'symbol_3');
-      expect(playedBytes, [bytesA, bytesB]);
-      expect(await ClipStore.read('symbol_3', url: 'https://x/3.mp3?v=2'), bytesB);
-    });
-
-    test('the kept link plays with no download, also after a restart', () async {
-      answerClipRequestsWith(bytesA);
-      await play('https://x/4.mp3', keepAs: 'symbol_4');
-      LemmaAudioService.debugForgetClips();
-      failOnAnyRequest();
-      await play('https://x/4.mp3', keepAs: 'symbol_4');
-      expect(playedBytes, [bytesA, bytesA]);
-    });
-
-    test('a download that fails plays the kept clip', () async {
-      answerClipRequestsWith(bytesA);
-      await play('https://x/5.mp3?v=1', keepAs: 'symbol_5');
-      goOffline();
-      await play('https://x/5.mp3?v=2', keepAs: 'symbol_5');
-      expect(playedBytes, [bytesA, bytesA]);
     });
 
     test('a clip in memory is kept too when a name is given', () async {

@@ -73,6 +73,28 @@ class FakeCourseService implements CourseService {
   }) async =>
       keepCalls.add((userId: userId, pair: pair(nativeLanguage, learningLanguage), ids: ids, again: again));
 
+  /// Whose kept cards were marked old, `user pair`.
+  final oldCalls = <String>[];
+
+  @override
+  Future<void> markKeptCardsOld({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) async =>
+      oldCalls.add('$userId ${pair(nativeLanguage, learningLanguage)}');
+
+  /// Whose kept board and cards were removed, `user pair`.
+  final forgetCalls = <String>[];
+
+  @override
+  Future<void> forgetKept({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) async =>
+      forgetCalls.add('$userId ${pair(nativeLanguage, learningLanguage)}');
+
   /// What lessons changed in the kept board.
   final patchCalls = <({int userId, String pair, Set<int> learned, Set<int> reviewed})>[];
 

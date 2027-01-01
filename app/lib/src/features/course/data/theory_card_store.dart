@@ -55,6 +55,24 @@ class TheoryCardStore {
         if (all || json['written_at'] is! String) json['written_at'] = DateTime.now().toIso8601String();
       }, orElse: () => {});
 
+  /// The kept cards count as fetched long ago ([writtenAt]), until they are all fetched again. Never
+  /// throws.
+  static Future<void> markOld({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) =>
+      ApiResponseCache.instance.patch(_name(nativeLanguage, learningLanguage), userId,
+          (json) => json['written_at'] = DateTime.fromMillisecondsSinceEpoch(0).toIso8601String());
+
+  /// Removes the kept cards. Never throws.
+  static Future<void> remove({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) =>
+      ApiResponseCache.instance.remove(_name(nativeLanguage, learningLanguage), userId);
+
   /// When the kept cards were last all fetched (at first: when the first were kept). Cards added
   /// or replaced since do not count, or the others would never be fetched again. Null when there are none.
   static Future<DateTime?> writtenAt({

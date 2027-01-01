@@ -439,6 +439,24 @@ void main() {
     });
   });
 
+  test('forgetKept removes the kept board and cards of the user and pair, and no others', () async {
+    final cache = ApiResponseCache.instance;
+    for (final (user, pair) in [(7, 'en_it'), (7, 'en_fr'), (8, 'en_it')]) {
+      await cache.set('course_board_$pair', user, {'steps': <Object>[]});
+      await cache.set('course_cards_$pair', user, {
+        'written_at': DateTime.now().toIso8601String(),
+        'cards': {'1': _cardJson(1)},
+      });
+    }
+    await service.forgetKept(userId: 7, nativeLanguage: ' EN', learningLanguage: 'it');
+    for (final (user, learning, kept) in [(7, 'it', false), (7, 'fr', true), (8, 'it', true)]) {
+      expect(await service.keptBoard(userId: user, nativeLanguage: 'en', learningLanguage: learning),
+          kept ? isNotNull : isNull);
+      expect(await service.keptCards(userId: user, nativeLanguage: 'en', learningLanguage: learning),
+          kept ? isNotEmpty : isEmpty);
+    }
+  });
+
   test('resetProgress deletes /course/progress for the pair', () async {
     await service.resetProgress(nativeLanguage: ' EN', learningLanguage: 'it');
     expect(transport.method, 'DELETE');

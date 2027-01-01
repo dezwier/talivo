@@ -36,8 +36,8 @@ class TheoryCardPreview extends StatefulWidget {
   final bool test;
   final CourseService service;
 
-  /// The card of an id on the device: it shows at once, until the API's comes (in a [test] it stays,
-  /// with its question).
+  /// The card of an id on the device: it shows at once, until the API's comes (in a [test] one with a
+  /// question stays).
   final Future<TheoryCard?> Function(int id)? keptCard;
 
   /// The board's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
@@ -86,7 +86,7 @@ class _TheoryCardPreviewState extends State<TheoryCardPreview> {
       if (!mounted) return;
       if (kept == null) {
         _show(card, card == null ? _Stage.unavailable : _Stage.card);
-      } else if (card != null && !widget.test) {
+      } else if (card != null && (!widget.test || kept.question == null)) {
         _show(card, _Stage.card);
       }
     } catch (_) {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
@@ -20,6 +21,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'course_fakes.dart';
 import 'theory_card_fixtures.dart';
+
+/// Answers `POST /course/review` with the cards asked; [asked] has their ids, a list a request.
+class _CardsTransport implements CourseTransport {
+  final asked = <List<int>>[];
+
+  @override
+  Future<dynamic> post(String path, {Object? body}) async {
+    asked.add((body! as Map)['card_ids'] as List<int>);
+    return [for (final id in asked.last) ruleFirstJson(id: id)];
+  }
+
+  @override
+  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
+
+  @override
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
+}
 
 CourseLessonCounts _counts(List<CourseStep> steps) => CourseLessonCounts.of(courseBoardLevels(courseBoard(steps)));
 
@@ -313,6 +331,41 @@ void main() {
       });
     });
 
+    group('the request for the missing cards hangs', () {
+      final steps = [for (var id = 101; id <= 400; id++) courseStep(id, inDeck: true, bin: 2)];
+      CourseLessonStart? result;
+      setUp(() {
+        result = null;
+        for (final step in steps) {
+          service.cards[step.id] = questionFirstCard(id: step.id);
+        }
+      });
+
+      testWidgets('enough kept cards to fill the lesson: it starts with them after 3 seconds', (tester) async {
+        keep([for (var id = 101; id <= 110; id++) questionFirstCard(id: id)]);
+        service.heldReview = Completer<void>(); // in the test's own zone
+        unawaited(start(CourseLessonKind.practice, steps).then((started) => result = started));
+        await tester.pump(const Duration(milliseconds: 2900));
+        expect(result, isNull);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(result, CourseLessonStart.started);
+        expect(lessonIds(), unorderedEquals([for (var id = 101; id <= 110; id++) id]));
+      });
+
+      testWidgets('too few kept cards to fill the lesson: it waits for the request', (tester) async {
+        keep([for (var id = 101; id <= 109; id++) questionFirstCard(id: id)]);
+        service.heldReview = Completer<void>(); // in the test's own zone
+        unawaited(start(CourseLessonKind.practice, steps).then((started) => result = started));
+        await tester.pump(const Duration(seconds: 20));
+        expect(result, isNull);
+        service.heldReview!.complete();
+        await tester.pump();
+        expect(result, CourseLessonStart.started);
+        expect(lessonIds(), hasLength(10));
+        expect(lessonIds(), containsAll(service.reviewCalls.single['card_ids']! as List<int>));
+      });
+    });
+
     test('with a connection the pick stays as it is, in one request, though other cards are kept', () async {
       keep([for (var id = 150; id <= 200; id++) questionFirstCard(id: id)]);
       for (var id = 101; id <= 400; id++) {
@@ -378,6 +431,38 @@ void main() {
       await pumpEventQueue();
       expect(service.keepCalls, isEmpty);
     });
+  });
+
+  test('a lesson that waits in the outbox makes the kept cards old: once it is taken, all are fetched again', () async {
+    final api = _CardsTransport();
+    final real = CourseService(transport: api);
+    Future<void> keepCards() =>
+        real.keepCards(userId: 7, nativeLanguage: 'en', learningLanguage: 'it', ids: [21, 22, 31]);
+    await keepCards();
+    await keepCards();
+    expect(api.asked, [
+      [21, 22, 31]
+    ]);
+
+    LessonService.send = (_) async => throw NetworkException('offline');
+    lesson.dispose();
+    lesson = CourseLessonController(auth: auth, service: real);
+    await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+    answerAll();
+    lesson.finish();
+    expect(await lesson.recorded, isFalse);
+    await pumpEventQueue();
+    await keepCards();
+    expect(api.asked, hasLength(1), reason: 'the lesson still waits');
+
+    LessonService.send = (lesson) async => sent.add(lesson);
+    await keepCards();
+    await keepCards();
+    expect(sent, hasLength(1));
+    expect(api.asked, [
+      [21, 22, 31],
+      [21, 22, 31]
+    ]);
   });
 
   test('a second start while one loads does nothing', () async {

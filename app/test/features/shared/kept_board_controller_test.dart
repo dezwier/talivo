@@ -75,10 +75,10 @@ void main() {
     final gate = Completer<String>();
     final c = boards(kept: 'old', fetch: () => gate.future);
     final setting = enFr(c);
-    expect(c.loading, isTrue);
+    expect(c.board, isNull);
+    expect(c.failed, isFalse);
     await pumpEventQueue();
     expect(c.board, 'old');
-    expect(c.loading, isFalse);
     expect(c.boardIsFresh, isFalse);
     gate.complete('new');
     await setting;
@@ -141,14 +141,25 @@ void main() {
     expect(c.boardIsFresh, isFalse);
   });
 
-  test('nothing kept and nothing may be fetched: it has failed, and can be tried again', () async {
-    var may = false;
-    final c = boards(mayFetch: (_) async => may);
+  test('nothing kept: the board is fetched though a lesson waits to be sent, shown and kept; then the gate is back',
+      () async {
+    final c = boards(mayFetch: (_) async => false);
+    await enFr(c);
+    expect(c.board, 'new');
+    expect(c.boardIsFresh, isTrue);
+    expect(c.failed, isFalse);
+    expect(c.written, [(7, 'new')]);
+    await c.refresh();
+    expect(c.fetches, hasLength(1));
+  });
+
+  test('nothing kept and the request failed: it can be tried again, also while a lesson waits', () async {
+    var online = false;
+    final c = boards(mayFetch: (_) async => false, fetch: () async => online ? 'new' : throw Exception('offline'));
     await enFr(c);
     expect(c.board, isNull);
-    expect(c.loading, isFalse);
     expect(c.failed, isTrue);
-    may = true;
+    online = true;
     await c.refresh();
     expect(c.board, 'new');
     expect(c.failed, isFalse);
@@ -164,7 +175,7 @@ void main() {
     await enFr(none);
     expect(none.board, isNull);
     expect(none.failed, isTrue);
-    expect(none.loading, isFalse);
+    expect(none.updating, isFalse);
   });
 
   test('a slow answer for the previous pair never lands on the new one', () async {
@@ -178,7 +189,7 @@ void main() {
     french.complete('French');
     await first;
     expect(c.board, isNull);
-    expect(c.loading, isTrue);
+    expect(c.updating, isTrue);
     italian.complete('Italian');
     await second;
     expect(c.board, 'Italian');
@@ -236,7 +247,7 @@ void main() {
     final setting = enFr(c);
     await pumpEventQueue();
     await c.showKept();
-    expect(c.loading, isTrue);
+    expect(c.updating, isTrue);
     gate.complete('new');
     await setting;
     expect(c.board, 'new');
@@ -376,7 +387,7 @@ void main() {
     await pumpEventQueue();
     expect(c.board, isNull);
     expect(c.shown, isNull);
-    expect(c.loading, isTrue);
+    expect(c.updating, isTrue);
     gate.complete('new');
     await setting;
     expect(c.board, 'new');

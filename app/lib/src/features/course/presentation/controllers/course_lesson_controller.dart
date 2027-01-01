@@ -55,6 +55,9 @@ class CourseLessonController extends ChangeNotifier {
     nativeLanguage: () => _native,
   );
 
+  /// How long a lesson that kept cards can fill waits for the picked cards that are not kept.
+  static const _missingCardsWait = Duration(seconds: 3);
+
   CourseLessonKind? _starting;
   CourseLessonKind? _kind;
   int? _userId;
@@ -140,8 +143,9 @@ class CourseLessonController extends ChangeNotifier {
   }
 
   /// The cards [ids], in that order: the kept ones, and the others from the API. When those do not
-  /// come, kept [candidates] fill their places: for New the next ones, else at random. Throws when
-  /// no candidate is kept either.
+  /// come, kept [candidates] fill their places: for New the next ones, else at random; when those can
+  /// fill the lesson, it waits for the API no longer than [_missingCardsWait]. Throws when no
+  /// candidate is kept either.
   Future<List<TheoryCard>> _lessonCards(CourseLessonKind kind, List<int> ids, List<int> candidates, int? userId,
       String native, String learning) async {
     final kept = userId == null
@@ -150,21 +154,22 @@ class CourseLessonController extends ChangeNotifier {
     final missing = [for (final id in ids) if (!kept.containsKey(id)) id];
     final fetched = <int, TheoryCard>{};
     if (missing.isNotEmpty) {
+      final others = [for (final id in candidates) if (kept.containsKey(id) && !ids.contains(id)) id];
       try {
-        final cards = await _service.review(
+        final request = _service.review(
           nativeLanguage: native,
           learningLanguage: learning,
           cardIds: missing,
           dueOnly: kind == CourseLessonKind.review ? true : null,
           maxN: missing.length,
         );
+        final cards = await (others.length >= missing.length ? request.timeout(_missingCardsWait) : request);
         for (final card in cards) {
           // A new card in the deck already: the board was read before the lesson that added it. Not
           // asked of a kept card, whose body can be older than the board.
           if (kind != CourseLessonKind.learn || card.leitnerBin == 0) fetched[card.id] = card;
         }
       } catch (_) {
-        final others = [for (final id in candidates) if (kept.containsKey(id) && !ids.contains(id)) id];
         if (kind != CourseLessonKind.learn) others.shuffle(_random ?? Random());
         final cards = [for (final id in ids.followedBy(others)) if (kept[id] case final card?) card];
         if (cards.isEmpty) rethrow;
@@ -246,14 +251,18 @@ class CourseLessonController extends ChangeNotifier {
   }
 
   /// Once the API has the lesson ([recording]) its cards are fetched again, to keep: each gets its
-  /// next question. Before [_close], which clears the cards.
+  /// next question. While it waits in the outbox they cannot be: the kept cards then count as old, for
+  /// the first fetch after it was taken. Before [_close], which clears the cards.
   Future<void> _keepNextQuestions(Future<bool> recording) async {
     final (user, native, learning) = (_auth.currentUser?.id, _native, _learning);
     final ids = {
       for (final exercise in _exercises)
         if (exercise.theoryCard case final card?) card.id,
     }.toList();
-    if (user == null || native == null || learning == null || !await recording) return;
+    if (user == null || native == null || learning == null) return;
+    if (!await recording) {
+      return _service.markKeptCardsOld(userId: user, nativeLanguage: native, learningLanguage: learning);
+    }
     await _service.keepCards(
       userId: user,
       nativeLanguage: native,

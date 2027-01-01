@@ -1,11 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:archipelago/src/common_widgets/hub_note.dart';
 import 'package:archipelago/src/features/shared/presentation/controllers/kept_board_controller.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// What the hubs of Rules and Symbols share around their kept board: a lesson done goes into it at
 /// once and the API's board follows behind, and the board loads again when the connection is back.
@@ -57,6 +59,23 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
     final isRestored = isOnline && !_wasOnline;
     _wasOnline = isOnline;
     if (isRestored && mounted && hubInView) unawaited(keptBoard.refresh());
+  }
+
+  /// What the hub shows while there is no board to show and none is coming: the board did not load
+  /// ([loadFailed]), or it takes a connection. Null otherwise.
+  Widget? noBoardNote(BuildContext context, {required Key key, required String loadFailed}) {
+    final online = context.watch<ConnectivityProvider>().isOnline;
+    if (!(online ? keptBoard.board == null && keptBoard.failed : keptBoard.needsApi)) return null;
+    final l10n = AppLocalizations.of(context)!;
+    return HubNote(
+      key: key,
+      icon: Icons.cloud_off_rounded,
+      text: online ? loadFailed : l10n.needsConnection,
+      // Offline there is nothing to retry: the board loads once the connection is back.
+      action: online
+          ? OutlinedButton(onPressed: () => unawaited(keptBoard.refresh()), child: Text(l10n.commonRetry))
+          : null,
+    );
   }
 
   /// Writes the lesson [lessonUser] did into the kept board of its pair with [patch], for the

@@ -15,7 +15,7 @@ typedef ExampleClipPlayer = Future<void> Function(Future<String> Function() reso
 class ExampleAudioService {
   ExampleAudioService({CourseTransport transport = const ApiClientCourseTransport(), ExampleClipPlayer? player})
       : _transport = transport,
-        _player = player ?? _playKeptFirst;
+        _player = player ?? LemmaAudioService.playResolved;
 
   /// The one the back of a theory card uses (its URLs outlive the card); swapped in tests.
   static ExampleAudioService instance = ExampleAudioService();
@@ -24,9 +24,6 @@ class ExampleAudioService {
   final ExampleClipPlayer _player;
   final _urls = <(int, int, String), String>{};
   final _asking = <(int, int, String), Future<String>>{};
-
-  static Future<void> _playKeptFirst(Future<String> Function() resolveUrl, {String? keepAs}) =>
-      LemmaAudioService.playResolved(resolveUrl, keepAs: keepAs, keptFirst: true);
 
   /// The clip's URL as the API gives it; asked once per card, example and [text] while it succeeds.
   Future<String> url({required int cardId, required int index, String text = ''}) {

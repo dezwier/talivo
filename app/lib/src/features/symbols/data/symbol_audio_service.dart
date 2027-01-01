@@ -22,7 +22,7 @@ class SymbolAudioService {
     SymbolClipPlayer? player,
     Future<Uint8List> Function(String url)? download,
   })  : _service = service,
-        _player = player ?? _playKeptFirst,
+        _player = player ?? LemmaAudioService.playResolved,
         _download = download ?? _fromApiClient;
 
   /// The one the lesson and the cards use; swapped in tests.
@@ -43,9 +43,6 @@ class SymbolAudioService {
 
   static Future<Uint8List> _fromApiClient(String url) async =>
       Uint8List.fromList(await ApiClient().getBytesFromUrl(url, skipAuth: true));
-
-  static Future<void> _playKeptFirst(Future<String> Function() resolveUrl, {String? keepAs}) =>
-      LemmaAudioService.playResolved(resolveUrl, keepAs: keepAs, keptFirst: true);
 
   static String _clipName(String language, String key) => ClipStore.nameOf('symbol', '$language|$key');
 

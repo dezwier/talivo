@@ -90,6 +90,17 @@ class CourseService {
         reviewed: reviewed,
       );
 
+  /// Removes the board and the cards kept for [userId] and the pair: after a reset they say what is
+  /// no longer so. No request.
+  Future<void> forgetKept({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) async {
+    await ApiResponseCache.instance.remove(_boardName(nativeLanguage, learningLanguage), userId);
+    await TheoryCardStore.remove(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+  }
+
   /// `GET /course/status`: whether the pair has a course for the learner (a catalog with 20+ written
   /// cards: the server decides); the app's Vocabulary | Theory switch shows only then. Read only
   /// (`GET /course` pins a new learner's generation). An older API without the route (404) counts
@@ -206,9 +217,18 @@ class CourseService {
   }) =>
       TheoryCardStore.read(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
 
+  /// The next [keepCards] fetches every card again: a lesson that waits to be sent moves their
+  /// questions on once the API has it. No request.
+  Future<void> markKeptCardsOld({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) =>
+      TheoryCardStore.markOld(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+
   /// Keeps the cards [ids] on the device, and no others: those not there yet are fetched, or all of
-  /// them when they were last all fetched over a day ago. With [again] exactly [ids] are fetched, and
-  /// the other kept cards stay.
+  /// them when they were last all fetched over a day ago (or [markKeptCardsOld]). With [again] exactly
+  /// [ids] are fetched, and the other kept cards stay.
   ///
   /// One request of [reviewCardsPerRequest] cards after another, up to the first that fails; what
   /// came before it is kept. No request while a lesson waits to be sent ([LessonService.mayFetch],

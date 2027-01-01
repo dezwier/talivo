@@ -241,40 +241,41 @@ class LemmaAudioService {
   /// learner moved on) wins: the clip is then not played. Completes when the clip ends; throws
   /// when it cannot be had or played.
   ///
-  /// With [keepAs] (a [ClipStore] name) the clip is kept on the device with its link: that link
-  /// then plays with no download, and when the link or the clip cannot be had, the kept clip plays.
-  /// With [keptFirst] too (the name itself says what is spoken) a kept clip plays at once, and the
-  /// link is not asked.
-  static Future<void> playResolved(
-    Future<String> Function() resolveUrl, {
-    String? keepAs,
-    bool keptFirst = false,
-  }) async {
+  /// With [keepAs] (a [ClipStore] name, which says what is spoken) a clip kept on the device plays at
+  /// once, and the link is not asked; without one, the clip is kept once it played. A kept clip that
+  /// cannot be played is removed, and another is asked for.
+  static Future<void> playResolved(Future<String> Function() resolveUrl, {String? keepAs}) async {
     final epoch = ++_epoch;
+    void claim() {
+      _activeLemmaId = otherClipId;
+      playingLemmaIdNotifier.value = otherClipId;
+    }
+
     _resolve();
-    _activeLemmaId = otherClipId;
-    playingLemmaIdNotifier.value = otherClipId;
+    claim();
     try {
-      String? url;
-      var bytes = keptFirst && keepAs != null ? await ClipStore.read(keepAs) : null;
+      final kept = keepAs == null ? null : await ClipStore.read(keepAs);
       if (epoch != _epoch) return;
-      if (bytes == null) {
+      if (kept != null) {
         try {
-          url = await resolveUrl();
-          if (epoch != _epoch) return;
-          if (debugPlayUrl == null) bytes = await _resolvedBytes(url, keepAs);
+          return await _playSource(BytesSource(kept, mimeType: _audioMimeType), otherClipId, epoch);
         } catch (_) {
-          bytes = keepAs == null ? null : await ClipStore.read(keepAs);
-          if (bytes == null) rethrow;
+          await ClipStore.remove(keepAs!);
+          if (epoch != _epoch) return;
+          claim();
         }
       }
+      final url = await resolveUrl();
       if (epoch != _epoch) return;
-      if (bytes == null) {
-        await debugPlayUrl!(url!);
+      if (debugPlayUrl case final debug?) {
+        await debug(url);
         if (epoch == _epoch) _resolve();
         return;
       }
+      if (kept != null) _clipBytes.remove(url); // it may be the clip that could not be played
+      final bytes = await _resolvedBytes(url);
       await _playSource(BytesSource(bytes, mimeType: _audioMimeType), otherClipId, epoch);
+      if (keepAs != null) await ClipStore.write(keepAs, bytes, url: url);
     } catch (e) {
       if (epoch == _epoch) _resolve(error: e);
       rethrow;
@@ -283,14 +284,9 @@ class LemmaAudioService {
 
   /// The clip at [url]: downloaded, then played from memory, since a clip the API serves itself
   /// (not the CDN) comes without byte ranges, and the iOS player does not play such a URL.
-  static Future<Uint8List> _resolvedBytes(String url, String? keepAs) async {
-    if (keepAs != null) {
-      final kept = await ClipStore.read(keepAs, url: url);
-      if (kept != null) return kept;
-    }
+  static Future<Uint8List> _resolvedBytes(String url) async {
     final bytes = _clipBytes[url] ??= Uint8List.fromList(await ApiClient().getBytesFromUrl(url, skipAuth: true));
     if (_clipBytes.length > _maxClips) _clipBytes.remove(_clipBytes.keys.first);
-    if (keepAs != null) await ClipStore.write(keepAs, bytes, url: url);
     return bytes;
   }
 

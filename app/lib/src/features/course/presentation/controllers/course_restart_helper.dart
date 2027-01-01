@@ -3,8 +3,9 @@ import 'package:archipelago/src/features/course/presentation/controllers/course_
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 
 /// Starts the learner's Course of a language pair over (with [startNew] in its newer version):
-/// their progress goes, answers still waiting on the device for the old board's cards are dropped
-/// so they cannot bring it back, and [signal] tells the Course tab to load its board again.
+/// their progress goes, the board and cards kept on the device too, answers still waiting there for
+/// the old board's cards are dropped so they cannot bring it back, and [signal] tells the Course tab
+/// to load its board again.
 /// Throws when the server did not do it; everything is kept then.
 Future<void> restartCourse({
   required CourseService service,
@@ -16,6 +17,7 @@ Future<void> restartCourse({
 }) async {
   final board = (await service.board(nativeLanguage: native, learningLanguage: learning)).value;
   await service.resetProgress(nativeLanguage: native, learningLanguage: learning, startNew: startNew);
+  await service.forgetKept(userId: userId, nativeLanguage: native, learningLanguage: learning);
   await LessonOutboxStore.dropTheoryAnswers(
     userId: userId,
     cardIds: {for (final step in board.steps) step.id},

@@ -7,6 +7,7 @@ import 'package:archipelago/src/common_widgets/clear_of_bottom_bar.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
+import 'package:archipelago/src/common_widgets/hub_note.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
@@ -51,7 +52,6 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/presentation/coordinators/kept_board_coordinator.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
@@ -576,7 +576,6 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
     final learning = _user?.langLearning?.trim().toLowerCase();
     final hasPair = (learning ?? '').isNotEmpty && (_user?.langNative ?? '').trim().isNotEmpty;
     final board = _controller.board;
-    final online = context.watch<ConnectivityProvider>().isOnline;
     final greeting = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -596,26 +595,21 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
         );
     if (_user == null) return alone(const SizedBox.shrink());
     if (!hasPair) {
-      return alone(_CourseNote(
+      return alone(HubNote(
         key: const ValueKey<String>(CourseScreen.noPairKey),
         icon: Icons.translate_rounded,
         text: l10n.authSelectNativeAndLearningLanguage,
       ));
     }
-    if (online ? board == null && _controller.failed : _controller.needsApi) {
-      return alone(_CourseNote(
-        key: const ValueKey<String>(CourseScreen.failedKey),
-        icon: Icons.cloud_off_rounded,
-        text: online ? l10n.courseBoardLoadFailed : l10n.needsConnection,
-        // Offline there is nothing to retry: the board loads once the connection is back.
-        action: online
-            ? OutlinedButton(onPressed: () => unawaited(_controller.refresh()), child: Text(l10n.commonRetry))
-            : null,
-      ));
-    }
+    final note = noBoardNote(
+      context,
+      key: const ValueKey<String>(CourseScreen.failedKey),
+      loadFailed: l10n.courseBoardLoadFailed,
+    );
+    if (note != null) return alone(note);
     if (board == null) return alone(const LearnHubLoadingPlaceholder(stripHeight: CoursePathStrip.height));
     if (_controller.isEmpty) {
-      return alone(_CourseNote(
+      return alone(HubNote(
         key: const ValueKey<String>(CourseScreen.preparingKey),
         icon: Icons.construction_rounded,
         text: l10n.courseBoardPreparing,
@@ -666,31 +660,6 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
         badge: _filter.isActive,
       ),
       footer: const [SizedBox(height: LearnHubLayout.bottomGap)],
-    );
-  }
-}
-
-/// A quiet, static note in place of the board: the course is being prepared, or did not load.
-class _CourseNote extends StatelessWidget {
-  const _CourseNote({super.key, required this.icon, required this.text, this.action});
-
-  final IconData icon;
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
-      child: Column(
-        children: [
-          Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-          if (action != null) ...[const SizedBox(height: 16), action!],
-        ],
-      ),
     );
   }
 }

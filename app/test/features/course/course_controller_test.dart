@@ -21,10 +21,10 @@ void main() {
     addTearDown(controller.dispose);
 
     final load = controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
-    expect(controller.loading, isTrue);
+    expect(controller.updating, isTrue);
     await load;
 
-    expect(controller.loading, isFalse);
+    expect(controller.updating, isFalse);
     expect([for (final level in controller.levels) level.cefr], ['A1', 'A2']);
     expect(controller.selectedCefr, 'A2');
     expect(controller.currentStop?.cefr, 'A2');
@@ -45,8 +45,7 @@ void main() {
 
     service.boards['en-it'] = courseBoard([courseStep(1, inDeck: true, bin: 1)]);
     final refresh = controller.refresh();
-    expect(controller.loading, isFalse, reason: 'a refresh keeps the board, no placeholder');
-    expect(controller.board, isNotNull);
+    expect(controller.board, isNotNull, reason: 'a refresh keeps the board, no placeholder');
     await refresh;
     expect(service.boardCalls, ['en-it', 'en-it']);
     expect(controller.levels.single.steps.single.inDeck, isTrue);
@@ -81,7 +80,7 @@ void main() {
 
     final pending = controller.setPair(nativeLanguage: 'en', learningLanguage: 'es');
     expect(controller.board, isNull);
-    expect(controller.loading, isTrue);
+    expect(controller.updating, isTrue);
     service.releaseBoard('en', 'es', courseBoard([], learning: 'es'));
     await pending;
   });
@@ -103,7 +102,7 @@ void main() {
     addTearDown(controller.dispose);
     await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
     expect(controller.failed, isTrue);
-    expect(controller.loading, isFalse);
+    expect(controller.updating, isFalse);
 
     service.boardError = null;
     await controller.refresh();
@@ -117,7 +116,7 @@ void main() {
     addTearDown(controller.dispose);
     await controller.setPair(nativeLanguage: 'en', learningLanguage: null);
     expect(service.boardCalls, isEmpty);
-    expect(controller.loading, isFalse);
+    expect(controller.updating, isFalse);
     expect(controller.board, isNull);
   });
 
@@ -134,7 +133,7 @@ void main() {
     final pending = controller.resume(userId: 2, nativeLanguage: 'en', learningLanguage: 'it');
     expect(controller.board, isNull, reason: "the previous user's board is gone at once");
     expect(CourseLessonCounts.of(controller.levels).dueCount, 0);
-    expect(controller.loading, isTrue);
+    expect(controller.updating, isTrue);
     service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
     await pending;
     expect(CourseLessonCounts.of(controller.levels).dueCount, 0);
@@ -244,7 +243,6 @@ void main() {
 
     final load = controller.setPair(userId: 1, nativeLanguage: 'en', learningLanguage: 'it');
     await pumpEventQueue();
-    expect(controller.loading, isFalse);
     expect(controller.levels, hasLength(2));
     expect(controller.selectedCefr, 'A2');
     controller.selectLevel('A1');

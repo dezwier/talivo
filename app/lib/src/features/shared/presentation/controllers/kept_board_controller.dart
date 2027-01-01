@@ -10,8 +10,8 @@ import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 /// [setPair] follows the signed-in user and their languages: another user or pair drops the old
 /// board at once and loads its own; a load that finishes after a newer one started is dropped, so
 /// a slow answer for the previous language (or user) never lands on the new one. Nothing is
-/// fetched while a lesson waits to be sent ([LessonService.mayFetch]): the API would answer with
-/// the state from before it. Without a signed-in user nothing is kept.
+/// fetched while a board shows and a lesson waits to be sent ([LessonService.mayFetch]): the API
+/// would answer with the state from before it. Without a signed-in user nothing is kept.
 abstract class KeptBoardController<B> extends ChangeNotifier {
   KeptBoardController({Future<bool> Function(int userId)? mayFetch}) : _mayFetch = mayFetch ?? LessonService.mayFetch;
 
@@ -22,7 +22,6 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   String? _learning;
   B? _board;
   bool _fresh = false;
-  bool _loading = false;
   bool _failed = false;
   bool _updating = false;
   bool _noneKept = false;
@@ -55,9 +54,6 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   /// A load runs: the API's board may still replace the one shown. What it ends on is told.
   bool get updating => _updating;
 
-  /// True while a pair's first board loads and none is kept (not during a [refresh]).
-  bool get loading => _loading;
-
   /// The last load failed and there is no board to show.
   bool get failed => _failed;
 
@@ -89,7 +85,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   Future<void> setPair({int? userId, required String? nativeLanguage, required String? learningLanguage}) async {
     if (isCurrent(userId, nativeLanguage, learningLanguage)) return;
     _reset(userId, _code(nativeLanguage), _code(learningLanguage));
-    if (_loading) await _load(keepSelection: false);
+    if (_native != null && _learning != null) await _load(keepSelection: false);
   }
 
   /// Drops everything shown unless it is [userId]'s: after a sign-out or another sign-in nothing
@@ -109,7 +105,6 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     _failed = false;
     _updating = false;
     _noneKept = false;
-    _loading = native != null && learning != null;
     boardDropped();
     notifyListeners();
   }
@@ -121,7 +116,6 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   Future<void> _refresh({bool keepSelection = true, bool keptFirst = false}) async {
     if (_native == null || _learning == null) return;
     if (_board == null) {
-      _loading = true;
       _failed = false;
       notifyListeners();
     }
@@ -171,7 +165,8 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
       }
     }
     try {
-      final may = user == null || await _mayFetch(user);
+      // Asked without a board too, since it sends what waits; then a no does not hold up the load.
+      final may = user == null || await _mayFetch(user) || _board == null;
       if (dropped()) return;
       if (may) {
         final answer = await fetch(native, learning);
@@ -193,7 +188,6 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     // Nothing new: the board shown stays.
     _updating = false;
     _failed = _board == null;
-    _loading = false;
     notifyListeners();
   }
 
@@ -210,7 +204,6 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     }
     _fresh = fresh;
     _failed = false;
-    _loading = false;
     notifyListeners();
     return true;
   }
