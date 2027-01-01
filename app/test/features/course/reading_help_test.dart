@@ -1,7 +1,9 @@
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/reading_help_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/reading_help.dart';
+import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_sounds/lfd_sounds.dart';
@@ -148,6 +150,82 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_line('Neko wa chiisai desu.'), findsOneWidget);
+  });
+
+  Map<String, dynamic> closeQuestion() => {
+        'id': 2,
+        'type': 'close',
+        'kind': 'practice',
+        'prompt': 'Fill in the topic particle.',
+        'explain': 'The topic takes `は`.',
+        'payload': {'sentence': 'ねこ ___ ちいさいです。', 'correct': 'は'},
+        'readings': {'ねこ ___ ちいさいです。': 'Neko ___ chiisai desu.', 'は': 'wa'},
+      };
+  const input = ValueKey<String>(TheoryQuestionView.closeInputKey);
+  const submit = ValueKey<String>(TheoryQuestionView.closeSubmitKey);
+  const hint = ValueKey<String>(TheoryQuestionView.closeHintKey);
+
+  testWidgets('a fill-in answer typed in Latin letters shows in the reading and counts', (tester) async {
+    TheoryResult? result;
+    await pumpLocalizedApp(
+      tester,
+      Align(
+        alignment: Alignment.topCenter,
+        child: TheoryFlipCard(card: _card(question: closeQuestion()), quiz: true, onAnswered: (r) => result = r),
+      ),
+      size: const Size(390, 844),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(input), 'wa');
+    await tester.pump();
+    // What is typed stands in the reading's gap; the sentence's own gap stays open.
+    expect(_line('Neko wa chiisai desu.'), findsOneWidget);
+    await tester.tap(find.byKey(submit));
+    await tester.pumpAndSettle();
+    expect(result, TheoryResult.success);
+    expect(_line('Neko wa chiisai desu.'), findsOneWidget);
+    expect(find.text('は'), findsWidgets);
+  });
+
+  testWidgets('the script still counts, and the hint spells the reading for Latin typing', (tester) async {
+    TheoryResult? result;
+    await pumpLocalizedApp(
+      tester,
+      Align(
+        alignment: Alignment.topCenter,
+        child: TheoryFlipCard(card: _card(question: closeQuestion()), quiz: true, onAnswered: (r) => result = r),
+      ),
+      size: const Size(390, 844),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(hint));
+    await tester.pump();
+    expect(_line('Neko w chiisai desu.'), findsOneWidget);
+    await tester.enterText(find.byKey(input), 'は');
+    await tester.pump();
+    expect(_line('Neko ___ chiisai desu.'), findsOneWidget);
+    await tester.tap(find.byKey(submit));
+    await tester.pumpAndSettle();
+    expect(result, TheoryResult.hint);
+  });
+
+  testWidgets('with the help off, Latin letters are a wrong answer', (tester) async {
+    ReadingHelpController.instance.set(false);
+    TheoryResult? result;
+    await pumpLocalizedApp(
+      tester,
+      Align(
+        alignment: Alignment.topCenter,
+        child: TheoryFlipCard(card: _card(question: closeQuestion()), quiz: true, onAnswered: (r) => result = r),
+      ),
+      size: const Size(390, 844),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(input), 'wa');
+    await tester.pump();
+    await tester.tap(find.byKey(submit));
+    await tester.pumpAndSettle();
+    expect(result, isNull);
   });
 
   testWidgets('a card without readings has no switch and no reading', (tester) async {

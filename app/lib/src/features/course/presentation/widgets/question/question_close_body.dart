@@ -89,11 +89,22 @@ class QuestionCloseBody extends StatelessWidget {
   final VoidCallback onHint;
   final VoidCallback onReveal;
 
-  /// How the sentence is read in Latin letters ([ReadingHelp]); its gap holds the answer's
-  /// reading once the question is solved.
+  /// Whether what is typed goes in the reading's gap, not the sentence's: the learner answers
+  /// in Latin letters, and the card reads both the sentence and the answer ([ReadingHelp]).
+  bool _typesReading(BuildContext context) =>
+      !solved &&
+      controller.text.trim().isNotEmpty &&
+      ReadingHelp.isLatin(controller.text) &&
+      ReadingHelp.of(context, sentence) != null &&
+      ReadingHelp.of(context, correctAnswer) != null;
+
+  /// How the sentence is read in Latin letters ([ReadingHelp]). Its gap holds what the learner
+  /// types in Latin letters, and the answer's reading once the question is solved.
   String? _reading(BuildContext context) {
     final reading = ReadingHelp.of(context, sentence);
-    if (reading == null || !solved) return reading;
+    if (reading == null) return null;
+    if (_typesReading(context)) return reading.replaceFirst(_blank, controller.text.trim());
+    if (!solved) return reading;
     final answer = ReadingHelp.of(context, correctAnswer);
     return answer == null ? reading : reading.replaceFirst(_blank, answer);
   }
@@ -129,14 +140,19 @@ class QuestionCloseBody extends StatelessWidget {
                   ListenableBuilder(
                     listenable: Listenable.merge([controller, focusNode]),
                     builder: (context, _) {
-                      final typed = solved ? correctAnswer : controller.text;
+                      final typed = solved
+                          ? correctAnswer
+                          : _typesReading(context)
+                              ? ''
+                              : controller.text;
+                      final reading = _reading(context);
                       final blankLength = max(normalizeClozeText(correctAnswer).characters.length, 3);
                       final underline = wrong
                           ? Colors.red
                           : focusNode.hasFocus
                               ? scheme.primary
                               : scheme.outline;
-                      return GestureDetector(
+                      final line = GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: solved ? null : () => focusNode.requestFocus(),
                         child: Text.rich(
@@ -166,9 +182,13 @@ class QuestionCloseBody extends StatelessWidget {
                           ),
                         ),
                       );
+                      if (reading == null || style == null) return line;
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [line, ReadingLine(reading, base: style)],
+                      );
                     },
                   ),
-                  if (_reading(context) case final reading? when style != null) ReadingLine(reading, base: style),
                   IgnorePointer(
                     child: Opacity(
                       opacity: 0,

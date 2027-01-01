@@ -19,6 +19,17 @@ class ReadingHelp extends InheritedWidget {
     return help.readings[plain(text)];
   }
 
+  /// As [of], from a handler: does not make [context] rebuild with the help.
+  static String? peek(BuildContext context, String text) {
+    final help = context.getInheritedWidgetOfExactType<ReadingHelp>();
+    if (help == null || !help.on) return null;
+    return help.readings[plain(text)];
+  }
+
+  /// Whether [text] is typed in Latin letters only (so it is a reading, not the script).
+  static bool isLatin(String text) => !_notLatin.hasMatch(text);
+  static final RegExp _notLatin = RegExp(r'[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]');
+
   /// Whether the card around [context] has readings at all (shown or not).
   static bool available(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ReadingHelp>()?.readings.isNotEmpty ?? false;

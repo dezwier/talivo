@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/question/qu
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_header.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_motion.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/reading_help.dart';
 import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -23,6 +24,9 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// answer is revealed. [onAnswered] then gets the result once: [TheoryResult.success] right at
 /// once, [TheoryResult.hint] right with a hint (close questions), [TheoryResult.fail] after a
 /// wrong try or a reveal. Once done the question shows its explanation.
+///
+/// Under a [ReadingHelp] that is on, a fill-in answer may also be typed as it is read in Latin
+/// letters (`wa` for `は`); it then shows in the reading's gap, and the hint spells the reading.
 ///
 /// Above the question: its kind and, in a lesson, the [streak] of first-try right answers.
 /// A right answer pops its tile with a gold burst, a wrong one shakes it; both with a haptic.
@@ -327,7 +331,9 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
     if (_solved || payload is! ClosePayload) return;
     final trimmed = value.trim();
     if (trimmed.isEmpty) return;
-    if (isClozeWordCorrect(trimmed, payload.correct)) {
+    // With the reading help on, the answer may be typed as it is read in Latin letters.
+    final reading = ReadingHelp.peek(context, payload.correct);
+    if (isClozeWordCorrect(trimmed, payload.correct) || (reading != null && isClozeWordCorrect(trimmed, reading))) {
       _closeFocusNode.unfocus();
       setState(() {
         _closeWrong = false;
@@ -346,7 +352,10 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
     final payload = _payload;
     if (_solved || payload is! ClosePayload) return;
     final current = _closeController.text;
-    final corrected = clozeHintReplaceFirstDifference(current, payload.correct);
+    // A learner typing Latin letters is helped towards the reading, not the script.
+    final reading = ReadingHelp.peek(context, payload.correct);
+    final target = reading != null && ReadingHelp.isLatin(current) ? reading : payload.correct;
+    final corrected = clozeHintReplaceFirstDifference(current, target);
     if (corrected == current) return;
     _hinted = true;
     _closeController.value = TextEditingValue(
