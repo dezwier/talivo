@@ -29,6 +29,7 @@ class CoursePathStrip extends StatelessWidget {
     this.onStart,
     this.starting,
     this.refreshing = false,
+    this.newAndReviewWait = false,
   });
 
   final CourseStripWindow window;
@@ -47,6 +48,9 @@ class CoursePathStrip extends StatelessWidget {
 
   /// The board reloads after a lesson: the counts pulse, the lessons stay on until it knows.
   final bool refreshing;
+
+  /// New and Review are off and say they need a connection.
+  final bool newAndReviewWait;
 
   static const stripKey = 'course-path-strip';
   static const learnKey = 'course-path-learn';
@@ -76,22 +80,26 @@ class CoursePathStrip extends StatelessWidget {
     final toPractise = counts.practiceCardIds.length;
     final reviewIsMain = counts.dueCount > 0;
     final started = deck > 0 || reviewIsMain;
-    final takesPremium = counts.newBlocked == CourseNewBlocked.premium; // New then opens Premium
+    final waits = newAndReviewWait;
+    final takesPremium = !waits && counts.newBlocked == CourseNewBlocked.premium; // New then opens Premium
 
-    final reviewOn = idle && (refreshing || counts.dueCount > 0);
-    final learnOn = idle && (refreshing || counts.canLearn || takesPremium);
+    final reviewOn = idle && !waits && (refreshing || counts.dueCount > 0);
+    final learnOn = idle && !waits && (refreshing || counts.canLearn || takesPremium);
     final practiceOn = idle && (refreshing || toPractise > 0);
     VoidCallback? run(CourseLessonKind kind, bool on) => on ? () => start!(kind) : null;
 
     final learnTitle = switch (counts.newBlocked) {
       _ when counts.canLearn => l10n.learnHubLearnNewTitle(counts.newCardIds.length),
+      _ when waits => l10n.learnStartNewCards,
       CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
       CourseNewBlocked.allInDeck => l10n.courseLessonNewAllInDeck,
       CourseNewBlocked.premium => l10n.premiumUnlock(counts.premiumLevel!),
       CourseNewBlocked.filtered => l10n.rulesFilterNoMatch,
       null => l10n.learnHubStartLearn,
     };
-    final reviewSubtitle = counts.dueCount > 0
+    final reviewSubtitle = waits
+        ? l10n.needsConnection
+        : counts.dueCount > 0
         ? '${l10n.learnHubReviewDueToday} · '
             '${l10n.learnHubReviewAboutMinutes(LearnHubSessionCards.estimateMinutes(counts.dueCount))}'
         : l10n.learnHubNothingDue;
@@ -106,7 +114,11 @@ class CoursePathStrip extends StatelessWidget {
             icon: takesPremium ? Icons.workspace_premium : Icons.view_carousel_rounded,
             tint: LearnHubActionButton.learnTint,
             title: counts.canLearn || takesPremium ? learnTitle : l10n.learnStartNewCards,
-            subtitle: counts.canLearn || takesPremium ? (here ?? learnTitle) : learnTitle,
+            subtitle: waits
+                ? l10n.needsConnection
+                : counts.canLearn || takesPremium
+                    ? (here ?? learnTitle)
+                    : learnTitle,
             isStarting: starting == CourseLessonKind.learn,
             countsRefreshing: refreshing,
             onPressed: run(CourseLessonKind.learn, learnOn),
@@ -141,7 +153,7 @@ class CoursePathStrip extends StatelessWidget {
       onTap: onTap,
       action: CourseHubCtaButton(
         buttonKey: ValueKey<String>(key),
-        label: label,
+        label: waits ? '$label · ${l10n.needsConnection}' : label,
         accent: courseHubAccent(LearnHubActionButton.learnTint, enabled: on || starting == kind, scheme: scheme),
         enabled: on,
         isStarting: starting == kind,

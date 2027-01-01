@@ -16,6 +16,7 @@ class CourseLessonStartCard extends StatelessWidget {
     required this.onStart,
     this.starting,
     this.refreshing = false,
+    this.newAndReviewWait = false,
   });
 
   final CourseLessonCounts counts;
@@ -28,6 +29,9 @@ class CourseLessonStartCard extends StatelessWidget {
 
   /// The board reloads after a lesson: the counts pulse.
   final bool refreshing;
+
+  /// New and Review are off and say they need a connection.
+  final bool newAndReviewWait;
 
   static const cardKey = 'course-lesson-start';
 
@@ -55,6 +59,7 @@ class CourseLessonStartCard extends StatelessWidget {
         canStart: start != null,
         startingScenario: starting?.scenario,
         countsRefreshing: refreshing,
+        newAndReviewWait: newAndReviewWait,
         // New learns what is left of the current stop: its title counts those.
         newLessonSize: counts.canLearn ? counts.newCardIds.length : courseNewLessonSize,
         learnSubtitle: learnSubtitle,

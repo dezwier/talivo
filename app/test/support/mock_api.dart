@@ -39,6 +39,10 @@ class MockApi {
   /// What `GET /concepts/{id}/card-setup-status` says of the setup; null: the route is not mocked.
   bool? setupComplete;
 
+  /// The user a change of the languages answers with, with the pair sent; null: the route is not
+  /// mocked.
+  Map<String, dynamic>? account;
+
   /// The languages `GET /languages` answers with.
   List<Map<String, dynamic>> languages = [];
 
@@ -94,6 +98,7 @@ class MockApi {
     pagesDictionary = false;
     dictionaryStatus = null;
     lessonConcept = null;
+    account = null;
     decks = [];
     languages = [];
     kindSuggestions = [];
@@ -173,6 +178,9 @@ class MockApi {
       body = {'language_code': 'it', 'distribution': <Object>[], 'new_concepts_count': 4, ...bins};
     } else if (path.endsWith('/scripts')) {
       body = {'scripts': <Object>[]};
+    } else if (path.endsWith('/auth/update-languages') && account != null) {
+      account = {...account!, ...jsonDecode(request.body) as Map<String, dynamic>};
+      body = {'user': account, 'message': 'ok'};
     } else if (path.endsWith('/languages')) {
       body = {'languages': languages};
     } else if (path.contains('/users/leaderboard/')) {

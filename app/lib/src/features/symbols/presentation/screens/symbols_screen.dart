@@ -83,6 +83,9 @@ class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator 
   bool get hubInView => widget.isCurrentTab && !_lesson.onScreen;
 
   @override
+  bool get tabInView => widget.isCurrentTab;
+
+  @override
   void initState() {
     super.initState();
     _auth = context.read<AuthProvider>();
@@ -159,6 +162,7 @@ class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator 
     final board = _controller.board;
     final user = _user;
     if (!mounted || board == null || user == null) return;
+    if (newAndReviewWait && kind != SymbolLessonKind.practice) return;
     final started = _lesson.start(
       kind,
       nativeLanguage: _controller.nativeLanguage ?? user.langNative,
@@ -334,6 +338,7 @@ class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator 
           started: deckSize > 0,
           canStart: idle,
           countsRefreshing: beforeStart != null,
+          newAndReviewWait: newAndReviewWait,
           newLessonSize: counts.newCards.isEmpty ? symbolNewLessonSize : counts.newCards.length,
           learnSubtitle: counts.newCards.isEmpty ? l10n.symbolsNewAllInDeck : deck?.name,
           practiceSubtitle:

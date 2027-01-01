@@ -62,6 +62,9 @@ class LearnController extends ChangeNotifier implements FilterState {
   /// The checks of the outbox before a pack fetch that run now ([LearnControllerPacks]).
   int _outboxChecks = 0;
 
+  /// [newAndReviewWait] when [_authProvider] last told of a change.
+  bool _newAndReviewWaited;
+
   /// A pack was not fetched because a lesson waited to be sent: [_onLessonsSent] makes up for it.
   bool _topUpHeldBack = false;
   final _sentCount = LessonService.sentCount;
@@ -84,7 +87,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   LearnController(
     this._authProvider, {
     required this.kind,
-  })  : _stateController = LearnStateController(),
+  })  : _newAndReviewWaited = _authProvider.languageChangeWaiting,
+        _stateController = LearnStateController(),
         _filterController = LearnFilterController(_authProvider, kind: kind),
         _lessonController = LearnLessonController() {
     // Listen to all sub-controllers
@@ -99,6 +103,10 @@ class LearnController extends ChangeNotifier implements FilterState {
     _updateUserDependentState();
     unawaited(sendSavedLessons());
   }
+
+  /// A language switch made without a connection waits to be sent: what the device has of that pair
+  /// may be from long ago, so New and Review do not start. Practice does.
+  bool get newAndReviewWait => _authProvider.languageChangeWaiting;
 
   void _onAuthChanged() {
     final previousUserKey = _previousUserKey;
@@ -135,6 +143,13 @@ class LearnController extends ChangeNotifier implements FilterState {
       if (previousUserKey == null) resetFiltersToDefault();
       unawaited(sendSavedLessons());
     }
+
+    // The change of languages that held up the packs was sent. With another pair (it was refused),
+    // LearnScreen's switch tops up.
+    if (_newAndReviewWaited && !newAndReviewWait && currentUserKey != null && !userChanged && !languageOnlyChange) {
+      unawaited(topUpPacks());
+    }
+    _newAndReviewWaited = newAndReviewWait;
 
     _previousUserKey = currentUserKey;
     // Same-user language changes: LearnScreen freezes then clears display;
@@ -557,6 +572,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   Future<bool> generateSingleConceptLesson({
     required int conceptId,
   }) async {
+    if (newAndReviewWait) return false;
     if (_authProvider.currentUser == null ||
         _stateController.learningLanguage == null) {
       _stateController.setNoLearningLanguageError();
@@ -615,8 +631,9 @@ class LearnController extends ChangeNotifier implements FilterState {
             'Could not start lesson for this concept');
       }
 
-      _results.keepAnswers(); // of a lesson this one replaces
       _stateController.setRefreshing(false);
+      if (newAndReviewWait) return false; // the language was switched meanwhile
+      _results.keepAnswers(); // of a lesson this one replaces
       final workout = LoadedWorkout.fromResponse(result,
           concepts: concepts, exercises: exercises);
       _stateController.setConcepts(concepts);

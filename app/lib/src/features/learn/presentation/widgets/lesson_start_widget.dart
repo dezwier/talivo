@@ -61,6 +61,9 @@ class LessonStartWidget extends StatefulWidget {
   /// kept on the device counts too. Always so without a connection.
   final bool usesKept;
 
+  /// New and Review are off and say they need a connection ([LearnController.newAndReviewWait]).
+  final bool newAndReviewWait;
+
   /// How many cards the lessons kept on the device for a card mode have: without a connection
   /// only those start. Null: nothing is kept.
   final int Function(String cardMode)? keptCards;
@@ -99,6 +102,7 @@ class LessonStartWidget extends StatefulWidget {
     this.intervalStartHours,
     this.isOnline = true,
     this.usesKept = false,
+    this.newAndReviewWait = false,
     this.keptCards,
     this.keptDueCards,
     this.header,

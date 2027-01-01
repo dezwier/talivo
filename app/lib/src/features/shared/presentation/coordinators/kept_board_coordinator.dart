@@ -18,8 +18,15 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
   /// The hub shows, without a lesson over it.
   bool get hubInView;
 
+  /// The hub's tab shows, also under a lesson.
+  bool get tabInView => hubInView;
+
+  late final AuthProvider _authProvider;
   late final ConnectivityProvider _connectivity;
   late bool _wasOnline;
+
+  /// Whose change of languages waits, and to which pair; null: none does.
+  String? _changeWaits;
 
   /// The last lesson being written into the kept board.
   Future<void> _lessonKept = Future.value();
@@ -31,6 +38,10 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
   Future<void>? _reload;
 
   bool get isOnline => _connectivity.isOnline;
+
+  /// A language switch made without a connection waits to be sent: what the device has of that pair
+  /// may be from long ago, so New and Review do not start. Practice does.
+  bool get newAndReviewWait => _authProvider.languageChangeWaiting;
 
   /// What a lesson start waits for, so that it is never built from a board without the last lesson:
   /// the device alone, unless no board is kept there. Null: nothing.
@@ -45,12 +56,30 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
     _connectivity = context.read<ConnectivityProvider>();
     _wasOnline = _connectivity.isOnline;
     _connectivity.addListener(_onConnectivityChanged);
+    _authProvider = context.read<AuthProvider>();
+    _changeWaits = newAndReviewWait ? _pairInUse : null;
+    _authProvider.addListener(_onLanguageChange);
   }
 
   @override
   void dispose() {
     _connectivity.removeListener(_onConnectivityChanged);
+    _authProvider.removeListener(_onLanguageChange);
     super.dispose();
+  }
+
+  String? get _pairInUse {
+    final user = _authProvider.currentUser;
+    return user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
+  }
+
+  /// The API took the change of languages that waited, which held up the board: it loads now. Another
+  /// pair (the change was refused) or user loads its own.
+  void _onLanguageChange() {
+    final waited = _changeWaits;
+    _changeWaits = newAndReviewWait ? _pairInUse : null;
+    if (waited == null || newAndReviewWait || waited != _pairInUse) return;
+    if (mounted && tabInView) unawaited(keptBoard.refresh());
   }
 
   /// Connected again: the hub in view loads its board ([KeptBoardController.refresh] sends the

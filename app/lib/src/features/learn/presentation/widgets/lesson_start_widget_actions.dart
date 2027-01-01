@@ -81,6 +81,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
           canStart: canStartAnyScenario,
           kept: kept,
           isOnline: widget.isOnline,
+          newAndReviewWait: widget.newAndReviewWait,
           startingScenario: _startingScenario,
           countsRefreshing: widget.sessionStatsRefreshing,
           reviewTutorialKey: _tutorialDueKey,

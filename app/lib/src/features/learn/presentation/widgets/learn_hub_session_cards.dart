@@ -49,6 +49,7 @@ class LearnHubSessionCards extends StatelessWidget {
     this.unlock,
     this.kept,
     this.isOnline = true,
+    this.newAndReviewWait = false,
   });
 
   /// How many cards are kept on the device for each lesson, when the counts could not be loaded:
@@ -57,6 +58,10 @@ class LearnHubSessionCards extends StatelessWidget {
 
   /// Without a connection a lesson with nothing [kept] is off and says it needs one.
   final bool isOnline;
+
+  /// A language switch waits to be sent: New and Review are off and say they need a connection,
+  /// whatever is kept.
+  final bool newAndReviewWait;
 
   /// In place of New once no new card is left: the free pack finished, and Premium for the next.
   final ({String title, String subtitle, String action, VoidCallback onPressed})? unlock;
@@ -118,7 +123,7 @@ class LearnHubSessionCards extends StatelessWidget {
         ? lessonSize
         : math.min(lessonSize, newAvailableCount);
     final reviewIsPrimary = dueCount > 0;
-    final reviewSubtitle = needsConnection(kept?.review)
+    final reviewSubtitle = newAndReviewWait || needsConnection(kept?.review)
         ? l10n.needsConnection
         : dueCount > 0
         ? '${l10n.learnHubReviewDueToday} · ${l10n.learnHubReviewAboutMinutes(estimateMinutes(dueCount))}'
@@ -127,18 +132,18 @@ class LearnHubSessionCards extends StatelessWidget {
             : l10n.learnHubNothingDue);
     // A disabled New (the Course says why in its subtitle) has no count to promise.
     final unlock =
-        isOnline && newAvailableCount <= 0 && !countsRefreshing ? this.unlock : null;
+        isOnline && !newAndReviewWait && newAvailableCount <= 0 && !countsRefreshing ? this.unlock : null;
     final learnTitle = unlock != null
         ? unlock.title
         : this.learnSubtitle != null && newAvailableCount <= 0
         ? l10n.learnStartNewCards
         : l10n.learnHubLearnNewTitle(newSessionCount);
-    final learnSubtitle = needsConnection(kept?.learn)
+    final learnSubtitle = newAndReviewWait || needsConnection(kept?.learn)
         ? l10n.needsConnection
         : unlock?.subtitle ?? this.learnSubtitle ??
             l10n.learnHubLearnNewAvailable(newAvailableCount);
-    final reviewCanStart = canStartWith(dueCount, kept?.review);
-    final learnCanStart = canStartWith(newAvailableCount, kept?.learn);
+    final reviewCanStart = !newAndReviewWait && canStartWith(dueCount, kept?.review);
+    final learnCanStart = !newAndReviewWait && canStartWith(newAvailableCount, kept?.learn);
 
     final main = reviewIsPrimary
         ? _MainLessonCopy(

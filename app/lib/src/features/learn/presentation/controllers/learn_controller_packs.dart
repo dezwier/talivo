@@ -156,9 +156,13 @@ extension LearnControllerPacks on LearnController {
     );
   }
 
+  /// No [cardMode] lesson starts now ([newAndReviewWait]).
+  bool _isHeldBack(String cardMode) => newAndReviewWait && cardMode != 'practice';
+
   /// True when the [cardMode] pack has a lesson for the filters in use; puts it on the hub.
   /// False, and nothing changed, under a running lesson or its report.
   bool canStartLessonFromCurrentWorkout(String cardMode) {
+    if (_isHeldBack(cardMode)) return false;
     final pack = _packInUse(cardMode);
     if (pack == null || !pack.hasLesson || _stateController.lessonInProgress) return false;
     return _putOnHub(pack);
@@ -168,7 +172,7 @@ extension LearnControllerPacks on LearnController {
   /// the start does not wait for a whole pack (the next top-up fetches that). True when it is
   /// there, so a lesson may start from it.
   Future<bool> generateWorkout(String cardMode) async {
-    if (_stateController.lessonInProgress) return false;
+    if (_stateController.lessonInProgress || _isHeldBack(cardMode)) return false;
     if (_packPlace() == null) {
       _stateController.setNoLearningLanguageError();
       return false;

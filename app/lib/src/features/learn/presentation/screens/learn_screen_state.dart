@@ -447,6 +447,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 _controller.currentUser?.leitnerIntervalStart ?? 23,
             isOnline: isOnline,
             usesKept: _usesKept,
+            newAndReviewWait: !effectiveIsLoggedOut && _controller.newAndReviewWait,
             keptCards: effectiveIsLoggedOut ? null : _controller.keptCards,
             keptDueCards: effectiveIsLoggedOut ? null : _controller.keptDueCards,
           );

@@ -131,6 +131,9 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
   bool get hubInView => widget.isCurrentTab && !_lesson.onScreen;
 
   @override
+  bool get tabInView => widget.isCurrentTab;
+
+  @override
   void initState() {
     super.initState();
     _auth = context.read<AuthProvider>();
@@ -332,7 +335,7 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
       context,
       stop: stop,
       onOpenCard: (step) => _open(step, back: () => _openStop(stop)),
-      onLearn: current && !_lesson.onScreen
+      onLearn: current && !_lesson.onScreen && !newAndReviewWait
           ? () {
               _closeBoard();
               unawaited(_start(CourseLessonKind.learn));
@@ -405,6 +408,7 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
       final board = _controller.board;
       user = _user;
       if (!mounted || board == null || user == null) return;
+      if (newAndReviewWait && kind != CourseLessonKind.practice) return;
       counts = _counts;
       if (kind == CourseLessonKind.learn && counts.newBlocked == CourseNewBlocked.premium) {
         return unawaited(_showPremium('theory_level', _controller.path.premiumLevel, finished: _controller.path.finishedFreeLevel));
@@ -424,6 +428,7 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
     switch (result) {
       case CourseLessonStart.started:
         _lessonOwner = _owner(user);
+        if (_owner(_user) != _lessonOwner) _lesson.abandon(); // switched while its cards were on their way
       case CourseLessonStart.nothingToAsk:
         AppSnackbar.showNeutral(
             context,
@@ -520,7 +525,7 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
                       child: CourseBoardView(
                         controller: _controller,
                         onOpenStop: _openStop,
-                        onContinue: _lessonComing ? null : _continueFromBoard,
+                        onContinue: _lessonComing || newAndReviewWait ? null : _continueFromBoard,
                       ),
                     ),
                   // A card to read over the dimmed hub or board; it fades in and out.
@@ -628,6 +633,7 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
                 counts: counts,
                 starting: _lesson.starting,
                 refreshing: beforeStart != null,
+                newAndReviewWait: newAndReviewWait,
                 onStart: idle ? _startFromCard : null,
               )
             : CoursePathStrip(
@@ -636,6 +642,7 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
                 counts: counts,
                 starting: _lesson.starting,
                 refreshing: beforeStart != null,
+                newAndReviewWait: newAndReviewWait,
                 onTap: idle ? _openBoard : null,
                 onStart: idle ? _startFromCard : null,
               ),
