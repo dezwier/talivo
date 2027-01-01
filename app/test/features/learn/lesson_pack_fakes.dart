@@ -1,3 +1,4 @@
+import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_pack_service.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
@@ -126,3 +127,14 @@ PackRequest requestFor(FakeApi api) {
         maxN: maxN,
       );
 }
+
+/// A lesson of [userId] with one answer, as the outbox keeps it.
+PendingLesson pendingLesson({required int userId, String? id, Duration age = Duration.zero}) => PendingLesson(
+      id: id ?? 'lesson-$userId',
+      userId: userId,
+      kind: 'new',
+      exercises: const [
+        {'lemma_id': 51, 'script_id': 1, 'exercise_type': 'swipe', 'result': 'success'},
+      ],
+      savedAt: DateTime.now().subtract(age),
+    );

@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
-import 'package:archipelago/src/features/dictionary/data/lemma_clip_store.dart';
+import 'package:archipelago/src/features/shared/data/clip_store.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_pack_store.dart';
@@ -312,7 +312,7 @@ void main() {
       await pumpEventQueue();
       expect(clipRequests(), isEmpty);
       expect(disk.downloads, isEmpty);
-      expect(await LemmaClipStore.read(951), isNull);
+      expect(await ClipStore.read(ClipStore.nameOf('lemma', '951')), isNull);
     });
   });
 

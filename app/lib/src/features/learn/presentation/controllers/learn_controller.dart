@@ -9,7 +9,6 @@ import 'package:archipelago/src/features/shared/services/lesson_completion_notif
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
-import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_pack_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_pack_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';

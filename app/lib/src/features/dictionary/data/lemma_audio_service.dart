@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
-import 'package:archipelago/src/features/dictionary/data/lemma_clip_store.dart';
+import 'package:archipelago/src/features/shared/data/clip_store.dart';
 
 /// Result of a `playLemma` call when the server actually ran TTS.
 typedef GeneratedAudio = ({
@@ -16,7 +16,7 @@ typedef GeneratedAudio = ({
 
 /// Service for retrieving and playing lemma audio.
 ///
-/// Clips are kept in memory and on the device ([LemmaClipStore]), under the path they were fetched
+/// Clips are kept in memory and on the device ([ClipStore]), under the path they were fetched
 /// for. CDN `https://` paths without a kept clip play immediately via [UrlSource]. Missing audio hits
 /// `POST /lemma-audio/generate` (skip-if-exists unless `force`) and plays the
 /// returned bytes. Native start/stop is serialized, but waiting for a clip to
@@ -81,9 +81,14 @@ class LemmaAudioService {
     return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
   }
 
+  static String _storeName(int lemmaId) => ClipStore.nameOf('lemma', '$lemmaId');
+
   /// Forgets the clips in memory, as a restart does; for tests.
   @visibleForTesting
-  static void debugForgetClips() => _bytesCache.clear();
+  static void debugForgetClips() {
+    _bytesCache.clear();
+    _clipBytes.clear();
+  }
 
   /// Plays the lemma's audio.
   ///
@@ -151,7 +156,7 @@ class LemmaAudioService {
       }
 
       if (_isRemoteHttpUrl(trimmed)) {
-        final stored = await LemmaClipStore.read(lemmaId, url: url);
+        final stored = await ClipStore.read(_storeName(lemmaId), url: url);
         if (epoch != _epoch) return null;
         if (stored != null) {
           _putCachedBytes(lemmaId, url, stored);
@@ -235,30 +240,49 @@ class LemmaAudioService {
   /// gives the clip's absolute URL (it may be made first). A [stop] or a newer play meanwhile (the
   /// learner moved on) wins: the clip is then not played. Completes when the clip ends; throws
   /// when it cannot be had or played.
-  static Future<void> playResolved(Future<String> Function() resolveUrl) async {
+  ///
+  /// With [keepAs] (a [ClipStore] name) the clip is kept on the device with its link: that link
+  /// then plays with no download, and when the link or the clip cannot be had, the kept clip plays.
+  static Future<void> playResolved(Future<String> Function() resolveUrl, {String? keepAs}) async {
     final epoch = ++_epoch;
     _resolve();
     _activeLemmaId = otherClipId;
     playingLemmaIdNotifier.value = otherClipId;
     try {
-      final url = await resolveUrl();
+      String? url;
+      Uint8List? bytes;
+      try {
+        url = await resolveUrl();
+        if (epoch != _epoch) return;
+        if (debugPlayUrl == null) bytes = await _resolvedBytes(url, keepAs);
+      } catch (_) {
+        bytes = keepAs == null ? null : await ClipStore.read(keepAs);
+        if (bytes == null) rethrow;
+      }
       if (epoch != _epoch) return;
-      final debug = debugPlayUrl;
-      if (debug != null) {
-        await debug(url);
+      if (bytes == null) {
+        await debugPlayUrl!(url!);
         if (epoch == _epoch) _resolve();
         return;
       }
-      // Downloaded, then played from memory: a clip the API serves itself (not the CDN) comes
-      // without byte ranges, and the iOS player does not play such a URL.
-      final bytes = _clipBytes[url] ??= Uint8List.fromList(await ApiClient().getBytesFromUrl(url, skipAuth: true));
-      if (_clipBytes.length > _maxClips) _clipBytes.remove(_clipBytes.keys.first);
-      if (epoch != _epoch) return;
       await _playSource(BytesSource(bytes, mimeType: _audioMimeType), otherClipId, epoch);
     } catch (e) {
       if (epoch == _epoch) _resolve(error: e);
       rethrow;
     }
+  }
+
+  /// The clip at [url]: downloaded, then played from memory, since a clip the API serves itself
+  /// (not the CDN) comes without byte ranges, and the iOS player does not play such a URL.
+  static Future<Uint8List> _resolvedBytes(String url, String? keepAs) async {
+    if (keepAs != null) {
+      final kept = await ClipStore.read(keepAs, url: url);
+      if (kept != null) return kept;
+    }
+    final bytes = _clipBytes[url] ??= Uint8List.fromList(await ApiClient().getBytesFromUrl(url, skipAuth: true));
+    if (_clipBytes.length > _maxClips) _clipBytes.remove(_clipBytes.keys.first);
+    if (keepAs != null) await ClipStore.write(keepAs, bytes, url: url);
+    return bytes;
   }
 
   /// Download or generate audio into the memory cache and onto the device without playing.
@@ -311,7 +335,7 @@ class LemmaAudioService {
   /// A clip just fetched: kept in memory and on the device.
   static Future<void> _keepBytes(int lemmaId, String url, Uint8List bytes) {
     _putCachedBytes(lemmaId, url, bytes);
-    return LemmaClipStore.write(lemmaId, bytes, url: url);
+    return ClipStore.write(_storeName(lemmaId), bytes, url: url);
   }
 
   static Future<Uint8List> _bytesForLemma({
@@ -335,7 +359,7 @@ class LemmaAudioService {
     final future = () async {
       // Without a path the API is asked first: the kept clip may say an older text.
       if (!force && url.isNotEmpty) {
-        final stored = await LemmaClipStore.read(lemmaId, url: url);
+        final stored = await ClipStore.read(_storeName(lemmaId), url: url);
         if (stored != null) {
           _putCachedBytes(lemmaId, url, stored);
           return stored;
@@ -361,7 +385,7 @@ class LemmaAudioService {
         return audio.bytes;
       } catch (_) {
         // The API cannot be asked: any kept clip of the lemma is better than none.
-        final stored = !force && url.isEmpty ? await LemmaClipStore.read(lemmaId) : null;
+        final stored = !force && url.isEmpty ? await ClipStore.read(_storeName(lemmaId)) : null;
         if (stored == null) rethrow;
         return stored;
       }
@@ -394,7 +418,7 @@ class LemmaAudioService {
     // The clip on the device is the one being replaced: not to be played again, also if this fails.
     if (force) {
       _bytesCache.remove(lemmaId);
-      await LemmaClipStore.remove(lemmaId);
+      await ClipStore.remove(_storeName(lemmaId));
     }
     final body = <String, dynamic>{'lemma_id': lemmaId, 'force': force};
     if (shouldSendTermOverride) body['term'] = normalizedTerm;

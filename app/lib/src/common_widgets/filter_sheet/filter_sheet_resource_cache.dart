@@ -6,6 +6,7 @@ import 'package:archipelago/src/constants/filter_sheet_cache_ttl.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/utils/stable_digest.dart';
 
 /// Mutable set shared between filter trailing and apply callback.
 class FilterSheetPendingScriptCodes {
@@ -38,17 +39,7 @@ class FilterSheetResourceCache {
     List<int> sortedTopicIds,
   ) {
     final sortedLangs = [...languageCodes]..sort();
-    return 'filter_tc_${_digest('${sortedLangs.join(',')}|${sortedTopicIds.join(',')}')}';
-  }
-
-  /// 32-bit FNV-1a in hex. It names a file, so it is the same in every run, unlike
-  /// [Object.hashAll].
-  static String _digest(String text) {
-    var hash = 0x811c9dc5;
-    for (final unit in text.codeUnits) {
-      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
-    }
-    return hash.toRadixString(16).padLeft(8, '0');
+    return 'filter_tc_${stableDigest('${sortedLangs.join(',')}|${sortedTopicIds.join(',')}')}';
   }
 
   static List<int> sortedTopicIds(Iterable<Topic> topics) {

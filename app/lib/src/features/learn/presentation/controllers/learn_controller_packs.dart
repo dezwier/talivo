@@ -5,10 +5,6 @@ typedef _PackPlace = ({(int, int) user, String native, String learning});
 
 const _cardModes = ['learned', 'new', 'practice'];
 
-/// A waiting lesson holds up fetching for this long: one the API goes on failing on would otherwise
-/// do so until the outbox gives it up. The API ignores a repeated answer on a card.
-const _outboxHoldsUpFor = Duration(hours: 24);
-
 /// The lesson packs kept on the device ([LessonPack]): every lesson of the hub starts from one.
 extension LearnControllerPacks on LearnController {
   _PackPlace? _packPlace() {
@@ -208,19 +204,11 @@ extension LearnControllerPacks on LearnController {
     return false;
   }
 
-  /// Sends what waits in the outbox; true when no lesson of this user from the last 24 hours is
-  /// left in it. Until then nothing is fetched: the API would hand out the answered cards again.
+  /// [LessonService.mayFetch] for the signed-in user, the hub told of the lessons sent.
   Future<bool> _outboxSent() async {
     final user = _authProvider.currentUser;
     if (user == null) return false;
-    try {
-      if (await LessonService.sendPending(user.id) > 0) _lessonCompletionNotifier.notifyLessonCompleted();
-      final waiting = await LessonOutboxStore.pending();
-      final since = DateTime.now().subtract(_outboxHoldsUpFor);
-      return !waiting.any((lesson) => lesson.userId == user.id && lesson.savedAt.isAfter(since));
-    } catch (_) {
-      return false;
-    }
+    return LessonService.mayFetch(user.id, onSent: (_) => _lessonCompletionNotifier.notifyLessonCompleted());
   }
 
   /// Fetches the packs of [cardModes] that need it ([force]: all of them, and one that cannot be

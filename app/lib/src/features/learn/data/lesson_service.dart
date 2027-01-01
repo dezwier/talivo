@@ -18,6 +18,10 @@ class LessonService {
   /// Sends one lesson; throws when the API did not take it. Replaced in tests.
   static Future<void> Function(PendingLesson lesson) send = _post;
 
+  /// A waiting lesson holds up fetching for this long: one the API goes on failing on would
+  /// otherwise do so until the outbox gives it up. The API ignores a repeated answer on a card.
+  static const outboxHoldsUpFor = Duration(hours: 24);
+
   static Future<int>? _flushing;
 
   /// Who asked for another pass while one ran.
@@ -73,6 +77,21 @@ class LessonService {
       return running;
     }
     return _flushing = _flush(userId).whenComplete(() => _flushing = null);
+  }
+
+  /// Sends what waits of [userId]'s lessons ([onSent] gets how many the API took, when it took
+  /// any); true when none saved in the last [outboxHoldsUpFor] is left. Until then nothing about
+  /// lessons is fetched: the API would answer with the state from before that lesson. Never throws.
+  static Future<bool> mayFetch(int userId, {void Function(int sent)? onSent}) async {
+    try {
+      final sent = await sendPending(userId);
+      if (sent > 0) onSent?.call(sent);
+      final waiting = await LessonOutboxStore.pending();
+      final since = DateTime.now().subtract(outboxHoldsUpFor);
+      return !waiting.any((lesson) => lesson.userId == userId && lesson.savedAt.isAfter(since));
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<int> _flush(int userId) async {

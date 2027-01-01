@@ -7,9 +7,10 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
-import 'package:archipelago/src/features/dictionary/data/lemma_clip_store.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller_audio_helper.dart';
+import 'package:archipelago/src/features/shared/data/clip_store.dart';
 
 import '../learn/lesson_pack_fakes.dart';
 
@@ -31,6 +32,8 @@ Future<Source?> playAndCapture({required int lemmaId, required String audioPath,
   await LemmaAudioService.playLemma(lemmaId: lemmaId, audioPath: audioPath, forceRegenerate: regenerate);
   return played;
 }
+
+String _name(int id) => ClipStore.nameOf('lemma', '$id');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -82,7 +85,7 @@ void main() {
     final played = await playAndCapture(lemmaId: 44, audioPath: link(44));
     expect(played, isA<UrlSource>());
     await pumpEventQueue();
-    expect(await LemmaClipStore.read(44), [5]);
+    expect(await ClipStore.read(_name(44)), [5]);
   });
 
   for (final (name, changed, id) in [
@@ -95,7 +98,7 @@ void main() {
       final played = await playAndCapture(lemmaId: id, audioPath: changed);
       expect((played! as UrlSource).url, changed);
       await pumpEventQueue();
-      expect(await LemmaClipStore.read(id), [2]);
+      expect(await ClipStore.read(_name(id)), [2]);
       // From memory now, and only for its own link.
       expect(bytesOf(await playAndCapture(lemmaId: id, audioPath: changed)), [2]);
       answerClipRequestsWith(Uint8List.fromList([3]));
@@ -109,7 +112,7 @@ void main() {
     goOffline();
     expect(await playAndCapture(lemmaId: 49, audioPath: link(49, v: 2)), isA<UrlSource>());
     await pumpEventQueue();
-    expect(await LemmaClipStore.read(49), [1]);
+    expect(await ClipStore.read(_name(49)), [1]);
   });
 
   test('a card without a link asks the API to make the clip first', () async {
@@ -117,7 +120,7 @@ void main() {
     answerClipRequestsWith(Uint8List.fromList([2]));
     expect(bytesOf(await playAndCapture(lemmaId: 50, audioPath: '')), [2]);
     expect(requests.single.url.path, endsWith('/lemma-audio/generate'));
-    expect(await LemmaClipStore.read(50), [2]);
+    expect(await ClipStore.read(_name(50)), [2]);
   });
 
   test('a card without a link plays the kept clip when the API cannot be asked', () async {
@@ -142,7 +145,7 @@ void main() {
     await keepClip(45, link(45), 1);
     answerClipRequestsWith(Uint8List.fromList([7]));
     await playAndCapture(lemmaId: 45, audioPath: link(45), regenerate: true);
-    expect(await LemmaClipStore.read(45), [7]);
+    expect(await ClipStore.read(_name(45)), [7]);
     // Also what the card plays from now on, although its link is the old one.
     LemmaAudioService.debugForgetClips();
     goOffline();
@@ -153,7 +156,7 @@ void main() {
     await keepClip(46, link(46), 1);
     answer = (_) async => http.Response('{"detail": "no"}', 500, headers: {'content-type': 'application/json'});
     await expectLater(playAndCapture(lemmaId: 46, audioPath: link(46), regenerate: true), throwsA(anything));
-    expect(await LemmaClipStore.read(46), isNull);
+    expect(await ClipStore.read(_name(46)), isNull);
   });
 
   test('what is fetched for a pack is on the device afterwards', () async {
@@ -161,7 +164,7 @@ void main() {
     // More than the six lemmas a running lesson prefetches.
     await LearnControllerAudioHelper.keepPackAudio(packOf('new', lessons: 2, cardsEach: 4, lemmasFrom: 500));
     for (var id = 501; id <= 508; id++) {
-      expect(await LemmaClipStore.read(id), [9], reason: 'lemma $id');
+      expect(await ClipStore.read(_name(id)), [9], reason: 'lemma $id');
     }
     expect(requests, hasLength(8));
   });
@@ -171,7 +174,73 @@ void main() {
         ? http.Response('no', 500)
         : http.Response.bytes([9], 200);
     await LearnControllerAudioHelper.keepPackAudio(packOf('new', cardsEach: 2, lemmasFrom: 600));
-    expect(await LemmaClipStore.read(601), isNull);
-    expect(await LemmaClipStore.read(602), [9]);
+    expect(await ClipStore.read(_name(601)), isNull);
+    expect(await ClipStore.read(_name(602)), [9]);
+  });
+
+  group('a clip of no lemma', () {
+    final bytesA = Uint8List.fromList([11]);
+    final bytesB = Uint8List.fromList([12]);
+    late List<List<int>> playedBytes;
+
+    setUp(() {
+      playedBytes = [];
+      LemmaAudioService.debugForgetClips();
+      LemmaAudioService.debugPlaySource = (source) async => playedBytes.add(bytesOf(source));
+    });
+
+    Future<void> play(String url, {String? keepAs}) =>
+        LemmaAudioService.playResolved(() async => url, keepAs: keepAs);
+
+    Future<void> playUnasked(String keepAs) =>
+        LemmaAudioService.playResolved(() async => throw NetworkException('off'), keepAs: keepAs);
+
+    test('kept under its name, then played offline when the link cannot be asked', () async {
+      answerClipRequestsWith(bytesA);
+      await play('https://x/1.mp3?v=1', keepAs: 'symbol_1');
+      failOnAnyRequest();
+      await playUnasked('symbol_1');
+      expect(playedBytes, [bytesA, bytesA]);
+    });
+
+    test('without a kept clip the failure is thrown as now', () async {
+      await expectLater(playUnasked('symbol_2'), throwsA(isA<NetworkException>()));
+      expect(playedBytes, isEmpty);
+      expect(LemmaAudioService.playingLemmaIdNotifier.value, isNull);
+    });
+
+    test('another link downloads again and replaces the kept clip', () async {
+      answerClipRequestsWith(bytesA);
+      await play('https://x/3.mp3?v=1', keepAs: 'symbol_3');
+      answerClipRequestsWith(bytesB);
+      await play('https://x/3.mp3?v=2', keepAs: 'symbol_3');
+      expect(playedBytes, [bytesA, bytesB]);
+      expect(await ClipStore.read('symbol_3', url: 'https://x/3.mp3?v=2'), bytesB);
+    });
+
+    test('the kept link plays with no download, also after a restart', () async {
+      answerClipRequestsWith(bytesA);
+      await play('https://x/4.mp3', keepAs: 'symbol_4');
+      LemmaAudioService.debugForgetClips();
+      failOnAnyRequest();
+      await play('https://x/4.mp3', keepAs: 'symbol_4');
+      expect(playedBytes, [bytesA, bytesA]);
+    });
+
+    test('a download that fails plays the kept clip', () async {
+      answerClipRequestsWith(bytesA);
+      await play('https://x/5.mp3?v=1', keepAs: 'symbol_5');
+      goOffline();
+      await play('https://x/5.mp3?v=2', keepAs: 'symbol_5');
+      expect(playedBytes, [bytesA, bytesA]);
+    });
+
+    test('a clip in memory is kept too when a name is given', () async {
+      answerClipRequestsWith(bytesA);
+      await play('https://x/6.mp3');
+      failOnAnyRequest();
+      await play('https://x/6.mp3', keepAs: 'symbol_6');
+      expect(await ClipStore.read('symbol_6', url: 'https://x/6.mp3'), bytesA);
+    });
   });
 }

@@ -10,7 +10,6 @@ import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_pack_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
-import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
@@ -28,17 +27,6 @@ User _user({int id = 7, String learning = 'fr'}) => User(
       langNative: 'en',
       langLearning: learning,
       createdAt: '2026-01-01T00:00:00Z',
-    );
-
-/// A lesson of [userId] with one answer, as the outbox keeps it.
-PendingLesson pendingLesson({required int userId, String? id, Duration age = Duration.zero}) => PendingLesson(
-      id: id ?? 'lesson-$userId',
-      userId: userId,
-      kind: 'new',
-      exercises: const [
-        {'lemma_id': 51, 'script_id': 1, 'exercise_type': 'swipe', 'result': 'success'},
-      ],
-      savedAt: DateTime.now().subtract(age),
     );
 
 /// The lesson API's answer: eight cards, and one exercise for each card of a lesson.
