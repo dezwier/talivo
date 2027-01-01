@@ -2,10 +2,13 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'course_fakes.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({})); // the outbox: no lesson waits
+
   test('a pair loads its board and opens the level of the next card', () async {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([
@@ -229,5 +232,42 @@ void main() {
     controller.showCurrentLevel();
 
     expect(controller.selectedCefr, 'A1', reason: 'the strip shows A1: the page opens there too');
+  });
+
+  test("the kept board opens on its current level; a level picked on it stays when the API's comes", () async {
+    final steps = [courseStep(1, inDeck: true, bin: 1), courseStep(2, cefr: 'A2')];
+    final service = FakeCourseService()
+      ..kept['en-it'] = courseBoard(steps)
+      ..holdBoard('en', 'it');
+    final controller = CourseController(service: service, mayFetch: (_) async => true);
+    addTearDown(controller.dispose);
+
+    final load = controller.setPair(userId: 1, nativeLanguage: 'en', learningLanguage: 'it');
+    await pumpEventQueue();
+    expect(controller.loading, isFalse);
+    expect(controller.levels, hasLength(2));
+    expect(controller.selectedCefr, 'A2');
+    controller.selectLevel('A1');
+    service.releaseBoard('en', 'it', courseBoard(steps));
+    await load;
+    expect(controller.boardIsFresh, isTrue);
+    expect(controller.selectedCefr, 'A1');
+  });
+
+  test('resume with restart opens the board on its current level again', () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1), courseStep(2, cefr: 'A2')]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    Future<void> resume({bool restart = false}) =>
+        controller.resume(userId: 1, nativeLanguage: 'en', learningLanguage: 'it', restart: restart);
+    await resume();
+    controller.selectLevel('A1');
+    await resume();
+    expect(controller.selectedCefr, 'A1');
+    await resume(restart: true);
+    expect(controller.selectedCefr, 'A2');
+    expect(service.boardCalls, hasLength(3));
   });
 }

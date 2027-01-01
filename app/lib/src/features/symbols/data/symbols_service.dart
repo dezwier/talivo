@@ -1,5 +1,6 @@
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 
 /// The symbols of a language's script: whether it has any, and the decks with the learner's state.
@@ -26,14 +27,35 @@ class SymbolsService {
   }
 
   /// `GET /symbols`: the decks of [learningLanguage] with the learner's bins; example words come
-  /// with their meaning in [nativeLanguage].
-  Future<SymbolBoard> board({required String nativeLanguage, required String learningLanguage}) async {
+  /// with their meaning in [nativeLanguage]. With [userId] it is kept on the device ([keptBoard]).
+  Future<SymbolBoard> board({
+    required String nativeLanguage,
+    required String learningLanguage,
+    int? userId,
+  }) async {
     final data = await _transport.get(
       '/symbols',
       queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
     );
-    return SymbolBoard.fromJson(Map<String, dynamic>.from(data as Map));
+    final json = Map<String, dynamic>.from(data as Map);
+    final board = SymbolBoard.fromJson(json);
+    if (userId != null) {
+      await ApiResponseCache.instance.set(_boardName(nativeLanguage, learningLanguage), userId, json);
+    }
+    return board;
   }
+
+  static String _boardName(String native, String learning) => 'symbols_board_${_code(native)}_${_code(learning)}';
+
+  /// The board [userId] last got for the pair, from the device; null when there is none it can
+  /// read. No request.
+  Future<SymbolBoard?> keptBoard({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) =>
+      ApiResponseCache.instance
+          .getParsed(_boardName(nativeLanguage, learningLanguage), userId, SymbolBoard.fromJson);
 
   /// `POST /symbols/audio`: the URL of the clip that says the symbol [key] (made on first ask).
   Future<String> audioUrl({required String learningLanguage, required String key}) async {

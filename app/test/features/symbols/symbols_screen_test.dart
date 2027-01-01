@@ -46,10 +46,18 @@ class _FakeSymbols implements SymbolsService {
   int boardCalls = 0;
 
   @override
-  Future<SymbolBoard> board({required String nativeLanguage, required String learningLanguage}) async {
+  Future<SymbolBoard> board({required String nativeLanguage, required String learningLanguage, int? userId}) async {
     boardCalls++;
     return shown;
   }
+
+  @override
+  Future<SymbolBoard?> keptBoard({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) async =>
+      null;
 
   @override
   Future<bool> hasSymbols({required String learningLanguage}) async => true;
@@ -99,6 +107,7 @@ void main() {
   Finder byKey(String key) => find.byKey(ValueKey<String>(key));
 
   Future<void> pump(WidgetTester tester, Widget screen) async {
+    LessonOutboxStore.debugReset(); // in the test's own zone, or the board waits for it forever
     await pumpLocalizedApp(
       tester,
       screen,

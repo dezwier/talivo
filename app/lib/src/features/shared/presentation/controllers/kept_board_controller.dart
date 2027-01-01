@@ -1,0 +1,184 @@
+import 'package:flutter/foundation.dart';
+
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+
+/// The board of the signed-in learner and their language pair, for a subject that builds its
+/// lessons on the phone from one (Rules, Symbols): the board kept on the device shows at once, the
+/// API's replaces it.
+///
+/// [setPair] follows the signed-in user and their languages: another user or pair drops the old
+/// board at once and loads its own; a load that finishes after a newer one started is dropped, so
+/// a slow answer for the previous language (or user) never lands on the new one. Nothing is
+/// fetched while a lesson waits to be sent ([LessonService.mayFetch]): the API would answer with
+/// the state from before it. Without a signed-in user nothing is kept.
+abstract class KeptBoardController<B> extends ChangeNotifier {
+  KeptBoardController({Future<bool> Function(int userId)? mayFetch}) : _mayFetch = mayFetch ?? LessonService.mayFetch;
+
+  final Future<bool> Function(int userId) _mayFetch;
+
+  int? _userId;
+  String? _native;
+  String? _learning;
+  B? _board;
+  bool _fresh = false;
+  bool _loading = false;
+  bool _failed = false;
+  int _ticket = 0;
+  bool _disposed = false;
+
+  /// The board on the device; null when there is none. No request.
+  Future<B?> readKept(int userId, String native, String learning);
+
+  /// The API's board, which it also keeps on the device for [userId].
+  Future<B> fetch(int? userId, String native, String learning);
+
+  /// Another [board] shows; with [keepSelection] what the learner picked on the last one stays.
+  @protected
+  void boardChanged({required bool keepSelection}) {}
+
+  /// The board is gone (another user or pair): what the subject holds of it goes too.
+  @protected
+  void boardDropped() {}
+
+  B? get board => _board;
+  int? get userId => _userId;
+  String? get nativeLanguage => _native;
+  String? get learningLanguage => _learning;
+
+  /// The board shown came from the API in this run; false for a kept one.
+  bool get boardIsFresh => _fresh;
+
+  /// True while a pair's first board loads and none is kept (not during a [refresh]).
+  bool get loading => _loading;
+
+  /// The last load failed and there is no board to show.
+  bool get failed => _failed;
+
+  static String? _code(String? language) {
+    final code = language?.trim().toLowerCase();
+    return code == null || code.isEmpty ? null : code;
+  }
+
+  @protected
+  bool isCurrent(int? userId, String? nativeLanguage, String? learningLanguage) =>
+      userId == _userId && _code(nativeLanguage) == _native && _code(learningLanguage) == _learning;
+
+  /// Back on the tab: the same user and pair load again (a lesson may have moved the bins
+  /// meanwhile), unless their first load still runs; a user or pair changed elsewhere loads only
+  /// its own board.
+  Future<void> resume({int? userId, required String? nativeLanguage, required String? learningLanguage}) {
+    if (isCurrent(userId, nativeLanguage, learningLanguage)) {
+      return _board == null && !_failed ? Future<void>.value() : refresh();
+    }
+    return setPair(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+  }
+
+  /// Shows [userId]'s board of [nativeLanguage]-[learningLanguage]; the same again does nothing.
+  Future<void> setPair({int? userId, required String? nativeLanguage, required String? learningLanguage}) async {
+    if (isCurrent(userId, nativeLanguage, learningLanguage)) return;
+    _reset(userId, _code(nativeLanguage), _code(learningLanguage));
+    if (_loading) await _load(keepSelection: false);
+  }
+
+  /// Drops everything shown unless it is [userId]'s: after a sign-out or another sign-in nothing
+  /// of the previous user stays, and a load still running for them never lands. The next
+  /// [resume] loads the board again.
+  void forgetUnless(int? userId) {
+    if (userId != _userId) _reset(userId, null, null);
+  }
+
+  void _reset(int? userId, String? native, String? learning) {
+    _userId = userId;
+    _native = native;
+    _learning = learning;
+    _ticket++;
+    _board = null;
+    _fresh = false;
+    _failed = false;
+    _loading = native != null && learning != null;
+    boardDropped();
+    notifyListeners();
+  }
+
+  /// Loads the current pair's board again, keeping the one on screen meanwhile. Without
+  /// [keepSelection] it opens as a new one.
+  Future<void> refresh({bool keepSelection = true}) async {
+    if (_native == null || _learning == null) return;
+    if (_board == null) {
+      _loading = true;
+      _failed = false;
+      notifyListeners();
+    }
+    await _load(keepSelection: keepSelection);
+  }
+
+  /// Shows the board on the device as it is now (a lesson was written into it). No request; an
+  /// answer asked for before this is dropped.
+  Future<void> showKept() async {
+    final (user, native, learning) = (_userId, _native, _learning);
+    if (user == null || native == null || learning == null) return;
+    final ticket = _ticket;
+    final kept = await _readKept(user, native, learning);
+    if (kept == null || _disposed || !isCurrent(user, native, learning)) return;
+    if (ticket == _ticket) _ticket++; // a load started since then goes on
+    _show(kept, fresh: false, keepSelection: true);
+  }
+
+  Future<B?> _readKept(int userId, String native, String learning) async {
+    try {
+      return await readKept(userId, native, learning);
+    } catch (_) {
+      return null; // unreadable: as if there is none
+    }
+  }
+
+  Future<void> _load({required bool keepSelection}) async {
+    final ticket = ++_ticket;
+    final (user, native, learning) = (_userId, _native!, _learning!);
+    bool dropped() => _disposed || ticket != _ticket;
+    var keep = keepSelection;
+    if (user != null && _board == null) {
+      final kept = await _readKept(user, native, learning);
+      if (dropped()) return;
+      if (kept != null) {
+        _show(kept, fresh: false, keepSelection: keep);
+        keep = true;
+      }
+    }
+    try {
+      final may = user == null || await _mayFetch(user);
+      if (dropped()) return;
+      if (may) {
+        final answer = await fetch(user, native, learning);
+        if (!dropped()) _show(answer, fresh: true, keepSelection: keep);
+        return;
+      }
+    } catch (_) {
+      if (dropped()) return;
+    }
+    // Nothing new: the board shown stays.
+    _failed = _board == null;
+    _loading = false;
+    notifyListeners();
+  }
+
+  void _show(B board, {required bool fresh, required bool keepSelection}) {
+    _board = board;
+    _fresh = fresh;
+    boardChanged(keepSelection: keepSelection);
+    _failed = false;
+    _loading = false;
+    notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

@@ -98,6 +98,18 @@ class ApiResponseCache {
     }
   }
 
+  /// The entry as [parse] makes it from its JSON map; null when there is none, or none it can read.
+  Future<T?> getParsed<T>(String name, int? userId, T Function(Map<String, dynamic> json) parse) async {
+    final raw = await get(name, userId);
+    if (raw == null) return null;
+    try {
+      return parse(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (error) {
+      debugPrint('ApiResponseCache.getParsed: $name is unreadable: $error');
+      return null;
+    }
+  }
+
   /// Stores a JSON-serializable payload (will be encoded if not already a string).
   Future<void> set(String name, int? userId, Object payload) async {
     try {

@@ -1,5 +1,6 @@
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeTransport implements CourseTransport {
@@ -59,6 +60,42 @@ void main() {
     expect(transport.path, '/course');
     expect(transport.query, {'native_language': 'en', 'learning_language': 'es'});
     expect(board.learningLanguage, 'es');
+  });
+
+  group('the kept board', () {
+    setUp(() => transport.reply = {
+          'native_language': 'en',
+          'learning_language': 'es',
+          'generation': 1,
+          'steps': [
+            {'id': 3, 'name': 'n', 'category': 'syntax', 'cefr': 'A1', 'title': 'T', 'has_card': true, 'in_deck': true},
+          ],
+        });
+
+    test("is the API's answer, for the same user and pair alone", () async {
+      final board = await service.board(nativeLanguage: ' EN', learningLanguage: 'es', userId: 7);
+      transport.path = null;
+      final kept = await service.keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'ES ');
+      expect([for (final step in kept!.steps) (step.id, step.title, step.inDeck)], [(3, 'T', true)]);
+      expect(kept.hasGeneration, board.hasGeneration);
+      expect(await ApiResponseCache.instance.get('course_board_en_es', 7), isNotNull);
+
+      expect(await service.keptBoard(userId: 8, nativeLanguage: 'en', learningLanguage: 'es'), isNull);
+      expect(await service.keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'it'), isNull);
+      expect(transport.path, isNull, reason: 'no request');
+    });
+
+    test('is not written without a user', () async {
+      await service.board(nativeLanguage: 'en', learningLanguage: 'es');
+      expect(await ApiResponseCache.instance.get('course_board_en_es', null), isNull);
+    });
+
+    test('that is not a board counts as none', () async {
+      for (final broken in ['x', '[1]', '{"steps": [{"id": 3']) {
+        await ApiResponseCache.instance.set('course_board_en_es', 7, broken);
+        expect(await service.keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'es'), isNull);
+      }
+    });
   });
 
   test('card asks /course/cards/{id}', () async {

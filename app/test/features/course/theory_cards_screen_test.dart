@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/theory_flip
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
@@ -47,6 +48,7 @@ void main() {
   tearDown(() => auth.dispose());
 
   Future<void> pumpScreen(WidgetTester tester, FakeCourseService service, {VoidCallback? onOpenLearn, bool settle = true}) async {
+    LessonOutboxStore.debugReset(); // in the test's own zone, or the board waits for it forever
     await pumpLocalizedApp(
       tester,
       TheoryCardsScreen(service: service, onOpenLearn: onOpenLearn),
@@ -369,6 +371,7 @@ void main() {
   testWidgets('under Apple\'s floating tab bar the list scrolls on until its end clears the bar', (tester) async {
     final service = FakeCourseService(boards: {'en-it': board});
     Future<double> maxScroll(double bar) async {
+      LessonOutboxStore.debugReset(); // in the test's own zone, or the board waits for it forever
       await pumpLocalizedApp(
         tester,
         Builder(

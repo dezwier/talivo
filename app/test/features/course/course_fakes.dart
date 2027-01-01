@@ -34,13 +34,28 @@ class FakeCourseService implements CourseService {
 
   static String pair(String native, String learning) => '$native-$learning';
 
+  /// The boards on the device, by pair.
+  final kept = <String, CourseBoard>{};
+
+  @override
+  Future<CourseBoard?> keptBoard({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) async =>
+      kept[pair(nativeLanguage, learningLanguage)];
+
   /// The next board asked for [native]-[learning] waits until [releaseBoard].
   void holdBoard(String native, String learning) => _held[pair(native, learning)] = Completer<CourseBoard>();
 
-  void releaseBoard(String native, String learning, CourseBoard board) => _held.remove(pair(native, learning))!.complete(board);
+  /// Answers with [board], also a request that is made only after this.
+  void releaseBoard(String native, String learning, CourseBoard board) {
+    boards[pair(native, learning)] = board;
+    _held.remove(pair(native, learning))!.complete(board);
+  }
 
   @override
-  Future<CourseBoard> board({required String nativeLanguage, required String learningLanguage}) async {
+  Future<CourseBoard> board({required String nativeLanguage, required String learningLanguage, int? userId}) async {
     final key = pair(nativeLanguage, learningLanguage);
     boardCalls.add(key);
     final held = _held[key];

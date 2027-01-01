@@ -111,6 +111,7 @@ void main() {
 
   Future<void> pumpScreen(WidgetTester tester, FakeCourseService service,
       {bool settle = true, bool isCurrentTab = true, LessonCompletionNotifier? completions}) async {
+    LessonOutboxStore.debugReset(); // in the test's own zone, or the board waits for it forever
     await pumpLocalizedApp(
       tester,
       CourseScreen(
@@ -338,6 +339,7 @@ void main() {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([for (var i = 1; i <= 40; i++) courseStep(i, category: 'c${i ~/ 4}')]),
     });
+    LessonOutboxStore.debugReset(); // in the test's own zone, or the board waits for it forever
     await pumpLocalizedApp(
       tester,
       CourseScreen(key: key, service: service),

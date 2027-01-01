@@ -1,6 +1,7 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 
 /// What [CourseService] needs from the network; replaced in tests.
 abstract class CourseTransport {
@@ -32,14 +33,35 @@ class CourseService {
 
   static String _code(String language) => language.trim().toLowerCase();
 
-  /// `GET /course`: the goose board of a language pair.
-  Future<CourseBoard> board({required String nativeLanguage, required String learningLanguage}) async {
+  /// `GET /course`: the goose board of a language pair. With [userId] it is kept on the device ([keptBoard]).
+  Future<CourseBoard> board({
+    required String nativeLanguage,
+    required String learningLanguage,
+    int? userId,
+  }) async {
     final data = await _transport.get(
       '/course',
       queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
     );
-    return CourseBoard.fromJson(Map<String, dynamic>.from(data as Map));
+    final json = Map<String, dynamic>.from(data as Map);
+    final board = CourseBoard.fromJson(json);
+    if (userId != null) {
+      await ApiResponseCache.instance.set(_boardName(nativeLanguage, learningLanguage), userId, json);
+    }
+    return board;
   }
+
+  static String _boardName(String native, String learning) => 'course_board_${_code(native)}_${_code(learning)}';
+
+  /// The board [userId] last got for the pair, from the device; null when there is none it can
+  /// read. No request.
+  Future<CourseBoard?> keptBoard({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) =>
+      ApiResponseCache.instance
+          .getParsed(_boardName(nativeLanguage, learningLanguage), userId, CourseBoard.fromJson);
 
   /// `GET /course/status`: whether the pair has a course for the learner (a catalog with 20+ written
   /// cards: the server decides); the app's Vocabulary | Theory switch shows only then. Read only
