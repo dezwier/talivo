@@ -22,7 +22,9 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 
+import '../../support/fake_connectivity.dart';
 import '../../support/pump_app.dart';
 import 'course_fakes.dart';
 import 'theory_card_fixtures.dart';
@@ -40,21 +42,29 @@ TheoryCard _card(int id, String key) => TheoryCard.fromJson(ruleFirstJson(id: id
 
 void main() {
   late AuthProvider auth;
+  late FakeConnectivity connectivity;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     CardsView.instance.value = false;
+    connectivity = FakeConnectivity();
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     mockAudioPlayerChannels();
   });
-  tearDown(() => auth.dispose());
+  tearDown(() {
+    auth.dispose();
+    connectivity.dispose();
+  });
 
   Future<void> pumpScreen(WidgetTester tester, FakeCourseService service, {VoidCallback? onOpenLearn, bool settle = true}) async {
     LessonOutboxStore.debugReset(); // in the test's own zone, or the board waits for it forever
     await pumpLocalizedApp(
       tester,
       TheoryCardsScreen(service: service, onOpenLearn: onOpenLearn),
-      providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+      ],
       size: const Size(390, 1400),
     );
     if (settle) await tester.pumpAndSettle();
@@ -471,7 +481,10 @@ void main() {
             child: TheoryCardsScreen(service: service),
           ),
         ),
-        providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+        providers: [
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+        ],
         size: const Size(390, 120), // short: the grid runs past it
       );
       await tester.pumpAndSettle();

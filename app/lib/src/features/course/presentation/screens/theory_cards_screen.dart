@@ -7,10 +7,12 @@ import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
 import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/common_widgets/floating_round_button.dart';
+import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/rules_filter.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/theory_cards_controller.dart';
@@ -19,6 +21,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/theory_card
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/presentation/coordinators/kept_board_coordinator.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -27,6 +30,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// and names its topic ([TheoryDeckTile]); a tap opens the full cards over the tab at that card
 /// ([CardStackView]), the view button picks what their fronts show ([CardsView]), the filter
 /// button which of them show ([RulesFilter]: a search on the title, the subject, the type).
+/// Without a connection the kept board's cards show under the [OfflineNote]; nothing here changes
+/// data, so every control stays.
 class TheoryCardsScreen extends StatefulWidget {
   const TheoryCardsScreen({
     super.key,
@@ -53,7 +58,7 @@ class TheoryCardsScreen extends StatefulWidget {
   State<TheoryCardsScreen> createState() => TheoryCardsScreenState();
 }
 
-class TheoryCardsScreenState extends State<TheoryCardsScreen> {
+class TheoryCardsScreenState extends State<TheoryCardsScreen> with KeptBoardCoordinator {
   final ScrollController _scrollController = ScrollController();
   late final TheoryCardsController _controller = TheoryCardsController(service: widget.service);
   final ValueNotifier<int?> _count = ValueNotifier<int?>(null);
@@ -61,6 +66,12 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   /// Which of the learned cards show.
   final RulesFilter _filter = RulesFilter();
   late final AuthProvider _auth;
+
+  @override
+  CourseController get keptBoard => _controller.course;
+
+  @override
+  bool get hubInView => widget.isCurrentTab;
 
   @override
   void initState() {
@@ -160,6 +171,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: CardsTitleBar(cardCountListenable: _count)),
+                const SliverToBoxAdapter(child: OfflineNote()),
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
                 ..._content(context, l10n),
                 // Past the end, room for Apple's floating tab bar.
@@ -232,13 +244,16 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
         _note(TheoryCardsScreen.noPairKey, Icons.translate_rounded, l10n.authSelectNativeAndLearningLanguage),
       ];
     }
-    if (course.board == null && course.failed) {
+    final noBoard = noBoardNote(
+      context,
+      key: const ValueKey<String>(TheoryCardsScreen.failedKey),
+      loadFailed: l10n.courseBoardLoadFailed,
+    );
+    if (noBoard != null) {
+      // As far from the edges as the other notes ([_note]).
       return [
-        _note(
-          TheoryCardsScreen.failedKey,
-          Icons.cloud_off_rounded,
-          l10n.courseBoardLoadFailed,
-          action: OutlinedButton(onPressed: () => unawaited(course.refresh()), child: Text(l10n.commonRetry)),
+        SliverToBoxAdapter(
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16), child: noBoard),
         ),
       ];
     }

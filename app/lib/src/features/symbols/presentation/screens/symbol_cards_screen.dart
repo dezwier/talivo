@@ -10,7 +10,9 @@ import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/common_widgets/floating_round_button.dart';
+import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
+import 'package:archipelago/src/features/shared/presentation/coordinators/kept_board_coordinator.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
@@ -28,6 +30,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// ([SymbolsSort]): as taught, or each deck shuffled into one grid.
 /// In the two views that test (the symbol alone, the sound alone) the symbols of a kind stand in
 /// a new random order each time the view is picked, so their place gives nothing away.
+/// Without a connection the kept board's symbols show under the [OfflineNote]; nothing here changes
+/// data, so every control stays.
 class SymbolCardsScreen extends StatefulWidget {
   const SymbolCardsScreen({super.key, this.isCurrentTab = true, this.service = const SymbolsService()});
 
@@ -45,10 +49,16 @@ class SymbolCardsScreen extends StatefulWidget {
   State<SymbolCardsScreen> createState() => SymbolCardsScreenState();
 }
 
-class SymbolCardsScreenState extends State<SymbolCardsScreen> {
+class SymbolCardsScreenState extends State<SymbolCardsScreen> with KeptBoardCoordinator {
   final ScrollController _scrollController = ScrollController();
   late final SymbolsController _controller = SymbolsController(service: widget.service);
   late final AuthProvider _auth;
+
+  @override
+  SymbolsController get keptBoard => _controller;
+
+  @override
+  bool get hubInView => widget.isCurrentTab;
 
   @override
   void initState() {
@@ -155,25 +165,23 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, SymbolsView.instance]),
       builder: (context, _) {
         final all = _controller.board;
         final board = _controller.picked;
-        if (board == null && _controller.failed) {
-          return Center(
-            key: const ValueKey<String>(SymbolCardsScreen.failedKey),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.cloud_off_rounded, size: 40, color: theme.colorScheme.onSurfaceVariant),
-                const SizedBox(height: 12),
-                Text(l10n.symbolsLoadFailed, style: theme.textTheme.bodyLarge),
-                const SizedBox(height: 16),
-                OutlinedButton(onPressed: () => unawaited(_controller.refresh()), child: Text(l10n.commonRetry)),
-              ],
-            ),
+        final noBoard = noBoardNote(
+          context,
+          key: const ValueKey<String>(SymbolCardsScreen.failedKey),
+          loadFailed: l10n.symbolsLoadFailed,
+        );
+        if (noBoard != null) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const OfflineNote(),
+              Expanded(child: Center(child: SingleChildScrollView(child: noBoard))),
+            ],
           );
         }
         if (board == null || all == null) return const Center(child: CircularProgressIndicator());
@@ -182,14 +190,21 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> {
           children: [
             AppRefreshIndicator(
               onRefresh: _controller.refresh,
-              child: ListView(
+              child: CustomScrollView(
                 key: const ValueKey<String>(SymbolCardsScreen.listKey),
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
-                children: [
-                  // The tiles keep their deck's colours of the whole board, whatever the filter leaves out.
-                  for (final (index, deck) in board.decks.indexed) ..._deck(context, l10n, all, index, deck),
+                slivers: [
+                  const SliverToBoxAdapter(child: OfflineNote()),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+                    sliver: SliverList.list(
+                      children: [
+                        // The tiles keep their deck's colours of the whole board, whatever the filter leaves out.
+                        for (final (index, deck) in board.decks.indexed) ..._deck(context, l10n, all, index, deck),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
