@@ -57,9 +57,16 @@ class LessonStartWidget extends StatefulWidget {
   final int? intervalStartHours;
   final bool isOnline;
 
+  /// The counts could not be loaded, also when the phone says it [isOnline]: what is kept on the
+  /// device counts too. Always so without a connection.
+  final bool usesKept;
+
   /// How many cards the lessons kept on the device for a card mode have: without a connection
   /// only those start. Null: nothing is kept.
   final int Function(String cardMode)? keptCards;
+
+  /// The due cards left after the kept Review lessons done; null: as many as the bins say.
+  final int? keptDueCards;
 
   /// Shown above the hub, full width (the Learn tab's greeting).
   final Widget? header;
@@ -92,7 +99,9 @@ class LessonStartWidget extends StatefulWidget {
     this.isLoadingLeitner = false,
     this.intervalStartHours,
     this.isOnline = true,
+    this.usesKept = false,
     this.keptCards,
+    this.keptDueCards,
     this.header,
   });
 

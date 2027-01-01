@@ -34,7 +34,8 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
     final practiceCount =
         LessonCountsSummary.practiceEligibleCount(widget.leitnerDistribution);
-    final dueCardsCount =
+    final usesKept = widget.usesKept || !widget.isOnline;
+    final dueCardsCount = (usesKept ? widget.keptDueCards : null) ??
         LessonCountsSummary.dueCount(widget.leitnerDistribution);
     final graduatedCount =
         LessonCountsSummary.graduatedCount(widget.leitnerDistribution);
@@ -46,13 +47,13 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     final canStartAnyScenario = widget.onGenerateAndStartLesson != null;
     int keptFor(LessonScenario scenario) =>
         widget.keptCards?.call(LessonScenarioRegistry.configFor(scenario).startCardMode) ?? 0;
-    final kept = widget.isOnline
-        ? null
-        : (
+    final kept = usesKept
+        ? (
             review: keptFor(LessonScenario.reviewCards),
             learn: keptFor(LessonScenario.newCards),
             practice: keptFor(LessonScenario.practiceCards),
-          );
+          )
+        : null;
 
     Future<void> start(LessonScenario scenario) {
       final config = LessonScenarioRegistry.configFor(scenario);
@@ -80,6 +81,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
           firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
           canStart: canStartAnyScenario,
           kept: kept,
+          isOnline: widget.isOnline,
           startingScenario: _startingScenario,
           countsRefreshing: widget.sessionStatsRefreshing,
           reviewTutorialKey: _tutorialDueKey,

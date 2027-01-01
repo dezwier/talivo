@@ -74,6 +74,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
       if (mounted) {
         _mutateState(() {
           _leitnerDistribution = null;
+          _leitnerLoadFailed = false;
           _isLoadingLeitner = false;
           _isInitializingController = false;
         });

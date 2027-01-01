@@ -531,7 +531,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
   }
 
-  /// What could not be loaded does not matter any more: the connection is back.
+  /// What could not be loaded does not matter any more: the hub loads again, or shows what is kept.
   void clearLoadError() {
     if (!hasNoLearningLanguageError) _stateController.setErrorMessage(null);
   }

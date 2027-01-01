@@ -69,6 +69,8 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
       _loadLeitnerDistribution(),
       _controller.loadAccessibleCardCount(),
     ]);
+    // An error screen must not cover the lessons on the device.
+    if (_usesKept) _controller.clearLoadError();
     _runWorkoutRefresh(trigger);
   }
 

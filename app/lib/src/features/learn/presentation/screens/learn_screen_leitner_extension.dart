@@ -36,24 +36,28 @@ extension _LearnScreenStateLeitner on LearnScreenState {
     final name = 'leitner_${_controller.kind.name}_${user.langNative}_$learningLanguage';
     final old = _leitnerDistribution;
     if (old == null) {
-      if (_connectivityProviderRef.isOnline) {
-        _mutateState(() => _isLoadingLeitner = true);
+      if (_usesKept) {
+        _showLeitner(await _keptLeitner(name, userId), userId: userId, isFresh: false);
       } else {
-        _showLeitner(await _keptLeitner(name, userId), userId: userId);
+        _mutateState(() => _isLoadingLeitner = true);
       }
     }
 
     final loaded = _controller.filtersReady ? await _requestLeitner(userId, learningLanguage, name) : null;
-    _showLeitner(loaded ?? await _keptLeitner(name, userId) ?? old, userId: userId);
+    _showLeitner(
+      loaded ?? await _keptLeitner(name, userId) ?? old,
+      userId: userId,
+      isFresh: loaded != null,
+    );
   }
 
   /// Puts [distribution] on the hub, unless the user it is for left meanwhile.
-  void _showLeitner(LeitnerDistribution? distribution, {required int userId}) {
+  void _showLeitner(LeitnerDistribution? distribution, {required int userId, required bool isFresh}) {
     if (!mounted) return;
     final isCurrent = _controller.currentUser?.id == userId;
     _mutateState(() {
       _leitnerDistribution = isCurrent ? distribution : null;
-      _leitnerLoadFailed = isCurrent && distribution == null;
+      _leitnerLoadFailed = isCurrent && !isFresh;
       _isLoadingLeitner = false;
     });
     _maybeSignalInitialPageReady();

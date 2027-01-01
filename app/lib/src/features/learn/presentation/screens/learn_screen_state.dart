@@ -20,9 +20,15 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   LeitnerDistribution? _leitnerDistribution;
   bool _isLoadingLeitner = false;
 
-  /// The last load brought nothing and nothing was kept: without a connection, not tried again
-  /// by itself.
+  /// The last load failed: the bins shown are the kept ones, or none. A rebuild does not try
+  /// again; a refresh, a reconnect, the app's return and showing the tab do.
   bool _leitnerLoadFailed = false;
+
+  /// The hub shows, and starts, what is on the device: there is no connection, or none that works.
+  bool get _usesKept => _leitnerLoadFailed || !_connectivityProviderRef.isOnline;
+
+  /// What a start waits for. Nothing when the API cannot be reached: the lesson is on the device.
+  Future<void>? get _syncBeforeStart => _usesKept ? null : _postLessonSyncInFlight;
   Future<void>? _unknownFiltersRetry;
   bool _isInitializingController = false;
   bool _hasPerformedInitialLoad = false;
@@ -280,7 +286,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         _controller.learningLanguage!.isNotEmpty &&
         _leitnerDistribution == null &&
         !_isLoadingLeitner &&
-        (!_leitnerLoadFailed || _connectivityProviderRef.isOnline)) {
+        !_leitnerLoadFailed) {
       setState(() => _isLoadingLeitner = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadLeitnerDistribution();
@@ -392,7 +398,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 effectiveIsLoggedOut || lessonActionsLocked
                     ? null
                     : (cardMode) async {
-                        final pendingPostLessonSync = _postLessonSyncInFlight;
+                        final pendingPostLessonSync = _syncBeforeStart;
                         if (pendingPostLessonSync != null) {
                           await pendingPostLessonSync;
                         }
@@ -420,14 +426,14 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             isLessonReady: effectiveIsLoggedOut || lessonActionsLocked
                 ? null
                 : (scenario) {
-                    if (_postLessonSyncInFlight != null) return false;
+                    if (_syncBeforeStart != null) return false;
                     final config = LessonScenarioRegistry.configFor(scenario);
                     return _controller.canStartLessonFromCurrentWorkout(
                         config.startCardMode);
                   },
             sessionStatsRefreshing: !effectiveIsLoggedOut &&
                 !freezeUi &&
-                _postLessonSyncInFlight != null,
+                _syncBeforeStart != null,
             leitnerDistribution: displayLeitnerDistribution,
             userId: _controller.currentUser?.id,
             onNavigateToProfile: widget.onNavigateToProfile,
@@ -439,7 +445,9 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             intervalStartHours:
                 _controller.currentUser?.leitnerIntervalStart ?? 23,
             isOnline: isOnline,
+            usesKept: !effectiveIsLoggedOut && _usesKept,
             keptCards: effectiveIsLoggedOut ? null : _controller.keptCards,
+            keptDueCards: effectiveIsLoggedOut ? null : _controller.keptDueCards,
           );
 
           final startCardsTab = AppRefreshIndicator(

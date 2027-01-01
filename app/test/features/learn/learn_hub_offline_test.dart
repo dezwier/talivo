@@ -141,7 +141,8 @@ void main() {
         ).toJson(),
       );
 
-  /// A cold start of the hub, [packs] and (with [deckKept]) the deck on the device.
+  /// A cold start of the hub, [packs] and (with [deckKept]) the deck on the device. [online] is what
+  /// the phone says; [reachable] (null: the same) whether requests get through.
   Future<CardsScreenHarness> pumpHub(
     WidgetTester tester, {
     required bool online,
@@ -149,11 +150,12 @@ void main() {
     bool deckKept = true,
     List<Topic>? decks,
     String learning = 'it',
+    bool? reachable,
   }) async {
     LessonOutboxStore.debugReset(); // in the test's own zone, or the hub waits for it forever
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(volumeChannel, (_) async => 1.0);
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(volumeChannel, null));
-    api.offline = !online;
+    api.offline = !(reachable ?? online);
     if (deckKept) await ApiResponseCache.instance.set('topics', 7, jsonEncode([_deck.toJson()]));
     for (final pack in packs?.call(scopeOfDeck(learning)) ?? const <LessonPack>[]) {
       await keepPack(pack, learning: learning);
@@ -300,10 +302,21 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a whole lesson offline: answers wait, then are sent once', (tester) async {
-    await pumpHub(tester, online: false, packs: (scope) => [packOf('learned', cardsEach: 2, scope: scope)]);
+  testWidgets('a whole lesson offline: its cards are no longer due, answers wait, then are sent once',
+      (tester) async {
+    await seedLeitner(due: 12);
+    await pumpHub(tester,
+        online: false, packs: (scope) => [packOf('learned', cardsEach: 12, due: 12, scope: scope)]);
+    expect(find.text('Review 12 cards'), findsOneWidget);
     await start(tester, reviewStartKey);
     await doWholeLesson(tester);
+    expect(find.textContaining('Review 12'), findsNothing);
+    expect(find.byKey(reviewStartKey), findsNothing);
+    expect(
+      find.descendant(
+          of: find.byKey(const ValueKey<String>('learn-hub-review')), matching: find.text('Review')),
+      findsOneWidget,
+    );
     expect(await LessonOutboxStore.pending(), hasLength(1));
     expect(find.byType(LessonStartWidget), findsOneWidget);
     expect(find.text('Needs a connection'), findsWidgets);
@@ -315,6 +328,106 @@ void main() {
     expect(await LessonOutboxStore.pending(), isEmpty);
     expect(askedModes(), ['learned', 'new', 'practice']);
     await close(tester);
+  });
+
+  testWidgets('the due count after a lesson offline is there after a restart, also after a New lesson',
+      (tester) async {
+    await seedLeitner(due: 25, newCards: 8);
+    await pumpHub(tester, online: false, packs: (scope) => [
+          packOf('learned', lessons: 2, due: 25, scope: scope),
+          packOf('new', scope: scope),
+        ]);
+    await start(tester, reviewStartKey);
+    await doWholeLesson(tester);
+    expect(find.text('Review 15 cards'), findsOneWidget);
+    await start(tester, const ValueKey<String>('learn-hub-learn'));
+    await doWholeLesson(tester);
+    expect(find.text('Review 15 cards'), findsOneWidget);
+    await close(tester);
+
+    await pumpHub(tester, online: false);
+    expect(find.text('Review 15 cards'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('offline a start does not wait for the sync of the lesson before', (tester) async {
+    await pumpHub(tester, online: false, packs: (scope) => [packOf('learned', lessons: 2, scope: scope)]);
+    await start(tester, reviewStartKey);
+    final sending = Completer<void>();
+    addTearDown(() => sending.isCompleted ? null : sending.complete());
+    LessonService.send = (_) => sending.future;
+    await doWholeLesson(tester);
+    await start(tester, reviewStartKey);
+    expect(find.byType(LearnLessonView), findsOneWidget);
+    sending.complete();
+    await pumpHubFrames(tester);
+    await close(tester);
+  });
+
+  group('the phone says online, but nothing gets through', () {
+    for (final deckKept in const [true, false]) {
+      testWidgets('kept Practice starts, and the hub does not go on asking (decks kept: $deckKept)',
+          (tester) async {
+        await pumpHub(tester,
+            online: true,
+            reachable: false,
+            deckKept: deckKept,
+            packs: (scope) => [packOf('practice', scope: scope)]);
+        await tester.pump(const Duration(seconds: 5)); // the retries of the first requests
+        await pumpHubFrames(tester);
+        expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
+        expect(find.text('Offline'), findsNothing);
+        expect(find.text('Needs a connection'), findsNothing);
+
+        api.requests.clear();
+        for (var frame = 0; frame < 40; frame++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
+        }
+        expect(api.requests.where((request) => request.url.path.endsWith('/leitner-distribution')), isEmpty);
+        expect(api.requests.length, lessThan(5)); // a last retry, not one for each frame
+
+        await start(tester, practiceKey);
+        expect(lesson(tester).cardMode, 'practice');
+        await close(tester);
+      });
+    }
+
+    testWidgets('showing the tab again loads the bins', (tester) async {
+      final harness = await pumpHub(tester, online: true, reachable: false);
+      await tester.pump(const Duration(seconds: 5));
+      await harness.pump(tester, learn: true);
+      api.offline = false;
+      await harness.pump(tester, learn: true, isCurrentTab: true);
+      await pumpHubFrames(tester);
+      expect(find.byType(LeitnerDistributionCard), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a pull takes an error off the kept lessons; done ones are no longer due', (tester) async {
+      await seedLeitner(due: 12, newCards: 30);
+      await pumpHub(tester, online: true, reachable: false, packs: (scope) => [
+            packOf('learned', cardsEach: 12, due: 12, scope: scope),
+            packOf('practice', scope: scope),
+          ]);
+      await tester.pump(const Duration(seconds: 5));
+      await start(tester, reviewStartKey);
+      await doWholeLesson(tester);
+      await tester.pump(const Duration(seconds: 5));
+      await pumpHubFrames(tester);
+      expect(find.textContaining('Review 12'), findsNothing);
+
+      await start(tester, newStartKey);
+      expect(find.text('Failed to load new cards'), findsOneWidget);
+      await tester.fling(find.text('Failed to load new cards'), const Offset(0, 400), 1000);
+      for (var i = 0; i < 6; i++) {
+        await pumpHubFrames(tester); // the pull, and its requests with their retries
+      }
+      expect(find.text('Failed to load new cards'), findsNothing);
+      await start(tester, practiceKey);
+      expect(find.byType(LearnLessonView), findsOneWidget);
+      await close(tester);
+    });
   });
 
   testWidgets('a load that failed before the connection went does not hide the kept lessons', (tester) async {

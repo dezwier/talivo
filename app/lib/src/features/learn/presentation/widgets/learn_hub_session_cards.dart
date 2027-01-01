@@ -48,12 +48,15 @@ class LearnHubSessionCards extends StatelessWidget {
     this.practiceSubtitle,
     this.unlock,
     this.kept,
+    this.isOnline = true,
   });
 
-  /// Without a connection: how many cards are kept on the device for each lesson. A lesson starts
-  /// when it has any, whatever the counts say; one without says it needs a connection. Null when
-  /// connected.
+  /// How many cards are kept on the device for each lesson, when the counts could not be loaded:
+  /// a lesson starts when it has any, whatever the counts say. Null when they were.
   final ({int review, int learn, int practice})? kept;
+
+  /// Without a connection a lesson with nothing [kept] is off and says it needs one.
+  final bool isOnline;
 
   /// In place of New once no new card is left: the free pack finished, and Premium for the next.
   final ({String title, String subtitle, String action, VoidCallback onPressed})? unlock;
@@ -105,14 +108,17 @@ class LearnHubSessionCards extends StatelessWidget {
     final newAvailableCount =
         kept != null && this.newAvailableCount <= 0 ? kept.learn : this.newAvailableCount;
     bool canStartWith(int count, int? keptCount) =>
-        canStart && !isStarting && (kept == null ? countsRefreshing || count > 0 : (keptCount ?? 0) > 0);
+        canStart &&
+        !isStarting &&
+        ((keptCount ?? 0) > 0 || isOnline && (countsRefreshing || count > 0));
+    bool needsConnection(int? keptCount) => !isOnline && keptCount == 0;
     final lessonSize =
         newLessonSize ?? LessonScenarioRegistry.newCards.cardsToLearn;
     final newSessionCount = newAvailableCount <= 0
         ? lessonSize
         : math.min(lessonSize, newAvailableCount);
     final reviewIsPrimary = dueCount > 0;
-    final reviewSubtitle = kept?.review == 0
+    final reviewSubtitle = needsConnection(kept?.review)
         ? l10n.needsConnection
         : dueCount > 0
         ? '${l10n.learnHubReviewDueToday} · ${l10n.learnHubReviewAboutMinutes(estimateMinutes(dueCount))}'
@@ -121,13 +127,13 @@ class LearnHubSessionCards extends StatelessWidget {
             : l10n.learnHubNothingDue);
     // A disabled New (the Course says why in its subtitle) has no count to promise.
     final unlock =
-        kept == null && newAvailableCount <= 0 && !countsRefreshing ? this.unlock : null;
+        isOnline && newAvailableCount <= 0 && !countsRefreshing ? this.unlock : null;
     final learnTitle = unlock != null
         ? unlock.title
         : this.learnSubtitle != null && newAvailableCount <= 0
         ? l10n.learnStartNewCards
         : l10n.learnHubLearnNewTitle(newSessionCount);
-    final learnSubtitle = kept?.learn == 0
+    final learnSubtitle = needsConnection(kept?.learn)
         ? l10n.needsConnection
         : unlock?.subtitle ?? this.learnSubtitle ??
             l10n.learnHubLearnNewAvailable(newAvailableCount);
@@ -172,7 +178,10 @@ class LearnHubSessionCards extends StatelessWidget {
             cellKey: 'learn-hub-review',
             icon: Icons.replay_rounded,
             tint: LearnHubActionButton.reviewTint,
-            title: l10n.learnHubReviewTitle(dueCount),
+            // Nothing due by what is kept is no count to show.
+            title: kept != null && dueCount <= 0
+                ? l10n.learnStartReviewDueCards
+                : l10n.learnHubReviewTitle(dueCount),
             subtitle: reviewSubtitle,
             isStarting: startingScenario == LessonScenario.reviewCards,
             countsRefreshing: countsRefreshing,
@@ -184,7 +193,7 @@ class LearnHubSessionCards extends StatelessWidget {
       icon: Icons.shuffle_rounded,
       tint: LearnHubActionButton.practiceTint,
       title: l10n.learnStartPracticeLearnedCards,
-      subtitle: kept?.practice == 0
+      subtitle: needsConnection(kept?.practice)
           ? l10n.needsConnection
           : practiceSubtitle ?? l10n.learnHubPracticeChooseAny,
       isStarting: startingScenario == LessonScenario.practiceCards,

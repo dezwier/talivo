@@ -91,6 +91,13 @@ extension LearnControllerPacks on LearnController {
   int keptCards(String cardMode) =>
       _packInUse(cardMode)?.lessons.fold<int>(0, (sum, lesson) => sum + lesson.concepts.length) ?? 0;
 
+  /// The due cards left by the Review pack, once a lesson of it was done: bins loaded before that
+  /// still count its cards. Null: none was.
+  int? get keptDueCards {
+    final pack = _packInUse('learned');
+    return pack != null && pack.usedCards > 0 ? pack.dueCardsLeft : null;
+  }
+
   /// Puts the next lesson of [pack] on the hub (none left: its counts only). True when there is
   /// something to start. A pack whose exercises cannot be read is dropped: no pack.
   bool _putOnHub(LessonPack pack) {
