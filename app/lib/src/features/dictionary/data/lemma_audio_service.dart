@@ -16,8 +16,8 @@ typedef GeneratedAudio = ({
 
 /// Service for retrieving and playing lemma audio.
 ///
-/// Clips are kept in memory and on the device ([LemmaClipStore]). CDN `https://` paths without a
-/// kept clip play immediately via [UrlSource]. Missing audio hits
+/// Clips are kept in memory and on the device ([LemmaClipStore]), under the path they were fetched
+/// for. CDN `https://` paths without a kept clip play immediately via [UrlSource]. Missing audio hits
 /// `POST /lemma-audio/generate` (skip-if-exists unless `force`) and plays the
 /// returned bytes. Native start/stop is serialized, but waiting for a clip to
 /// *finish* is not — otherwise the next lesson card would sit silent until
@@ -44,10 +44,10 @@ class LemmaAudioService {
   static Future<void> _playerChain = Future.value();
 
   static const int _maxCachedClips = 24;
-  static final LinkedHashMap<int, Uint8List> _bytesCache =
-      LinkedHashMap<int, Uint8List>();
-  static final Map<int, Future<Uint8List>> _inflightBytes =
-      <int, Future<Uint8List>>{};
+  static final LinkedHashMap<int, ({String url, Uint8List bytes})> _bytesCache =
+      LinkedHashMap<int, ({String url, Uint8List bytes})>();
+  static final Map<(int, String), Future<Uint8List>> _inflightBytes =
+      <(int, String), Future<Uint8List>>{};
 
   /// Currently playing lemma id (null = idle). UIs listen to disable audio
   /// buttons while any lemma is loading or playing.
@@ -71,10 +71,24 @@ class LemmaAudioService {
   @visibleForTesting
   static Future<void> Function(Source source)? debugPlaySource;
 
+  /// What a clip is kept under: [audioPath] without its host, which differs between builds. The
+  /// API has a clip per spoken text, so another path or `?v=` is another clip. '' when there is
+  /// none: also for the stand-in [audioPathFor] hands a card that had no path.
+  static String _clipUrl(int lemmaId, String audioPath) {
+    if (audioPath.isEmpty || audioPath == '/assets/audio/$lemmaId.mp3') return '';
+    final uri = Uri.tryParse(audioPath);
+    if (uri == null) return audioPath;
+    return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
+  }
+
+  /// Forgets the clips in memory, as a restart does; for tests.
+  @visibleForTesting
+  static void debugForgetClips() => _bytesCache.clear();
+
   /// Plays the lemma's audio.
   ///
-  /// A clip in memory or on the device plays from there; without one, CDN URLs start immediately
-  /// via [UrlSource]. Otherwise
+  /// A clip of [audioPath] in memory or on the device plays from there; without one, CDN URLs
+  /// start immediately via [UrlSource]. Otherwise
   /// `POST /lemma-audio/generate` (skip-if-exists unless [forceRegenerate]).
   ///
   /// [onAudioBackfilled] fires after playback ends if the caller's
@@ -99,6 +113,7 @@ class LemmaAudioService {
     _activeLemmaId = lemmaId;
     playingLemmaIdNotifier.value = lemmaId;
     final trimmed = audioPath?.trim() ?? '';
+    final url = _clipUrl(lemmaId, trimmed);
     try {
       if (forceRegenerate) {
         final audio = await _fetchAudio(
@@ -110,7 +125,7 @@ class LemmaAudioService {
           force: true,
         );
         if (epoch != _epoch) return null;
-        await _keepBytes(lemmaId, audio.bytes);
+        await _keepBytes(lemmaId, url, audio.bytes);
         await _playSource(
           BytesSource(audio.bytes, mimeType: _audioMimeType),
           lemmaId,
@@ -125,7 +140,7 @@ class LemmaAudioService {
               );
       }
 
-      final cached = _bytesCache[lemmaId];
+      final cached = _cachedBytes(lemmaId, url);
       if (cached != null) {
         await _playSource(
           BytesSource(cached, mimeType: _audioMimeType),
@@ -136,10 +151,10 @@ class LemmaAudioService {
       }
 
       if (_isRemoteHttpUrl(trimmed)) {
-        final stored = await LemmaClipStore.read(lemmaId);
+        final stored = await LemmaClipStore.read(lemmaId, url: url);
         if (epoch != _epoch) return null;
         if (stored != null) {
-          _putCachedBytes(lemmaId, stored);
+          _putCachedBytes(lemmaId, url, stored);
           await _playSource(
             BytesSource(stored, mimeType: _audioMimeType),
             lemmaId,
@@ -167,7 +182,7 @@ class LemmaAudioService {
         return null;
       }
 
-      final inflight = _inflightBytes[lemmaId];
+      final inflight = _inflightBytes[(lemmaId, url)];
       if (inflight != null) {
         final bytes = await inflight;
         if (epoch != _epoch) return null;
@@ -280,18 +295,23 @@ class LemmaAudioService {
     }
   }
 
-  static void _putCachedBytes(int lemmaId, Uint8List bytes) {
+  static Uint8List? _cachedBytes(int lemmaId, String url) {
+    final cached = _bytesCache[lemmaId];
+    return cached != null && cached.url == url ? cached.bytes : null;
+  }
+
+  static void _putCachedBytes(int lemmaId, String url, Uint8List bytes) {
     _bytesCache.remove(lemmaId);
-    _bytesCache[lemmaId] = bytes;
+    _bytesCache[lemmaId] = (url: url, bytes: bytes);
     while (_bytesCache.length > _maxCachedClips) {
       _bytesCache.remove(_bytesCache.keys.first);
     }
   }
 
   /// A clip just fetched: kept in memory and on the device.
-  static Future<void> _keepBytes(int lemmaId, Uint8List bytes) {
-    _putCachedBytes(lemmaId, bytes);
-    return LemmaClipStore.write(lemmaId, bytes);
+  static Future<void> _keepBytes(int lemmaId, String url, Uint8List bytes) {
+    _putCachedBytes(lemmaId, url, bytes);
+    return LemmaClipStore.write(lemmaId, bytes, url: url);
   }
 
   static Future<Uint8List> _bytesForLemma({
@@ -303,44 +323,54 @@ class LemmaAudioService {
     bool useTermOverride = false,
     bool force = false,
   }) {
+    final url = _clipUrl(lemmaId, audioPath);
+    final key = (lemmaId, url);
     if (!force) {
-      final cached = _bytesCache[lemmaId];
+      final cached = _cachedBytes(lemmaId, url);
       if (cached != null) return Future.value(cached);
-      final inflight = _inflightBytes[lemmaId];
+      final inflight = _inflightBytes[key];
       if (inflight != null) return inflight;
     }
 
     final future = () async {
-      if (!force) {
-        final stored = await LemmaClipStore.read(lemmaId);
+      // Without a path the API is asked first: the kept clip may say an older text.
+      if (!force && url.isNotEmpty) {
+        final stored = await LemmaClipStore.read(lemmaId, url: url);
         if (stored != null) {
-          _putCachedBytes(lemmaId, stored);
+          _putCachedBytes(lemmaId, url, stored);
           return stored;
         }
       }
-      if (!force && _isRemoteHttpUrl(audioPath)) {
-        final urlBytes =
-            await ApiClient().getBytesFromUrl(audioPath, skipAuth: true);
-        final bytes = Uint8List.fromList(urlBytes);
-        await _keepBytes(lemmaId, bytes);
-        return bytes;
+      try {
+        if (!force && _isRemoteHttpUrl(audioPath)) {
+          final urlBytes =
+              await ApiClient().getBytesFromUrl(audioPath, skipAuth: true);
+          final bytes = Uint8List.fromList(urlBytes);
+          await _keepBytes(lemmaId, url, bytes);
+          return bytes;
+        }
+        final audio = await _fetchAudio(
+          lemmaId: lemmaId,
+          term: term,
+          description: description,
+          languageCode: languageCode,
+          useTermOverride: useTermOverride,
+          force: force,
+        );
+        await _keepBytes(lemmaId, url, audio.bytes);
+        return audio.bytes;
+      } catch (_) {
+        // The API cannot be asked: any kept clip of the lemma is better than none.
+        final stored = !force && url.isEmpty ? await LemmaClipStore.read(lemmaId) : null;
+        if (stored == null) rethrow;
+        return stored;
       }
-      final audio = await _fetchAudio(
-        lemmaId: lemmaId,
-        term: term,
-        description: description,
-        languageCode: languageCode,
-        useTermOverride: useTermOverride,
-        force: force,
-      );
-      await _keepBytes(lemmaId, audio.bytes);
-      return audio.bytes;
     }();
 
-    _inflightBytes[lemmaId] = future;
+    _inflightBytes[key] = future;
     return future.whenComplete(() {
-      if (identical(_inflightBytes[lemmaId], future)) {
-        _inflightBytes.remove(lemmaId);
+      if (identical(_inflightBytes[key], future)) {
+        _inflightBytes.remove(key);
       }
     });
   }
@@ -362,7 +392,10 @@ class LemmaAudioService {
     final shouldSendTermOverride =
         useTermOverride && normalizedTerm != null && normalizedTerm.isNotEmpty;
     // The clip on the device is the one being replaced: not to be played again, also if this fails.
-    if (force) await LemmaClipStore.remove(lemmaId);
+    if (force) {
+      _bytesCache.remove(lemmaId);
+      await LemmaClipStore.remove(lemmaId);
+    }
     final body = <String, dynamic>{'lemma_id': lemmaId, 'force': force};
     if (shouldSendTermOverride) body['term'] = normalizedTerm;
     if (description != null) body['description'] = description;
@@ -584,7 +617,7 @@ class LemmaAudioService {
       force: true,
     );
     // Replace the cached clip, or play keeps the old pronunciation.
-    await _keepBytes(lemmaId, audio.bytes);
+    await _keepBytes(lemmaId, '', audio.bytes);
   }
 
   /// Fire-and-forget bulk TTS generation for every lemma of a concept.

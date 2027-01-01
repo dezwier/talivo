@@ -25,6 +25,21 @@ void main() {
     expect(await LemmaClipStore.read(7), isNull);
   });
 
+  test('one clip per lemma, read by the address it was fetched for', () async {
+    await LemmaClipStore.write(7, _clip(1), url: '/assets/audio/7/a.mp3?v=1');
+    expect(await LemmaClipStore.read(7, url: '/assets/audio/7/a.mp3?v=1'), [1]);
+    expect(await LemmaClipStore.read(7, url: '/assets/audio/7/a.mp3?v=2'), isNull);
+
+    await LemmaClipStore.write(7, _clip(2), url: '/assets/audio/7/b.mp3?v=1');
+    expect(await LemmaClipStore.read(7, url: '/assets/audio/7/a.mp3?v=1'), isNull);
+    expect(await LemmaClipStore.read(7, url: '/assets/audio/7/b.mp3?v=1'), [2]);
+    expect(await LemmaClipStore.read(7), [2]);
+    expect(root.listSync().where((file) => file.path.endsWith('.mp3')), hasLength(1));
+
+    await LemmaClipStore.remove(7);
+    expect(root.listSync(), isEmpty);
+  });
+
   test('a clip written is read back, and the 1,001st pushes the oldest out', () async {
     for (var id = 1; id <= 1001; id++) {
       await LemmaClipStore.write(id, _clip(id % 256));
@@ -32,7 +47,9 @@ void main() {
     expect(await LemmaClipStore.read(1), isNull);
     expect(await LemmaClipStore.read(2), isNotNull);
     expect(await LemmaClipStore.read(1001), isNotNull);
-    expect(root.listSync().length, 1000);
+    // Each clip with the address beside it.
+    expect(root.listSync().where((file) => file.path.endsWith('.mp3')), hasLength(1000));
+    expect(root.listSync().length, 2000);
   });
 
   test('the clips of an earlier run go out oldest first', () async {

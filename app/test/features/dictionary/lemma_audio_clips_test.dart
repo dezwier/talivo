@@ -22,6 +22,8 @@ void answerClipRequestsWith(Uint8List bytes) =>
 
 void failOnAnyRequest() => answer = (request) async => fail('no request expected: ${request.url}');
 
+void goOffline() => answer = (request) async => throw http.ClientException('offline', request.url);
+
 /// What `playLemma` hands the player for a lemma.
 Future<Source?> playAndCapture({required int lemmaId, required String audioPath, bool regenerate = false}) async {
   Source? played;
@@ -47,40 +49,110 @@ void main() {
   });
   tearDown(() => LemmaAudioService.debugPlaySource = null);
 
+  String link(int id, {String text = 'a', int v = 1}) => 'https://media.talivo.org/assets/audio/$id/$text.mp3?v=$v';
+
+  /// Fetches the clip of lemma [id] for [audioPath] as a pack does, then forgets what is in memory,
+  /// as after a restart.
+  Future<void> keepClip(int id, String audioPath, int byte) async {
+    answerClipRequestsWith(Uint8List.fromList([byte]));
+    await LemmaAudioService.prefetchLemma(lemmaId: id, audioPath: audioPath);
+    LemmaAudioService.debugForgetClips();
+    requests.clear();
+    failOnAnyRequest();
+  }
+
+  List<int> bytesOf(Source? played) => (played! as BytesSource).bytes;
+
   test('a clip on the device is played without a request', () async {
-    await LemmaClipStore.write(42, Uint8List.fromList([1, 2, 3]));
-    final played = await playAndCapture(lemmaId: 42, audioPath: 'https://media.talivo.org/a/42.mp3');
-    expect(played, isA<BytesSource>());
-    expect((played! as BytesSource).bytes, [1, 2, 3]);
+    await keepClip(42, link(42), 1);
+    goOffline();
+    expect(bytesOf(await playAndCapture(lemmaId: 42, audioPath: link(42))), [1]);
     expect(requests, isEmpty);
   });
 
-  test('a clip on the device is played for a lemma without a link too', () async {
-    await LemmaClipStore.write(43, Uint8List.fromList([4]));
-    final played = await playAndCapture(lemmaId: 43, audioPath: '');
-    expect((played! as BytesSource).bytes, [4]);
+  test('the host of the link does not matter', () async {
+    await keepClip(43, link(43), 4);
+    goOffline();
+    expect(bytesOf(await playAndCapture(lemmaId: 43, audioPath: '/assets/audio/43/a.mp3?v=1')), [4]);
     expect(requests, isEmpty);
   });
 
   test('without a clip on the device the link is played, and its bytes are kept', () async {
     answerClipRequestsWith(Uint8List.fromList([5]));
-    final played = await playAndCapture(lemmaId: 44, audioPath: 'https://media.talivo.org/a/44.mp3');
+    final played = await playAndCapture(lemmaId: 44, audioPath: link(44));
     expect(played, isA<UrlSource>());
     await pumpEventQueue();
     expect(await LemmaClipStore.read(44), [5]);
   });
 
+  for (final (name, changed, id) in [
+    ('another text', link(47, text: 'b'), 47),
+    ('the same text made again', link(48, v: 2), 48),
+  ]) {
+    test('a clip of another link is not played: $name', () async {
+      await keepClip(id, link(id), 1);
+      answerClipRequestsWith(Uint8List.fromList([2]));
+      final played = await playAndCapture(lemmaId: id, audioPath: changed);
+      expect((played! as UrlSource).url, changed);
+      await pumpEventQueue();
+      expect(await LemmaClipStore.read(id), [2]);
+      // From memory now, and only for its own link.
+      expect(bytesOf(await playAndCapture(lemmaId: id, audioPath: changed)), [2]);
+      answerClipRequestsWith(Uint8List.fromList([3]));
+      expect(await playAndCapture(lemmaId: id, audioPath: link(id, v: 9)), isA<UrlSource>());
+      await pumpEventQueue();
+    });
+  }
+
+  test('a clip of another link is not played offline either', () async {
+    await keepClip(49, link(49), 1);
+    goOffline();
+    expect(await playAndCapture(lemmaId: 49, audioPath: link(49, v: 2)), isA<UrlSource>());
+    await pumpEventQueue();
+    expect(await LemmaClipStore.read(49), [1]);
+  });
+
+  test('a card without a link asks the API to make the clip first', () async {
+    await keepClip(50, link(50), 1);
+    answerClipRequestsWith(Uint8List.fromList([2]));
+    expect(bytesOf(await playAndCapture(lemmaId: 50, audioPath: '')), [2]);
+    expect(requests.single.url.path, endsWith('/lemma-audio/generate'));
+    expect(await LemmaClipStore.read(50), [2]);
+  });
+
+  test('a card without a link plays the kept clip when the API cannot be asked', () async {
+    await keepClip(51, link(51), 1);
+    goOffline();
+    expect(bytesOf(await playAndCapture(lemmaId: 51, audioPath: '')), [1]);
+    expect(requests, hasLength(1));
+
+    // The next play asks again.
+    answerClipRequestsWith(Uint8List.fromList([2]));
+    expect(bytesOf(await playAndCapture(lemmaId: 51, audioPath: '')), [2]);
+  });
+
+  test('a clip made for a card without a link plays offline once the lesson has filled the link in', () async {
+    await keepClip(52, '', 6);
+    goOffline();
+    // What a prefetch or a play hands back to the card.
+    expect(bytesOf(await playAndCapture(lemmaId: 52, audioPath: LemmaAudioService.audioPathFor(52))), [6]);
+  });
+
   test('regenerating a clip drops the stored one', () async {
-    await LemmaClipStore.write(45, Uint8List.fromList([1]));
+    await keepClip(45, link(45), 1);
     answerClipRequestsWith(Uint8List.fromList([7]));
-    await playAndCapture(lemmaId: 45, audioPath: '', regenerate: true);
+    await playAndCapture(lemmaId: 45, audioPath: link(45), regenerate: true);
     expect(await LemmaClipStore.read(45), [7]);
+    // Also what the card plays from now on, although its link is the old one.
+    LemmaAudioService.debugForgetClips();
+    goOffline();
+    expect(bytesOf(await playAndCapture(lemmaId: 45, audioPath: link(45))), [7]);
   });
 
   test('a regeneration that fails leaves no stored clip behind', () async {
-    await LemmaClipStore.write(46, Uint8List.fromList([1]));
+    await keepClip(46, link(46), 1);
     answer = (_) async => http.Response('{"detail": "no"}', 500, headers: {'content-type': 'application/json'});
-    await expectLater(playAndCapture(lemmaId: 46, audioPath: '', regenerate: true), throwsA(anything));
+    await expectLater(playAndCapture(lemmaId: 46, audioPath: link(46), regenerate: true), throwsA(anything));
     expect(await LemmaClipStore.read(46), isNull);
   });
 
