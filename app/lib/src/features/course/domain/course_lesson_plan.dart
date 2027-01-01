@@ -154,6 +154,14 @@ class CourseLessonCounts {
 
   bool get canLearn => newCardIds.isNotEmpty;
 
+  /// Every card a [kind] lesson could ask, in board order (the new ones along the path): what fills
+  /// it when cards it picked cannot be had.
+  List<int> candidateIds(CourseLessonKind kind) => switch (kind) {
+        CourseLessonKind.learn => freshCardIds,
+        CourseLessonKind.review => reviewCardIds ?? dueCardIds,
+        CourseLessonKind.practice => practiceCardIds,
+      };
+
   /// Null while New has cards.
   CourseNewBlocked? get newBlocked => canLearn
       ? null
@@ -177,7 +185,7 @@ List<int> courseCardIdsToKeep(CourseLessonCounts counts) => {
 /// The cards a Review lesson asks: the first [courseQuestionLessonSize] due ones, in no order (cards
 /// learned together fall due together, so their order is the course's).
 List<int> courseReviewCardIds(CourseLessonCounts counts, {Random? random}) =>
-    (counts.reviewCardIds ?? counts.dueCardIds).take(courseQuestionLessonSize).toList()..shuffle(random ?? Random());
+    counts.candidateIds(CourseLessonKind.review).take(courseQuestionLessonSize).toList()..shuffle(random ?? Random());
 
 /// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [practiceCardIds]
 /// ([CourseLessonCounts.practiceCardIds]), at random.

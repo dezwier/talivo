@@ -87,6 +87,39 @@ void main() {
     expect(c.changes, [('old', false), ('new', true)], reason: 'what was picked on the kept board stays');
   });
 
+  test('updating: from the start of a load until what it ends on is told', () async {
+    final told = <(String?, bool)>[];
+    _Boards listen(_Boards c) => c..addListener(() => told.add((c.board, c.updating)));
+
+    final online = listen(boards(kept: 'old'));
+    await enFr(online);
+    expect(told, [(null, false), ('old', true), ('new', false)]);
+
+    for (final c in [
+      boards(kept: 'old', fetch: () async => throw Exception('offline')),
+      boards(kept: 'old', mayFetch: (_) async => false),
+      boards(kept: 'old')..outdated = true,
+    ]) {
+      told.clear();
+      await enFr(listen(c));
+      expect(told, [(null, false), ('old', true), ('old', false)]);
+    }
+  });
+
+  test('showKept, which drops the load that runs, ends the updating; so does another user', () async {
+    final c = boards(kept: 'old', fetch: () => Completer<String>().future);
+    unawaited(enFr(c));
+    await pumpEventQueue();
+    expect(c.updating, isTrue);
+    await c.showKept();
+    expect(c.updating, isFalse);
+    unawaited(c.refresh());
+    await pumpEventQueue();
+    expect(c.updating, isTrue);
+    c.forgetUnless(8);
+    expect(c.updating, isFalse);
+  });
+
   test('the kept board shows while the lessons that wait are still being sent', () async {
     final sending = Completer<bool>();
     final c = boards(kept: 'old', mayFetch: (_) => sending.future);

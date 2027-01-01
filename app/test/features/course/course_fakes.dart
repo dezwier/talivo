@@ -32,6 +32,9 @@ class FakeCourseService implements CourseService {
   /// While set, `review` waits for it.
   Completer<void>? heldReview;
 
+  /// While set, `card` waits for it.
+  Completer<void>? heldCard;
+
   static String pair(String native, String learning) => '$native-$learning';
 
   /// The boards on the device, by pair.
@@ -139,6 +142,7 @@ class FakeCourseService implements CourseService {
   @override
   Future<TheoryCard?> card(int id) async {
     cardCalls.add(id);
+    await heldCard?.future;
     if (cardError != null) throw cardError!;
     return cards[id];
   }

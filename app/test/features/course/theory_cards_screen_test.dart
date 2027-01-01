@@ -413,6 +413,27 @@ void main() {
     }
   });
 
+  test("while the API's board is on its way a card not kept counts as coming, until its key is there", () async {
+    final service = FakeCourseService(boards: {'en-it': board}, cards: {2: _card(2, 'a · b · c')})
+      ..kept['en-it'] = board
+      ..holdBoard('en', 'it');
+    final controller = TheoryCardsController(service: service, mayFetch: (_) async => true);
+    addTearDown(controller.dispose);
+    final seen = <String>{};
+    controller.addListener(() {
+      if (controller.course.board == null) return;
+      seen.add(controller.cardOf(2) != null ? 'key' : controller.keyPending(2) ? 'coming' : 'failed');
+    });
+    final load = controller.course.setPair(userId: 7, nativeLanguage: 'en', learningLanguage: 'it');
+    await pumpEventQueue();
+    expect(seen, {'coming'});
+    expect(service.reviewCalls, isEmpty);
+    service.releaseBoard('en', 'it', board);
+    await load;
+    await pumpEventQueue();
+    expect(seen, {'coming', 'key'});
+  });
+
   test('a lesson left waiting since the board came: the cards not kept are not asked', () async {
     final service = FakeCourseService(boards: {'en-it': board})..keptBodies[1] = _card(1, 'ciao');
     final answers = [true, false]; // for the board, then for the cards

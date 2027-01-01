@@ -349,6 +349,29 @@ void main() {
       expect(gateAsked, [7, 7]);
     });
 
+    test('a lesson put in the outbox between two requests: no more are asked, nothing is dropped or counted as new',
+        () async {
+      await keep([...range(1, 40), 500]);
+      await age(const Duration(hours: 25));
+      transport.posted.clear();
+      gateAsked.clear();
+      final answer = transport.onPost!;
+      transport.onPost = (body) {
+        mayFetch = false;
+        return answer(body);
+      };
+      await keep(range(1, 40));
+      expect(asked(), [range(1, 30)]);
+      expect(gateAsked, [7, 7]);
+      expect(await kept(), {...range(1, 40), 500});
+
+      mayFetch = true;
+      transport.posted.clear();
+      transport.onPost = answer;
+      await keep(range(1, 40));
+      expect(asked().map((ids) => ids.length), [30, 10], reason: 'still over a day old');
+    });
+
     test('again: the ids are asked though they are kept; the other cards stay', () async {
       await keep([1, 2, 3]);
       transport.posted.clear();

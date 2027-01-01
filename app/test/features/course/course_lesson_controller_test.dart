@@ -248,6 +248,85 @@ void main() {
       expect(lessonIds(), [22]);
     });
 
+    group('the request for the missing cards fails', () {
+      setUp(() => service.reviewError = NetworkException('offline'));
+      List<CourseStep> practice(int count) =>
+          [for (var id = 101; id < 101 + count; id++) courseStep(id, inDeck: true, bin: 2)];
+
+      test('Practice fills up with kept cards to practise: always ten when a hundred of 300 are kept', () async {
+        keep([for (var id = 101; id <= 200; id++) questionFirstCard(id: id)]);
+        final seen = <int>{};
+        for (var seed = 0; seed < 40; seed++) {
+          final lesson = CourseLessonController(auth: auth, service: service, random: Random(seed));
+          addTearDown(lesson.dispose);
+          expect(
+              await lesson.start(CourseLessonKind.practice,
+                  userId: 7, nativeLanguage: 'en', learningLanguage: 'it', counts: _counts(practice(300))),
+              CourseLessonStart.started);
+          final ids = {for (final e in lesson.exercises) e.theoryCard!.id};
+          expect(ids, hasLength(10));
+          seen.addAll(ids);
+        }
+        expect(seen.length, greaterThan(60), reason: 'at random from all that is kept');
+      });
+
+      test('Practice after a fetch ahead that was cut short: the few kept cards, every time', () async {
+        keep([for (final id in [103, 250]) questionFirstCard(id: id)]);
+        keep([ruleFirstCard(id: 21)]); // kept, not in practice
+        for (var i = 0; i < 20; i++) {
+          expect(await start(CourseLessonKind.practice, [courseStep(21), ...practice(300)]), CourseLessonStart.started);
+          expect(lessonIds(), unorderedEquals([103, 250]));
+          await lesson.leave(save: false);
+        }
+      });
+
+      test('a Review fills up with the kept due cards after the first ten; under a filter with those that pass it',
+          () async {
+        keep([for (final id in [31, 33, 44, 45]) questionFirstCard(id: id)]);
+        expect(await start(CourseLessonKind.review, due(15)), CourseLessonStart.started);
+        expect(lessonIds(), unorderedEquals([31, 33, 44, 45]));
+        await lesson.leave(save: false);
+
+        final counts = CourseLessonCounts.of(courseBoardLevels(courseBoard(due(15))), where: (step) => step.id > 33);
+        await lesson.start(CourseLessonKind.review,
+            userId: 7, nativeLanguage: 'en', learningLanguage: 'it', counts: counts);
+        expect(lessonIds(), unorderedEquals([44, 45]), reason: 'none of its first ten is kept');
+      });
+
+      test('New fills up with the next kept new cards along the path, as many as it would have', () async {
+        keep([for (final id in [20, 22, 24, 25, 26]) ruleFirstCard(id: id)]);
+        final steps = [courseStep(20, inDeck: true, bin: 1), for (var id = 21; id <= 26; id++) courseStep(id)];
+        expect(_counts(steps).newCardIds, [21, 22, 23]);
+        expect(await start(CourseLessonKind.learn, steps), CourseLessonStart.started);
+        expect(lessonIds(), [22, 24, 25]);
+      });
+
+      test('no kept card the lesson could ask: failed', () async {
+        keep([ruleFirstCard(id: 21), questionFirstCard(id: 101)]);
+        for (final (kind, steps) in [
+          (CourseLessonKind.practice, [courseStep(21), ...due(1), courseStep(102, inDeck: true, bin: 1)]),
+          (CourseLessonKind.review, [courseStep(21), ...due(1), courseStep(101, inDeck: true, bin: 1)]),
+          (CourseLessonKind.learn, [courseStep(22), courseStep(101, inDeck: true, bin: 1)]),
+        ]) {
+          expect(await start(kind, steps), CourseLessonStart.failed, reason: '$kind');
+        }
+      });
+    });
+
+    test('with a connection the pick stays as it is, in one request, though other cards are kept', () async {
+      keep([for (var id = 150; id <= 200; id++) questionFirstCard(id: id)]);
+      for (var id = 101; id <= 400; id++) {
+        service.cards[id] = questionFirstCard(id: id);
+      }
+      final steps = [for (var id = 101; id <= 400; id++) courseStep(id, inDeck: true, bin: 2)];
+      lesson.dispose();
+      lesson = CourseLessonController(auth: auth, service: service, random: Random(7));
+      await start(CourseLessonKind.practice, steps);
+      final pick = coursePracticeCardIds([for (final step in steps) step.id], random: Random(7));
+      expect(lessonIds(), pick);
+      expect(service.reviewCalls.single['card_ids'], [for (final id in pick) if (id < 150 || id > 200) id]);
+    });
+
     test('no card kept and the request fails: failed', () async {
       service.reviewError = NetworkException('offline');
       keep([ruleFirstCard(id: 99)]);

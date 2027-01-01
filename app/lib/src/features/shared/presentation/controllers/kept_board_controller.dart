@@ -24,6 +24,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   bool _fresh = false;
   bool _loading = false;
   bool _failed = false;
+  bool _updating = false;
   int _ticket = 0;
   bool _disposed = false;
 
@@ -49,6 +50,9 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
 
   /// The board shown came from the API in this run; false for a kept one.
   bool get boardIsFresh => _fresh;
+
+  /// A load runs: the API's board may still replace the one shown. What it ends on is told.
+  bool get updating => _updating;
 
   /// True while a pair's first board loads and none is kept (not during a [refresh]).
   bool get loading => _loading;
@@ -98,6 +102,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     _board = null;
     _fresh = false;
     _failed = false;
+    _updating = false;
     _loading = native != null && learning != null;
     boardDropped();
     notifyListeners();
@@ -125,8 +130,12 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     final ticket = _ticket;
     final kept = await _readKept(user, native, learning);
     if (kept == null || _disposed || !isCurrent(user, native, learning)) return;
+    final running = _updating;
+    final dropsIt = ticket == _ticket; // a load started since then goes on
+    if (dropsIt) _updating = false;
     final shown = _show(kept, fresh: false, keepSelection: true);
-    if (shown && ticket == _ticket) _ticket++; // a load started since then goes on
+    if (!shown && dropsIt) _updating = running;
+    if (shown && ticket == _ticket) _ticket++;
   }
 
   Future<B?> _readKept(int userId, String native, String learning) async {
@@ -139,6 +148,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
 
   Future<void> _load({required bool keepSelection, bool keptFirst = false}) async {
     final ticket = ++_ticket;
+    _updating = true;
     final (user, native, learning) = (_userId, _native!, _learning!);
     bool dropped() => _disposed || ticket != _ticket;
     var keep = keepSelection;
@@ -154,6 +164,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
       if (may) {
         final answer = await fetch(native, learning);
         if (dropped()) return;
+        _updating = false;
         if (user != null && answer.outdated(user)) {
           // A lesson was written into the kept board since this was asked for: that board shows.
           final kept = await _readKept(user, native, learning);
@@ -168,6 +179,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
       if (dropped()) return;
     }
     // Nothing new: the board shown stays.
+    _updating = false;
     _failed = _board == null;
     _loading = false;
     notifyListeners();

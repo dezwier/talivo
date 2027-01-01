@@ -12,7 +12,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// [step]'s card to read: the lesson's flip card, front (the rule) and back (the examples), or with
 /// [test] its question first, as in a lesson. Nothing is recorded; cards are learned in lessons.
-/// The card is loaded here unless it is given ([card]). Shown over the screen it was opened on (a
+/// The card is loaded here unless it is given ([card]); one kept on the device shows meanwhile
+/// ([keptCard]). Shown over the screen it was opened on (a
 /// TheoryCardOverlay), keyed by the step so another card loads afresh.
 class TheoryCardPreview extends StatefulWidget {
   const TheoryCardPreview({
@@ -35,7 +36,8 @@ class TheoryCardPreview extends StatefulWidget {
   final bool test;
   final CourseService service;
 
-  /// The card of an id on the device, shown when it cannot be loaded.
+  /// The card of an id on the device: it shows at once, until the API's comes (in a [test] it stays,
+  /// with its question).
   final Future<TheoryCard?> Function(int id)? keptCard;
 
   /// The board's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
@@ -76,22 +78,26 @@ class _TheoryCardPreviewState extends State<TheoryCardPreview> {
       return;
     }
     if (_stage != _Stage.loading) setState(() => _stage = _Stage.loading);
+    final kept = await widget.keptCard?.call(widget.step.id);
+    if (!mounted) return;
+    if (kept != null) _show(kept, _Stage.card);
     try {
       final card = await widget.service.card(widget.step.id);
       if (!mounted) return;
-      setState(() {
-        _card = card;
-        _stage = card == null ? _Stage.unavailable : _Stage.card;
-      });
+      if (kept == null) {
+        _show(card, card == null ? _Stage.unavailable : _Stage.card);
+      } else if (card != null && !widget.test) {
+        _show(card, _Stage.card);
+      }
     } catch (_) {
-      final kept = await widget.keptCard?.call(widget.step.id);
-      if (!mounted) return;
-      setState(() {
-        _card = kept;
-        _stage = kept == null ? _Stage.failed : _Stage.card;
-      });
+      if (mounted && kept == null) _show(null, _Stage.failed);
     }
   }
+
+  void _show(TheoryCard? card, _Stage stage) => setState(() {
+        _card = card;
+        _stage = stage;
+      });
 
   @override
   Widget build(BuildContext context) {

@@ -211,8 +211,8 @@ class CourseService {
   /// the other kept cards stay.
   ///
   /// One request of [reviewCardsPerRequest] cards after another, up to the first that fails; what
-  /// came before it is kept. Nothing while a lesson waits to be sent ([LessonService.mayFetch]), nor
-  /// once it is no longer [wanted] (another user or pair). Never throws.
+  /// came before it is kept. No request while a lesson waits to be sent ([LessonService.mayFetch],
+  /// asked before each), nor once it is no longer [wanted] (another user or pair). Never throws.
   Future<void> keepCards({
     required int userId,
     required String nativeLanguage,
@@ -237,6 +237,7 @@ class CourseService {
       final old = writtenAt != null && DateTime.now().difference(writtenAt) > _cardsKeepFor;
       final asked = again || old ? ids : [for (final id in ids) if (!kept.containsKey(id)) id];
       for (var start = 0; start < asked.length; start += reviewCardsPerRequest) {
+        if (start > 0 && !await _mayFetch(userId)) return; // a lesson may have ended meanwhile
         if (wanted?.call() == false) return;
         final chunk = asked.skip(start).take(reviewCardsPerRequest).toList();
         final cards = await reviewJson(

@@ -97,8 +97,8 @@ class CourseLessonController extends ChangeNotifier {
 
   /// Starts a [kind] lesson (which cards: [counts], from the board): with the cards kept on the
   /// device for [userId], at once when that is all of them; the others are fetched. When they do not
-  /// come, the lesson is of the kept ones. Review and Practice ask at most
-  /// [courseQuestionLessonSize] cards.
+  /// come, other kept cards it could ask take their place ([CourseLessonCounts.candidateIds]), as
+  /// far as there are. Review and Practice ask at most [courseQuestionLessonSize] cards.
   Future<CourseLessonStart> start(
     CourseLessonKind kind, {
     required int? userId,
@@ -116,7 +116,7 @@ class CourseLessonController extends ChangeNotifier {
     _starting = kind;
     _notify();
     try {
-      final cards = await _lessonCards(kind, ids, userId, nativeLanguage, learningLanguage);
+      final cards = await _lessonCards(kind, ids, counts.candidateIds(kind), userId, nativeLanguage, learningLanguage);
       if (_disposed) return CourseLessonStart.busy;
       final exercises = theoryLessonExercises(cards, discover: kind.discover);
       if (exercises.isEmpty) return CourseLessonStart.nothingToAsk;
@@ -139,10 +139,11 @@ class CourseLessonController extends ChangeNotifier {
     }
   }
 
-  /// The cards [ids], in that order: the kept ones, and the others from the API. Throws when those
-  /// do not come and none is kept.
-  Future<List<TheoryCard>> _lessonCards(
-      CourseLessonKind kind, List<int> ids, int? userId, String native, String learning) async {
+  /// The cards [ids], in that order: the kept ones, and the others from the API. When those do not
+  /// come, kept [candidates] fill their places: for New the next ones, else at random. Throws when
+  /// no candidate is kept either.
+  Future<List<TheoryCard>> _lessonCards(CourseLessonKind kind, List<int> ids, List<int> candidates, int? userId,
+      String native, String learning) async {
     final kept = userId == null
         ? const <int, TheoryCard>{}
         : await _service.keptCards(userId: userId, nativeLanguage: native, learningLanguage: learning);
@@ -163,7 +164,11 @@ class CourseLessonController extends ChangeNotifier {
           if (kind != CourseLessonKind.learn || card.leitnerBin == 0) fetched[card.id] = card;
         }
       } catch (_) {
-        if (missing.length == ids.length) rethrow;
+        final others = [for (final id in candidates) if (kept.containsKey(id) && !ids.contains(id)) id];
+        if (kind != CourseLessonKind.learn) others.shuffle(_random ?? Random());
+        final cards = [for (final id in ids.followedBy(others)) if (kept[id] case final card?) card];
+        if (cards.isEmpty) rethrow;
+        return cards.take(ids.length).toList();
       }
     }
     return [

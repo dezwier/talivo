@@ -95,7 +95,8 @@ class TheoryCardsController extends ChangeNotifier {
     if (ticket != _ticket || _disposed) return;
     if (!may) {
       _asking.removeAll(missing);
-      _keysFailed = true; // the tiles show their titles alone; the API's board asks
+      // The API's board asks; when none came, the tiles show their titles alone.
+      if (!course.updating) _keysFailed = true;
       _notify();
       return;
     }
