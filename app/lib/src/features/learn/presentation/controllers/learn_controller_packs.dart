@@ -194,8 +194,9 @@ extension LearnControllerPacks on LearnController {
   }
 
   /// Fetches the packs of [cardModes] that need it ([force]: all of them), one after another: a
-  /// burst of lessons to make would hold up the API. Nothing while a lesson waits to be sent, or
-  /// before the filters are in ([filtersReady]). The Review pack then shows on the hub.
+  /// burst of lessons to make would hold up the API. Nothing while a lesson waits to be sent,
+  /// before the filters are in ([filtersReady]), or during a search: its packs would replace the
+  /// kept ones. The Review pack then shows on the hub.
   Future<void> topUpPacks({
     Iterable<String> cardModes = const ['learned', 'new', 'practice'],
     bool force = false,
@@ -209,7 +210,7 @@ extension LearnControllerPacks on LearnController {
       final sent = await _outboxSent(); // again for each mode: a lesson may have ended meanwhile
       await loadPacks();
       final place = _packPlace();
-      if (place == null || _disposed || !filtersReady) return;
+      if (place == null || _disposed || !filtersReady || _searchQuery.trim().isNotEmpty) return;
       final scope = _packScope();
       final pack = _packs[cardMode];
       final needed = force || pack == null || pack.needsTopUp(scope: scope, now: DateTime.now());
@@ -221,8 +222,10 @@ extension LearnControllerPacks on LearnController {
   }
 
   /// The user made, changed or deleted cards: the next top-up replaces the New and Practice
-  /// packs. Until then their lessons can still be started.
+  /// packs. Until then their lessons can still be started. Nothing is fetched here; the total of
+  /// the filter sheet is asked for again when that opens.
   Future<void> markCardsChanged() async {
+    _accessibleCardCount = null;
     await loadPacks();
     for (final cardMode in const ['new', 'practice']) {
       if (_packs[cardMode] case final pack?) _keepPack(pack.outdated());

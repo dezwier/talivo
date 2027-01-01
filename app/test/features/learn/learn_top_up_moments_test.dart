@@ -105,8 +105,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets('back in the app: fresh packs are left alone; a pull fetches all three', (tester) async {
-    await open(tester);
+  void backInTheApp(WidgetTester tester) {
     for (final state in const [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,
@@ -117,6 +116,11 @@ void main() {
     ]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
+  }
+
+  testWidgets('back in the app: fresh packs are left alone; a pull fetches all three', (tester) async {
+    await open(tester);
+    backInTheApp(tester);
     await pumpHubFrames(tester);
     expect(asked, isEmpty);
 
@@ -128,11 +132,26 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('cards changed: New and Practice are fetched again', (tester) async {
+  testWidgets('cards changed: no pack is fetched until the next moment, then New and Practice', (tester) async {
     final harness = await open(tester);
     harness.userCardsRefresh.request(userId: 7);
     await pumpHubFrames(tester);
+    expect(asked, isEmpty);
+
+    backInTheApp(tester);
+    await pumpHubFrames(tester);
     expect(asked, ['new', 'practice']);
+    await close(tester);
+  });
+
+  testWidgets('cards changed while another tab shows: the hub asks the API for nothing', (tester) async {
+    final harness = await open(tester);
+    await harness.pump(tester, learn: true); // no longer the current tab
+    api.requests.clear();
+    harness.userCardsRefresh.request(userId: 7);
+    await pumpHubFrames(tester);
+    expect(asked, isEmpty);
+    expect(api.requests, isEmpty);
     await close(tester);
   });
 
@@ -184,12 +203,8 @@ void main() {
     tester.widget<LearnLessonView>(find.byType(LearnLessonView)).onFinish();
     await pumpHubFrames(tester);
 
-    // Out of date since a moment at which nothing could be fetched.
-    final answer = LearnService.post;
-    LearnService.post = (path, body) async => throw NetworkException('offline');
     harness.userCardsRefresh.request(userId: 7);
     await pumpHubFrames(tester);
-    LearnService.post = answer;
     expect(asked, isEmpty);
 
     tester.widget<LessonReportCardWidget>(find.byType(LessonReportCardWidget)).onDone();

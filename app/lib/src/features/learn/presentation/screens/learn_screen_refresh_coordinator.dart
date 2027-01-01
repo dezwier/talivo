@@ -10,9 +10,12 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
   void _onUserCardsDataRefresh() {
     if (!mounted) return;
     if (_controller.currentUser == null) return;
-    unawaited(_controller.markCardsChanged().then((_) {
-      if (mounted) unawaited(_handleRefresh());
-    }));
+    // The packs wait for the next moment. Only a hub in view loads its counts again; another
+    // one does when it is shown, and a lesson when it ends.
+    unawaited(_controller.markCardsChanged());
+    if (!widget.isCurrentTab || _controller.isLessonActive) return;
+    unawaited(_loadLeitnerDistribution());
+    unawaited(_controller.loadAccessibleCardCount());
   }
 
   /// Connected again: the waiting lessons go first, then the hub loads what it missed.

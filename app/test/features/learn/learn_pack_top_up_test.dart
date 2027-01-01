@@ -227,6 +227,38 @@ void main() {
     expect(requests, isEmpty);
   });
 
+  test('a search leaves the kept packs alone, and clearing it offers them again', () async {
+    for (final cardMode in ['learned', 'new', 'practice']) {
+      controller.debugSeedPackForTest(packOf(cardMode, lessons: 2, scope: controller.debugScope));
+    }
+    final scope = controller.debugScope;
+    controller.setSearchQuery('ca');
+    controller.setSearchQuery('cat');
+    await Future<void>.delayed(const Duration(milliseconds: 400)); // longer than any typing pause
+    expect(requests, isEmpty);
+    expect(controller.canStartLessonFromCurrentWorkout('new'), isFalse);
+
+    // Another moment, even a pull, would put the searched cards in their place.
+    await controller.topUpPacks(force: true);
+    expect(requests, isEmpty);
+    for (final cardMode in ['learned', 'new', 'practice']) {
+      expect((await readPack(cardMode))!.scope, scope);
+    }
+
+    controller.setSearchQuery('');
+    await pumpEventQueue();
+    expect(await controller.generateWorkout('new'), isTrue);
+    expect(controller.exercises, hasLength(4));
+    expect(requests, isEmpty);
+  });
+
+  test('a lesson started during a search is fetched on its own', () async {
+    controller.debugSeedPackForTest(packOf('new', lessons: 2, scope: controller.debugScope));
+    controller.setSearchQuery('cat');
+    expect(await controller.generateWorkout('new'), isTrue);
+    expect(generates(), hasLength(1));
+  });
+
   test('lessons the API took are followed by a top-up, once the filters are ready', () async {
     controller.filtersReady = false;
     await LessonOutboxStore.put(pendingLesson(userId: 7));

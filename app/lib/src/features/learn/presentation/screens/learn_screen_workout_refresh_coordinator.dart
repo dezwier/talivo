@@ -6,7 +6,7 @@ enum LearnWorkoutRefreshTrigger {
   coldStart,
   lessonFinish,
 
-  /// The app came back, the connection came back, or the cards or decks changed.
+  /// The app came back, the connection came back, or the decks changed.
   hubRefresh,
   pullToRefresh,
 }

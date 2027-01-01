@@ -40,7 +40,6 @@ class LearnController extends ChangeNotifier implements FilterState {
       _authProvider, _lessonController, () => _stateController.cardMode,
       nativeLanguage: () => _stateController.nativeLanguage);
   String _searchQuery = '';
-  Timer? _searchDebounceTimer;
 
   (int, int)? _previousUserKey;
   int? _initializedUserId;
@@ -160,7 +159,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   @override
   void dispose() {
     _disposed = true;
-    _searchDebounceTimer?.cancel();
     _authProvider.removeListener(_onAuthChanged);
     _stateController.removeListener(notifyListeners);
     _filterController.removeListener(notifyListeners);
@@ -233,20 +231,11 @@ class LearnController extends ChangeNotifier implements FilterState {
   // Setters - delegate to sub-controllers
   // ============================================================================
 
+  /// Fetches nothing: the packs kept without a search are not offered during one, and are again
+  /// once it is cleared.
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
-
     _searchQuery = query;
-    _searchDebounceTimer?.cancel();
-
-    if (query.trim().isEmpty) {
-      unawaited(topUpPacks());
-    } else {
-      _searchDebounceTimer = Timer(const Duration(milliseconds: 300), () {
-        unawaited(topUpPacks());
-      });
-    }
-
     notifyListeners();
   }
 
