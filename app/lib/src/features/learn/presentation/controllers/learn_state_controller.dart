@@ -20,7 +20,6 @@ class LearnStateController extends ChangeNotifier {
   int _filteredConceptsCount = 0;
   int _conceptsWithBothLanguagesCount = 0;
   int _conceptsWithoutCardsCount = 0;
-  int _dueCardsCount = 0;
 
   // Lesson state
   bool _isLessonActive = false;
@@ -58,7 +57,6 @@ class LearnStateController extends ChangeNotifier {
   int get filteredConceptsCount => _filteredConceptsCount;
   int get conceptsWithBothLanguagesCount => _conceptsWithBothLanguagesCount;
   int get conceptsWithoutCardsCount => _conceptsWithoutCardsCount;
-  int get dueCardsCount => _dueCardsCount;
 
   // Lesson state getters
   bool get isLessonActive => _isLessonActive;
@@ -123,7 +121,6 @@ class LearnStateController extends ChangeNotifier {
         filteredConceptsCount: workout.filteredConceptsCount,
         conceptsWithBothLanguagesCount: workout.conceptsWithBothLanguagesCount,
         conceptsWithoutCardsCount: workout.conceptsWithoutCardsCount,
-        dueCardsCount: workout.dueCardsCount,
       );
 
   void setCounts({
@@ -131,7 +128,6 @@ class LearnStateController extends ChangeNotifier {
     int? filteredConceptsCount,
     int? conceptsWithBothLanguagesCount,
     int? conceptsWithoutCardsCount,
-    int? dueCardsCount,
   }) {
     bool hasChanges = false;
     if (totalConceptsCount != null &&
@@ -152,10 +148,6 @@ class LearnStateController extends ChangeNotifier {
     if (conceptsWithoutCardsCount != null &&
         _conceptsWithoutCardsCount != conceptsWithoutCardsCount) {
       _conceptsWithoutCardsCount = conceptsWithoutCardsCount;
-      hasChanges = true;
-    }
-    if (dueCardsCount != null && _dueCardsCount != dueCardsCount) {
-      _dueCardsCount = dueCardsCount;
       hasChanges = true;
     }
     if (hasChanges) {

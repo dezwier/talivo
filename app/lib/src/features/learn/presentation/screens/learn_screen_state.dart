@@ -394,8 +394,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             conceptsWithoutCardsCount:
                 effectiveStartSnapshot?.conceptsWithoutCardsCount ??
                     _controller.conceptsWithoutCardsCount,
-            dueCardsCount: effectiveStartSnapshot?.dueCardsCount ??
-                _controller.dueCardsCount,
             cardsToLearn: effectiveStartSnapshot?.cardsToLearn ??
                 _controller.cardsToLearn,
             cardMode: effectiveStartSnapshot?.cardMode ?? _controller.cardMode,

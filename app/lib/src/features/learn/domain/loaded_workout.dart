@@ -9,7 +9,6 @@ class LoadedWorkout {
   final int filteredConceptsCount;
   final int conceptsWithBothLanguagesCount;
   final int conceptsWithoutCardsCount;
-  final int dueCardsCount;
 
   const LoadedWorkout({
     required this.concepts,
@@ -19,7 +18,6 @@ class LoadedWorkout {
     required this.filteredConceptsCount,
     required this.conceptsWithBothLanguagesCount,
     required this.conceptsWithoutCardsCount,
-    required this.dueCardsCount,
   });
 
   /// From a `/lessons/generate` response and the exercises made for its [concepts].
@@ -38,6 +36,5 @@ class LoadedWorkout {
             result['concepts_with_both_languages_count'] as int? ?? 0,
         conceptsWithoutCardsCount:
             result['concepts_without_cards_count'] as int? ?? 0,
-        dueCardsCount: result['due_cards_count'] as int? ?? 0,
       );
 }

@@ -34,7 +34,6 @@ class LessonStartWidget extends StatefulWidget {
   final int filteredConceptsCount;
   final int conceptsWithBothLanguagesCount;
   final int conceptsWithoutCardsCount;
-  final int dueCardsCount;
   final int cardsToLearn;
   final String cardMode; // 'new', 'learned', or 'practice'
 
@@ -82,7 +81,6 @@ class LessonStartWidget extends StatefulWidget {
     required this.filteredConceptsCount,
     required this.conceptsWithBothLanguagesCount,
     required this.conceptsWithoutCardsCount,
-    required this.dueCardsCount,
     required this.cardsToLearn,
     required this.cardMode,
     this.tutorialRunId,

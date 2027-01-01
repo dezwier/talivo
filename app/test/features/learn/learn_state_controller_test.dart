@@ -77,17 +77,15 @@ void main() {
         filteredConceptsCount: 7,
         conceptsWithBothLanguagesCount: 6,
         conceptsWithoutCardsCount: 2,
-        dueCardsCount: 4,
       );
       expect(notified, 1);
       expect(c.totalConceptsCount, 10);
       expect(c.filteredConceptsCount, 7);
       expect(c.conceptsWithBothLanguagesCount, 6);
       expect(c.conceptsWithoutCardsCount, 2);
-      expect(c.dueCardsCount, 4);
 
       // No-op repeated call must not notify.
-      c.setCounts(totalConceptsCount: 10, dueCardsCount: 4);
+      c.setCounts(totalConceptsCount: 10, filteredConceptsCount: 7);
       expect(notified, 1);
     });
   });

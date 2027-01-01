@@ -150,7 +150,6 @@ class LearnController extends ChangeNotifier implements FilterState {
       filteredConceptsCount: 0,
       conceptsWithBothLanguagesCount: 0,
       conceptsWithoutCardsCount: 0,
-      dueCardsCount: 0,
     );
     _lessonController.clearPerformance();
     notifyListeners();
@@ -208,7 +207,6 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.conceptsWithBothLanguagesCount;
   int get conceptsWithoutCardsCount =>
       _stateController.conceptsWithoutCardsCount;
-  int get dueCardsCount => _stateController.dueCardsCount;
   String get searchQuery => _searchQuery;
 
   // Lesson state getters

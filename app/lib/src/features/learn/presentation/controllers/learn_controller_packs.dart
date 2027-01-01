@@ -112,7 +112,7 @@ extension LearnControllerPacks on LearnController {
     final LoadedWorkout workout;
     try {
       workout = LoadedWorkout.fromResponse(
-        {...pack.counts, 'due_cards_count': pack.dueCardsLeft},
+        pack.counts,
         concepts: lesson?.concepts ?? const [],
         exercises: LearnControllerAudioHelper.playable(lesson?.exercises, audible: _deviceAudible),
       );
@@ -356,9 +356,7 @@ extension LearnControllerPacks on LearnController {
     if (_hubLesson == null) return;
     final pack = _packOf(cardMode);
     if (pack == null || !pack.hasLesson || !identical(pack.lessons.first, _hubLesson)) return;
-    final left = pack.afterLessonUsed();
-    _setPack(left);
-    _stateController.setCounts(dueCardsCount: left.dueCardsLeft);
+    _setPack(pack.afterLessonUsed());
   }
 
   /// Takes the cards answered in the lesson on screen out of the kept [cardMode] pack, so they

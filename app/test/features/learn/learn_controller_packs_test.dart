@@ -353,7 +353,7 @@ void main() {
     test("the due count is the fetch's minus the cards used", () {
       seed('learned', cardsEach: 10, due: 34);
       startAndAnswerOne(controller, cardMode: 'learned');
-      expect(controller.dueCardsCount, 24);
+      expect(controller.keptDueCards, 24);
     });
 
     test('a card learned in a lesson of its own leaves the New pack at its first answer', () async {
@@ -416,7 +416,6 @@ void main() {
         expect(kept.dueCardsLeft, cardMode == 'learned' ? 39 : 40);
         expect(await generate(cardMode), isTrue);
         expect([for (final exercise in controller.exercises) exercise.concept['id']], before.first.sublist(1));
-        expect(controller.dueCardsCount, kept.dueCardsLeft);
       });
     }
 
@@ -502,7 +501,6 @@ void main() {
       await topUp;
       expect(await readPack('learned'), isNull);
       expect(await readPack('learned', learning: 'es'), isNull);
-      expect(controller.dueCardsCount, 0);
     });
   });
 
@@ -513,7 +511,6 @@ void main() {
       await restarted.initialize();
       await pumpEventQueue(); // the card count
       expect(restarted.exercises, hasLength(10));
-      expect(restarted.dueCardsCount, 12);
     });
 
     test('a fresh pack is left alone unless forced', () async {
@@ -658,6 +655,5 @@ void main() {
     expect(canStart(controller, 'learned'), isTrue);
     controller.clearDisplayedStateForLanguageSwitch();
     expect(controller.exercises, isEmpty);
-    expect(controller.dueCardsCount, 0);
   });
 }

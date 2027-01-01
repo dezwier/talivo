@@ -7,7 +7,6 @@ class LearnStartSnapshot {
   final int filteredConceptsCount;
   final int conceptsWithBothLanguagesCount;
   final int conceptsWithoutCardsCount;
-  final int dueCardsCount;
   final int cardsToLearn;
   final String cardMode;
   final LeitnerDistribution? leitnerDistribution;
@@ -19,7 +18,6 @@ class LearnStartSnapshot {
     required this.filteredConceptsCount,
     required this.conceptsWithBothLanguagesCount,
     required this.conceptsWithoutCardsCount,
-    required this.dueCardsCount,
     required this.cardsToLearn,
     required this.cardMode,
     required this.leitnerDistribution,
@@ -37,7 +35,6 @@ class LearnStartSnapshot {
       filteredConceptsCount: controller.filteredConceptsCount,
       conceptsWithBothLanguagesCount: controller.conceptsWithBothLanguagesCount,
       conceptsWithoutCardsCount: controller.conceptsWithoutCardsCount,
-      dueCardsCount: controller.dueCardsCount,
       cardsToLearn: controller.cardsToLearn,
       cardMode: controller.cardMode,
       leitnerDistribution: leitnerDistribution,
