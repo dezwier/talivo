@@ -13,10 +13,11 @@ void main() {
   }
 
   testWidgets('tapping active day shows learning minutes', (tester) async {
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final dateIso = '${yesterday.year.toString().padLeft(4, '0')}-'
-        '${yesterday.month.toString().padLeft(2, '0')}-'
-        '${yesterday.day.toString().padLeft(2, '0')}';
+    // Today, not yesterday: on 1 January yesterday is in a year the calendar does not show.
+    final day = DateTime.now();
+    final dateIso = '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
 
     final practiceDaily = PracticeDaily(
       languageData: [
@@ -56,10 +57,11 @@ void main() {
   testWidgets('day tooltip stays inside a narrow viewport', (tester) async {
     setTestViewSize(tester, const Size(400, 700));
 
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final dateIso = '${yesterday.year.toString().padLeft(4, '0')}-'
-        '${yesterday.month.toString().padLeft(2, '0')}-'
-        '${yesterday.day.toString().padLeft(2, '0')}';
+    // Today, not yesterday: on 1 January yesterday is in a year the calendar does not show.
+    final day = DateTime.now();
+    final dateIso = '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
 
     final practiceDaily = PracticeDaily(
       languageData: [
@@ -99,10 +101,11 @@ void main() {
   });
 
   testWidgets('day fill opacity scales with daily goal ratio', (tester) async {
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final dateIso = '${yesterday.year.toString().padLeft(4, '0')}-'
-        '${yesterday.month.toString().padLeft(2, '0')}-'
-        '${yesterday.day.toString().padLeft(2, '0')}';
+    // Today, not yesterday: on 1 January yesterday is in a year the calendar does not show.
+    final day = DateTime.now();
+    final dateIso = '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
 
     final practiceDaily = PracticeDaily(
       languageData: [
@@ -141,10 +144,11 @@ void main() {
   });
 
   testWidgets('day fill opacity is capped at 100 percent', (tester) async {
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final dateIso = '${yesterday.year.toString().padLeft(4, '0')}-'
-        '${yesterday.month.toString().padLeft(2, '0')}-'
-        '${yesterday.day.toString().padLeft(2, '0')}';
+    // Today, not yesterday: on 1 January yesterday is in a year the calendar does not show.
+    final day = DateTime.now();
+    final dateIso = '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
 
     final practiceDaily = PracticeDaily(
       languageData: [
