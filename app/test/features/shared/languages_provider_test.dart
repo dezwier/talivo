@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,6 +34,9 @@ void main() {
 
     server.offline = true;
     final provider = await loaded();
+    while (provider.errorMessage == null) {
+      await Future<void>.delayed(const Duration(milliseconds: 10)); // the request fails behind it
+    }
     expect([for (final language in provider.languages) language.code], ['pt', 'la']);
     expect(provider.languages.first.variantGroup, 'portuguese');
     expect(provider.hasTts('pt'), isTrue);
@@ -45,6 +50,28 @@ void main() {
         {'code': 'es', 'name': 'Spanish'},
       ];
     await provider.refresh();
+    expect(provider.languages.single.code, 'es');
+    provider.dispose();
+  });
+
+  test('the kept list shows before the request answers, and the answer replaces it', () async {
+    server.languages = [
+      {'code': 'pt', 'name': 'Portuguese'},
+    ];
+    (await loaded()).dispose();
+
+    server.languages = [
+      {'code': 'es', 'name': 'Spanish'},
+    ];
+    final answer = server.holding['language list'] = Completer<void>();
+    final provider = LanguagesProvider();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(provider.languages.single.code, 'pt');
+    expect(provider.isInitialized, isTrue);
+    expect(provider.isLoading, isFalse);
+
+    answer.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(provider.languages.single.code, 'es');
     provider.dispose();
   });

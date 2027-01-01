@@ -19,6 +19,9 @@ class AccountServer {
   /// The account requests, oldest first: `languages en-es`, `profile`, `firebase` or `goal`.
   final List<String> requests = [];
 
+  /// The path of every request, oldest first.
+  final List<String> paths = [];
+
   /// No connection: every request fails.
   bool offline = false;
 
@@ -32,9 +35,14 @@ class AccountServer {
   /// The languages `GET /languages` answers with.
   List<Map<String, dynamic>> languages = [];
 
+  /// The cards every `POST /dictionary` answers with.
+  List<Map<String, dynamic>> cards = [];
+
   void reset() {
+    cards = [];
     user = userJson(7);
     requests.clear();
+    paths.clear();
     offline = false;
     languagesStatus = null;
     holding.clear();
@@ -57,6 +65,7 @@ class AccountServer {
 
   Future<http.Response> _answer(http.Request request) async {
     final path = request.url.path;
+    paths.add(path);
     if (path.endsWith('/auth/update-languages')) {
       final sent = jsonDecode(request.body) as Map<String, dynamic>;
       requests.add('languages ${sent['lang_native'] ?? ''}-${sent['lang_learning'] ?? ''}');
@@ -70,8 +79,13 @@ class AccountServer {
       return _user('languages');
     }
     if (path.endsWith('/languages')) {
+      await holding['language list']?.future;
       if (offline) throw http.ClientException('offline');
       return _json({'languages': languages});
+    }
+    if (path.endsWith('/dictionary')) {
+      if (offline) throw http.ClientException('offline');
+      return _json({'items': cards, 'total': cards.length, 'page': 1, 'page_size': 20, 'has_next': false, 'has_previous': false});
     }
     final name = switch (path.split('/').last) {
       'update-profile' => 'profile',

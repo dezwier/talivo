@@ -8,10 +8,11 @@ extension AuthProviderLanguages on AuthProvider {
     String? langNative,
     String? langLearning,
   ) async {
+    final userId = _currentUser?.id;
     // Do not flip global [_isLoading] — language switches already freeze Cards/Learn
     // and a global spinner churns unrelated listeners for the whole PATCH.
     try {
-      return await _oneLanguageRequest(() => _changeLanguages(langNative, langLearning));
+      return await _oneLanguageRequest(() => _changeLanguages(userId, langNative, langLearning));
     } catch (e) {
       return {
         'success': false,
@@ -20,14 +21,10 @@ extension AuthProviderLanguages on AuthProvider {
     }
   }
 
-  Future<Map<String, dynamic>> _changeLanguages(String? langNative, String? langLearning) async {
+  /// For [userId] alone: who signed out while this waited for another request changes nothing.
+  Future<Map<String, dynamic>> _changeLanguages(int? userId, String? langNative, String? langLearning) async {
     final user = _currentUser;
-    if (user == null) {
-      return {
-        'success': false,
-        'message': 'No user logged in',
-      };
-    }
+    if (user == null || user.id != userId) return _noUser;
     final native = langNative ?? user.langNative;
     final learning = langLearning ?? user.langLearning;
     try {
@@ -78,10 +75,7 @@ extension AuthProviderLanguages on AuthProvider {
     }
     if (_currentUser?.id != user.id) {
       await LanguageChangeStore.clear(user.id); // signed out meanwhile
-      return {
-        'success': false,
-        'message': 'No user logged in',
-      };
+      return _noUser;
     }
     final changed = _currentUser!.withLanguages(langNative: native, langLearning: learning);
     _mutateAuthState(() {
@@ -152,11 +146,16 @@ extension AuthProviderLanguages on AuthProvider {
     _mutateAuthState(() {});
   }
 
+  /// What a write answers without the user it is for.
+  Map<String, dynamic> get _noUser => {'success': false, 'message': 'No user logged in'};
+
   /// Before a request that answers with the user: the change that waits goes first. Gives what
-  /// [_fromServer] needs to know of when it was asked.
-  Future<int> _sendLanguageChangeFirst() async {
+  /// [_fromServer] needs to know of when it was asked; null when the user signed out meanwhile:
+  /// the request would go out in the session of the next one, so it is not to be made.
+  Future<int?> _sendLanguageChangeFirst() async {
+    final userId = _currentUser?.id;
     await sendLanguageChange();
-    return _pairChanges;
+    return userId == null || _currentUser?.id != userId ? null : _pairChanges;
   }
 
   /// [user] as the API answered to a request made at [askedAt]. While a change waits, or when the

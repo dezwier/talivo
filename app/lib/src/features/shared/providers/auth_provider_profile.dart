@@ -15,6 +15,7 @@ extension AuthProviderProfile on AuthProvider {
     }
     try {
       final askedAt = await _sendLanguageChangeFirst();
+      if (askedAt == null) return _noUser;
       final result = await AuthProfileApi.updatePushPreferences(
         pushCardCreationEnabled: pushCardCreationEnabled,
         pushCardsDueEnabled: pushCardsDueEnabled,
@@ -53,6 +54,10 @@ extension AuthProviderProfile on AuthProvider {
 
     try {
       final askedAt = await _sendLanguageChangeFirst();
+      if (askedAt == null) {
+        _mutateAuthState(() => _isLoading = false);
+        return _noUser;
+      }
       final result = await AuthProfileApi.updateLeitnerConfig(
         _currentUser!.id,
         intervalStartHours,
@@ -93,6 +98,10 @@ extension AuthProviderProfile on AuthProvider {
 
     try {
       final askedAt = await _sendLanguageChangeFirst();
+      if (askedAt == null) {
+        _mutateAuthState(() => _isLoading = false);
+        return _noUser;
+      }
       final result = await AuthProfileApi.updateDailyGoal(
         _currentUser!.id,
         dailyGoal,
@@ -120,10 +129,11 @@ extension AuthProviderProfile on AuthProvider {
   }
 
   /// Username, full name and avatar (the Profile tab's Save). Email and
-  /// password live in Firebase. Throws when the API refuses.
+  /// password live in Firebase. Throws when the API refuses, or the user signed out before it went out.
   Future<void> saveProfile({String? username, String? fullName, String? avatar}) async {
     if (_currentUser == null) return;
     final askedAt = await _sendLanguageChangeFirst();
+    if (askedAt == null) throw ApiException('No user logged in');
     final json = await accountApi.updateProfile(username: username, fullName: fullName, avatar: avatar);
     final user = _fromServer(User.fromJson(json), askedAt);
     _mutateAuthState(() => _currentUser = user);
@@ -139,7 +149,7 @@ extension AuthProviderProfile on AuthProvider {
     final userId = _currentUser?.id;
     if (userId == null) return;
     final askedAt = await _sendLanguageChangeFirst();
-    if (_currentUser?.id != userId) return;
+    if (askedAt == null) return;
     final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
     final json = await accountApi
         .updateProfile(extra: {'timezone': 'offset:$offsetMinutes'});
@@ -159,6 +169,7 @@ extension AuthProviderProfile on AuthProvider {
     }
     try {
       final askedAt = await _sendLanguageChangeFirst();
+      if (askedAt == null) return _noUser;
       final result = await AuthProfileApi.registerSubscription(
         store: store,
         purchaseToken: purchaseToken,

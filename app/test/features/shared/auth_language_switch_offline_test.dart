@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/app_session.dart';
 import 'package:archipelago/src/features/shared/data/language_change_store.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -300,6 +301,52 @@ void main() {
       expect(await savedPair(), 'en-de');
       expect(server.languageRequests, 0);
     });
+  });
+
+  group('a write that waits for the change being sent', () {
+    final writes = <String, Future<Object?> Function(AuthProvider auth)>{
+      'a switch': (auth) => auth.updateUserLanguages(null, 'fr'),
+      'a daily goal': (auth) => auth.updateDailyGoal(20),
+      'a Leitner setting': (auth) => auth.updateLeitnerConfig(intervalStartHours: 3),
+      'push preferences': (auth) => auth.updatePushPreferences(pushTrophyEnabled: false),
+      'a purchase': (auth) => auth.registerSubscriptionFromPurchase(store: 'app_store', purchaseToken: 'bought'),
+      'a profile': (auth) async {
+        try {
+          await auth.saveProfile(fullName: 'User Seven');
+        } on ApiException catch (e) {
+          return {'success': false, 'message': e.message};
+        }
+        return null;
+      },
+    };
+
+    for (final MapEntry(key: name, value: write) in writes.entries) {
+      for (final isNextUser in [true, false]) {
+        test('$name is dropped after a sign-out${isNextUser ? ' and another sign-in' : ''}', () async {
+          final auth = await startOffline();
+          await auth.updateUserLanguages(null, 'es');
+          server.offline = false;
+          final answer = server.holding['languages'] = Completer<void>();
+          final sending = auth.sendLanguageChange();
+          final written = write(auth);
+          await settle();
+          await auth.logout();
+          if (isNextUser) {
+            server.user = AccountServer.userJson(8, learning: 'de');
+            await auth.signedIn('firebase-token');
+            await settle();
+          }
+          server.paths.clear();
+
+          answer.complete();
+          await sending;
+          expect(await written, {'success': false, 'message': 'No user logged in'});
+          expect(server.paths, isEmpty);
+          expect(pair(auth.currentUser), isNextUser ? 'en-de' : 'null-null');
+          expect(auth.isLoading, isFalse);
+        });
+      }
+    }
   });
 
   test('online, a switch behaves as before', () async {

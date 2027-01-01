@@ -56,6 +56,7 @@ class LanguagesProvider extends ChangeNotifier {
     }
 
     try {
+      if (showLoading) await _showKept();
       final languages = await LanguageService.getLanguages();
       _languages = languages;
       _errorMessage = null;
@@ -67,8 +68,7 @@ class LanguagesProvider extends ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Failed to load languages: ${e.toString()}';
       if (_languages.isEmpty) {
-        _languages = await _readKept();
-        _isInitialized = _languages.isNotEmpty;
+        _isInitialized = false;
       }
     } finally {
       _loadInFlight = false;
@@ -77,15 +77,21 @@ class LanguagesProvider extends ChangeNotifier {
     }
   }
 
-  static Future<List<Language>> _readKept() async =>
-      await ApiResponseCache.instance.getParsed(
-        _keptName,
-        null,
-        (json) => [
-          for (final language in json['languages'] as List) Language.fromJson(language as Map<String, dynamic>),
-        ],
-      ) ??
-      [];
+  /// The list on the device shows until the API answers, which may take long or not happen.
+  Future<void> _showKept() async {
+    final kept = await ApiResponseCache.instance.getParsed(
+      _keptName,
+      null,
+      (json) => [
+        for (final language in json['languages'] as List) Language.fromJson(language as Map<String, dynamic>),
+      ],
+    );
+    if (kept == null || kept.isEmpty) return;
+    _languages = kept;
+    _isInitialized = true;
+    _isLoading = false;
+    notifyListeners();
+  }
 
   void startForegroundPolling() {
     _foregroundPollTimer ??= Timer.periodic(cacheTtl, (_) {

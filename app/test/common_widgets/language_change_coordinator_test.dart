@@ -123,6 +123,42 @@ void main() {
     await close(tester);
   });
 
+  for (final tab in ['Learn', 'Cards']) {
+    testWidgets('pull to refresh on $tab sends it first', (tester) async {
+      await pumpHome(tester);
+      server.cards = [
+        {
+          'concept_id': 1,
+          'lemmas': [
+            {'id': 10, 'concept_id': 1, 'language_code': 'en', 'translation': 'word'},
+            {'id': 11, 'concept_id': 1, 'language_code': 'es', 'translation': 'palabra'},
+          ],
+        },
+      ];
+      server
+        ..offline = false
+        ..languagesStatus = 503;
+      connectivity.online = true; // the moment it fails
+      await pumpHubFrames(tester);
+      expect(harness.auth.languageChangeWaiting, isTrue);
+      await tester.tap(find.text(tab).last);
+      await pumpHubFrames(tester);
+
+      server
+        ..languagesStatus = null
+        ..paths.clear();
+      await tester.fling(find.byType(RefreshIndicator).first, const Offset(0, 400), 1000);
+      await pumpHubFrames(tester);
+      await pumpHubFrames(tester);
+
+      expect(server.paths.first, endsWith('/auth/update-languages'));
+      expect(server.paths.where((path) => path.endsWith('/auth/update-languages')), hasLength(1));
+      expect(server.paths.length, greaterThan(1)); // the refresh itself
+      expect(harness.auth.languageChangeWaiting, isFalse);
+      await close(tester);
+    });
+  }
+
   testWidgets('a switch the API refuses is said, and the pair of the API is back', (tester) async {
     await pumpHome(tester);
     server

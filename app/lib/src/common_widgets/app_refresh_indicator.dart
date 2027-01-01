@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Pull-to-refresh wrapper around [RefreshIndicator] with a single source of
 /// truth for color, displacement, and re-entrancy guarding.
@@ -9,6 +12,9 @@ import 'package:flutter/material.dart';
 /// [Future] is shared so the indicator stays visible until the original call
 /// completes. Without this guard, fast or accidental double pulls can trigger
 /// duplicate fetches against the API.
+///
+/// A language switch that waits to be sent is tried first: until the API has it, the hubs fetch
+/// nothing, and a pull is how the learner asks for it.
 class AppRefreshIndicator extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final Widget child;
@@ -32,10 +38,19 @@ class AppRefreshIndicator extends StatefulWidget {
 class _AppRefreshIndicatorState extends State<AppRefreshIndicator> {
   Future<void>? _inFlight;
 
+  Future<void> _refresh() async {
+    final auth = context.read<AuthProvider?>();
+    if (auth != null && auth.languageChangeWaiting) {
+      await auth.sendLanguageChange();
+      if (!mounted) return;
+    }
+    await widget.onRefresh();
+  }
+
   Future<void> _handleRefresh() {
     final existing = _inFlight;
     if (existing != null) return existing;
-    final next = widget.onRefresh().whenComplete(() {
+    final next = _refresh().whenComplete(() {
       if (mounted) {
         setState(() {
           _inFlight = null;
