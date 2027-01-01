@@ -37,6 +37,7 @@ extension LearnControllerPacks on LearnController {
     if (place == _packsPlace) return _packsLoaded;
     _packsPlace = place;
     _packs.clear();
+    _searchPack = null;
     return _packsLoaded = _readPacks(place);
   }
 
@@ -69,9 +70,20 @@ extension LearnControllerPacks on LearnController {
     ));
   }
 
+  bool get _isSearching => _searchQuery.trim().isNotEmpty;
+
+  /// The [cardMode] pack lessons start from: during a search its own, never a kept one.
+  LessonPack? _packOf(String cardMode) {
+    if (!_isSearching) return _packs[cardMode];
+    return _searchPack?.cardMode == cardMode ? _searchPack : null;
+  }
+
+  /// [pack] is what [_packOf] answers from now on.
+  void _setPack(LessonPack pack) => _isSearching ? _searchPack = pack : _keepPack(pack);
+
   /// The [cardMode] pack, when it was fetched for the filters in use.
   LessonPack? _packInUse(String cardMode) {
-    final pack = _packs[cardMode];
+    final pack = _packOf(cardMode);
     return pack?.scope == _packScope() ? pack : null;
   }
 
@@ -88,7 +100,7 @@ extension LearnControllerPacks on LearnController {
         exercises: LearnControllerAudioHelper.playable(lesson?.exercises, audible: _deviceAudible),
       );
     } catch (_) {
-      _packs.remove(cardMode);
+      _isSearching ? _searchPack = null : _packs.remove(cardMode);
       return false;
     }
     _hubLesson = lesson;
@@ -161,7 +173,7 @@ extension LearnControllerPacks on LearnController {
     final place = _packPlace();
     if (place == null) return false; // signed out meanwhile
     final scope = _packScope();
-    final before = _packs[cardMode];
+    final before = _packOf(cardMode);
     _stateController.setRefreshing(true);
     try {
       if (await _outboxSent() && place == _packPlace()) {
@@ -173,7 +185,7 @@ extension LearnControllerPacks on LearnController {
     if (await offer()) return true;
     // Nothing new came for what was asked: the fetch failed.
     final sameAsk = place == _packPlace() && scope == _packScope();
-    if (sameAsk && identical(before, _packs[cardMode]) && !_stateController.lessonInProgress) {
+    if (sameAsk && identical(before, _packOf(cardMode)) && !_stateController.lessonInProgress) {
       _stateController.setErrorMessage('Failed to load new cards');
     }
     return false;
@@ -195,8 +207,8 @@ extension LearnControllerPacks on LearnController {
 
   /// Fetches the packs of [cardModes] that need it ([force]: all of them), one after another: a
   /// burst of lessons to make would hold up the API. Nothing while a lesson waits to be sent,
-  /// before the filters are in ([filtersReady]), or during a search: its packs would replace the
-  /// kept ones. The Review pack then shows on the hub.
+  /// before the filters are in ([filtersReady]), or during a search: the kept packs are not for
+  /// it. The Review pack then shows on the hub.
   Future<void> topUpPacks({
     Iterable<String> cardModes = const ['learned', 'new', 'practice'],
     bool force = false,
@@ -210,7 +222,7 @@ extension LearnControllerPacks on LearnController {
       final sent = await _outboxSent(); // again for each mode: a lesson may have ended meanwhile
       await loadPacks();
       final place = _packPlace();
-      if (place == null || _disposed || !filtersReady || _searchQuery.trim().isNotEmpty) return;
+      if (place == null || _disposed || !filtersReady || _isSearching) return;
       final scope = _packScope();
       final pack = _packs[cardMode];
       final needed = force || pack == null || pack.needsTopUp(scope: scope, now: DateTime.now());
@@ -250,7 +262,7 @@ extension LearnControllerPacks on LearnController {
   }
 
   Future<void> _fetchAndKeepPack(_PackPlace place, String scope, String cardMode, int? cards) async {
-    final old = _packs[cardMode];
+    final old = _packOf(cardMode);
     final fetched = await LessonPackService.fetch(
       cardMode: cardMode,
       scope: scope,
@@ -259,9 +271,9 @@ extension LearnControllerPacks on LearnController {
     );
     if (fetched == null || place != _packPlace() || scope != _packScope()) return;
     // A lesson of the old pack was started meanwhile: the new one has its cards again.
-    final now = _packs[cardMode];
+    final now = _packOf(cardMode);
     if (_isOnScreen(cardMode) || (now != null && !identical(now, old))) return;
-    _keepPack(fetched);
+    _setPack(fetched);
   }
 
   /// The cards of a pack, for the filters in use.
@@ -301,10 +313,10 @@ extension LearnControllerPacks on LearnController {
       if (!identical(left, pack)) _keepPack(left);
       return;
     }
-    final pack = _packs[_stateController.cardMode];
+    final pack = _packOf(_stateController.cardMode);
     if (pack == null || !pack.hasLesson || !identical(pack.lessons.first, _hubLesson)) return;
     final left = pack.afterLessonUsed();
-    _keepPack(left);
+    _setPack(left);
     _stateController.setCounts(dueCardsCount: left.dueCardsLeft);
   }
 }

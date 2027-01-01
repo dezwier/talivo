@@ -339,6 +339,68 @@ void main() {
     });
   });
 
+  group('a lesson during a search', () {
+    /// Starts a [cardMode] lesson under the search "cat"; the API has [concepts] cards for it.
+    Future<FakeApi> startSearched(String cardMode, {required int concepts}) async {
+      controller.setSearchQuery('cat');
+      final api = fakeApi(concepts: concepts);
+      requestFor(api);
+      expect(await generate(cardMode), isTrue);
+      expect(api.generate, hasLength(1));
+      expect(controller.startLesson(), isTrue);
+      return api;
+    }
+
+    for (final (cardMode, lessons) in const [('learned', 3), ('new', 3), ('practice', 5)]) {
+      test('leaves the kept $cardMode pack as it was, also once answered', () async {
+        seed(cardMode, lessons: lessons);
+        final kept = (await readPack(cardMode))!.toJson();
+        await startSearched(cardMode, concepts: 3);
+        expect(controller.exercises, hasLength(3));
+        answerOne(controller);
+        await controller.finishLesson();
+        controller.dismissReportCard();
+        await controller.waitForDbUpdate();
+        expect((await readPack(cardMode))!.toJson(), kept);
+
+        LearnService.post = (path, body) => fail('no request expected: $path');
+        controller.setSearchQuery('');
+        expect(await generate(cardMode), isTrue);
+        expect(controller.exercises, hasLength(LessonPackSize.of(cardMode).lesson));
+        expect([for (final exercise in controller.exercises) exercise.id], everyElement(startsWith('$cardMode-')));
+        expect((await readPack(cardMode))!.toJson(), kept);
+      });
+    }
+
+    test('is not kept on the device', () async {
+      await startSearched('practice', concepts: 3);
+      expect(await readPack('practice'), isNull);
+    });
+
+    test('is offered again when left without an answer, and not once it was answered', () async {
+      final api = await startSearched('new', concepts: 3);
+      await controller.dismissLesson();
+      expect(await generate('new'), isTrue);
+      expect(api.generate, hasLength(1));
+
+      expect(controller.startLesson(), isTrue);
+      answerOne(controller);
+      await controller.finishLesson();
+      controller.dismissReportCard();
+      expect(await generate('new'), isTrue);
+      expect(api.generate, hasLength(2));
+    });
+
+    test('is gone with its search text', () async {
+      await startSearched('new', concepts: 3);
+      await controller.dismissLesson();
+      controller.setSearchQuery('dog');
+      expect(canStart(controller, 'new'), isFalse);
+      controller.setSearchQuery('cat');
+      expect(canStart(controller, 'new'), isFalse);
+    });
+  });
+
   group('another language or user', () {
     test("switching language keeps the other pair's pack on the device", () async {
       seed('learned');

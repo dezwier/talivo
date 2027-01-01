@@ -51,6 +51,9 @@ class LearnController extends ChangeNotifier implements FilterState {
   _PackPlace? _packsPlace;
   Future<void> _packsLoaded = Future.value();
 
+  /// The lesson fetched for the search text in use: in memory only, apart from the kept packs.
+  LessonPack? _searchPack;
+
   /// The running pack fetches, by place, filters, mode and number of cards (null: a whole
   /// pack), with [_topUpsAsked] at their start: two moments do not fetch twice.
   final Map<(_PackPlace?, String, String, int?), ({int asked, Future<void> done})> _fetchesInFlight = {};
@@ -236,6 +239,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
     _searchQuery = query;
+    _searchPack = null;
     notifyListeners();
   }
 
