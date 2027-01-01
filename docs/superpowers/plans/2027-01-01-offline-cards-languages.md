@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - One rule: try the network; when it cannot be reached (`NetworkException`), use what is on the device, of any age. There is no offline mode in the code. `ConnectivityProvider` only drives notes, disabled controls and the moment to sync.
-- Cards are read-only offline: nothing that changes data or asks the AI can be started offline. Each such control is disabled or answers with the existing "needs a connection" wording.
+- Cards are read-only offline, in all subjects: the controls that change data or ask the AI (edit, delete, create, move, report, image actions, learn this card, deck actions) are not shown offline. A control that cannot be hidden without breaking the layout is disabled. Nothing offline starts a request that changes data.
 - Online with a working connection, the Cards tab makes the same requests as now and shows the same things, plus the background fetch of the whole list (pages of 100, at most once a day per subject and pair).
 - A lesson answered is never lost or counted twice. The outbox and drafts are not changed.
 - While a language change waits to be sent: New and Review start in no subject; Practice and Cards work; nothing about lessons is fetched.
@@ -165,7 +165,8 @@ git commit -m "The whole Cards list is kept on the device" -- app/lib/src/featur
 testWidgets('offline cold start shows the whole kept list and the Offline note', ...);   // 130 in the count, OfflineNote found, no error view
 testWidgets('search offline finds a card on the device and makes no request', ...);      // Review Focus 2
 testWidgets('offline, the filter sheet opens at once; Apply and the sort are off', ...); // needsConnection shown
-testWidgets('offline, edit, delete, create, learn this card, report and the image actions start nothing', ...); // each: tap → offlineReconnectToContinue, 0 requests
+testWidgets('offline, edit, delete, create, learn this card, report and the image actions are not shown', ...); // none found on the list or on an opened card; 0 requests
+testWidgets('a card opened while online whose edit is tapped after the connection dropped starts nothing', ...);
 testWidgets('offline with nothing kept, the error view says there is no connection', ...); // as today
 testWidgets('when the connection comes back the list loads from the API', ...);           // one POST /dictionary page 1, showsKeptList false
 testWidgets('online, a list request that cannot reach the server shows the kept list', ...);
@@ -183,7 +184,7 @@ In `_loadUserAndDictionary`, `loadForLanguageSwitch` and `_performSearch`: when 
 - `OfflineNote` at the top of the list (where the title count sits), shown by the widget itself when offline.
 - On the offline-to-online edge while the tab is in view: `reloadAfterReconnect()` once (track the edge as `KeptBoardCoordinator` does; no second listener if `DictionaryScreenState` already watches connectivity).
 - `showFilteringMenu`: offline, do not await `refreshTotalConceptsWithoutTopic()`; pass `applyNeedsConnection: true`; the sort options and deck actions are disabled. The search field works.
-- One guard, `bool _needsConnection(BuildContext context)` in the action helper: offline it shows the `offlineReconnectToContinue` snackbar and returns true. Use it at the start of: `handleEdit`, `handleDelete`, the learn-this-card action, report, `_openCreate`, the image actions (`_reloadFromLibrary`, `_generateFromCaption`), the topic tap, the community decks section's actions, pull-to-refresh.
+- Offline these are not shown: the create button (+), and on a card edit, delete, learn this card, report and the image actions (`_reloadFromLibrary`, `_generateFromCaption`); the community decks section. One place decides it (a `readOnly` value passed down from the screen, true when offline), not a connectivity check per widget. As a second line, the handlers behind them (`handleEdit`, `handleDelete`, `_openCreate`, the learn-this-card action) return at once when offline, so a control that was on screen at the moment the connection dropped starts nothing. Pull-to-refresh offline does nothing.
 
 - [ ] **Step 5: Run** `flutter test test/features/dictionary test/features/create` and `flutter analyze`. Expected: all pass.
 
