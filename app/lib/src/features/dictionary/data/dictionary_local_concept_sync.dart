@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 
 /// Keeps the dictionary disk cache and image bytes aligned after a concept is
@@ -11,6 +14,7 @@ class DictionaryLocalConceptSync {
     required int conceptId,
     required int? userId,
   }) async {
+    if (userId != null) unawaited(CardsListStore.markDue(userId));
     await ApiResponseCache.instance.removeConceptFromDictionary(
       userId,
       conceptId,
@@ -18,12 +22,10 @@ class DictionaryLocalConceptSync {
     await ConceptImageCache.evictConcept(conceptId);
   }
 
-  /// [pair]: the languages [itemJson] was asked for.
   static Future<void> onConceptUpdatedFromApi({
     required int? userId,
     required Map<String, dynamic> itemJson,
-    required ({String native, String learning}) pair,
   }) async {
-    await ApiResponseCache.instance.upsertDictionaryConcept(userId, itemJson, pair: pair);
+    await ApiResponseCache.instance.upsertDictionaryConcept(userId, itemJson);
   }
 }

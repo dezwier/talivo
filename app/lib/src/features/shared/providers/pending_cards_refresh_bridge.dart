@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
@@ -52,6 +55,10 @@ class PendingCardsRefreshBridge extends ChangeNotifier {
     await Future.wait([for (final list in _lists.values) list.onCardsMoved()]);
   }
 
-  void notifyRegisterPendingChrome(DictionaryConceptChrome chrome) =>
-      _lists[chrome.kind]?.onRegisterPendingChrome(chrome);
+  /// A card was made. Its words come later, perhaps after the app is closed: the kept lists are due
+  /// from now on.
+  void notifyRegisterPendingChrome(DictionaryConceptChrome chrome) {
+    if (chrome.userId case final userId?) unawaited(CardsListStore.markDue(userId));
+    _lists[chrome.kind]?.onRegisterPendingChrome(chrome);
+  }
 }

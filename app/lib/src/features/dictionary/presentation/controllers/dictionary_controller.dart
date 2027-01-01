@@ -61,12 +61,19 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// initialization is running (the screen applies their topics and filters).
   bool _reloadAfterInitialization = false;
 
-  /// Whose whole list is being fetched, and when the one last found kept was ([keepWholeList]).
-  _WholeListKey? _wholeListFetching;
-  (_WholeListKey, DateTime)? _wholeListFetched;
+  /// The fetch of the whole list that runs ([keepWholeList]); null: none, or one that no longer counts.
+  Object? _wholeListRun;
 
-  DictionaryController(this._authProvider, {required this.kind})
-      : _searchController = DictionarySearchController(),
+  /// Runs [keepWholeList] once the learner's cards have not changed for [_wholeListDelay].
+  Timer? _wholeListTimer;
+  final Duration _wholeListDelay;
+
+  DictionaryController(
+    this._authProvider, {
+    required this.kind,
+    @visibleForTesting Duration wholeListDelay = const Duration(minutes: 2),
+  })  : _wholeListDelay = wholeListDelay,
+        _searchController = DictionarySearchController(),
         _dictionaryService = DictionaryService.instance {
     _stateController = DictionaryStateController();
 
@@ -82,12 +89,18 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     // Initialize
     _previousUserKey = _authProvider.userDataKey;
     _authProvider.addListener(_onAuthChanged);
+    CardsListStore.changes.addListener(_onCardsChanged);
     _updateUserDependentState();
   }
 
   /// Cards tab is visible; list fetches may hit the network.
   void enableListFetches() {
     _listFetchesEnabled = true;
+  }
+
+  void _onCardsChanged() {
+    _wholeListTimer?.cancel();
+    _wholeListTimer = Timer(_wholeListDelay, keepWholeList);
   }
 
   void _onAuthChanged() {
@@ -109,7 +122,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     if (userChanged) {
       // Nothing of the previous account (or deleted data) may stay or land late.
       _listGeneration++;
-      _wholeListFetched = null; // signing out removed the file
+      _wholeListRun = null;
       _stateController.clearItems();
       _stateController.setPagination(1, 0, false);
       _reloadAfterInitialization =
@@ -129,6 +142,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   void _updateUserDependentState() {
     final user = _authProvider.currentUser;
+    // Another pair: what a running fetch of the whole list still gets is of two pairs.
+    if (user?.langNative != _sourceLanguageCode || user?.langLearning != _targetLanguageCode) _wholeListRun = null;
     if (user != null) {
       _sourceLanguageCode = user.langNative;
       _targetLanguageCode = user.langLearning;
@@ -145,7 +160,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   @override
   void dispose() {
     _reloadAfterInitialization = false;
-    _wholeListFetching = null;
+    _wholeListRun = null;
+    _wholeListTimer?.cancel();
+    CardsListStore.changes.removeListener(_onCardsChanged);
     _authProvider.removeListener(_onAuthChanged);
     _stateController.removeListener(notifyListeners);
     _filterController.removeListener(notifyListeners);
@@ -508,9 +525,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     int conceptId, {
     DictionaryConceptChrome? stableChrome,
   }) async {
-    // Whose card is asked for: the user or the pair may change before it is here.
-    final userId = _authProvider.currentUser?.id;
-    final pair = (native: _sourceLanguageCode ?? '', learning: _targetLanguageCode ?? '');
     try {
       PairedDictionaryItem? existingItem;
       for (final item in _stateController.pairedItems) {
@@ -544,7 +558,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       // Moved to the other subject: it does not come back to this list.
       if (updated.kind != kind) {
         _stateController.removeItemByConceptId(conceptId);
-        await DictionaryLocalConceptSync.onConceptUpdatedFromApi(userId: userId, itemJson: itemJson, pair: pair);
         notifyListeners();
         return false;
       }
@@ -563,7 +576,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       } else {
         _stateController.prependItem(updated);
       }
-      await DictionaryLocalConceptSync.onConceptUpdatedFromApi(userId: userId, itemJson: itemJson, pair: pair);
+      await DictionaryLocalConceptSync.onConceptUpdatedFromApi(
+        userId: _authProvider.currentUser?.id,
+        itemJson: itemJson,
+      );
       notifyListeners();
       return true;
     } catch (error, stackTrace) {

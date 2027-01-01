@@ -32,9 +32,9 @@ class CardsScreenHarness {
         languages = LanguagesProvider(),
         connectivity = connectivity ?? ConnectivityProvider(),
         lessonCompletion = LessonCompletionNotifier(),
-        userCardsRefresh = UserCardsDataRefreshNotifier(),
         splashHold = SplashHoldProvider(),
         cardProcessing = CardProcessingStore() {
+    userCardsRefresh = UserCardsDataRefreshNotifier(signedInUserId: () => auth.currentUser?.id);
     if (user != null) auth.debugSetCurrentUserForTest(user);
     kindSuggestions = KindSuggestionProvider(auth, fetch: () async => suggestions);
     topics = TopicsProvider(
@@ -55,7 +55,7 @@ class CardsScreenHarness {
   final LanguagesProvider languages;
   final ConnectivityProvider connectivity;
   final LessonCompletionNotifier lessonCompletion;
-  final UserCardsDataRefreshNotifier userCardsRefresh;
+  late final UserCardsDataRefreshNotifier userCardsRefresh;
   final SplashHoldProvider splashHold;
   late final PendingCardsRefreshBridge pendingCardsRefresh = PendingCardsRefreshBridge(cardProcessing);
   final CardProcessingStore cardProcessing;

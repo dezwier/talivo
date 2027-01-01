@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -192,6 +196,20 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     }
   }
 
+  /// Makes [bytes] the card's image; the kept Cards lists have the old one from then on, also when
+  /// this is no longer on screen by the time it is done.
+  Future<Map<String, dynamic>> _upload(List<int> bytes, String filename) async {
+    final userId = context.read<AuthProvider?>()?.currentUser?.id;
+    final result = await FlashcardService.uploadConceptImage(
+      conceptId: _item.conceptId,
+      bytes: bytes,
+      filename: filename,
+      previousImageUrl: _rawImageUrl,
+    );
+    if (result['success'] == true && userId != null) unawaited(CardsListStore.markDue(userId));
+    return result;
+  }
+
   Future<void> _reloadFromLibrary() async {
     if (_isLoadingGallery) return;
 
@@ -215,12 +233,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       final filename = image.name;
 
       // Upload the selected image (bytes work on web and mobile)
-      final uploadResult = await FlashcardService.uploadConceptImage(
-        conceptId: _item.conceptId,
-        bytes: bytes,
-        filename: filename,
-        previousImageUrl: _rawImageUrl,
-      );
+      final uploadResult = await _upload(bytes, filename);
 
       if (!mounted) return;
 
@@ -351,12 +364,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         }
       }
 
-      final uploadResult = await FlashcardService.uploadConceptImage(
-        conceptId: _item.conceptId,
-        bytes: bytes,
-        filename: filename,
-        previousImageUrl: _rawImageUrl,
-      );
+      final uploadResult = await _upload(bytes, filename);
       if (!mounted) return;
       if (uploadResult['success'] != true) {
         final message = uploadResult['message'] as String? ??

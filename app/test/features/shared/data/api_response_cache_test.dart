@@ -4,9 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
-import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -113,94 +111,5 @@ void main() {
     await cache.set('cards', 7, '[1]');
     await cache.patch('cards', 7, (json) => json['c'] = 3, orElse: () => {});
     expect(await cache.getParsed('cards', 7, (json) => json), {'c': 3});
-  });
-
-  group('a changed card in the kept Cards lists', () {
-    const enFr = (native: 'en', learning: 'fr');
-    final wordsEnFr = CardsListStore.nameOf(CardKind.words, 'en', 'fr');
-    final phrasesEnFr = CardsListStore.nameOf(CardKind.sentences, 'en', 'fr');
-    final wordsEnEs = CardsListStore.nameOf(CardKind.words, 'en', 'es');
-
-    Map<String, dynamic> card(int id, CardKind kind, [String term = 'old']) =>
-        {'concept_id': id, 'kind': kind.apiValue, 'concept_term': term};
-
-    /// The cards of an entry as `id:term`, after its total.
-    Future<List<Object?>?> listed(String name) => cache.getParsed(
-        name,
-        7,
-        (json) => [
-              json['total'],
-              for (final item in json['items'] as List) '${item['concept_id']}:${item['concept_term']}',
-            ]);
-
-    Future<void> keepFirstPage(String name, String learning, List<Map<String, dynamic>> items) =>
-        cache.set(name, 7, {
-          'lang_native': 'en',
-          'lang_learning': learning,
-          'request': 'r',
-          'items': items,
-          'page': 1,
-          'total': items.length,
-          'has_next': false,
-        });
-
-    setUp(() async {
-      final words = [card(1, CardKind.words), card(2, CardKind.words)];
-      final phrases = [card(3, CardKind.sentences)];
-      await keepFirstPage('dictionary_en_fr', 'fr', words);
-      await keepFirstPage('dictionary_en_fr_sentences', 'fr', phrases);
-      await CardsListStore.write(userId: 7, kind: CardKind.words, native: 'en', learning: 'fr', items: words);
-      await CardsListStore.write(userId: 7, kind: CardKind.sentences, native: 'en', learning: 'fr', items: phrases);
-      await CardsListStore.write(userId: 7, kind: CardKind.words, native: 'en', learning: 'es', items: words);
-    });
-
-    test('an updated card replaces itself only in the lists of its subject and pair', () async {
-      await cache.upsertDictionaryConcept(7, card(2, CardKind.words, 'new'), pair: enFr);
-
-      expect(await listed('dictionary_en_fr'), [2, '1:old', '2:new']);
-      expect(await listed(wordsEnFr), [2, '1:old', '2:new']);
-      expect(await listed(wordsEnEs), [2, '1:old', '2:old']);
-      expect(await listed('dictionary_en_fr_sentences'), [1, '3:old']);
-      expect(await listed(phrasesEnFr), [1, '3:old']);
-    });
-
-    test('a new card goes into the lists of its subject and pair only', () async {
-      await cache.upsertDictionaryConcept(7, card(4, CardKind.sentences, 'new'), pair: enFr);
-
-      expect(await listed('dictionary_en_fr_sentences'), [2, '4:new', '3:old']);
-      expect(await listed(phrasesEnFr), [2, '4:new', '3:old']);
-      expect(await listed('dictionary_en_fr'), [2, '1:old', '2:old']);
-      expect(await listed(wordsEnFr), [2, '1:old', '2:old']);
-      expect(await listed(wordsEnEs), [2, '1:old', '2:old']);
-    });
-
-    test('a card moved to Phrases leaves the Words lists and is in the Phrases lists', () async {
-      await cache.upsertDictionaryConcept(7, card(2, CardKind.sentences, 'new'), pair: enFr);
-
-      expect(await listed('dictionary_en_fr'), [1, '1:old']);
-      expect(await listed(wordsEnFr), [1, '1:old']);
-      expect(await listed(wordsEnEs), [1, '1:old'], reason: 'the subject is of the card, in every pair');
-      expect(await listed('dictionary_en_fr_sentences'), [2, '2:new', '3:old']);
-      expect(await listed(phrasesEnFr), [2, '2:new', '3:old']);
-    });
-
-    test('a deleted card leaves every list', () async {
-      expect(await cache.removeConceptFromDictionary(7, 2), isTrue);
-
-      expect(await listed('dictionary_en_fr'), [1, '1:old']);
-      expect(await listed(wordsEnFr), [1, '1:old']);
-      expect(await listed(wordsEnEs), [1, '1:old']);
-      expect(await listed('dictionary_en_fr_sentences'), [1, '3:old']);
-      expect(await listed(phrasesEnFr), [1, '3:old']);
-      expect(await cache.removeConceptFromDictionary(7, 2), isFalse);
-    });
-
-    test('a changed card does not make the whole list count as just fetched', () async {
-      final at = DateTime(2026, 12, 31);
-      await CardsListStore.write(
-          userId: 7, kind: CardKind.words, native: 'en', learning: 'fr', items: [card(1, CardKind.words)], now: at);
-      await cache.upsertDictionaryConcept(7, card(1, CardKind.words, 'new'), pair: enFr);
-      expect(await CardsListStore.fetchedAt(userId: 7, kind: CardKind.words, native: 'en', learning: 'fr'), at);
-    });
   });
 }

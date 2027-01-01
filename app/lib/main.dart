@@ -126,7 +126,9 @@ void main() async {
         create: (context) => PendingCardsRefreshBridge(context.read<CardProcessingStore>())),
       ChangeNotifierProvider(create: (context) => KindSuggestionProvider(context.read<AuthProvider>())),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),
-      ChangeNotifierProvider(create: (_) => UserCardsDataRefreshNotifier()),
+      ChangeNotifierProvider(
+        create: (_) => UserCardsDataRefreshNotifier(signedInUserId: () => authProvider.currentUser?.id),
+      ),
       ChangeNotifierProvider(
         create: (_) => FilterSheetTopicCountsRefreshNotifier(),
       ),

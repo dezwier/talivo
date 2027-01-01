@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -41,9 +42,6 @@ void main() {
   /// Runs before a whole-list page is answered.
   FutureOr<void> Function(int page)? onWholePage;
 
-  /// The kind `GET /concepts/{id}` answers with.
-  var conceptKind = 'words';
-
   Future<http.Response> answer(http.Request request) async {
     final path = request.url.path;
     Object? body;
@@ -70,7 +68,7 @@ void main() {
       final id = int.parse(path.split('/').last);
       body = [_lemma(id, 'en'), _lemma(id, 'fr')];
     } else if (path.contains('/concepts/')) {
-      body = {'id': int.parse(path.split('/').last), 'user_id': 7, 'kind': conceptKind, 'term': 'new'};
+      body = {'id': int.parse(path.split('/').last), 'user_id': 7, 'kind': 'words', 'term': 'new'};
     }
     return http.Response(jsonEncode(body ?? {'detail': 'not mocked'}), body == null ? 404 : 200,
         headers: {'content-type': 'application/json'});
@@ -86,10 +84,21 @@ void main() {
     serverIds = [for (var id = 230; id > 0; id--) id];
     wholePages.clear();
     onWholePage = null;
-    conceptKind = 'words';
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     controller = DictionaryController(auth, kind: CardKind.words)..enableListFetches();
   });
+
+  /// Waits for [condition]: a large list is written by another isolate.
+  Future<void> until(FutureOr<bool> Function() condition) async {
+    final patience = Stopwatch()..start();
+    while (!await condition()) {
+      if (patience.elapsed > const Duration(seconds: 10)) fail('it never came');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
+
+  Future<bool> due({String learning = 'fr'}) =>
+      CardsListStore.isDue(userId: 7, kind: CardKind.words, native: 'en', learning: learning);
 
   tearDown(() {
     controller.dispose();
@@ -143,6 +152,7 @@ void main() {
     expect(wholePages.map((page) => page['page']), isNot(contains(3)));
     expect(await kept(), [1]);
 
+    expect(await due(), isTrue);
     onWholePage = null;
     await controller.keepWholeList();
     expect(await kept(), serverIds, reason: 'the next list load tries again');
@@ -166,7 +176,8 @@ void main() {
     expect(await kept(), isNull);
     expect(await kept(userId: 8), isNull);
 
-    await pumpEventQueue(times: 200); // the list of the new user loads, and then their whole list
+    // The list of the new user loads, and then their whole list.
+    await until(() async => await kept(userId: 8) != null);
     expect(wholePages.map((page) => (page['filter_config'] as Map)['user_id']), [7, 7, 7, 8, 8, 8]);
     expect(await kept(), isNull);
     expect(await kept(userId: 8), serverIds);
@@ -190,12 +201,43 @@ void main() {
     expect(wholePages, hasLength(3));
   });
 
-  test('a card deleted during the fetch does not come back: nothing is written', () async {
-    onWholePage = (page) async {
-      if (page == 3) await ApiResponseCache.instance.removeConceptFromDictionary(7, 230);
-    };
-    await controller.keepWholeList();
-    expect(await kept(), isNull);
+  test('back at the first pair during its fetch: that fetch ends, one new one runs', () async {
+    final firstPage = Completer<void>();
+    onWholePage = (_) => wholePages.length == 1 ? firstPage.future : null;
+    final before = controller.keepWholeList();
+    await pumpEventQueue();
+    auth.debugSetCurrentUserForTest(_user(learning: 'es'));
+    auth.debugSetCurrentUserForTest(_user());
+    final again = controller.keepWholeList();
+    await pumpEventQueue();
+    firstPage.complete();
+    await Future.wait([before, again, controller.keepWholeList()]);
+    // The first page of the fetch that no longer counts, and the three of the one that does.
+    expect(wholePages.map((page) => page['page']), [1, 1, 2, 3]);
+    expect(await kept(), serverIds);
+  });
+
+  for (final page in [1, 3]) {
+    test('a card that changes while page $page is fetched: nothing is written and the list stays due', () async {
+      await keep([1], age: const Duration(days: 2));
+      onWholePage = (asked) async {
+        if (asked == page) await CardsListStore.markDue(7);
+      };
+      await controller.keepWholeList();
+      expect(wholePages, hasLength(page));
+      expect(await kept(), [1]);
+      expect(await due(), isTrue);
+    });
+  }
+
+  test('a card that changes while the file is written: the list stays due', () async {
+    await keep([1], age: const Duration(days: 2));
+    final run = controller.keepWholeList();
+    await until(() => wholePages.length == 3);
+    await pumpEventQueue(times: 3);
+    await CardsListStore.markDue(7);
+    await run;
+    expect(await due(), isTrue);
   });
 
   test('without a user nothing is fetched', () async {
@@ -206,19 +248,24 @@ void main() {
 
   test('opening the tab keeps the whole list, without changing what it shows', () async {
     controller.initialize();
-    await pumpEventQueue(times: 200);
+    await until(() async => !await due());
     expect(await kept(), serverIds);
     expect(controller.pairedItems, hasLength(20));
 
     await controller.refresh();
-    await pumpEventQueue(times: 200);
+    await pumpEventQueue();
     expect(wholePages, hasLength(3), reason: 'once a day');
+
+    await CardsListStore.markDue(7);
+    await controller.refresh();
+    await until(() async => !await due());
+    expect(wholePages, hasLength(6), reason: 'a card changed');
   });
 
   test('a language switch keeps the whole list of the new pair', () async {
     auth.debugSetCurrentUserForTest(_user(learning: 'es'));
     await controller.loadForLanguageSwitch();
-    await pumpEventQueue(times: 200);
+    await until(() async => !await due(learning: 'es'));
     expect(await kept(learning: 'es'), serverIds);
   });
 
@@ -231,28 +278,58 @@ void main() {
     hanging.complete();
   });
 
-  test('a card moved to Phrases is in the kept Phrases list only', () async {
+  test('the kept list is neither read nor patched while online', () async {
+    // No list: reading it says so.
+    final name = CardsListStore.nameOf(CardKind.words, 'en', 'fr');
     await keep([1, 2], age: Duration.zero);
-    await keep([3], age: Duration.zero, kind: CardKind.sentences);
-    conceptKind = 'sentences';
+    await ApiResponseCache.instance.set(name, 7, 'unreadable');
+    final said = <String>[];
+    final print = debugPrint;
+    debugPrint = (message, {wrapWidth}) => said.add(message ?? '');
+    addTearDown(() => debugPrint = print);
 
-    expect(await controller.refreshConceptItem(2), isFalse);
+    controller.initialize();
+    await until(() => controller.pairedItems.isNotEmpty);
+    await controller.refreshConceptItem(2);
+    await ApiResponseCache.instance.removeConceptFromDictionary(7, 2);
+    await CardsListStore.markDue(7);
+    await controller.refresh();
+    await until(() async => !await due()); // fetched again after the change
+    await controller.refresh();
+    await pumpEventQueue();
 
-    expect(await kept(), [1]);
-    expect(await kept(kind: CardKind.sentences), [2, 3]);
+    expect(said.where((line) => line.contains(name)), isEmpty);
+    await ApiResponseCache.instance.set(name, 7, 'unreadable');
+    await kept();
+    expect(said.where((line) => line.contains(name)), isNotEmpty, reason: 'a read would have been noticed');
   });
 
-  test('a card edited is changed in the kept list of the pair it was asked for', () async {
-    await keep([1, 2], age: Duration.zero);
-    await CardsListStore.write(
-        userId: 7, kind: CardKind.words, native: 'en', learning: 'es', items: [_item(1), _item(2)]);
+  group('after the last change', () {
+    setUp(() {
+      controller.dispose();
+      controller =
+          DictionaryController(auth, kind: CardKind.words, wholeListDelay: const Duration(milliseconds: 60));
+    });
 
-    expect(await controller.refreshConceptItem(2), isTrue);
+    test('the list is fetched again once, without a list load', () async {
+      await keep([1], age: Duration.zero);
+      for (var change = 0; change < 4; change++) {
+        await CardsListStore.markDue(7);
+        await Future<void>.delayed(const Duration(milliseconds: 15));
+        expect(wholePages, isEmpty);
+      }
+      await until(() async => !await due());
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(wholePages, hasLength(3));
+      expect(await kept(), serverIds);
+    });
 
-    Future<Object?> term(String learning) async => (await CardsListStore.read(
-            userId: 7, kind: CardKind.words, native: 'en', learning: learning))!
-        .last['concept_term'];
-    expect(await term('fr'), 'new');
-    expect(await term('es'), isNull);
+    test('nothing is fetched once the tab is gone', () async {
+      await CardsListStore.markDue(7);
+      controller.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(wholePages, isEmpty);
+      controller = DictionaryController(auth, kind: CardKind.words); // for the tearDown
+    });
   });
 }

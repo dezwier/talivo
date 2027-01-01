@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
@@ -18,6 +19,9 @@ class TopicsProvider extends ChangeNotifier {
   (int, int)? _previousUserKey;
   Completer<void>? _firstLoadCompleter;
   bool _firstLoadCompleted = false;
+
+  /// What the kept Cards lists depend on of the decks last loaded; null before the first load.
+  Set<Object>? _decks;
 
   final Future<List<Topic>> Function({int? userId}) _fetchTopics;
 
@@ -57,7 +61,23 @@ class TopicsProvider extends ChangeNotifier {
     TopicDecksBrowserCache.clear();
     // The previous user's decks are not this user's, also when this load fails.
     _topics = [];
+    _decks = null;
     _loadTopics();
+  }
+
+  /// Shows [topics]. A deck followed, unfollowed, shared, moved, renamed or deleted since the last
+  /// load, here or on another device, changes the cards: the kept Cards lists are due.
+  void _setTopics(int? userId, List<Topic> topics) {
+    final decks = {
+      for (final t in topics)
+        (t.id, t.name, t.icon, t.kind, t.userSubscribed, t.userShared, t.userShareStatus, t.userTopicOwner),
+    };
+    final before = _decks;
+    _topics = topics;
+    _decks = decks;
+    if (userId != null && before != null && !setEquals(before, decks)) {
+      unawaited(CardsListStore.markDue(userId));
+    }
   }
 
   /// False once the user signed out, another signed in or their data was deleted since
@@ -80,7 +100,7 @@ class TopicsProvider extends ChangeNotifier {
             final topics = list
                 .map((e) => Topic.fromJson(e as Map<String, dynamic>))
                 .toList();
-            _topics = topics;
+            _setTopics(userId, topics);
             _errorMessage = null;
             _isLoading = false;
             notifyListeners();
@@ -109,7 +129,7 @@ class TopicsProvider extends ChangeNotifier {
     // The load (started by the auth change) for the user there is now answers instead.
     if (!_isCurrentUser(userKey)) return;
     if (topics != null) {
-      _topics = topics;
+      _setTopics(userId, topics);
       _errorMessage = null;
     } else {
       // Keep the topics there are: a flaky connection must not take every deck away.
@@ -135,7 +155,7 @@ class TopicsProvider extends ChangeNotifier {
       return; // Keep the cached topics.
     }
     if (!_isCurrentUser(userKey)) return;
-    _topics = topics;
+    _setTopics(userId, topics);
     _errorMessage = null;
     notifyListeners();
     await _cacheTopics(userId, topics);
