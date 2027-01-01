@@ -181,6 +181,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() => _currentIndex = tab);
   }
 
+  /// A "cards due" notification was tapped: a Learn hub that shows already counts again; one that
+  /// is opened by it does so by itself.
+  void _refreshDueCounts() {
+    _learnScreenKey.currentState?.refreshDueCounts();
+    _phrasesLearnScreenKey.currentState?.refreshDueCounts();
+  }
+
   void _onSingleConceptLessonRequested() {
     final request = SingleConceptLessonNotifier().requested;
     if (request == null || !mounted) return;
@@ -369,8 +376,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     if (type == HeavyTaskType.cardsDue) {
       final target = appHomePushTarget('cards_due', payload)!;
       _openTab(target.tab, mode: target.mode);
-      Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-          .requestDue();
+      _refreshDueCounts();
       return;
     }
     if (type == HeavyTaskType.trophyAwarded) {

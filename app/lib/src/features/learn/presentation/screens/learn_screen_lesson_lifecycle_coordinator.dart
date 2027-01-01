@@ -30,7 +30,7 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
       // _onAuthChanged -> _initializeController(), racing with workout refresh.
       await _controller.refreshUser();
       await _loadLeitnerDistribution();
-      _runWorkoutRefresh(LearnWorkoutRefreshTrigger.lessonFinish);
+      unawaited(_controller.topUpPacks());
     } finally {
       completer.complete();
       _postLessonSyncInFlight = null;

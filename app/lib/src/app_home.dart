@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/core/api/app_session.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
-import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
 import 'package:archipelago/src/features/symbols/presentation/screens/symbol_cards_screen.dart';

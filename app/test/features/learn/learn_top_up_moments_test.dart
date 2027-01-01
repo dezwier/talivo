@@ -53,17 +53,21 @@ void main() {
 
   /// The mode of each pack asked for, oldest first.
   late List<String> asked;
+
+  /// How many cards each pack gets.
+  late int cards;
   late _Connectivity connectivity;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     api.reset();
     asked = [];
+    cards = 20;
     LearnService.post = (path, body) async {
       if (path == '/lessons/generate') {
         asked.add(body['card_mode'] as String);
         return {
-          'concepts': [for (var id = 1; id <= 20; id++) <String, dynamic>{'id': id}],
+          'concepts': [for (var id = 1; id <= cards; id++) <String, dynamic>{'id': id}],
           'native_language': 'en',
           'total_concepts_count': 20,
           'due_cards_count': 20,
@@ -179,20 +183,29 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('cards fell due while the hub is open: the Review pack is fetched, also a fresh one', (tester) async {
-    api.bins = {
-      'distribution': [
-        {'bin': 1, 'count': 3, 'count_due': 1, 'count_not_due': 2},
-      ],
-      'first_next_review_at': DateTime.now().add(const Duration(seconds: 20)).toUtc().toIso8601String(),
-    };
-    await open(tester);
-    api.bins = {...api.bins}..remove('first_next_review_at');
-    await tester.pump(const Duration(seconds: 22));
-    await pumpHubFrames(tester);
-    expect(asked, ['learned']);
-    await close(tester);
-  });
+  for (final emptyPack in const [false, true]) {
+    testWidgets('cards fell due while the hub is open: new counts, a Review pack only without one '
+        '(empty: $emptyPack)', (tester) async {
+      cards = emptyPack ? 0 : 20;
+      api.bins = {
+        'distribution': [
+          {'bin': 1, 'count': 30, 'count_due': 0, 'count_not_due': 30},
+        ],
+        'first_next_review_at': DateTime.now().add(const Duration(seconds: 20)).toUtc().toIso8601String(),
+      };
+      await open(tester);
+      api.bins = {
+        'distribution': [
+          {'bin': 1, 'count': 30, 'count_due': 21, 'count_not_due': 9},
+        ],
+      };
+      await tester.pump(const Duration(seconds: 22));
+      await pumpHubFrames(tester);
+      expect(find.text('Review 21 cards'), findsOneWidget);
+      expect(asked, [if (emptyPack) 'learned']);
+      await close(tester);
+    });
+  }
 
   testWidgets("a lesson's end fills a pack of any mode that needs it", (tester) async {
     final harness = await open(tester);
@@ -213,55 +226,33 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('cards fell due during a Review lesson: its end fetches the Review pack', (tester) async {
-    api.bins = {
-      'distribution': [
-        {'bin': 1, 'count': 3, 'count_due': 1, 'count_not_due': 2},
-      ],
-      'first_next_review_at': DateTime.now().add(const Duration(seconds: 20)).toUtc().toIso8601String(),
-    };
-    await open(tester);
-    api.bins = {...api.bins}..remove('first_next_review_at');
-    final starting =
-        tester.widget<LessonStartWidget>(find.byType(LessonStartWidget)).onGenerateAndStartLesson!('learned');
-    await pumpHubFrames(tester);
-    await starting;
-    await tester.pump(const Duration(seconds: 22));
-    await pumpHubFrames(tester);
-    expect(asked, isEmpty);
-
-    tester.widget<LearnLessonView>(find.byType(LearnLessonView)).onFinish();
-    await pumpHubFrames(tester);
-    tester.widget<LessonReportCardWidget>(find.byType(LessonReportCardWidget)).onDone();
-    await pumpHubFrames(tester);
-    expect(asked, ['learned']);
-    await close(tester);
-  });
-
-  testWidgets('a tapped "cards due" notification: the Review pack is fetched, New and Practice stay', (tester) async {
-    api.bins = {
-      'distribution': [
-        {'bin': 1, 'count': 3, 'count_due': 1, 'count_not_due': 2},
-      ],
-    };
+  testWidgets('a tapped "cards due" notification: new counts, and no pack is out of date', (tester) async {
+    Map<String, dynamic> due(int count) => {
+          'distribution': [
+            {'bin': 1, 'count': 30, 'count_due': count, 'count_not_due': 30 - count},
+          ],
+        };
+    api.bins = due(20);
     final harness = await open(tester);
-    harness.userCardsRefresh.requestDue();
+    api.bins = due(21);
+    harness.learnKey.currentState!.refreshDueCounts();
     await pumpHubFrames(tester);
-    expect(asked, ['learned']);
+    expect(find.text('Review 21 cards'), findsOneWidget);
 
     // On another tab the hub does it once it shows.
-    asked.clear();
     await harness.pump(tester, learn: true);
-    harness.userCardsRefresh.requestDue();
+    api.requests.clear();
+    harness.learnKey.currentState!.refreshDueCounts();
     await pumpHubFrames(tester);
-    expect(asked, isEmpty);
+    expect(api.requests, isEmpty);
+    api.bins = due(22);
     await harness.pump(tester, learn: true, isCurrentTab: true);
     await pumpHubFrames(tester);
-    expect(asked, ['learned']);
+    expect(find.text('Review 22 cards'), findsOneWidget);
 
     backInTheApp(tester);
     await pumpHubFrames(tester);
-    expect(asked, ['learned']);
+    expect(asked, isEmpty);
     await close(tester);
   });
 }

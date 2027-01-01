@@ -170,6 +170,11 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         () => _refreshDueCountsOnForeground(fullRefresh: widget.isCurrentTab)));
   }
 
+  /// Loads the due counts again, when the hub shows.
+  void refreshDueCounts() {
+    if (widget.isCurrentTab) _refreshDueCountsOnForeground(fullRefresh: false);
+  }
+
   void _refreshDueCountsOnForeground({required bool fullRefresh}) {
     if (!mounted || !_canRefreshHub) return;
     // Rebuild immediately so "in Xm" / due titles reflect the current time

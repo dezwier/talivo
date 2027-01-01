@@ -61,10 +61,7 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       } else if (appHomePushTarget(type, data) case final target?) {
         // Cards due: Learn on Words or Phrases; a Course notification: Learn in Theory mode.
         _openTab(target.tab, mode: target.mode);
-        if (type == 'cards_due') {
-          Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-              .requestDue();
-        }
+        if (type == 'cards_due') _refreshDueCounts();
       } else if (appHomePushTrophyId(type, data) case final trophyId?) {
         // Like the bell: the trophy's drawer.
         unawaited(_openTrophyDrawerForNotification(context, trophyId));

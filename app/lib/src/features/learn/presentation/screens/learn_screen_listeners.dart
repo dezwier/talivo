@@ -167,7 +167,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
     if (didCompleteSwitchLoad &&
         mounted &&
         _languageSwitchCoordinator.isCurrent(switchToken)) {
-      _runWorkoutRefresh(LearnWorkoutRefreshTrigger.languageSwitch);
+      unawaited(_controller.topUpPacks());
     }
   }
 

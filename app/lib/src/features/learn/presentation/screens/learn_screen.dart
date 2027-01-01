@@ -57,7 +57,6 @@ part 'learn_screen_filter_prefs_coordinator.dart';
 part 'learn_screen_lesson_lifecycle_coordinator.dart';
 part 'learn_screen_filter_sheet.dart';
 part 'learn_screen_refresh_coordinator.dart';
-part 'learn_screen_workout_refresh_coordinator.dart';
 
 class LearnScreen extends StatefulWidget {
   /// The cards it teaches: words or sentences.

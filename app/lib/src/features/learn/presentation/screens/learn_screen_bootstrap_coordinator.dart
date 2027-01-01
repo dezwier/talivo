@@ -88,7 +88,7 @@ extension _LearnScreenStateBootstrapCoordinator on LearnScreenState {
       _loadLeitnerDistribution();
     }
     _controller.initialize().whenComplete(() {
-      _runWorkoutRefresh(LearnWorkoutRefreshTrigger.coldStart);
+      unawaited(_controller.topUpPacks());
       if (mounted) {
         _mutateState(() {
           _isInitializingController = false;

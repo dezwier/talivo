@@ -10,15 +10,6 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
   void _onUserCardsDataRefresh() {
     if (!mounted) return;
     if (_controller.currentUser == null) return;
-    if (_userCardsDataRefreshNotifier.isDueOnly) {
-      if (widget.isCurrentTab && _canRefreshHub) {
-        unawaited(_refreshDueCounts(cardsFellDue: true));
-      } else {
-        // The hub does it once it is shown, or its lesson is over.
-        unawaited(_controller.markCardsDue());
-      }
-      return;
-    }
     // The packs wait for the next moment. Only a hub in view loads its counts again; another
     // one does when it is shown, and a lesson when it ends.
     unawaited(_controller.markCardsChanged());
@@ -55,11 +46,10 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     }));
   }
 
-  Future<void> _pullToRefresh() => _handleRefresh(LearnWorkoutRefreshTrigger.pullToRefresh);
+  Future<void> _pullToRefresh() => _handleRefresh(force: true);
 
-  Future<void> _handleRefresh([
-    LearnWorkoutRefreshTrigger trigger = LearnWorkoutRefreshTrigger.hubRefresh,
-  ]) async {
+  /// [force]: fresh packs are fetched again too.
+  Future<void> _handleRefresh({bool force = false}) async {
     if (_lessonStartSnapshotOverride != null && mounted) {
       _mutateState(() => _lessonStartSnapshotOverride = null);
     }
@@ -71,19 +61,17 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     ]);
     // An error screen must not cover the lessons on the device.
     if (_usesKept) _controller.clearLoadError();
-    _runWorkoutRefresh(trigger);
+    unawaited(_controller.topUpPacks(force: force)); // the hub does not wait for a pack
   }
 
-  /// [cardsFellDue]: also a fresh Review pack is out of date.
-  Future<void> _refreshDueCounts({bool cardsFellDue = false}) async {
+  /// Cards that fell due wait for the next top-up of a Review pack that has a lesson.
+  Future<void> _refreshDueCounts() async {
     await _learnUnknownFilters();
     if (!mounted) return;
     await _loadLeitnerDistribution();
     if (!mounted) return;
     if (LessonCountsSummary.dueCount(_leitnerDistribution) > 0) {
-      unawaited(
-        _controller.topUpPacks(cardModes: const ['learned'], force: cardsFellDue),
-      );
+      unawaited(_controller.topUpPacks(cardModes: const ['learned']));
     }
   }
 
@@ -97,7 +85,7 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     if (delay == null || delay <= Duration.zero) return;
     _dueCountRefreshTimer = Timer(delay, () {
       if (!mounted) return;
-      unawaited(_refreshDueCounts(cardsFellDue: true));
+      unawaited(_refreshDueCounts());
     });
   }
 

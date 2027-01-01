@@ -39,6 +39,9 @@ class LearnTabScreenState extends State<LearnTabScreen> {
   /// Scrolls the Learn hub back to the top.
   void scrollToTop() => _learnKey.currentState?.scrollToTop();
 
+  /// Loads the hub's due counts again, when it shows.
+  void refreshDueCounts() => _learnKey.currentState?.refreshDueCounts();
+
   @override
   Widget build(BuildContext context) {
     return LearnScreen(

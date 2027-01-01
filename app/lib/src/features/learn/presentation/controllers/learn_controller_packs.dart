@@ -262,12 +262,6 @@ extension LearnControllerPacks on LearnController {
     _cardModes.forEach(_markOutdated);
   }
 
-  /// Cards fell due: the next top-up replaces the Review pack.
-  Future<void> markCardsDue() async {
-    await loadPacks();
-    _markOutdated('learned');
-  }
-
   /// One that is already is replaced too, in memory only: a fetch that runs now may have missed
   /// why, and then leaves it alone.
   void _markOutdated(String cardMode) {
