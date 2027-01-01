@@ -133,6 +133,49 @@ void main() {
     expect(empty.masteredFraction, 0);
   });
 
+  /// A board of one level: [fresh] new cards, then [due] due ones, then [practice] in practice.
+  CourseLessonCounts countsWith({required int fresh, required int due, required int practice}) => _counts([
+        for (var id = 1; id <= fresh + due + practice; id++)
+          courseStep(id, inDeck: id > fresh, bin: id > fresh ? 2 : 0, due: id > fresh && id <= fresh + due),
+      ]);
+
+  test('the cards to keep: 20 new, 50 due, 100 in practice, no doubles', () {
+    final counts = countsWith(fresh: 30, due: 60, practice: 120);
+    final ids = courseCardIdsToKeep(counts);
+    expect(ids, hasLength(170));
+    expect(ids.toSet(), hasLength(170));
+    expect(ids.take(20), counts.freshCardIds.take(20));
+    expect(ids.skip(20).take(50), counts.dueCardIds.take(50));
+    expect(ids.skip(70), counts.practiceCardIds.take(100));
+    expect(courseCardIdsToKeep(CourseLessonCounts.empty), isEmpty);
+  });
+
+  test('the due cards are listed in board order, with and without a filter', () {
+    final steps = [
+      courseStep(3, inDeck: true, bin: 2, due: true),
+      courseStep(1, inDeck: true, bin: 2, due: true),
+      courseStep(2),
+    ];
+    expect(_counts(steps).dueCardIds, [1, 3]);
+    expect(_counts(steps).reviewCardIds, isNull);
+    final filtered = CourseLessonCounts.of(courseBoardLevels(courseBoard(steps)), where: (step) => step.id == 3);
+    expect(filtered.dueCardIds, [3]);
+    expect(filtered.reviewCardIds, [3]);
+  });
+
+  test('the new cards are listed as the New lessons take them: stop after stop', () {
+    // The current stop's last card comes after the next stop's in the catalog.
+    final counts = _counts([
+      courseStep(1, inDeck: true, bin: 1),
+      for (var id = 2; id <= 9; id++) courseStep(id, category: 'syntax'),
+      courseStep(10),
+      courseStep(11, cefr: 'A2'),
+      courseStep(12, cefr: 'A2', locked: true),
+    ]);
+    expect(counts.newCardIds, [10]);
+    expect(counts.freshCardIds, [10, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
+  });
+
   test('Practice asks at most ten cards of the deck, picked at random', () {
     final deck = [for (var i = 1; i <= 25; i++) i];
     final picked = coursePracticeCardIds(deck, random: Random(3));

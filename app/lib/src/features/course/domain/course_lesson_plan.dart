@@ -51,9 +51,9 @@ enum CourseNewBlocked {
 class CourseLessonCounts {
   const CourseLessonCounts({
     required this.newCardIds,
-    required this.freshCount,
+    required this.freshCardIds,
     required this.comingSoonCount,
-    required this.dueCount,
+    required this.dueCardIds,
     required this.deckCardIds,
     required this.practiceCardIds,
     required this.masteredFraction,
@@ -66,12 +66,10 @@ class CourseLessonCounts {
   /// not given). With [where] (a filter) only the cards that pass it count, and the lessons take
   /// only those.
   factory CourseLessonCounts.of(List<CourseLevel> levels, {CoursePath? path, bool Function(CourseStep step)? where}) {
-    final fresh = <int>[];
     final deck = <int>[];
     final practice = <int>[];
     final dueIds = <int>[];
     var comingSoon = 0;
-    var due = 0;
     var cards = 0;
     var graduated = 0;
     for (final level in levels) {
@@ -84,11 +82,7 @@ class CourseLessonCounts {
         }
         cards++;
         if (step.graduated) graduated++;
-        if (state == CourseStepState.fresh) fresh.add(step.id);
-        if (state == CourseStepState.due) {
-          due++;
-          dueIds.add(step.id);
-        }
+        if (state == CourseStepState.due) dueIds.add(step.id);
         if (step.inDeck) deck.add(step.id);
         if (state == CourseStepState.inDeck) practice.add(step.id);
       }
@@ -99,9 +93,14 @@ class CourseLessonCounts {
       newCardIds: newCardIds,
       reviewCardIds: where == null ? null : dueIds,
       newFilteredOut: newCardIds.isEmpty && route.newCardIds.isNotEmpty,
-      freshCount: fresh.length,
+      freshCardIds: [
+        for (final level in levels)
+          for (final stop in route.stopsOf(level.cefr))
+            for (final step in stop.freshCards)
+              if (where == null || where(step)) step.id,
+      ],
       comingSoonCount: comingSoon,
-      dueCount: due,
+      dueCardIds: dueIds,
       deckCardIds: deck,
       practiceCardIds: practice,
       masteredFraction: cards == 0 ? 0 : graduated / cards,
@@ -111,9 +110,9 @@ class CourseLessonCounts {
 
   static const empty = CourseLessonCounts(
     newCardIds: [],
-    freshCount: 0,
+    freshCardIds: [],
     comingSoonCount: 0,
-    dueCount: 0,
+    dueCardIds: [],
     deckCardIds: [],
     practiceCardIds: [],
     masteredFraction: 0,
@@ -122,10 +121,16 @@ class CourseLessonCounts {
   /// The cards of the next New lesson: the next new cards of the current stop, in step order.
   final List<int> newCardIds;
 
-  /// Cards with content not in the deck yet.
-  final int freshCount;
+  /// Cards with content not in the deck yet, in the order the New lessons take them: stop after
+  /// stop along the path.
+  final List<int> freshCardIds;
   final int comingSoonCount;
-  final int dueCount;
+
+  /// The cards due for review, in board order.
+  final List<int> dueCardIds;
+
+  int get freshCount => freshCardIds.length;
+  int get dueCount => dueCardIds.length;
 
   /// The cards in the deck, in board order.
   final List<int> deckCardIds;
@@ -140,8 +145,8 @@ class CourseLessonCounts {
   /// The level Premium opens, when the next cards take it.
   final String? premiumLevel;
 
-  /// Under a filter, the due cards Review asks (those that pass it); null without one: Review
-  /// asks whatever is due.
+  /// Under a filter, the due cards Review picks from (those that pass it); null without one: it
+  /// picks from all of [dueCardIds].
   final List<int>? reviewCardIds;
 
   /// The stop to learn next has new cards, but the filter lets none through.
@@ -160,6 +165,19 @@ class CourseLessonCounts {
               ? CourseNewBlocked.comingSoon
               : CourseNewBlocked.allInDeck;
 }
+
+/// The cards to keep on the device for the next lessons: the next 20 new ones, up to 50 that are
+/// due and up to 100 to practise.
+List<int> courseCardIdsToKeep(CourseLessonCounts counts) => {
+      ...counts.freshCardIds.take(20),
+      ...counts.dueCardIds.take(50),
+      ...counts.practiceCardIds.take(100),
+    }.toList();
+
+/// The cards a Review lesson asks: the first [courseQuestionLessonSize] due ones, in no order (cards
+/// learned together fall due together, so their order is the course's).
+List<int> courseReviewCardIds(CourseLessonCounts counts, {Random? random}) =>
+    (counts.reviewCardIds ?? counts.dueCardIds).take(courseQuestionLessonSize).toList()..shuffle(random ?? Random());
 
 /// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [practiceCardIds]
 /// ([CourseLessonCounts.practiceCardIds]), at random.

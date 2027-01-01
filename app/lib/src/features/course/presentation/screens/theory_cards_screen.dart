@@ -213,6 +213,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
             card: card,
             test: test,
             service: widget.service,
+            keptCard: _controller.course.keptCard,
             learningLanguage: _controller.course.board?.learningLanguage,
             padding: EdgeInsets.zero,
           ),

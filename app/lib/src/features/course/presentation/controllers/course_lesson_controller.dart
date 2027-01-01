@@ -57,6 +57,7 @@ class CourseLessonController extends ChangeNotifier {
 
   CourseLessonKind? _starting;
   CourseLessonKind? _kind;
+  int? _userId;
   String? _native;
   String? _learning;
   List<Exercise> _exercises = const [];
@@ -78,6 +79,9 @@ class CourseLessonController extends ChangeNotifier {
 
   /// The lesson or its report covers the tab.
   bool get onScreen => _active || _showReport;
+
+  /// Whose lesson it is (or was: the last one), and of which pair.
+  int? get userId => _userId;
   String? get nativeLanguage => _native;
   String? get learningLanguage => _learning;
   List<TheoryAnswer> get theoryAnswers => _tracking.theoryAnswers;
@@ -91,10 +95,13 @@ class CourseLessonController extends ChangeNotifier {
   /// in the outbox, or nothing was answered).
   Future<bool> get recorded => _recording ?? Future.value(false);
 
-  /// Loads the cards of a [kind] lesson (which cards: [counts], from the board) and starts it.
-  /// Practice asks at most [courseQuestionLessonSize] cards of the deck, at random.
+  /// Starts a [kind] lesson (which cards: [counts], from the board): with the cards kept on the
+  /// device for [userId], at once when that is all of them; the others are fetched. When they do not
+  /// come, the lesson is of the kept ones. Review and Practice ask at most
+  /// [courseQuestionLessonSize] cards.
   Future<CourseLessonStart> start(
     CourseLessonKind kind, {
+    required int? userId,
     required String nativeLanguage,
     required String learningLanguage,
     required CourseLessonCounts counts,
@@ -102,26 +109,21 @@ class CourseLessonController extends ChangeNotifier {
     if (_starting != null || onScreen) return CourseLessonStart.busy;
     final ids = switch (kind) {
       CourseLessonKind.learn => counts.newCardIds,
-      CourseLessonKind.review => counts.reviewCardIds, // null: whatever is due
+      CourseLessonKind.review => courseReviewCardIds(counts, random: _random),
       CourseLessonKind.practice => coursePracticeCardIds(counts.practiceCardIds, random: _random),
     };
-    if (ids != null && ids.isEmpty) return CourseLessonStart.nothingToAsk;
+    if (ids.isEmpty) return CourseLessonStart.nothingToAsk;
     _starting = kind;
     _notify();
     try {
-      final cards = await _service.review(
-        nativeLanguage: nativeLanguage,
-        learningLanguage: learningLanguage,
-        cardIds: ids,
-        dueOnly: kind == CourseLessonKind.review ? true : null,
-        maxN: kind == CourseLessonKind.learn ? ids!.length : courseQuestionLessonSize,
-      );
+      final cards = await _lessonCards(kind, ids, userId, nativeLanguage, learningLanguage);
       if (_disposed) return CourseLessonStart.busy;
-      final exercises = theoryLessonExercises(_lessonCards(kind, cards, ids), discover: kind.discover);
+      final exercises = theoryLessonExercises(cards, discover: kind.discover);
       if (exercises.isEmpty) return CourseLessonStart.nothingToAsk;
       _tracking.clearPerformance();
       _recording = null;
       _kind = kind;
+      _userId = userId;
       _native = nativeLanguage;
       _learning = learningLanguage;
       _exercises = exercises;
@@ -137,21 +139,36 @@ class CourseLessonController extends ChangeNotifier {
     }
   }
 
-  /// New cards in board order ([ids]), none already in the deck (a board read before a lesson
-  /// that added it); a practice's cards in the shuffled order of [ids] (the server answers in
-  /// course order); a review as the server sent it.
-  static List<TheoryCard> _lessonCards(CourseLessonKind kind, List<TheoryCard> cards, List<int>? ids) {
-    if (ids == null || kind == CourseLessonKind.review) return cards;
-    final byId = {for (final card in cards) card.id: card};
-    if (kind == CourseLessonKind.practice) {
-      return [
-        for (final id in ids)
-          if (byId[id] case final card?) card,
-      ];
+  /// The cards [ids], in that order: the kept ones, and the others from the API. Throws when those
+  /// do not come and none is kept.
+  Future<List<TheoryCard>> _lessonCards(
+      CourseLessonKind kind, List<int> ids, int? userId, String native, String learning) async {
+    final kept = userId == null
+        ? const <int, TheoryCard>{}
+        : await _service.keptCards(userId: userId, nativeLanguage: native, learningLanguage: learning);
+    final missing = [for (final id in ids) if (!kept.containsKey(id)) id];
+    final fetched = <int, TheoryCard>{};
+    if (missing.isNotEmpty) {
+      try {
+        final cards = await _service.review(
+          nativeLanguage: native,
+          learningLanguage: learning,
+          cardIds: missing,
+          dueOnly: kind == CourseLessonKind.review ? true : null,
+          maxN: missing.length,
+        );
+        for (final card in cards) {
+          // A new card in the deck already: the board was read before the lesson that added it. Not
+          // asked of a kept card, whose body can be older than the board.
+          if (kind != CourseLessonKind.learn || card.leitnerBin == 0) fetched[card.id] = card;
+        }
+      } catch (_) {
+        if (missing.length == ids.length) rethrow;
+      }
     }
     return [
       for (final id in ids)
-        if (byId[id] case final card? when card.leitnerBin == 0) card,
+        if (kept[id] ?? fetched[id] case final card?) card,
     ];
   }
 
@@ -189,6 +206,7 @@ class CourseLessonController extends ChangeNotifier {
     unawaited(LemmaAudioService.stop());
     if (_auth.currentUser != null && _tracking.hasAnswers) {
       _recording = _results.record();
+      unawaited(_keepNextQuestions(_recording!));
       _tellAnswersKept();
     }
     _notify();
@@ -203,7 +221,10 @@ class CourseLessonController extends ChangeNotifier {
     if (!_active) return Future.value(false);
     final recording = save && _auth.currentUser != null && _tracking.hasAnswers ? _results.record() : null;
     _recording = recording;
-    if (recording != null) _tellAnswersKept();
+    if (recording != null) {
+      unawaited(_keepNextQuestions(recording));
+      _tellAnswersKept();
+    }
     _close();
     return recording ?? Future.value(false);
   }
@@ -217,6 +238,25 @@ class CourseLessonController extends ChangeNotifier {
       _tellAnswersKept();
     }
     _close();
+  }
+
+  /// Once the API has the lesson ([recording]) its cards are fetched again, to keep: each gets its
+  /// next question. Before [_close], which clears the cards.
+  Future<void> _keepNextQuestions(Future<bool> recording) async {
+    final (user, native, learning) = (_auth.currentUser?.id, _native, _learning);
+    final ids = {
+      for (final exercise in _exercises)
+        if (exercise.theoryCard case final card?) card.id,
+    }.toList();
+    if (user == null || native == null || learning == null || !await recording) return;
+    await _service.keepCards(
+      userId: user,
+      nativeLanguage: native,
+      learningLanguage: learning,
+      ids: ids,
+      again: true,
+      wanted: () => _auth.currentUser?.id == user,
+    );
   }
 
   /// Before [_close], which clears the answers.

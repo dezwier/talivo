@@ -6,28 +6,34 @@ import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/domain/theory_deck.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 
 /// The Cards tab in Theory mode: the learner's learned theory cards ([theoryDeckGroups]) from the
 /// Course board, and the cards themselves (their key and rule for the small cards, the whole card
-/// to open), which the board does not carry: asked by id (`POST /course/review`, at most
-/// [keysPerRequest] a request) once the board is in.
+/// to open), which the board does not carry: those kept on the device show with any board, the
+/// others are asked by id (`POST /course/review`, at most [keysPerRequest] a request) once the API's
+/// board is in. Without a connection, or while a lesson waits to be sent, nothing is asked.
 ///
 /// The board follows the user and their pair as on the Course tab ([CourseController]: [course]
 /// takes [CourseController.resume], [CourseController.setPair], [CourseController.forgetUnless]).
 class TheoryCardsController extends ChangeNotifier {
-  TheoryCardsController({CourseService service = const CourseService()})
-      : _service = service,
-        course = CourseController(service: service) {
+  TheoryCardsController({
+    CourseService service = const CourseService(),
+    Future<bool> Function(int userId) mayFetch = LessonService.mayFetch,
+  })  : _service = service,
+        _mayFetch = mayFetch,
+        course = CourseController(service: service, mayFetch: mayFetch) {
     course.addListener(_onBoard);
   }
 
   final CourseService _service;
+  final Future<bool> Function(int userId) _mayFetch;
 
   /// The board of the learner's pair.
   final CourseController course;
 
   /// The most cards one `POST /course/review` answers.
-  static const keysPerRequest = 30;
+  static const keysPerRequest = CourseService.reviewCardsPerRequest;
 
   List<TheoryDeckGroup> _groups = const [];
   final Map<int, TheoryCard?> _cards = {};
@@ -73,6 +79,26 @@ class TheoryCardsController extends ChangeNotifier {
     if (missing.isEmpty) return;
     _asking.addAll(missing);
     final ticket = _ticket;
+    final kept = await course.keptCards();
+    if (ticket != _ticket || _disposed) return;
+    missing.removeWhere((id) {
+      final card = kept[id];
+      if (card == null) return false;
+      _cards[id] = card;
+      _asking.remove(id);
+      return true;
+    });
+    _notify();
+    if (missing.isEmpty) return;
+    final user = course.userId;
+    final may = course.boardIsFresh && (user == null || await _mayFetch(user));
+    if (ticket != _ticket || _disposed) return;
+    if (!may) {
+      _asking.removeAll(missing);
+      _keysFailed = true; // the tiles show their titles alone; the API's board asks
+      _notify();
+      return;
+    }
     await Future.wait([
       for (var start = 0; start < missing.length; start += keysPerRequest)
         _loadChunk(board, missing.sublist(start, (start + keysPerRequest).clamp(0, missing.length)), ticket),

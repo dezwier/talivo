@@ -11,14 +11,12 @@ import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 /// A [CourseService] answering from memory. A board for a pair can be held back with [holdBoard]
 /// to finish it later, out of order.
 class FakeCourseService implements CourseService {
-  FakeCourseService({Map<String, CourseBoard>? boards, Map<int, TheoryCard>? cards, List<TheoryCard>? due})
+  FakeCourseService({Map<String, CourseBoard>? boards, Map<int, TheoryCard>? cards})
       : boards = boards ?? {},
-        cards = cards ?? {},
-        due = due ?? [];
+        cards = cards ?? {};
 
   final Map<String, CourseBoard> boards;
   final Map<int, TheoryCard> cards;
-  List<TheoryCard> due;
   final boardCalls = <String>[];
   final reviewCalls = <Map<String, Object?>>[];
 
@@ -29,6 +27,7 @@ class FakeCourseService implements CourseService {
   final _held = <String, Completer<CourseBoard>>{};
   Object? boardError;
   Object? reviewError;
+  Object? cardError;
 
   /// While set, `review` waits for it.
   Completer<void>? heldReview;
@@ -45,6 +44,31 @@ class FakeCourseService implements CourseService {
     required String learningLanguage,
   }) async =>
       kept[pair(nativeLanguage, learningLanguage)];
+
+  /// The cards on the device.
+  final keptBodies = <int, TheoryCard>{};
+
+  @override
+  Future<Map<int, TheoryCard>> keptCards({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) async =>
+      keptBodies;
+
+  /// What was asked to be kept on the device.
+  final keepCalls = <({int userId, String pair, List<int> ids, bool again})>[];
+
+  @override
+  Future<void> keepCards({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+    required List<int> ids,
+    bool again = false,
+    bool Function()? wanted,
+  }) async =>
+      keepCalls.add((userId: userId, pair: pair(nativeLanguage, learningLanguage), ids: ids, again: again));
 
   /// What lessons changed in the kept board.
   final patchCalls = <({int userId, String pair, Set<int> learned, Set<int> reviewed})>[];
@@ -115,6 +139,7 @@ class FakeCourseService implements CourseService {
   @override
   Future<TheoryCard?> card(int id) async {
     cardCalls.add(id);
+    if (cardError != null) throw cardError!;
     return cards[id];
   }
 
@@ -141,15 +166,25 @@ class FakeCourseService implements CourseService {
     final held = heldReview;
     if (held != null) await held.future;
     if (reviewError != null) throw reviewError!;
-    // By ids: the server's answer, here in the order asked (it answers in course order).
-    if (cardIds != null) {
-      return [
-        for (final id in (inCourseOrder ? ([...cardIds]..sort()) : cardIds))
-          if (cards[id] case final card?) card,
-      ];
-    }
-    return due;
+    // The server's answer, here in the order asked (it answers in course order).
+    final ids = cardIds ?? const <int>[];
+    return [
+      for (final id in (inCourseOrder ? ([...ids]..sort()) : ids))
+        if (cards[id] case final card?) card,
+    ];
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> reviewJson({
+    required String nativeLanguage,
+    required String learningLanguage,
+    List<int>? cardIds,
+    String? topic,
+    String? cefr,
+    bool? dueOnly,
+    int? maxN,
+  }) =>
+      throw UnimplementedError();
 }
 
 CourseStep courseStep(

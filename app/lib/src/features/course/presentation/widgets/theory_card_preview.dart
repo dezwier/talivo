@@ -21,6 +21,7 @@ class TheoryCardPreview extends StatefulWidget {
     this.card,
     this.test = false,
     this.service = const CourseService(),
+    this.keptCard,
     this.learningLanguage,
     this.padding = const EdgeInsets.fromLTRB(0, 8, 0, 24),
   });
@@ -33,6 +34,9 @@ class TheoryCardPreview extends StatefulWidget {
   /// The card opens on its question (when it has one) and turns to the rule once answered.
   final bool test;
   final CourseService service;
+
+  /// The card of an id on the device, shown when it cannot be loaded.
+  final Future<TheoryCard?> Function(int id)? keptCard;
 
   /// The board's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
   final String? learningLanguage;
@@ -80,7 +84,12 @@ class _TheoryCardPreviewState extends State<TheoryCardPreview> {
         _stage = card == null ? _Stage.unavailable : _Stage.card;
       });
     } catch (_) {
-      if (mounted) setState(() => _stage = _Stage.failed);
+      final kept = await widget.keptCard?.call(widget.step.id);
+      if (!mounted) return;
+      setState(() {
+        _card = kept;
+        _stage = kept == null ? _Stage.failed : _Stage.card;
+      });
     }
   }
 

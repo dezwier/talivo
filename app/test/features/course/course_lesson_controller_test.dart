@@ -57,7 +57,7 @@ void main() {
   });
 
   Future<CourseLessonStart> start(CourseLessonKind kind, List<CourseStep> steps) =>
-      lesson.start(kind, nativeLanguage: 'en', learningLanguage: 'it', counts: _counts(steps));
+      lesson.start(kind, userId: 7, nativeLanguage: 'en', learningLanguage: 'it', counts: _counts(steps));
 
   /// Answers every exercise as the carousel would: a discovery read, a question right.
   void answerAll() {
@@ -124,10 +124,11 @@ void main() {
   });
 
   test('Review: the due cards, questions only, kind learned', () async {
-    service.due = [questionFirstCard(id: 31), questionFirstCard(id: 32)];
-    await start(CourseLessonKind.review, [courseStep(31, inDeck: true, bin: 2, due: true)]);
+    service.cards.addAll({31: questionFirstCard(id: 31), 32: questionFirstCard(id: 32)});
+    await start(CourseLessonKind.review, [for (final id in [31, 32]) courseStep(id, inDeck: true, bin: 2, due: true)]);
+    expect((service.reviewCalls.single['card_ids']! as List).toSet(), {31, 32});
     expect(service.reviewCalls.single['due_only'], isTrue);
-    expect(service.reviewCalls.single['max_n'], 10);
+    expect(service.reviewCalls.single['max_n'], 2);
     expect(lesson.exercises.every((e) => e.type == ExerciseType.theoryQuestion), isTrue);
     expect(lesson.exercises, hasLength(2));
 
@@ -147,7 +148,7 @@ void main() {
       courseStep(33),
     ]);
     expect((service.reviewCalls.single['card_ids']! as List).toSet(), {31, 32});
-    expect(service.reviewCalls.single['max_n'], 10);
+    expect(service.reviewCalls.single['max_n'], 2);
     expect(lesson.exercises.every((e) => e.type == ExerciseType.theoryQuestion), isTrue);
 
     answerAll();
@@ -166,6 +167,7 @@ void main() {
     lesson = CourseLessonController(auth: auth, service: service, random: Random(7));
     await lesson.start(
       CourseLessonKind.practice,
+      userId: 7,
       nativeLanguage: 'en',
       learningLanguage: 'it',
       counts: _counts(deck),
@@ -188,6 +190,115 @@ void main() {
     expect(await start(CourseLessonKind.learn, [courseStep(21)]), CourseLessonStart.failed);
     expect(lesson.onScreen, isFalse);
     expect(lesson.starting, isNull);
+  });
+
+  group('kept cards', () {
+    void keep(Iterable<TheoryCard> cards) => service.keptBodies.addAll({for (final card in cards) card.id: card});
+    List<int> lessonIds() => {for (final e in lesson.exercises) e.theoryCard!.id}.toList();
+    List<CourseStep> due(int count) =>
+        [for (var id = 31; id < 31 + count; id++) courseStep(id, inDeck: true, bin: 2, due: true)];
+
+    test('with every card kept a lesson starts with no request', () async {
+      service.reviewError = NetworkException('offline');
+      keep([for (final id in [21, 22]) ruleFirstCard(id: id)]);
+      keep([for (final id in [31, 41]) questionFirstCard(id: id)]);
+      final steps = [courseStep(21), courseStep(22), ...due(1), courseStep(41, inDeck: true, bin: 1)];
+      for (final (kind, ids) in [
+        (CourseLessonKind.learn, [21, 22]),
+        (CourseLessonKind.review, [31]),
+        (CourseLessonKind.practice, [41]),
+      ]) {
+        expect(await start(kind, steps), CourseLessonStart.started);
+        expect(lessonIds(), ids);
+        await lesson.leave(save: false);
+      }
+      expect(service.reviewCalls, isEmpty);
+    });
+
+    test('an unfiltered Review asks the first 10 due cards of the board, in no order', () async {
+      keep([for (var id = 31; id < 46; id++) questionFirstCard(id: id)]);
+      lesson.dispose();
+      lesson = CourseLessonController(auth: auth, service: service, random: Random(7));
+      expect(await start(CourseLessonKind.review, due(15)), CourseLessonStart.started);
+      final first = [for (var id = 31; id < 41; id++) id];
+      expect(lessonIds(), unorderedEquals(first));
+      expect(lessonIds(), isNot(first), reason: 'cards learned together fall due together: not in the order learned');
+    });
+
+    test('a filtered Review asks 10 cards at most too', () async {
+      keep([for (var id = 31; id < 46; id++) questionFirstCard(id: id)]);
+      final counts = CourseLessonCounts.of(courseBoardLevels(courseBoard(due(15))), where: (step) => step.id > 32);
+      await lesson.start(CourseLessonKind.review,
+          userId: 7, nativeLanguage: 'en', learningLanguage: 'it', counts: counts);
+      expect(lessonIds(), unorderedEquals([for (var id = 33; id < 43; id++) id]));
+    });
+
+    test('some cards kept: only the others are fetched, and the order of the board stays', () async {
+      keep([ruleFirstCard(id: 21), ruleFirstCard(id: 23)]);
+      await start(CourseLessonKind.learn, [for (var id = 21; id <= 24; id++) courseStep(id)]);
+      expect(service.reviewCalls.single['card_ids'], [22, 24]);
+      expect(service.reviewCalls.single['max_n'], 2);
+      expect(lessonIds(), [21, 22, 23, 24]);
+    });
+
+    test('some cards kept and the request for the rest fails: it starts with the kept ones', () async {
+      service.reviewError = NetworkException('offline');
+      keep([ruleFirstCard(id: 22)]);
+      expect(await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]), CourseLessonStart.started);
+      expect(lessonIds(), [22]);
+    });
+
+    test('no card kept and the request fails: failed', () async {
+      service.reviewError = NetworkException('offline');
+      keep([ruleFirstCard(id: 99)]);
+      expect(await start(CourseLessonKind.learn, [courseStep(21)]), CourseLessonStart.failed);
+      expect(lesson.onScreen, isFalse);
+    });
+
+    test('with no card kept and a connection, the cards are fetched as now (one request)', () async {
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      expect(service.reviewCalls.single['card_ids'], [21, 22]);
+      expect(service.reviewCalls.single['due_only'], isNull);
+    });
+
+    test('New: the board says which cards are new, whatever bin a kept body has; a fetched one in the deck is left out',
+        () async {
+      keep([questionFirstCard(id: 21)]); // its body: bin 2
+      service.cards[22] = questionFirstCard(id: 22);
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22), courseStep(23)]);
+      expect(lessonIds(), [21, 23]);
+    });
+
+    test('once the API has the lesson, its cards are kept again, each with its next question', () async {
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+      answerAll();
+      lesson.finish();
+      await lesson.recorded;
+      await pumpEventQueue();
+      final call = service.keepCalls.single;
+      expect((call.userId, call.pair, call.again), (7, 'en-it', true));
+      expect(call.ids, [21, 22]);
+
+      lesson.closeReport();
+      await start(CourseLessonKind.learn, [courseStep(23)]);
+      lesson.completeExerciseTracking(lesson.exercises.first, ExerciseOutcome.succeeded);
+      await lesson.leave(save: true);
+      await pumpEventQueue();
+      expect(service.keepCalls.last.ids, [23]);
+    });
+
+    test('a lesson that waits in the outbox, or is dropped, asks for nothing', () async {
+      await start(CourseLessonKind.learn, [courseStep(21)]);
+      answerAll();
+      await lesson.leave(save: false);
+      LessonService.send = (_) async => throw NetworkException('offline');
+      await start(CourseLessonKind.learn, [courseStep(21)]);
+      answerAll();
+      lesson.finish();
+      await lesson.recorded;
+      await pumpEventQueue();
+      expect(service.keepCalls, isEmpty);
+    });
   });
 
   test('a second start while one loads does nothing', () async {
@@ -298,8 +409,7 @@ void main() {
     });
 
     test('a Review tells them as reviewed', () async {
-      service.due = [questionFirstCard(id: 31), questionFirstCard(id: 32)];
-      await start(CourseLessonKind.review, [courseStep(31, inDeck: true, bin: 2, due: true)]);
+      await start(CourseLessonKind.review, [for (final id in [31, 32]) courseStep(id, inDeck: true, bin: 2, due: true)]);
       answerAll();
       lesson.finish();
       expectTold(reviewed: {31, 32});

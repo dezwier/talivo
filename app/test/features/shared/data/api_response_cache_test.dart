@@ -101,4 +101,15 @@ void main() {
     expect(await cache.get('gb_5_fr', 8), isNull);
     expect(await cache.get('gb_51_en', 7), 'x');
   });
+
+  test('patch with orElse keeps what it makes when nothing that can be read is kept; without it, nothing', () async {
+    await cache.patch('cards', 7, (json) => json['a'] = 1);
+    expect(await cache.get('cards', 7), isNull);
+    await cache.patch('cards', 7, (json) => json['a'] = 1, orElse: () => {});
+    await cache.patch('cards', 7, (json) => json['b'] = 2, orElse: () => {});
+    expect(await cache.getParsed('cards', 7, (json) => json), {'a': 1, 'b': 2});
+    await cache.set('cards', 7, '[1]');
+    await cache.patch('cards', 7, (json) => json['c'] = 3, orElse: () => {});
+    expect(await cache.getParsed('cards', 7, (json) => json), {'c': 3});
+  });
 }

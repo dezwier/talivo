@@ -1,6 +1,8 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/course/data/theory_card_store.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/data/kept_board_helper.dart';
 
@@ -28,9 +30,20 @@ class ApiClientCourseTransport implements CourseTransport {
 
 /// The theory-card course: the board, one card, a review of cards, and a reset of the progress.
 class CourseService {
-  const CourseService({CourseTransport transport = const ApiClientCourseTransport()}) : _transport = transport;
+  const CourseService({
+    CourseTransport transport = const ApiClientCourseTransport(),
+    Future<bool> Function(int userId) mayFetch = LessonService.mayFetch,
+  })  : _transport = transport,
+        _mayFetch = mayFetch;
 
   final CourseTransport _transport;
+  final Future<bool> Function(int userId) _mayFetch;
+
+  /// The most cards one `POST /course/review` answers.
+  static const reviewCardsPerRequest = 30;
+
+  /// Cards kept for longer are fetched again: their text or question may be another by now.
+  static const _cardsKeepFor = Duration(hours: 24);
 
   static String _code(String language) => language.trim().toLowerCase();
 
@@ -145,6 +158,29 @@ class CourseService {
     String? cefr,
     bool? dueOnly,
     int? maxN,
+  }) async =>
+      [
+        for (final card in await reviewJson(
+          nativeLanguage: nativeLanguage,
+          learningLanguage: learningLanguage,
+          cardIds: cardIds,
+          topic: topic,
+          cefr: cefr,
+          dueOnly: dueOnly,
+          maxN: maxN,
+        ))
+          TheoryCard.fromJson(card),
+      ];
+
+  /// [review]'s cards as the API sends them, to keep.
+  Future<List<Map<String, dynamic>>> reviewJson({
+    required String nativeLanguage,
+    required String learningLanguage,
+    List<int>? cardIds,
+    String? topic,
+    String? cefr,
+    bool? dueOnly,
+    int? maxN,
   }) async {
     final data = await _transport.post('/course/review', body: {
       'native_language': _code(nativeLanguage),
@@ -158,8 +194,66 @@ class CourseService {
     return [
       if (data is List)
         for (final item in data)
-          if (item is Map) TheoryCard.fromJson(Map<String, dynamic>.from(item)),
+          if (item is Map) Map<String, dynamic>.from(item),
     ];
+  }
+
+  /// The cards of the pair on the device for [userId], by id ([keepCards]). No request.
+  Future<Map<int, TheoryCard>> keptCards({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+  }) =>
+      TheoryCardStore.read(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+
+  /// Keeps the cards [ids] on the device, and no others: those not there yet are fetched, or all of
+  /// them when they were last all fetched over a day ago. With [again] exactly [ids] are fetched, and
+  /// the other kept cards stay.
+  ///
+  /// One request of [reviewCardsPerRequest] cards after another, up to the first that fails; what
+  /// came before it is kept. Nothing while a lesson waits to be sent ([LessonService.mayFetch]), nor
+  /// once it is no longer [wanted] (another user or pair). Never throws.
+  Future<void> keepCards({
+    required int userId,
+    required String nativeLanguage,
+    required String learningLanguage,
+    required List<int> ids,
+    bool again = false,
+    bool Function()? wanted,
+  }) async {
+    Future<void> put(List<Map<String, dynamic>> cards, {Set<int>? only, bool all = false}) => TheoryCardStore.put(
+        userId: userId,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+        cards: cards,
+        only: only,
+        all: all);
+    try {
+      if (ids.isEmpty || !await _mayFetch(userId)) return;
+      final kept =
+          await keptCards(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+      final writtenAt = await TheoryCardStore.writtenAt(
+          userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+      final old = writtenAt != null && DateTime.now().difference(writtenAt) > _cardsKeepFor;
+      final asked = again || old ? ids : [for (final id in ids) if (!kept.containsKey(id)) id];
+      for (var start = 0; start < asked.length; start += reviewCardsPerRequest) {
+        if (wanted?.call() == false) return;
+        final chunk = asked.skip(start).take(reviewCardsPerRequest).toList();
+        final cards = await reviewJson(
+          nativeLanguage: nativeLanguage,
+          learningLanguage: learningLanguage,
+          cardIds: chunk,
+          maxN: chunk.length,
+        );
+        if (wanted?.call() == false) return;
+        await put(cards);
+      }
+      if (again) return;
+      final only = ids.toSet();
+      if (old || !only.containsAll(kept.keys)) await put(const [], only: only, all: old);
+    } catch (_) {
+      // No connection: the next board asks for the rest.
+    }
   }
 }
 

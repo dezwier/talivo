@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
+import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
@@ -37,6 +40,35 @@ class CourseController extends KeptBoardController<CourseBoard> {
   @override
   Future<ApiAnswer<CourseBoard>> fetch(String native, String learning) =>
       _service.board(nativeLanguage: native, learningLanguage: learning);
+
+  /// The board whose cards were last fetched ahead.
+  CourseBoard? _cardsKeptOf;
+
+  /// Fetches the cards of the next lessons ahead ([courseCardIdsToKeep], whatever the filter), once
+  /// for each board that came from the API.
+  void keepLessonCards() {
+    final (board, user, native, learning) = (this.board, userId, nativeLanguage, learningLanguage);
+    if (board == null || user == null || native == null || learning == null) return;
+    if (!boardIsFresh || identical(board, _cardsKeptOf)) return;
+    _cardsKeptOf = board;
+    unawaited(_service.keepCards(
+      userId: user,
+      nativeLanguage: native,
+      learningLanguage: learning,
+      ids: courseCardIdsToKeep(CourseLessonCounts.of(_levels, path: _path)),
+      wanted: () => isCurrent(user, native, learning),
+    ));
+  }
+
+  /// The card [id] of the learner's pair from the device; null when it is not kept.
+  Future<TheoryCard?> keptCard(int id) async => (await keptCards())[id];
+
+  /// The cards of the learner's pair on the device, by id.
+  Future<Map<int, TheoryCard>> keptCards() async {
+    final (user, native, learning) = (userId, nativeLanguage, learningLanguage);
+    if (user == null || native == null || learning == null) return const {};
+    return _service.keptCards(userId: user, nativeLanguage: native, learningLanguage: learning);
+  }
 
   @override
   void boardChanged({required bool keepSelection}) {

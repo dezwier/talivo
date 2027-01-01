@@ -107,6 +107,17 @@ class ApiResponseCache {
     return data is String ? data : jsonEncode(data);
   }
 
+  /// The JSON map in [file]; null when there is none, or none that can be read.
+  static Map<String, dynamic>? _readMap(File file) {
+    try {
+      final raw = _read(file);
+      return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
+    } catch (error) {
+      debugPrint('ApiResponseCache: ${file.path} is unreadable: $error');
+      return null;
+    }
+  }
+
   static void _write(File file, Object payload) {
     final entry = {
       'data': payload is String ? payload : jsonEncode(payload),
@@ -158,16 +169,20 @@ class ApiResponseCache {
   }
 
   /// Changes the JSON map kept as [name] with [change]; nothing when there is none, or none that
-  /// can be read or changed. An answer asked for before this does not undo it ([ApiAnswer]).
-  /// Never throws.
-  Future<void> patch(String name, int userId, void Function(Map<String, dynamic> json) change) async {
+  /// can be read or changed. With [orElse] that map is changed and kept then. An answer asked for
+  /// before this does not undo it ([ApiAnswer]). Never throws.
+  Future<void> patch(
+    String name,
+    int userId,
+    void Function(Map<String, dynamic> json) change, {
+    Map<String, dynamic> Function()? orElse,
+  }) async {
     final at = ++_patches;
     try {
       final file = await _file(name, userId);
       // From here to the write in one go: nothing else is written in between.
-      final raw = _read(file);
-      if (raw == null) return;
-      final json = jsonDecode(raw) as Map<String, dynamic>;
+      final json = _readMap(file) ?? orElse?.call();
+      if (json == null) return;
       change(json);
       _write(file, json);
       _patchedAt['$userId/$name'] = at;

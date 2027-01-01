@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
@@ -14,6 +15,10 @@ class _FakeTransport implements CourseTransport {
   Object? body;
   Object? reply;
   Object? error;
+
+  /// The bodies posted; [onPost], when set, answers them.
+  final posted = <Map<String, dynamic>>[];
+  Object? Function(Map<String, dynamic> body)? onPost;
 
   @override
   Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) async {
@@ -38,8 +43,23 @@ class _FakeTransport implements CourseTransport {
     method = 'POST';
     this.path = path;
     this.body = body;
+    posted.add(body! as Map<String, dynamic>);
     if (error != null) throw error!;
-    return reply;
+    return onPost == null ? reply : onPost!(posted.last);
+  }
+}
+
+/// [inner], each `POST` after what [wait] gives.
+class _SlowTransport extends _FakeTransport {
+  _SlowTransport(this.inner, this.wait);
+
+  final _FakeTransport inner;
+  final Future<void> Function() wait;
+
+  @override
+  Future<dynamic> post(String path, {Object? body}) async {
+    await wait();
+    return inner.post(path, body: body);
   }
 }
 
@@ -234,6 +254,166 @@ void main() {
     transport.reply = <dynamic>[];
     await service.review(nativeLanguage: 'en', learningLanguage: 'es');
     expect(transport.body, {'native_language': 'en', 'learning_language': 'es'});
+  });
+
+  group('keepCards', () {
+    late bool mayFetch;
+    late List<int> gateAsked;
+    setUp(() {
+      mayFetch = true;
+      gateAsked = [];
+      transport.onPost = (body) => [for (final id in body['card_ids'] as List<int>) _cardJson(id)];
+      service = CourseService(
+        transport: transport,
+        mayFetch: (userId) async {
+          gateAsked.add(userId);
+          return mayFetch;
+        },
+      );
+    });
+
+    List<int> range(int from, int to) => [for (var i = from; i <= to; i++) i];
+    Future<void> keep(List<int> ids, {bool again = false, bool Function()? wanted}) => service.keepCards(
+        userId: 7, nativeLanguage: 'EN', learningLanguage: 'fr', ids: ids, again: again, wanted: wanted);
+    Future<Set<int>> kept({int userId = 7}) async =>
+        (await service.keptCards(userId: userId, nativeLanguage: 'en', learningLanguage: 'fr')).keys.toSet();
+    List<List<int>> asked() => [for (final body in transport.posted) body['card_ids'] as List<int>];
+    Future<void> age(Duration age) async {
+      final raw = await ApiResponseCache.instance.get('course_cards_en_fr', 7);
+      await ApiResponseCache.instance.set('course_cards_en_fr', 7, {
+        ...jsonDecode(raw!) as Map<String, dynamic>,
+        'written_at': DateTime.now().subtract(age).toIso8601String(),
+      });
+    }
+
+    test('asks 30 ids a request and only the ids not kept', () async {
+      await keep(range(1, 70));
+      expect(asked().map((ids) => ids.length), [30, 30, 10]);
+      expect(transport.posted.first,
+          {'native_language': 'en', 'learning_language': 'fr', 'card_ids': range(1, 30), 'max_n': 30});
+      expect(transport.posted.last['max_n'], 10);
+      expect(await kept(), range(1, 70).toSet());
+      expect(await kept(userId: 8), isEmpty);
+      transport.posted.clear();
+      await keep(range(1, 72));
+      expect(asked(), [
+        [71, 72]
+      ]);
+      transport.posted.clear();
+      await keep(range(1, 72));
+      expect(asked(), isEmpty);
+    });
+
+    test('one request after another', () async {
+      final first = Completer<void>();
+      var answered = 0;
+      final slow = _SlowTransport(transport, () => answered++ == 0 ? first.future : Future.value());
+      service = CourseService(transport: slow, mayFetch: (_) async => true);
+      final keeping = keep(range(1, 40));
+      await pumpEventQueue();
+      expect(asked(), isEmpty);
+      expect(answered, 1);
+      first.complete();
+      await keeping;
+      expect(asked(), hasLength(2));
+    });
+
+    test('the cards no longer asked for are dropped', () async {
+      await keep([1, 2, 3]);
+      await keep([2, 3, 4]);
+      expect(await kept(), {2, 3, 4});
+      transport.posted.clear();
+      await keep([2, 3]);
+      expect(await kept(), {2, 3});
+      expect(asked(), isEmpty);
+    });
+
+    test('a failed request keeps what came before it, asks no further, and drops nothing', () async {
+      await keep([500]);
+      transport.posted.clear();
+      transport.onPost = (body) {
+        final ids = body['card_ids'] as List<int>;
+        if (ids.contains(31)) throw NetworkException('offline');
+        return [for (final id in ids) _cardJson(id)];
+      };
+      await keep(range(1, 90));
+      expect(asked(), hasLength(2));
+      expect(await kept(), {...range(1, 30), 500});
+    });
+
+    test('nothing is asked while a lesson waits to be sent', () async {
+      mayFetch = false;
+      await keep([1, 2]);
+      await keep([1, 2], again: true);
+      expect(asked(), isEmpty);
+      expect(gateAsked, [7, 7]);
+    });
+
+    test('again: the ids are asked though they are kept; the other cards stay', () async {
+      await keep([1, 2, 3]);
+      transport.posted.clear();
+      await keep([2], again: true);
+      expect(asked(), [
+        [2]
+      ]);
+      expect(await kept(), {1, 2, 3});
+    });
+
+    test('kept for over a day: all are asked, once; a card added since does not put that off', () async {
+      await keep([1, 2]);
+      await age(const Duration(hours: 23));
+      transport.posted.clear();
+      await keep([1, 2]);
+      expect(asked(), isEmpty);
+
+      await age(const Duration(hours: 25));
+      await keep([2], again: true);
+      transport.posted.clear();
+      await keep([1, 2]);
+      await keep([1, 2]);
+      expect(asked(), [
+        [1, 2]
+      ]);
+    });
+
+    test('kept for over a day and cut short: all are asked the next time', () async {
+      await keep(range(1, 40));
+      await age(const Duration(hours: 25));
+      transport.posted.clear();
+      final answer = transport.onPost!;
+      transport.onPost = (body) => transport.posted.length == 2 ? throw NetworkException('offline') : answer(body);
+      await keep(range(1, 40));
+      transport.posted.clear();
+      transport.onPost = answer;
+      await keep(range(1, 40));
+      expect(asked().map((ids) => ids.length), [30, 10]);
+    });
+
+    test('no longer wanted (another user or pair): the answer on its way is not kept, nothing more is asked', () async {
+      var wanted = true;
+      final answer = transport.onPost!;
+      transport.onPost = (body) {
+        wanted = false;
+        return answer(body);
+      };
+      await keep(range(1, 40), wanted: () => wanted);
+      expect(asked(), hasLength(1));
+      expect(await kept(), isEmpty);
+    });
+
+    test('no ids: no request (the API would answer with any card)', () async {
+      await keep([]);
+      await keep([], again: true);
+      expect(asked(), isEmpty);
+    });
+
+    test('an answer that is no list of cards does not throw', () async {
+      for (final odd in [null, 'x', [1, null], {'detail': 'no'}]) {
+        transport.onPost = (_) => odd;
+        await keep([1]);
+      }
+      expect(await kept(), isEmpty);
+    });
   });
 
   test('resetProgress deletes /course/progress for the pair', () async {

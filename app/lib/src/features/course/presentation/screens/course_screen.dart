@@ -101,7 +101,6 @@ class CourseScreenState extends State<CourseScreen> {
 
   /// Whose lesson is on screen: `user|native|learning`. Another user or pair ends it.
   String? _lessonOwner;
-  int? _lessonUserId;
 
   /// The last lesson being written into the kept board.
   Future<void> _lessonKept = Future.value();
@@ -109,7 +108,7 @@ class CourseScreenState extends State<CourseScreen> {
   /// The board reloading after a lesson; a new lesson starts once it has.
   Future<void>? _afterLesson;
 
-  /// Lesson starts on their way (waiting for the board after a lesson, or fetching the cards):
+  /// Lesson starts on their way (waiting for the board after a lesson, or for its cards):
   /// the board page does not open over a lesson about to show.
   int _startsPending = 0;
 
@@ -134,7 +133,9 @@ class CourseScreenState extends State<CourseScreen> {
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
     CourseResetSignal.instance.addListener(_onCourseReset);
-    _controller.addListener(_dropPagesWithoutBoard);
+    _controller
+      ..addListener(_dropPagesWithoutBoard)
+      ..addListener(_controller.keepLessonCards);
     scheduleMicrotask(_syncPair);
   }
 
@@ -408,6 +409,7 @@ class CourseScreenState extends State<CourseScreen> {
       }
       result = await _lesson.start(
         kind,
+        userId: user.id,
         nativeLanguage: board.nativeLanguage,
         learningLanguage: board.learningLanguage,
         counts: counts,
@@ -420,7 +422,6 @@ class CourseScreenState extends State<CourseScreen> {
     switch (result) {
       case CourseLessonStart.started:
         _lessonOwner = _owner(user);
-        _lessonUserId = user.id;
       case CourseLessonStart.nothingToAsk:
         AppSnackbar.showNeutral(
             context,
@@ -468,7 +469,7 @@ class CourseScreenState extends State<CourseScreen> {
   /// who signed out or changed has none to follow.
   Future<void> _keepLesson({required Set<int> learned, required Set<int> reviewed}) async {
     final (user, native, learning) = (_user?.id, _lesson.nativeLanguage, _lesson.learningLanguage);
-    if (user == null || user != _lessonUserId || native == null || learning == null) return;
+    if (user == null || user != _lesson.userId || native == null || learning == null) return;
     await (_lessonKept = widget.service.patchKeptBoard(
         userId: user, nativeLanguage: native, learningLanguage: learning, learned: learned, reviewed: reviewed));
   }
@@ -550,6 +551,7 @@ class CourseScreenState extends State<CourseScreen> {
                             key: ValueKey<int>(reading.step.id),
                             step: reading.step,
                             service: widget.service,
+                            keptCard: _controller.keptCard,
                             learningLanguage: _controller.board?.learningLanguage,
                             padding: EdgeInsets.zero,
                           ),

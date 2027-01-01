@@ -270,4 +270,37 @@ void main() {
     expect(controller.selectedCefr, 'A2');
     expect(service.boardCalls, hasLength(3));
   });
+
+  test("the cards of the next lessons are kept once for each board of the API's, not for a kept one", () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 1, due: true),
+        courseStep(2, inDeck: true, bin: 1),
+        courseStep(3),
+        courseStep(4, cefr: 'A2'),
+      ]),
+    })
+      ..kept['en-it'] = courseBoard([courseStep(3)]);
+    var online = false;
+    final controller = CourseController(service: service, mayFetch: (_) async => online);
+    addTearDown(controller.dispose);
+    controller.addListener(controller.keepLessonCards);
+
+    await controller.setPair(userId: 1, nativeLanguage: 'en', learningLanguage: 'it');
+    expect(controller.board, isNotNull);
+    expect(service.keepCalls, isEmpty);
+
+    online = true;
+    await controller.refresh();
+    controller.selectLevel('A2');
+    controller.selectLevel('A1');
+    final call = service.keepCalls.single;
+    expect((call.userId, call.pair, call.again), (1, 'en-it', false));
+    expect(call.ids, [3, 4, 1, 2]);
+
+    service.boards['en-it'] = courseBoard([courseStep(3)]);
+    await controller.refresh();
+    expect(service.keepCalls.last.ids, [3]);
+    expect(service.keepCalls, hasLength(2));
+  });
 }

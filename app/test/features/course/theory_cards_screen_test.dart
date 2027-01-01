@@ -11,12 +11,14 @@ import 'package:archipelago/src/features/shared/providers/cards_view_provider.da
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/common_widgets/floating_round_button.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/rules_filter.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/theory_cards_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/filter/rules_filter_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -355,6 +357,74 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>(TheoryDeckTile.keyPlaceholderKey)), findsNothing);
     expect(find.text('ciao'), findsOneWidget);
+  });
+
+  /// The key each small card has for its back.
+  Map<int, String?> keys(WidgetTester tester) => {
+        for (final tile in tester.widgetList<TheoryDeckTile>(find.byType(TheoryDeckTile)))
+          tile.step.id: tile.card?.content.key,
+      };
+
+  testWidgets('the keys of kept cards show at once; only the other cards are asked', (tester) async {
+    final service = FakeCourseService(boards: {'en-it': board}, cards: {2: _card(2, 'a · b · c')})
+      ..keptBodies.addAll({1: _card(1, 'ciao'), 4: _card(4, 'a e i o u')})
+      ..heldReview = Completer<void>();
+    await pumpScreen(tester, service, settle: false);
+    await tester.pump();
+    await tester.pump();
+    expect(keys(tester), {1: 'ciao', 2: null, 4: 'a e i o u'});
+    service.heldReview!.complete();
+    await tester.pumpAndSettle();
+    expect(service.reviewCalls.single['card_ids'], [2]);
+    expect(keys(tester), {1: 'ciao', 2: 'a · b · c', 4: 'a e i o u'});
+  });
+
+  testWidgets('with every request failing: the kept board and cards, no request for the others; a kept card opens, '
+      'another one says it did not load', (tester) async {
+    final service = FakeCourseService()
+      ..kept['en-it'] = board
+      ..keptBodies[1] = _card(1, 'ciao')
+      ..boardError = NetworkException('offline')
+      ..reviewError = NetworkException('offline')
+      ..cardError = NetworkException('offline');
+    await pumpScreen(tester, service);
+    expect(find.byType(TheoryDeckTile), findsNWidgets(3));
+    expect(keys(tester), {1: 'ciao', 2: null, 4: null});
+    expect(service.reviewCalls, isEmpty);
+    expect(tester.widgetList<TheoryDeckTile>(find.byType(TheoryDeckTile)).any((tile) => tile.pending), isFalse,
+        reason: 'nothing is on its way');
+
+    await tester.tap(find.text('Hello'));
+    await tester.pumpAndSettle();
+    final opened = find.byKey(const ValueKey<String>('1|false|true'));
+    expect(find.descendant(of: opened, matching: find.byType(TheoryFlipCard)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>(CardStackView.closeKey)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Alphabet'));
+    await tester.pumpAndSettle();
+    final other = find.byKey(const ValueKey<String>('2|false|false'));
+    expect(find.descendant(of: other, matching: find.byKey(const ValueKey<String>(TheoryCardPreview.failedKey))),
+        findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>(CardStackView.closeKey)));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+  });
+
+  test('a lesson left waiting since the board came: the cards not kept are not asked', () async {
+    final service = FakeCourseService(boards: {'en-it': board})..keptBodies[1] = _card(1, 'ciao');
+    final answers = [true, false]; // for the board, then for the cards
+    final controller = TheoryCardsController(service: service, mayFetch: (_) async => answers.removeAt(0));
+    addTearDown(controller.dispose);
+    await controller.course.setPair(userId: 7, nativeLanguage: 'en', learningLanguage: 'it');
+    await pumpEventQueue();
+    expect(controller.course.boardIsFresh, isTrue);
+    expect(answers, isEmpty);
+    expect(service.reviewCalls, isEmpty);
+    expect(controller.cardOf(1), isNotNull);
+    expect(controller.keyPending(2), isFalse);
   });
 
   testWidgets('a board that did not load says so, with a retry', (tester) async {
