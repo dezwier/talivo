@@ -81,6 +81,7 @@ void main() {
     final calls = fakeApi(concepts: 20, failExercisesAt: 3);
     final pack = await LessonPackService.fetch(cardMode: 'new', scope: 's', request: requestFor(calls));
     expect(pack!.lessons.length, 2);
+    expect(pack.partial, isTrue); // the next top-up completes it
     expect(calls.generateExercises.length, 3);
   });
 
@@ -88,6 +89,7 @@ void main() {
     final calls = fakeApi(concepts: 20, noExercisesAt: 2);
     final pack = await LessonPackService.fetch(cardMode: 'new', scope: 's', request: requestFor(calls));
     expect(pack!.lessons.length, 1);
+    expect(pack.partial, isTrue);
     expect(calls.generateExercises.length, 2);
   });
 

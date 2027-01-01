@@ -9,7 +9,8 @@ typedef PackRequest = Future<Map<String, dynamic>> Function({required String car
 /// Fetches a lesson pack: one batch of cards, cut in lessons that each get their exercises.
 class LessonPackService {
   /// A new pack for [cardMode], or null when nothing could be fetched. With [cards], of that many
-  /// cards instead of the mode's pack size ([LessonPack.partial]). Never throws.
+  /// cards instead of the mode's pack size. That one, and one cut short by a request for
+  /// exercises that failed, is [LessonPack.partial]. Never throws.
   static Future<LessonPack?> fetch({
     required String cardMode,
     required String scope,
@@ -51,7 +52,7 @@ class LessonPackService {
           ..remove('success')
           ..remove('concepts')
           ..remove('due_concept_ids'),
-        partial: cards != null && cards < size.cards,
+        partial: (cards != null && cards < size.cards) || lessons.length * size.lesson < concepts.length,
       );
     } catch (_) {
       return null;

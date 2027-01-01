@@ -535,6 +535,46 @@ void main() {
       expect(await readPack('new'), isNotNull);
     });
 
+    for (final (cardMode, lessons, concepts) in const [('practice', 5, 100), ('learned', 3, 50)]) {
+      test('a $cardMode fetch cut short leaves a fuller pack, and the next top-up completes it', () async {
+        seed(cardMode, lessons: lessons);
+        requestFor(fakeApi(concepts: concepts, failExercisesAt: 2));
+        await controller.topUpPacks(cardModes: [cardMode], force: true);
+        final kept = (await readPack(cardMode))!;
+        expect(kept.lessons, hasLength(lessons));
+        expect(kept.lessons.first.exercises.first['id'], '$cardMode-1');
+        expect(kept.partial, isTrue);
+
+        requestFor(fakeApi(concepts: concepts));
+        await controller.topUpPacks(cardModes: [cardMode]);
+        final whole = (await readPack(cardMode))!;
+        expect(whole.lessons, hasLength(5));
+        expect(whole.lessons.first.exercises.first['id'], 'exercise-1');
+        expect(whole.partial, isFalse);
+      });
+    }
+
+    test('a fetch cut short of a stale pack marks that one too', () async {
+      seed('practice', lessons: 5, fetchedAt: DateTime.now().subtract(const Duration(hours: 25)));
+      requestFor(fakeApi(concepts: 100, failExercisesAt: 2));
+      await controller.topUpPacks(cardModes: const ['practice']);
+      final kept = (await readPack('practice'))!;
+      expect(kept.lessons, hasLength(5));
+      expect(kept.partial, isTrue);
+    });
+
+    test('a fetch cut short replaces a pack with fewer lessons left, or of other filters', () async {
+      for (final (lessons, scope) in [(1, controller.debugScope), (5, 'other')]) {
+        seed('practice', lessons: lessons, scope: scope);
+        requestFor(fakeApi(concepts: 100, failExercisesAt: 3));
+        await controller.topUpPacks(cardModes: const ['practice'], force: true);
+        final kept = (await readPack('practice'))!;
+        expect(kept.scope, controller.debugScope);
+        expect(kept.lessons, hasLength(2));
+        expect(kept.partial, isTrue);
+      }
+    });
+
     test('two moments at once fetch once', () async {
       final api = fakeApi(concepts: 4);
       requestFor(api);

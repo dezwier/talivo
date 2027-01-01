@@ -92,8 +92,8 @@ class LessonPack {
   /// Cards of lessons taken out since [fetchedAt].
   final int usedCards;
 
-  /// Fetched for one lesson only, to start at once, or from before the user's cards changed: the
-  /// next top-up replaces it.
+  /// Fetched for one lesson only, to start at once, or cut short, or from before the user's cards
+  /// changed: the next top-up replaces it.
   final bool partial;
 
   const LessonPack({

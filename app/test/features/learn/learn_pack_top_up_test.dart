@@ -12,6 +12,7 @@ import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -30,14 +31,14 @@ User _user({int id = 7, String learning = 'fr'}) => User(
     );
 
 /// A lesson of [userId] with one answer, as the outbox keeps it.
-PendingLesson pendingLesson({required int userId}) => PendingLesson(
+PendingLesson pendingLesson({required int userId, Duration age = Duration.zero}) => PendingLesson(
       id: 'lesson-$userId',
       userId: userId,
       kind: 'new',
       exercises: const [
         {'lemma_id': 51, 'script_id': 1, 'exercise_type': 'swipe', 'result': 'success'},
       ],
-      savedAt: DateTime.now(),
+      savedAt: DateTime.now().subtract(age),
     );
 
 /// The lesson API's answer: eight cards, and one exercise for each card of a lesson.
@@ -111,6 +112,16 @@ void main() {
     expect(tries, greaterThan(0));
     expect(requests, isEmpty);
   });
+
+  for (final (age, fetches) in const [(Duration(hours: 1), 0), (Duration(hours: 25), 1)]) {
+    test('a lesson of ${age.inHours} hours ago that the API keeps failing on: $fetches packs fetched', () async {
+      LessonService.send = (_) async => throw HttpException('server error', 500);
+      await LessonOutboxStore.put(pendingLesson(userId: 7, age: age));
+      await controller.topUpPacks(cardModes: const ['new']);
+      expect(generates(), hasLength(fetches));
+      expect(await LessonOutboxStore.pending(), hasLength(1));
+    });
+  }
 
   test("another user's waiting lesson holds nothing up", () async {
     await LessonOutboxStore.put(pendingLesson(userId: 8));
@@ -292,19 +303,27 @@ void main() {
       }
     });
 
-    test('New and Practice are fetched again, Review is not', () async {
+    test('all three packs are fetched again, once', () async {
       await controller.markCardsChanged();
       expect(requests, isEmpty);
       await controller.topUpPacks();
-      expect(generates(), hasLength(2));
+      expect(generates(), hasLength(3));
       await controller.topUpPacks();
-      expect(generates(), hasLength(2));
+      expect(generates(), hasLength(3));
     });
 
     test('their lessons start meanwhile, and a restart does not forget', () async {
       await controller.markCardsChanged();
       expect(controller.canStartLessonFromCurrentWorkout('new'), isTrue);
       expect((await readPack('new'))!.needsTopUp(scope: controller.debugScope, now: DateTime.now()), isTrue);
+    });
+
+    test('a pack that is out of date already is not written again', () async {
+      await controller.markCardsChanged();
+      expect((await readPack('new'))!.partial, isTrue);
+      await ApiResponseCache.instance.clearAll();
+      await controller.markCardsChanged();
+      expect(await readPack('new'), isNull);
     });
 
     test('a fetch that ran already does not count: it may not have the change', () async {

@@ -3,6 +3,12 @@ part of 'learn_controller.dart';
 /// Whose packs: the user (again after "Delete my data") and the language pair.
 typedef _PackPlace = ({(int, int) user, String native, String learning});
 
+const _cardModes = ['learned', 'new', 'practice'];
+
+/// A waiting lesson holds up fetching for this long: one the API goes on failing on would otherwise
+/// do so until the outbox gives it up. The API ignores a repeated answer on a card.
+const _outboxHoldsUpFor = Duration(hours: 24);
+
 /// The lesson packs kept on the device ([LessonPack]): every lesson of the hub starts from one.
 extension LearnControllerPacks on LearnController {
   _PackPlace? _packPlace() {
@@ -43,7 +49,7 @@ extension LearnControllerPacks on LearnController {
 
   Future<void> _readPacks(_PackPlace? place) async {
     if (place == null) return;
-    for (final cardMode in const ['learned', 'new', 'practice']) {
+    for (final cardMode in _cardModes) {
       final pack = await LessonPackStore.read(
         userId: place.user.$1,
         kind: kind,
@@ -202,15 +208,16 @@ extension LearnControllerPacks on LearnController {
     return false;
   }
 
-  /// Sends what waits in the outbox; true when nothing of this user is left in it. Until then
-  /// nothing is fetched: the API would hand out the answered cards again and count them twice.
+  /// Sends what waits in the outbox; true when no lesson of this user from the last 24 hours is
+  /// left in it. Until then nothing is fetched: the API would hand out the answered cards again.
   Future<bool> _outboxSent() async {
     final user = _authProvider.currentUser;
     if (user == null) return false;
     try {
       if (await LessonService.sendPending(user.id) > 0) _lessonCompletionNotifier.notifyLessonCompleted();
       final waiting = await LessonOutboxStore.pending();
-      return !waiting.any((lesson) => lesson.userId == user.id);
+      final since = DateTime.now().subtract(_outboxHoldsUpFor);
+      return !waiting.any((lesson) => lesson.userId == user.id && lesson.savedAt.isAfter(since));
     } catch (_) {
       return false;
     }
@@ -222,7 +229,7 @@ extension LearnControllerPacks on LearnController {
   /// before the filters are in ([filtersReady]), or during a search: the kept packs are not for
   /// it. The Review pack then shows on the hub.
   Future<void> topUpPacks({
-    Iterable<String> cardModes = const ['learned', 'new', 'practice'],
+    Iterable<String> cardModes = _cardModes,
     bool force = false,
   }) async {
     final asked = ++_topUpsAsked;
@@ -246,13 +253,13 @@ extension LearnControllerPacks on LearnController {
     }
   }
 
-  /// The user made, changed or deleted cards: the next top-up replaces the New and Practice
-  /// packs. Until then their lessons can still be started. Nothing is fetched here; the total of
+  /// The user made, changed or deleted cards: the next top-up replaces the packs, which
+  /// may have those cards. Until then their lessons can still be started. Nothing is fetched here; the total of
   /// the filter sheet is asked for again when that opens.
   Future<void> markCardsChanged() async {
     _accessibleCardCount = null;
     await loadPacks();
-    const ['new', 'practice'].forEach(_markOutdated);
+    _cardModes.forEach(_markOutdated);
   }
 
   /// Cards fell due: the next top-up replaces the Review pack.
@@ -261,10 +268,12 @@ extension LearnControllerPacks on LearnController {
     _markOutdated('learned');
   }
 
-  /// Also one that is already: a fetch that runs now may have missed why, and then leaves it alone.
+  /// One that is already is replaced too, in memory only: a fetch that runs now may have missed
+  /// why, and then leaves it alone.
   void _markOutdated(String cardMode) {
     final pack = _packs[cardMode];
-    if (pack != null) _keepPack(pack.outdated());
+    if (pack == null) return;
+    pack.partial ? _packs[cardMode] = pack.outdated() : _keepPack(pack.outdated());
   }
 
   /// A lesson of [cardMode], or its report, is on screen.
@@ -296,6 +305,11 @@ extension LearnControllerPacks on LearnController {
     // A lesson of the old pack was started meanwhile: the new one has its cards again.
     final now = _packOf(cardMode);
     if (_isOnScreen(cardMode) || (now != null && !identical(now, old))) return;
+    // Cut short, it does not take the place of more lessons for the same filters (a pool of
+    // Practice is cut in lessons too); the next top-up tries again.
+    if (fetched.partial && now?.scope == scope && now!.lessons.length > fetched.lessons.length) {
+      return _markOutdated(cardMode);
+    }
     _setPack(fetched);
     // A kept pack is for use without a connection: so are its audio and images. Not awaited: a
     // lesson start waits on this fetch.
