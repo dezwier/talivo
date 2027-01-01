@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
@@ -64,6 +66,10 @@ class LearnController extends ChangeNotifier implements FilterState {
   /// that a pack would be fetched for the wrong cards, in place of a good one.
   bool filtersReady = false;
 
+  /// The decks are not known: none kept on the device, and no connection to load them. Which
+  /// filters a kept pack is for cannot be told then, so each is offered as it is.
+  bool filtersUnknown = false;
+
   /// The pack's lesson on the hub or on screen; null for the lesson of one card.
   PackLesson? _hubLesson;
 
@@ -111,7 +117,10 @@ class LearnController extends ChangeNotifier implements FilterState {
     // until LearnScreen arms its UI freeze, so it never paints an empty
     // cleared state mid-switch.
     unawaited(loadPacks());
-    if (userChanged || languageOnlyChange) filtersReady = false;
+    if (userChanged || languageOnlyChange) {
+      filtersReady = false;
+      filtersUnknown = false;
+    }
 
     // Another account or deleted data: nothing of the previous one stays, and
     // LearnScreen initializes again (concepts and counts are empty).
@@ -185,6 +194,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   String? get errorMessage => _stateController.errorMessage;
   String? get errorHeldThroughLanguageSwitch =>
       _stateController.errorHeldThroughLanguageSwitch;
+  bool get hasNoLearningLanguageError => _stateController.hasNoLearningLanguageError;
   String? get learningLanguage => _stateController.learningLanguage;
   String? get nativeLanguage => _stateController.nativeLanguage;
 
@@ -484,7 +494,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   }
 
   /// Total cards of [kind] the user can open in My cards: created, subscribed, or shared.
-  /// Not affected by Learn/dictionary filters.
+  /// Not affected by Learn/dictionary filters. Without an answer, the last one kept.
   Future<void> loadAccessibleCardCount() async {
     final user = _authProvider.currentUser;
     if (user == null) {
@@ -494,11 +504,23 @@ class LearnController extends ChangeNotifier implements FilterState {
       }
       return;
     }
+    final name = 'card_count_${kind.name}';
+    final cache = ApiResponseCache.instance;
+    // After a sign-out nothing is kept: it emptied this user's cache.
+    bool isStale() => _disposed || _authProvider.currentUser?.id != user.id;
     try {
-      final count = await DictionaryService.instance.getConceptCountTotal(
-        userId: user.id,
-        kind: kind,
-      );
+      int? count;
+      try {
+        count = await DictionaryService.instance.getConceptCountTotal(
+          userId: user.id,
+          kind: kind,
+        );
+        if (isStale()) return;
+        await cache.set(name, user.id, '$count');
+      } on NetworkException {
+        count = _accessibleCardCount ?? int.tryParse(await cache.get(name, user.id) ?? '');
+      }
+      if (isStale()) return;
       if (_accessibleCardCount == count) return;
       _accessibleCardCount = count;
       notifyListeners();
@@ -507,6 +529,11 @@ class LearnController extends ChangeNotifier implements FilterState {
         'Error loading accessible card count: $error\n$stackTrace',
       );
     }
+  }
+
+  /// What could not be loaded does not matter any more: the connection is back.
+  void clearLoadError() {
+    if (!hasNoLearningLanguageError) _stateController.setErrorMessage(null);
   }
 
   Future<void> refreshUser() async {

@@ -98,5 +98,11 @@ void main() {
       expect(await cache.readLanguageScriptsFromDisk('ja'), isNull);
       expect(await cache.loadLanguageScripts('ja'), rows);
     });
+
+    test('no language scripts are kept when the request fails and none were', () async {
+      expect(await cache.loadLanguageScripts('sr'), isEmpty);
+      expect(await cache.readLanguageScriptsFromDisk('sr', ttl: null), isNull);
+      expect(cache.peekLanguageScripts('sr'), isNull);
+    });
   });
 }

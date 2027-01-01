@@ -10,6 +10,15 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
   void _onUserCardsDataRefresh() {
     if (!mounted) return;
     if (_controller.currentUser == null) return;
+    if (_userCardsDataRefreshNotifier.isDueOnly) {
+      if (widget.isCurrentTab && _canRefreshHub) {
+        unawaited(_refreshDueCounts(cardsFellDue: true));
+      } else {
+        // The hub does it once it is shown, or its lesson is over.
+        unawaited(_controller.markCardsDue());
+      }
+      return;
+    }
     // The packs wait for the next moment. Only a hub in view loads its counts again; another
     // one does when it is shown, and a lesson when it ends.
     unawaited(_controller.markCardsChanged());
@@ -18,15 +27,31 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     unawaited(_controller.loadAccessibleCardCount());
   }
 
-  /// Connected again: the waiting lessons go first, then the hub loads what it missed.
+  /// The hub is loaded and at rest: no lesson, no language switch, not starting up.
+  bool get _canRefreshHub =>
+      _hasPerformedInitialLoad &&
+      _controller.currentUser != null &&
+      !_controller.isLessonActive &&
+      !_isLanguageSwitchInProgress &&
+      !_learnHubLessonActionsPending &&
+      !_isInitializingController;
+
+  /// Connected again: the waiting lessons go first, then the hub loads what it missed. During a
+  /// lesson only the packs are topped up; its end loads the rest.
   void _onConnectivityChanged() {
     final isOnline = _connectivityProviderRef.isOnline;
     final isRestored = isOnline && !_wasOnline;
     _wasOnline = isOnline;
     if (!isRestored) return;
+    _controller.clearLoadError();
+    if (_learningScriptOptions.isEmpty) unawaited(_loadLearningScriptsForFilter());
     unawaited(_controller.sendSavedLessons(() {
-      if (!mounted || !_hasPerformedInitialLoad || _controller.currentUser == null) return;
-      unawaited(_handleRefresh());
+      if (!mounted) return;
+      if (_canRefreshHub) {
+        unawaited(_handleRefresh());
+      } else if (_controller.isLessonActive) {
+        unawaited(_controller.topUpPacks());
+      }
     }));
   }
 
@@ -38,6 +63,8 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     if (_lessonStartSnapshotOverride != null && mounted) {
       _mutateState(() => _lessonStartSnapshotOverride = null);
     }
+    await _learnUnknownFilters();
+    if (!mounted) return;
     await Future.wait([
       _loadLeitnerDistribution(),
       _controller.loadAccessibleCardCount(),
@@ -47,6 +74,8 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
 
   /// [cardsFellDue]: also a fresh Review pack is out of date.
   Future<void> _refreshDueCounts({bool cardsFellDue = false}) async {
+    await _learnUnknownFilters();
+    if (!mounted) return;
     await _loadLeitnerDistribution();
     if (!mounted) return;
     if (LessonCountsSummary.dueCount(_leitnerDistribution) > 0) {

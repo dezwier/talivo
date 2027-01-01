@@ -225,18 +225,19 @@ class FilterSheetResourceCache {
     _lastLearnTopicsRefreshCompleted[userId] = DateTime.now();
   }
 
-  /// The scripts of a language: from memory, the disk or the API. When the request fails,
-  /// the kept ones of any age.
-  Future<List<Map<String, dynamic>>> loadLanguageScripts(String languageCode) async {
+  /// The scripts of a language: from memory, the disk or the API. When the request fails, or
+  /// without one (not [online]), the kept ones of any age; none kept: no rows, which are not kept.
+  Future<List<Map<String, dynamic>>> loadLanguageScripts(String languageCode, {bool online = true}) async {
     final peeked = peekLanguageScripts(languageCode);
-    if (peeked != null) return peeked;
+    if (peeked != null && peeked.isNotEmpty) return peeked;
     var rows = await readLanguageScriptsFromDisk(languageCode);
-    if (rows == null) {
+    if (rows == null || rows.isEmpty) {
       // Answers no rows when the request fails.
-      rows = await LearnService.getLanguageScripts(languageCode: languageCode);
+      rows = online
+          ? await LearnService.getLanguageScripts(languageCode: languageCode)
+          : const <Map<String, dynamic>>[];
       if (rows.isEmpty) {
-        final kept = await readLanguageScriptsFromDisk(languageCode, ttl: null);
-        if (kept != null && kept.isNotEmpty) return kept;
+        return await readLanguageScriptsFromDisk(languageCode, ttl: null) ?? rows;
       }
     }
     putLanguageScripts(languageCode, rows);

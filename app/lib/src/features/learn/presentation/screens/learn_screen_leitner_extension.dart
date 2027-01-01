@@ -11,6 +11,7 @@ extension _LearnScreenStateLeitner on LearnScreenState {
   }
 
   Future<void> _loadLeitnerDistributionBody() async {
+    if (!mounted) return;
     final user = _controller.currentUser;
     final learningLanguage = _controller.learningLanguage;
 
@@ -26,24 +27,54 @@ extension _LearnScreenStateLeitner on LearnScreenState {
     }
 
     // Keeps the loading state: the load once the filters are in shows the bins.
-    if (!_controller.filtersReady) {
+    if (!_controller.filtersReady && !_controller.filtersUnknown) {
       _leitnerWaitsForFilters = true;
       return;
     }
 
-    // Store user ID to verify it hasn't changed during async call
     final userId = user.id;
-    // Store old distribution to show while loading
-    final oldDistribution = _leitnerDistribution;
-
-    // Only show loading spinner if we don't have old content to show
-    if (oldDistribution == null && mounted) {
-      _mutateState(() {
-        _isLoadingLeitner = true;
-      });
+    final name = 'leitner_${_controller.kind.name}_${user.langNative}_$learningLanguage';
+    final old = _leitnerDistribution;
+    if (old == null) {
+      if (_connectivityProviderRef.isOnline) {
+        _mutateState(() => _isLoadingLeitner = true);
+      } else {
+        _showLeitner(await _keptLeitner(name, userId), userId: userId);
+      }
     }
 
+    final loaded = _controller.filtersReady ? await _requestLeitner(userId, learningLanguage, name) : null;
+    _showLeitner(loaded ?? await _keptLeitner(name, userId) ?? old, userId: userId);
+  }
+
+  /// Puts [distribution] on the hub, unless the user it is for left meanwhile.
+  void _showLeitner(LeitnerDistribution? distribution, {required int userId}) {
+    if (!mounted) return;
+    final isCurrent = _controller.currentUser?.id == userId;
+    _mutateState(() {
+      _leitnerDistribution = isCurrent ? distribution : null;
+      _leitnerLoadFailed = isCurrent && distribution == null;
+      _isLoadingLeitner = false;
+    });
+    _maybeSignalInitialPageReady();
+  }
+
+  /// The bins last loaded for this kind and language pair.
+  Future<LeitnerDistribution?> _keptLeitner(String name, int userId) async {
+    final raw = await ApiResponseCache.instance.get(name, userId);
+    if (raw == null) return null;
     try {
+      return LeitnerDistribution.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The bins for the filters in use, kept under [name] (not those of a search); null when they
+  /// cannot be loaded.
+  Future<LeitnerDistribution?> _requestLeitner(int userId, String learningLanguage, String name) async {
+    try {
+      final search = _controller.searchQuery.trim();
       // Convert LearnController filters to StatisticsService format.
       // Pass bin and learning-status filters so chart and counts reflect current filter.
       final visibleTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
@@ -66,58 +97,21 @@ extension _LearnScreenStateLeitner on LearnScreenState {
         hasImages: _controller.getEffectiveHasImages(),
         hasAudio: _controller.getEffectiveHasAudio(),
         isComplete: _controller.getEffectiveIsComplete(),
-        search: _controller.searchQuery.trim().isNotEmpty
-            ? _controller.searchQuery.trim()
-            : null,
+        search: search.isEmpty ? null : search,
         leitnerBins: _controller.getEffectiveLeitnerBinsForUser(),
         cardKinds: _controller.getEffectiveCardKinds(),
         wordTypes: _controller.getEffectiveWordTypes(),
         learningScriptCodes: _controller.getEffectiveLearningScriptCodes(),
       );
-
-      if (mounted) {
-        final currentUser = _controller.currentUser;
-        if (currentUser == null || currentUser.id != userId) {
-          _mutateState(() {
-            _leitnerDistribution = null;
-            _isLoadingLeitner = false;
-          });
-          _maybeSignalInitialPageReady();
-          return;
-        }
-        if (result['success'] == true) {
-          final completeLeitnerDistribution =
-              (result['data'] as LeitnerDistribution).withAllBins();
-          _mutateState(() {
-            _leitnerDistribution = completeLeitnerDistribution;
-            _isLoadingLeitner = false;
-          });
-          _maybeSignalInitialPageReady();
-        } else {
-          _mutateState(() {
-            if (oldDistribution == null) _leitnerDistribution = null;
-            _isLoadingLeitner = false;
-          });
-          _maybeSignalInitialPageReady();
-        }
+      if (result['success'] != true) return null;
+      final loaded = (result['data'] as LeitnerDistribution).withAllBins();
+      // Not after a sign-out, which emptied this user's cache.
+      if (search.isEmpty && mounted && _controller.currentUser?.id == userId) {
+        await ApiResponseCache.instance.set(name, userId, loaded.toJson());
       }
-    } catch (e) {
-      if (mounted) {
-        final currentUser = _controller.currentUser;
-        if (currentUser == null || currentUser.id != userId) {
-          _mutateState(() {
-            _leitnerDistribution = null;
-            _isLoadingLeitner = false;
-          });
-          _maybeSignalInitialPageReady();
-        } else {
-          _mutateState(() {
-            if (oldDistribution == null) _leitnerDistribution = null;
-            _isLoadingLeitner = false;
-          });
-          _maybeSignalInitialPageReady();
-        }
-      }
+      return loaded;
+    } catch (_) {
+      return null;
     }
   }
 }

@@ -81,11 +81,15 @@ extension LearnControllerPacks on LearnController {
   /// [pack] is what [_packOf] answers from now on.
   void _setPack(LessonPack pack) => _isSearching ? _searchPack = pack : _keepPack(pack);
 
-  /// The [cardMode] pack, when it was fetched for the filters in use.
+  /// The [cardMode] pack, when it was fetched for the filters in use (or [filtersUnknown]).
   LessonPack? _packInUse(String cardMode) {
     final pack = _packOf(cardMode);
-    return pack?.scope == _packScope() ? pack : null;
+    return filtersUnknown || pack?.scope == _packScope() ? pack : null;
   }
+
+  /// How many cards the lessons of the [cardMode] pack have: 0 when no lesson can start from it.
+  int keptCards(String cardMode) =>
+      _packInUse(cardMode)?.lessons.fold<int>(0, (sum, lesson) => sum + lesson.concepts.length) ?? 0;
 
   /// Puts the next lesson of [pack] on the hub (none left: its counts only). True when there is
   /// something to start. A pack whose exercises cannot be read is dropped: no pack.
@@ -205,8 +209,9 @@ extension LearnControllerPacks on LearnController {
     }
   }
 
-  /// Fetches the packs of [cardModes] that need it ([force]: all of them), one after another: a
-  /// burst of lessons to make would hold up the API. Nothing while a lesson waits to be sent,
+  /// Fetches the packs of [cardModes] that need it ([force]: all of them, and one that cannot be
+  /// fetched now is out of date until it is), one after another: a burst of lessons to make would
+  /// hold up the API. Nothing while a lesson waits to be sent,
   /// before the filters are in ([filtersReady]), or during a search: the kept packs are not for
   /// it. The Review pack then shows on the hub.
   Future<void> topUpPacks({
@@ -224,8 +229,9 @@ extension LearnControllerPacks on LearnController {
       final place = _packPlace();
       if (place == null || _disposed || !filtersReady || _isSearching) return;
       final scope = _packScope();
+      if (force) _markOutdated(cardMode);
       final pack = _packs[cardMode];
-      final needed = force || pack == null || pack.needsTopUp(scope: scope, now: DateTime.now());
+      final needed = pack == null || pack.needsTopUp(scope: scope, now: DateTime.now());
       if (sent && needed && !_isOnScreen(cardMode)) {
         await _fetchPack(place, scope, cardMode);
       }
@@ -239,9 +245,19 @@ extension LearnControllerPacks on LearnController {
   Future<void> markCardsChanged() async {
     _accessibleCardCount = null;
     await loadPacks();
-    for (final cardMode in const ['new', 'practice']) {
-      if (_packs[cardMode] case final pack?) _keepPack(pack.outdated());
-    }
+    const ['new', 'practice'].forEach(_markOutdated);
+  }
+
+  /// Cards fell due: the next top-up replaces the Review pack.
+  Future<void> markCardsDue() async {
+    await loadPacks();
+    _markOutdated('learned');
+  }
+
+  /// Also one that is already: a fetch that runs now may have missed why, and then leaves it alone.
+  void _markOutdated(String cardMode) {
+    final pack = _packs[cardMode];
+    if (pack != null) _keepPack(pack.outdated());
   }
 
   /// A lesson of [cardMode], or its report, is on screen.

@@ -877,6 +877,8 @@
   "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",
   "offlineReconnectAndRetry": "Prisijunkite ir bandykite dar kartą.",
   "offlinePlaceholderTitle": "Nėra ryšio",
+  "offlineNote": "Neprisijungta",
+  "needsConnection": "Reikia ryšio",
   "forceUpdateTitle": "Būtina atnaujinti",
   "forceUpdateBody": "Ši Talivo versija nebepalaikoma. Atnaujinkite, kad tęstumėte.",
   "forceUpdateCta": "Atnaujinti",

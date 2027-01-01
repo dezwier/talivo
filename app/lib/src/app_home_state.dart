@@ -370,7 +370,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       final target = appHomePushTarget('cards_due', payload)!;
       _openTab(target.tab, mode: target.mode);
       Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-          .request();
+          .requestDue();
       return;
     }
     if (type == HeavyTaskType.trophyAwarded) {

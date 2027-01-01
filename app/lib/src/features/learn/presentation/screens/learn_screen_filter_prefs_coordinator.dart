@@ -86,6 +86,8 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
   Future<void> _clampLearningScriptCodesAfterScriptsLoaded() async {
     final key = _prefsSessionKey();
     if (key == null || _topicFilterPrefsAppliedKey != key) return;
+    // Not loaded, and none kept: that says nothing about the chosen script.
+    if (_learningScriptOptions.isEmpty) return;
     if (_learningScriptOptions.length < 2) {
       final cur = _controller.selectedLearningScriptCodes;
       if (cur.isNotEmpty) {

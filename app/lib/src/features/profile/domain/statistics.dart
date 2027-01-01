@@ -301,7 +301,7 @@ class LeitnerDistribution {
       'distribution': distribution.map((data) => data.toJson()).toList(),
       'new_concepts_count': newConceptsCount,
       if (firstNextReviewAt != null)
-        'first_next_review_at': firstNextReviewAt!.toIso8601String(),
+        'first_next_review_at': firstNextReviewAt!.toUtc().toIso8601String(),
       'graduation_bin': graduationBin,
       'review_intervals_hours': reviewIntervalsHours,
       'review_interval_bin_8_plus_hours': reviewIntervalBin8PlusHours,

@@ -877,6 +877,8 @@
   "offlineReconnectToContinue": "Stell die Verbindung wieder her, um fortzufahren.",
   "offlineReconnectAndRetry": "Stell die Verbindung wieder her und versuch es noch einmal.",
   "offlinePlaceholderTitle": "Keine Verbindung",
+  "offlineNote": "Offline",
+  "needsConnection": "Verbindung erforderlich",
   "forceUpdateTitle": "Update erforderlich",
   "forceUpdateBody": "Diese Version von Talivo wird nicht mehr unterstützt. Bitte aktualisiere die App, um fortzufahren.",
   "forceUpdateCta": "Aktualisieren",

@@ -47,7 +47,13 @@ class LearnHubSessionCards extends StatelessWidget {
     this.learnSubtitle,
     this.practiceSubtitle,
     this.unlock,
+    this.kept,
   });
+
+  /// Without a connection: how many cards are kept on the device for each lesson. A lesson starts
+  /// when it has any, whatever the counts say; one without says it needs a connection. Null when
+  /// connected.
+  final ({int review, int learn, int practice})? kept;
 
   /// In place of New once no new card is left: the free pack finished, and Premium for the next.
   final ({String title, String subtitle, String action, VoidCallback onPressed})? unlock;
@@ -93,30 +99,40 @@ class LearnHubSessionCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isStarting = startingScenario != null;
+    final kept = this.kept;
+    // The counts may be older than what is kept, or missing.
+    final dueCount = kept != null && this.dueCount <= 0 ? kept.review : this.dueCount;
+    final newAvailableCount =
+        kept != null && this.newAvailableCount <= 0 ? kept.learn : this.newAvailableCount;
+    bool canStartWith(int count, int? keptCount) =>
+        canStart && !isStarting && (kept == null ? countsRefreshing || count > 0 : (keptCount ?? 0) > 0);
     final lessonSize =
         newLessonSize ?? LessonScenarioRegistry.newCards.cardsToLearn;
     final newSessionCount = newAvailableCount <= 0
         ? lessonSize
         : math.min(lessonSize, newAvailableCount);
     final reviewIsPrimary = dueCount > 0;
-    final reviewSubtitle = dueCount > 0
+    final reviewSubtitle = kept?.review == 0
+        ? l10n.needsConnection
+        : dueCount > 0
         ? '${l10n.learnHubReviewDueToday} · ${l10n.learnHubReviewAboutMinutes(estimateMinutes(dueCount))}'
         : (firstNextReviewAt != null
             ? LessonCountsSummary.formatFirstNextReview(firstNextReviewAt)
             : l10n.learnHubNothingDue);
     // A disabled New (the Course says why in its subtitle) has no count to promise.
-    final unlock = newAvailableCount <= 0 && !countsRefreshing ? this.unlock : null;
+    final unlock =
+        kept == null && newAvailableCount <= 0 && !countsRefreshing ? this.unlock : null;
     final learnTitle = unlock != null
         ? unlock.title
         : this.learnSubtitle != null && newAvailableCount <= 0
         ? l10n.learnStartNewCards
         : l10n.learnHubLearnNewTitle(newSessionCount);
-    final learnSubtitle = unlock?.subtitle ?? this.learnSubtitle ??
-        l10n.learnHubLearnNewAvailable(newAvailableCount);
-    final reviewCanStart =
-        canStart && !isStarting && (countsRefreshing || dueCount > 0);
-    final learnCanStart =
-        canStart && !isStarting && (countsRefreshing || newAvailableCount > 0);
+    final learnSubtitle = kept?.learn == 0
+        ? l10n.needsConnection
+        : unlock?.subtitle ?? this.learnSubtitle ??
+            l10n.learnHubLearnNewAvailable(newAvailableCount);
+    final reviewCanStart = canStartWith(dueCount, kept?.review);
+    final learnCanStart = canStartWith(newAvailableCount, kept?.learn);
 
     final main = reviewIsPrimary
         ? _MainLessonCopy(
@@ -168,16 +184,14 @@ class LearnHubSessionCards extends StatelessWidget {
       icon: Icons.shuffle_rounded,
       tint: LearnHubActionButton.practiceTint,
       title: l10n.learnStartPracticeLearnedCards,
-      subtitle: practiceSubtitle ?? l10n.learnHubPracticeChooseAny,
+      subtitle: kept?.practice == 0
+          ? l10n.needsConnection
+          : practiceSubtitle ?? l10n.learnHubPracticeChooseAny,
       isStarting: startingScenario == LessonScenario.practiceCards,
-      onPressed: canStart &&
-              !isStarting &&
-              (countsRefreshing || practiceEligibleCount > 0)
-          ? onPractice
-          : null,
+      onPressed: canStartWith(practiceEligibleCount, kept?.practice) ? onPractice : null,
     );
     // A learner who has started keeps the band, also while their counts reload.
-    final showBand = started || reviewIsPrimary;
+    final showBand = started || reviewIsPrimary || (kept?.practice ?? 0) > 0;
     final mainEnabled = main.onPressed != null && !main.isStarting;
 
     return CourseHubLandscapeCard(

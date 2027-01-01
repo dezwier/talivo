@@ -300,6 +300,8 @@
   "offlineReconnectToContinue": "Volta a ligar-te para continuar.",
   "offlineReconnectAndRetry": "Volta a ligar-te e tenta novamente.",
   "offlinePlaceholderTitle": "Sem ligação",
+  "offlineNote": "Sem ligação",
+  "needsConnection": "Requer ligação",
   "forceUpdateBody": "Esta versão do Talivo já não é suportada. Atualiza para continuar.",
   "exportTooManyCards": "Os teus filtros incluem {count} cartões. São exportados os primeiros {max}.",
   "exportsEmpty": "Ainda não há exportações. Exporta cartões do teu dicionário para os imprimires.",

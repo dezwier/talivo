@@ -88,6 +88,10 @@ class FilterSheet extends StatefulWidget {
   /// When true, omit the topics section (Cards hub uses deck boxes instead).
   final bool hideTopicsSection;
 
+  /// No connection to apply filters with: they are off, say so, and closing applies nothing. The
+  /// search is not one of them: it can be cleared, which brings the kept lessons back.
+  final bool needsConnection;
+
   const FilterSheet({
     super.key,
     required this.filterState,
@@ -111,6 +115,7 @@ class FilterSheet extends StatefulWidget {
     this.topicActionsDelegate,
     this.onOpenCardsWithoutTopic,
     this.hideTopicsSection = false,
+    this.needsConnection = false,
   });
 
   @override
@@ -275,6 +280,7 @@ class _FilterSheetState extends State<FilterSheet> {
   void _mutateFilterState(VoidCallback fn) => setState(fn);
 
   void _applyPendingChanges() {
+    if (widget.needsConnection) return;
     // Apply all pending filter changes via callback
     widget.onApplyFilters(
       topicIds: _pendingTopicIds ?? widget.filterState.selectedTopicIds,
@@ -381,15 +387,37 @@ class _FilterSheetState extends State<FilterSheet> {
                     _buildSearchSection(),
                     const Divider(height: 1),
                   ],
-                  if (widget.trailingContent case final trailing?) ...[
-                    const Divider(height: 1),
-                    trailing,
-                  ],
-                  // The topic decks come last, under every other filter.
-                  if (!widget.hideTopicsSection) ...[
-                    const Divider(height: 1),
-                    _buildTopicsFilter(),
-                  ],
+                  if (widget.needsConnection)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        AppLocalizations.of(context)!.needsConnection,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ),
+                  // Always there, so the filters keep their state when the connection changes.
+                  IgnorePointer(
+                    ignoring: widget.needsConnection,
+                    child: Opacity(
+                      opacity: widget.needsConnection ? 0.45 : 1,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (widget.trailingContent case final trailing?) ...[
+                            const Divider(height: 1),
+                            trailing,
+                          ],
+                          // The topic decks come last, under every other filter.
+                          if (!widget.hideTopicsSection) ...[
+                            const Divider(height: 1),
+                            _buildTopicsFilter(),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                   SizedBox(height: scrollBottomPad),
                 ],
               ),

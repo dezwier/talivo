@@ -63,7 +63,7 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
         _openTab(target.tab, mode: target.mode);
         if (type == 'cards_due') {
           Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-              .request();
+              .requestDue();
         }
       } else if (appHomePushTrophyId(type, data) case final trophyId?) {
         // Like the bell: the trophy's drawer.

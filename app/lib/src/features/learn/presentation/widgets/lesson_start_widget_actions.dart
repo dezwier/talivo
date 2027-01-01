@@ -6,9 +6,9 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     required List<Widget> banners,
   }) {
     final l10n = AppLocalizations.of(context)!;
-    final showFilter = widget.isOnline && widget.onFilterPressed != null;
+    final showFilter = widget.onFilterPressed != null;
     final body = LearnHubLayout(
-      header: widget.header,
+      header: _header(),
       sessionCards: _buildSessionCards(),
       chart: leitnerChart,
       chartKey: _tutorialLeitnerKey,
@@ -43,8 +43,16 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     final totalOwned = newCardsCount + learningCount + graduatedCount;
     final masteredFraction =
         totalOwned <= 0 ? 0.0 : graduatedCount / totalOwned;
-    final canStartAnyScenario =
-        widget.onGenerateAndStartLesson != null && widget.isOnline;
+    final canStartAnyScenario = widget.onGenerateAndStartLesson != null;
+    int keptFor(LessonScenario scenario) =>
+        widget.keptCards?.call(LessonScenarioRegistry.configFor(scenario).startCardMode) ?? 0;
+    final kept = widget.isOnline
+        ? null
+        : (
+            review: keptFor(LessonScenario.reviewCards),
+            learn: keptFor(LessonScenario.newCards),
+            practice: keptFor(LessonScenario.practiceCards),
+          );
 
     Future<void> start(LessonScenario scenario) {
       final config = LessonScenarioRegistry.configFor(scenario);
@@ -71,6 +79,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
           started: learningCount + graduatedCount > 0,
           firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
           canStart: canStartAnyScenario,
+          kept: kept,
           startingScenario: _startingScenario,
           countsRefreshing: widget.sessionStatsRefreshing,
           reviewTutorialKey: _tutorialDueKey,

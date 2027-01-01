@@ -601,6 +601,18 @@ void main() {
     });
   });
 
+  test('without a connection the card total is the one last loaded', () async {
+    mockApi.dictionaryItems = [for (var id = 1; id <= 3; id++) {'concept_id': id}];
+    await controller.loadAccessibleCardCount();
+    expect(controller.accessibleCardCount, 3);
+
+    mockApi.offline = true;
+    addTearDown(mockApi.reset);
+    final restarted = newController();
+    await restarted.loadAccessibleCardCount();
+    expect(restarted.accessibleCardCount, 3);
+  });
+
   test('clearDisplayedStateForLanguageSwitch clears the hub', () {
     seed('learned', due: 5);
     expect(canStart(controller, 'learned'), isTrue);

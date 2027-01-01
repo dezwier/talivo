@@ -216,8 +216,10 @@ extension _LearnScreenStateListeners on LearnScreenState {
       }
       return;
     }
-    final scripts =
-        await LearnService.getLanguageScripts(languageCode: learningLanguage);
+    final scripts = await FilterSheetResourceCache.instance.loadLanguageScripts(
+      learningLanguage,
+      online: _connectivityProviderRef.isOnline,
+    );
     if (!mounted) return;
     _mutateState(() {
       _learningScriptOptions = scripts;

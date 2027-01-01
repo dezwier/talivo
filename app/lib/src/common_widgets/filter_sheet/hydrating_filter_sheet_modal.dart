@@ -10,10 +10,12 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_c
 import 'package:archipelago/src/common_widgets/filter_sheet_header_count.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 
 /// Opens the filter sheet immediately, then hydrates topic counts in the modal.
+/// With [applyNeedsConnection] the filters are off while there is no connection.
 /// When [listenToTopicsProvider] changes the sheet lists [currentTopics] (its decks of one kind).
 void showHydratingFilterSheet({
   required BuildContext context,
@@ -43,6 +45,7 @@ void showHydratingFilterSheet({
   ) loadTopicCounts,
   FilterSheetAnchor sheetAnchor = FilterSheetAnchor.bottom,
   bool hideTopicsSection = false,
+  bool applyNeedsConnection = false,
 }) {
   Widget buildHost() => _HydratingFilterSheetHost(
         filterState: filterState,
@@ -67,6 +70,7 @@ void showHydratingFilterSheet({
         loadTopicCounts: loadTopicCounts,
         sheetAnchor: sheetAnchor,
         hideTopicsSection: hideTopicsSection,
+        applyNeedsConnection: applyNeedsConnection,
       );
 
   if (sheetAnchor == FilterSheetAnchor.top) {
@@ -133,6 +137,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     required this.loadTopicCounts,
     this.sheetAnchor = FilterSheetAnchor.bottom,
     this.hideTopicsSection = false,
+    this.applyNeedsConnection = false,
   });
 
   final FilterState filterState;
@@ -161,6 +166,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
   ) loadTopicCounts;
   final FilterSheetAnchor sheetAnchor;
   final bool hideTopicsSection;
+  final bool applyNeedsConnection;
 
   @override
   State<_HydratingFilterSheetHost> createState() =>
@@ -305,6 +311,8 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
 
   @override
   Widget build(BuildContext context) {
+    final needsConnection =
+        widget.applyNeedsConnection && !context.watch<ConnectivityProvider>().isOnline;
     if (widget.sheetAnchor == FilterSheetAnchor.top) {
       return FilterSheet(
         filterState: widget.filterState,
@@ -329,6 +337,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         topicActionsDelegate: widget.topicActionsDelegate,
         onOpenCardsWithoutTopic: widget.onOpenCardsWithoutTopic,
         hideTopicsSection: widget.hideTopicsSection,
+        needsConnection: needsConnection,
       );
     }
     return DraggableSheetWrapper(
@@ -355,6 +364,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         topicActionsDelegate: widget.topicActionsDelegate,
         onOpenCardsWithoutTopic: widget.onOpenCardsWithoutTopic,
         hideTopicsSection: widget.hideTopicsSection,
+        needsConnection: needsConnection,
       ),
     );
   }

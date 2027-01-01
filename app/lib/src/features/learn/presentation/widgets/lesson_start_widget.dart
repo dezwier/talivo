@@ -12,7 +12,6 @@ import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
-import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
@@ -58,6 +57,10 @@ class LessonStartWidget extends StatefulWidget {
   final int? intervalStartHours;
   final bool isOnline;
 
+  /// How many cards the lessons kept on the device for a card mode have: without a connection
+  /// only those start. Null: nothing is kept.
+  final int Function(String cardMode)? keptCards;
+
   /// Shown above the hub, full width (the Learn tab's greeting).
   final Widget? header;
 
@@ -89,6 +92,7 @@ class LessonStartWidget extends StatefulWidget {
     this.isLoadingLeitner = false,
     this.intervalStartHours,
     this.isOnline = true,
+    this.keptCards,
     this.header,
   });
 
@@ -157,7 +161,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   TutorialStepConfig _buildTutorialSteps() {
     final l10n = AppLocalizations.of(context)!;
-    final includeFilter = widget.isOnline && widget.onFilterPressed != null;
+    final includeFilter = widget.onFilterPressed != null;
     // A new learner's today card is Learn New alone: no Review or Practice to point at.
     bool shown(GlobalKey key) => key.currentContext != null;
     final steps = [
@@ -238,6 +242,27 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     super.dispose();
   }
 
+  /// The greeting, with a note under it while there is no connection.
+  Widget? _header() {
+    if (widget.isOnline) return widget.header;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.header != null) widget.header!,
+        _hubRow(
+          Text(
+            AppLocalizations.of(context)!.offlineNote,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            ),
+          ),
+          top: 8,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -252,18 +277,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
           ),
           top: 16,
         ),
-      if (!widget.isOnline)
-        _hubRow(
-          OfflineInlineHint(message: l10n.offlineReconnectToContinue),
-          top: 12,
-        ),
       const SizedBox(height: LearnHubLayout.bottomGap),
     ];
     if (widget.isLoadingLeitner && widget.leitnerDistribution == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.header != null) widget.header!,
+          if (_header() case final header?) header,
           _hubRow(const LearnHubLoadingPlaceholder(), top: 16),
           ...banners,
         ],

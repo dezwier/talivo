@@ -3,11 +3,13 @@ part of 'learn_screen.dart';
 extension _LearnScreenFilterSheet on LearnScreenState {
   Future<void> _showLearnFilterSheet() async {
     final learn = _controller;
-    await learn.refreshTotalConceptsWithoutTopic();
+    final isOnline = _connectivityProviderRef.isOnline;
+    if (isOnline) await learn.refreshTotalConceptsWithoutTopic();
     if (!mounted) return;
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final userId = learn.currentUser?.id;
-    if (userId != null &&
+    if (isOnline &&
+        userId != null &&
         (_topics.isEmpty ||
             FilterSheetResourceCache.instance
                 .shouldBackgroundRefreshTopicsForLearn(userId))) {
@@ -139,7 +141,8 @@ extension _LearnScreenFilterSheet on LearnScreenState {
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
           wordTypes: wordTypes,
-          learningScriptCodes: learningLang.isEmpty ? null : scriptsForState,
+          // No scripts known (they could not be loaded): the chosen one stays.
+          learningScriptCodes: learningLang.isEmpty || allCodes.isEmpty ? null : scriptsForState,
         );
         await _afterShellSharedFilterApplyLearn();
         await persistPrefs();
@@ -271,6 +274,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
         );
       },
       loadTopicCounts: loadTopicCounts,
+      applyNeedsConnection: true,
     );
   }
 }

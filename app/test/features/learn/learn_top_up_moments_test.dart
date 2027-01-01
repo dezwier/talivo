@@ -212,4 +212,56 @@ void main() {
     expect(asked, ['new', 'practice']);
     await close(tester);
   });
+
+  testWidgets('cards fell due during a Review lesson: its end fetches the Review pack', (tester) async {
+    api.bins = {
+      'distribution': [
+        {'bin': 1, 'count': 3, 'count_due': 1, 'count_not_due': 2},
+      ],
+      'first_next_review_at': DateTime.now().add(const Duration(seconds: 20)).toUtc().toIso8601String(),
+    };
+    await open(tester);
+    api.bins = {...api.bins}..remove('first_next_review_at');
+    final starting =
+        tester.widget<LessonStartWidget>(find.byType(LessonStartWidget)).onGenerateAndStartLesson!('learned');
+    await pumpHubFrames(tester);
+    await starting;
+    await tester.pump(const Duration(seconds: 22));
+    await pumpHubFrames(tester);
+    expect(asked, isEmpty);
+
+    tester.widget<LearnLessonView>(find.byType(LearnLessonView)).onFinish();
+    await pumpHubFrames(tester);
+    tester.widget<LessonReportCardWidget>(find.byType(LessonReportCardWidget)).onDone();
+    await pumpHubFrames(tester);
+    expect(asked, ['learned']);
+    await close(tester);
+  });
+
+  testWidgets('a tapped "cards due" notification: the Review pack is fetched, New and Practice stay', (tester) async {
+    api.bins = {
+      'distribution': [
+        {'bin': 1, 'count': 3, 'count_due': 1, 'count_not_due': 2},
+      ],
+    };
+    final harness = await open(tester);
+    harness.userCardsRefresh.requestDue();
+    await pumpHubFrames(tester);
+    expect(asked, ['learned']);
+
+    // On another tab the hub does it once it shows.
+    asked.clear();
+    await harness.pump(tester, learn: true);
+    harness.userCardsRefresh.requestDue();
+    await pumpHubFrames(tester);
+    expect(asked, isEmpty);
+    await harness.pump(tester, learn: true, isCurrentTab: true);
+    await pumpHubFrames(tester);
+    expect(asked, ['learned']);
+
+    backInTheApp(tester);
+    await pumpHubFrames(tester);
+    expect(asked, ['learned']);
+    await close(tester);
+  });
 }

@@ -877,6 +877,8 @@
   "offlineReconnectToContinue": "Riconnettiti per continuare.",
   "offlineReconnectAndRetry": "Riconnettiti e riprova.",
   "offlinePlaceholderTitle": "Nessuna connessione",
+  "offlineNote": "Offline",
+  "needsConnection": "Serve una connessione",
   "forceUpdateTitle": "Aggiornamento obbligatorio",
   "forceUpdateBody": "Questa versione di Talivo non è più supportata. Aggiorna per continuare.",
   "forceUpdateCta": "Aggiorna",

@@ -19,6 +19,11 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   // Leitner distribution state
   LeitnerDistribution? _leitnerDistribution;
   bool _isLoadingLeitner = false;
+
+  /// The last load brought nothing and nothing was kept: without a connection, not tried again
+  /// by itself.
+  bool _leitnerLoadFailed = false;
+  Future<void>? _unknownFiltersRetry;
   bool _isInitializingController = false;
   bool _hasPerformedInitialLoad = false;
   bool _hasSignalledSplashReady = false;
@@ -152,13 +157,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   }
 
   void _refreshDueCountsOnForeground({required bool fullRefresh}) {
-    if (!mounted || !_hasPerformedInitialLoad) return;
-    if (_controller.currentUser == null || _controller.isLessonActive) return;
-    if (_isLanguageSwitchInProgress ||
-        _learnHubLessonActionsPending ||
-        _isInitializingController) {
-      return;
-    }
+    if (!mounted || !_canRefreshHub) return;
     // Rebuild immediately so "in Xm" / due titles reflect the current time
     // even before the network round-trip completes.
     _mutateState(() {});
@@ -280,7 +279,8 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         _controller.learningLanguage != null &&
         _controller.learningLanguage!.isNotEmpty &&
         _leitnerDistribution == null &&
-        !_isLoadingLeitner) {
+        !_isLoadingLeitner &&
+        (!_leitnerLoadFailed || _connectivityProviderRef.isOnline)) {
       setState(() => _isLoadingLeitner = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadLeitnerDistribution();
@@ -301,8 +301,13 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           final lessonActionsLocked = _learnHubLessonActionsPending;
           final effectiveIsLoggedOut =
               freezeUi ? (_frozenIsLoggedOut ?? isLoggedOut) : isLoggedOut;
-          final effectiveErrorMessage =
-              freezeUi ? _frozenErrorMessage : _controller.errorMessage;
+          // Without a connection the hub says so itself, and its kept lessons still start.
+          final hideLoadError = !isOnline && !_controller.hasNoLearningLanguageError;
+          final effectiveErrorMessage = freezeUi
+              ? _frozenErrorMessage
+              : hideLoadError
+                  ? null
+                  : _controller.errorMessage;
           final effectiveShowReportCard = freezeUi
               ? (_frozenShowReportCard ?? false)
               : _controller.showReportCard;
@@ -434,6 +439,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             intervalStartHours:
                 _controller.currentUser?.leitnerIntervalStart ?? 23,
             isOnline: isOnline,
+            keptCards: effectiveIsLoggedOut ? null : _controller.keptCards,
           );
 
           final startCardsTab = AppRefreshIndicator(
