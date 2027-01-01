@@ -7,6 +7,8 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_lesson_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
@@ -56,6 +58,9 @@ void main() {
 
   /// How many cards each pack gets.
   late int cards;
+
+  /// The modes the API has no cards for.
+  late Set<String> emptyModes;
   late _Connectivity connectivity;
 
   setUp(() {
@@ -63,11 +68,13 @@ void main() {
     api.reset();
     asked = [];
     cards = 20;
+    emptyModes = {};
     LearnService.post = (path, body) async {
       if (path == '/lessons/generate') {
-        asked.add(body['card_mode'] as String);
+        final mode = body['card_mode'] as String;
+        asked.add(mode);
         return {
-          'concepts': [for (var id = 1; id <= cards; id++) <String, dynamic>{'id': id}],
+          'concepts': [for (var id = 1; id <= (emptyModes.contains(mode) ? 0 : cards); id++) <String, dynamic>{'id': id}],
           'native_language': 'en',
           'total_concepts_count': 20,
           'due_cards_count': 20,
@@ -223,6 +230,35 @@ void main() {
     tester.widget<LessonReportCardWidget>(find.byType(LessonReportCardWidget)).onDone();
     await pumpHubFrames(tester);
     expect(asked, ['learned', 'new', 'practice']);
+    await close(tester);
+  });
+
+  testWidgets('a lesson done online asks for no pack before Done, and then once for each empty one', (tester) async {
+    emptyModes = {'new', 'practice'};
+    final sent = <PendingLesson>[];
+    LessonService.send = (lesson) async => sent.add(lesson);
+    await open(tester);
+    final hub = tester.widget<LessonStartWidget>(find.byType(LessonStartWidget));
+    final starting = hub.onGenerateAndStartLesson!('learned');
+    await pumpHubFrames(tester);
+    await starting;
+    final lesson = tester.widget<LearnLessonView>(find.byType(LearnLessonView));
+    final shown = lesson.controller.exercises.first;
+    lesson.controller.completeExerciseTracking(
+      shown.copyWith(type: ExerciseType.swipeExercise, concept: {
+        ...shown.concept,
+        'learning_lemma': {'id': 51, 'script_id': 1, 'translation': 'gatto', 'language_code': 'it'},
+      }),
+      ExerciseOutcome.succeeded,
+    );
+    lesson.onFinish();
+    await pumpHubFrames(tester);
+    expect(sent, hasLength(1));
+    expect(asked, isEmpty);
+
+    tester.widget<LessonReportCardWidget>(find.byType(LessonReportCardWidget)).onDone();
+    await pumpHubFrames(tester);
+    expect(asked, ['new', 'practice']);
     await close(tester);
   });
 

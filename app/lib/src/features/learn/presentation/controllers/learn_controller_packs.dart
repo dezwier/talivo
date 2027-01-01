@@ -204,13 +204,15 @@ extension LearnControllerPacks on LearnController {
     return false;
   }
 
-  /// [LessonService.mayFetch] for the signed-in user.
+  /// [LessonService.mayFetch] for the signed-in user; a no is remembered ([_topUpHeldBack]).
   Future<bool> _outboxSent() async {
     final user = _authProvider.currentUser;
     if (user == null) return false;
     _outboxChecks++;
     try {
-      return await LessonService.mayFetch(user.id);
+      final sent = await LessonService.mayFetch(user.id);
+      if (!sent && user.id == _authProvider.currentUser?.id) _topUpHeldBack = true;
+      return sent;
     } finally {
       _outboxChecks--;
     }
@@ -220,22 +222,26 @@ extension LearnControllerPacks on LearnController {
   /// fetched now is out of date until it is), one after another: a burst of lessons to make would
   /// hold up the API. Nothing while a lesson waits to be sent,
   /// before the filters are in ([filtersReady]), or during a search: the kept packs are not for
-  /// it. The Review pack then shows on the hub.
+  /// it. The Review pack then shows on the hub. When lessons held back an earlier top-up, the
+  /// modes not looked after here follow.
   Future<void> topUpPacks({
     Iterable<String> cardModes = _cardModes,
     bool force = false,
   }) async {
     final asked = ++_topUpsAsked;
+    final held = {..._cardModes};
+    var sent = false;
     for (final cardMode in cardModes) {
       // A fetch that ran before this was asked may miss what it was asked for: look after it.
       final running = _fetchesInFlight[(_packPlace(), _packScope(), cardMode, null)];
       if (running != null && running.asked < asked) await running.done;
 
-      final sent = await _outboxSent(); // again for each mode: a lesson may have ended meanwhile
+      sent = await _outboxSent(); // again for each mode: a lesson may have ended meanwhile
       await loadPacks();
       final place = _packPlace();
       if (place == null || _disposed || !filtersReady || _isSearching) return;
       final scope = _packScope();
+      if (sent) held.remove(cardMode);
       if (force) _markOutdated(cardMode);
       final pack = _packs[cardMode];
       final needed = pack == null || pack.needsTopUp(scope: scope, now: DateTime.now());
@@ -244,6 +250,9 @@ extension LearnControllerPacks on LearnController {
       }
       if (cardMode == 'learned') await _showReviewOnHub();
     }
+    if (!_topUpHeldBack || !sent) return; // none, or it still is
+    _topUpHeldBack = false;
+    if (held.isNotEmpty) await topUpPacks(cardModes: held);
   }
 
   /// The user made, changed or deleted cards: the next top-up replaces the packs, which

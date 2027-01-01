@@ -61,6 +61,9 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   /// The checks of the outbox before a pack fetch that run now ([LearnControllerPacks]).
   int _outboxChecks = 0;
+
+  /// A pack was not fetched because a lesson waited to be sent: [_onLessonsSent] makes up for it.
+  bool _topUpHeldBack = false;
   final _sentCount = LessonService.sentCount;
 
   /// The topics and saved filters of this user and language are in: LearnScreen sets it. Before
@@ -127,6 +130,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     if (userChanged) {
       _initializedUserId = null;
       _accessibleCardCount = null;
+      _topUpHeldBack = false;
       clearDisplayedStateForLanguageSwitch();
       if (previousUserKey == null) resetFiltersToDefault();
       unawaited(sendSavedLessons());
@@ -315,16 +319,18 @@ class LearnController extends ChangeNotifier implements FilterState {
   Future<void> _syncLessonToBackend() => _results.record();
 
   /// Sends lessons the API does not have yet (started, resumed, signed in, connected again),
-  /// then [then]. The packs are topped up when it took any ([_onLessonsSent]).
+  /// then [then].
   Future<void> sendSavedLessons([VoidCallback? then]) async {
     await _results.sendSaved();
     then?.call();
   }
 
-  /// The API took lessons, whoever sent them: the packs are topped up, unless a fetch of packs
-  /// sent them on its way.
+  /// The API took lessons, whoever sent them: a top-up they held back runs now. One that is at its
+  /// check of the outbox goes on by itself.
   void _onLessonsSent() {
-    if (_outboxChecks == 0) unawaited(topUpPacks());
+    if (!_topUpHeldBack || _outboxChecks > 0) return;
+    _topUpHeldBack = false;
+    unawaited(topUpPacks());
   }
 
   Future<void> dismissLesson({bool saveProgress = false}) async {

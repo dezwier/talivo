@@ -271,32 +271,98 @@ void main() {
     expect(generates(), hasLength(1));
   });
 
-  test('lessons the API took are followed by a top-up, once the filters are ready', () async {
-    controller.filtersReady = false;
-    await LessonOutboxStore.put(pendingLesson(userId: 7));
-    await controller.sendSavedLessons();
-    await pumpEventQueue();
-    expect(requests, isEmpty);
+  group('lessons the API took', () {
+    /// A lesson waits that the API does not take, and a top-up of [cardModes] finds it there.
+    Future<void> holdBack({Iterable<String> cardModes = const ['learned', 'new', 'practice']}) async {
+      LessonService.send = (_) async => throw NetworkException('offline');
+      await LessonOutboxStore.put(pendingLesson(userId: 7));
+      await controller.topUpPacks(cardModes: cardModes);
+      expect(requests, isEmpty);
+      LessonService.send = (_) async {};
+    }
 
-    controller.filtersReady = true;
-    await controller.sendSavedLessons(); // none left
-    await pumpEventQueue();
-    expect(requests, isEmpty);
+    /// The API has no cards: a pack without a lesson always needs a top-up.
+    void noCards() => LearnService.post = (path, body) async {
+          requests.add(path);
+          return {'concepts': <Map<String, dynamic>>[], 'native_language': 'en', 'due_cards_count': 0};
+        };
 
-    await LessonOutboxStore.put(pendingLesson(userId: 7));
-    await controller.sendSavedLessons();
-    await pumpEventQueue();
-    expect(generates(), hasLength(3));
-  });
+    test('are followed by no top-up when none was held back, whoever sent them, and told once', () async {
+      noCards();
+      var told = 0;
+      completions.addListener(() => told++);
+      await LessonService.record(pendingLesson(userId: 7)); // a lesson of Rules or Symbols
+      await pumpEventQueue();
+      expect(told, 1);
+      await LessonOutboxStore.put(pendingLesson(userId: 7));
+      await controller.sendSavedLessons();
+      await pumpEventQueue();
+      expect(told, 2);
+      expect(requests, isEmpty);
+    });
 
-  test('a lesson another part of the app sent is followed by a top-up too, and told once', () async {
-    var told = 0;
-    completions.addListener(() => told++);
-    await LessonOutboxStore.put(pendingLesson(userId: 7));
-    expect(await LessonService.mayFetch(7), isTrue); // as the board of Rules or Symbols asks
-    await pumpEventQueue();
-    expect(generates(), hasLength(3));
-    expect(told, 1);
+    for (final held in const [['learned', 'new', 'practice'], ['learned']]) {
+      test('are followed by the top-up of $held held back, for all modes, once', () async {
+        noCards();
+        await holdBack(cardModes: held);
+        expect(await LessonService.mayFetch(7), isTrue); // as the board of Rules or Symbols asks
+        await pumpEventQueue();
+        expect(generates(), hasLength(3));
+
+        await LessonService.record(pendingLesson(userId: 7, id: 'next'));
+        await pumpEventQueue();
+        expect(generates(), hasLength(3));
+      });
+    }
+
+    test('are followed by all modes, each once, when a top-up of one mode sent them', () async {
+      noCards();
+      await holdBack();
+      await controller.topUpPacks(cardModes: const ['learned']);
+      await pumpEventQueue();
+      expect(generates(), hasLength(3));
+
+      await LessonService.record(pendingLesson(userId: 7, id: 'next'));
+      await pumpEventQueue();
+      expect(generates(), hasLength(3));
+    });
+
+    test('a lesson start held back counts as well', () async {
+      LessonService.send = (_) async => throw NetworkException('offline');
+      await LessonOutboxStore.put(pendingLesson(userId: 7));
+      expect(await controller.generateWorkout('new'), isFalse);
+      LessonService.send = (_) async {};
+      await controller.sendSavedLessons();
+      await pumpEventQueue();
+      expect(generates(), hasLength(3));
+    });
+
+    test('a top-up that went through meanwhile leaves nothing held back', () async {
+      noCards();
+      await holdBack();
+      await LessonOutboxStore.remove('lesson-7');
+      await controller.topUpPacks();
+      expect(generates(), hasLength(3));
+      await LessonService.record(pendingLesson(userId: 7, id: 'next'));
+      await pumpEventQueue();
+      expect(generates(), hasLength(3));
+    });
+
+    test('are followed by nothing before the filters are ready, nor for another user', () async {
+      await holdBack();
+      controller.filtersReady = false;
+      await LessonService.mayFetch(7);
+      await pumpEventQueue();
+      expect(requests, isEmpty);
+
+      controller.filtersReady = true;
+      await holdBack();
+      auth.debugSetCurrentUserForTest(_user(id: 8));
+      controller.filtersReady = true;
+      await LessonService.record(pendingLesson(userId: 8));
+      await pumpEventQueue();
+      expect(requests, isEmpty);
+    });
   });
 
   test('a lesson sent by a top-up is told like any other', () async {
