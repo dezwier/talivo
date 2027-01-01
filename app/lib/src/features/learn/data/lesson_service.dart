@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/shared/data/answer_streak.dart';
+import 'package:archipelago/src/features/shared/data/language_change_store.dart';
 
 /// What happened to a lesson the app tried to send. [failed]: the API broke on this one, which waits;
 /// [later]: no lesson gets through now.
@@ -75,7 +76,8 @@ class LessonService {
 
   /// Sends [userId]'s waiting lessons, oldest first; how many the API took. One run at a time: a
   /// call while one runs waits for it, and the run then goes through the outbox once more, since
-  /// it read the outbox before the caller's lesson was put in it.
+  /// it read the outbox before the caller's lesson was put in it. A change of languages being sent
+  /// goes first.
   static Future<int> sendPending(int userId) {
     final running = _flushing;
     if (running != null) {
@@ -90,10 +92,12 @@ class LessonService {
 
   /// Sends what waits of [userId]'s lessons; true when none saved in the last [outboxHoldsUpFor]
   /// is left. Until then nothing about lessons is fetched: the API would answer with the state
-  /// from before that lesson. Never throws.
+  /// from before that lesson. Nor while a change of languages waits ([LanguageChangeStore]): the
+  /// account has another pair. Never throws.
   static Future<bool> mayFetch(int userId) async {
     try {
       await sendPending(userId);
+      if (await LanguageChangeStore.waiting(userId)) return false;
       final waiting = await LessonOutboxStore.pending();
       final since = DateTime.now().subtract(outboxHoldsUpFor);
       return !waiting.any((lesson) => lesson.userId == userId && lesson.savedAt.isAfter(since));
@@ -122,6 +126,7 @@ class LessonService {
   }
 
   static Future<int> _sendPending(int userId) async {
+    if (LanguageChangeStore.sending case final change?) await change;
     var taken = 0;
     for (final lesson in await LessonOutboxStore.pending()) {
       if (lesson.userId != userId) continue;

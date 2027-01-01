@@ -84,6 +84,10 @@ class User {
     return l == null || l.isEmpty;
   }
 
+  /// This user with another language pair.
+  User withLanguages({required String langNative, required String? langLearning}) =>
+      User.fromJson({...toJson(), 'lang_native': langNative, 'lang_learning': langLearning});
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

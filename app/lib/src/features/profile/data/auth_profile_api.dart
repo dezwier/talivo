@@ -6,6 +6,8 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 /// subscription registration. Username, name, photo and deletion are the shared
 /// account calls (lfd_account `AccountApi`, in app_session.dart).
 class AuthProfileApi {
+  /// Throws a [NetworkException] when the API cannot be reached; what it refuses or fails on comes
+  /// back with its `statusCode`.
   static Future<Map<String, dynamic>> updateUserLanguages(
     int userId,
     String? langNative,
@@ -26,10 +28,13 @@ class AuthProfileApi {
         'user': User.fromJson(data['user'] as Map<String, dynamic>),
         'message': data['message'] as String,
       };
+    } on NetworkException {
+      rethrow;
     } on ApiException catch (e) {
       return {
         'success': false,
         'message': e.message,
+        'statusCode': e.statusCode,
       };
     } catch (e) {
       return {

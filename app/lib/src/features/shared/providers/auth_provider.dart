@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/app_session.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:archipelago/src/features/shared/data/answer_streak.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/shared/data/language_change_store.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_profile_api.dart';
 
+part 'auth_provider_languages.dart';
 part 'auth_provider_session.dart';
 part 'auth_provider_profile.dart';
 
@@ -29,7 +32,21 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
   /// The user whose push token this launch already sent ([_registerPush]).
   int? _pushUserId;
 
+  /// The switch of languages made without a connection that the API does not have yet, as
+  /// [LanguageChangeStore] keeps it. The pair of [_currentUser] is then the device's.
+  LanguageChange? _languageChange;
+
+  /// Counts the changes of the pair, for answers of the API asked for before one ([_fromServer]).
+  int _pairChanges = 0;
+
+  /// The change of languages being sent now.
+  Future<void>? _languageRequest;
+  String? _languageChangeRefusal;
+
   User? get currentUser => _currentUser;
+
+  /// A switch of languages made without a connection waits to be sent ([sendLanguageChange]).
+  bool get languageChangeWaiting => _languageChange != null;
 
   /// Changes on sign-in, sign-out, another account and "Delete my data".
   /// Per-user caches and state start over when it changes.
@@ -52,9 +69,12 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
     try {
       final json = await sessionStore.user();
       final user = json == null ? null : User.fromJson(json);
+      final change = user == null ? null : await LanguageChangeStore.read(user.id);
       // A later login or test override can finish first; don't clobber it.
       if (!_isInitializing) return;
       _currentUser = user;
+      // A renewed session saves the server's user, with the pair from before the change.
+      _takeWaitingChange(change);
       if (user != null) {
         syncTimezone();
         _registerPush(user.id);
@@ -151,6 +171,7 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
 
   @visibleForTesting
   void debugSetCurrentUserForTest(User? user) {
+    if (user?.id != _currentUser?.id) _languageChange = null;
     _currentUser = user;
     _isInitializing = false;
     notifyListeners();

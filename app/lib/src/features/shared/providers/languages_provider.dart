@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/data/language_service.dart';
 
-/// Provider that manages the enabled teaching languages list from GET /languages.
+/// Provider that manages the enabled teaching languages list from GET /languages. The list is kept
+/// on the device (the same for every user), for a start without a connection.
 class LanguagesProvider extends ChangeNotifier {
   List<Language> _languages = [];
   bool _isLoading = false;
@@ -15,6 +17,7 @@ class LanguagesProvider extends ChangeNotifier {
   bool _loadInFlight = false;
 
   static const Duration cacheTtl = Duration(minutes: 60);
+  static const String _keptName = 'languages';
 
   LanguagesProvider() {
     unawaited(refresh());
@@ -58,10 +61,14 @@ class LanguagesProvider extends ChangeNotifier {
       _errorMessage = null;
       _isInitialized = true;
       _cachedAt = DateTime.now();
+      await ApiResponseCache.instance.set(_keptName, null, {
+        'languages': [for (final language in languages) language.toJson()],
+      });
     } catch (e) {
       _errorMessage = 'Failed to load languages: ${e.toString()}';
       if (_languages.isEmpty) {
-        _isInitialized = false;
+        _languages = await _readKept();
+        _isInitialized = _languages.isNotEmpty;
       }
     } finally {
       _loadInFlight = false;
@@ -69,6 +76,16 @@ class LanguagesProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  static Future<List<Language>> _readKept() async =>
+      await ApiResponseCache.instance.getParsed(
+        _keptName,
+        null,
+        (json) => [
+          for (final language in json['languages'] as List) Language.fromJson(language as Map<String, dynamic>),
+        ],
+      ) ??
+      [];
 
   void startForegroundPolling() {
     _foregroundPollTimer ??= Timer.periodic(cacheTtl, (_) {

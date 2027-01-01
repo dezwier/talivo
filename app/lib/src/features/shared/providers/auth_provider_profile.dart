@@ -1,43 +1,6 @@
 part of 'auth_provider.dart';
 
 extension AuthProviderProfile on AuthProvider {
-  Future<Map<String, dynamic>> updateUserLanguages(
-    String? langNative,
-    String? langLearning,
-  ) async {
-    if (_currentUser == null) {
-      return {
-        'success': false,
-        'message': 'No user logged in',
-      };
-    }
-
-    // Do not flip global [_isLoading] — language switches already freeze Cards/Learn
-    // and a global spinner churns unrelated listeners for the whole PATCH.
-    try {
-      final result = await AuthProfileApi.updateUserLanguages(
-        _currentUser!.id,
-        langNative,
-        langLearning,
-      );
-
-      if (result['success'] == true) {
-        final user = result['user'] as User;
-        _mutateAuthState(() {
-          _currentUser = user;
-        });
-        await _saveUser(user);
-      }
-
-      return result;
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error updating languages: ${e.toString()}',
-      };
-    }
-  }
-
   Future<Map<String, dynamic>> updatePushPreferences({
     bool? pushCardCreationEnabled,
     bool? pushCardsDueEnabled,
@@ -51,6 +14,7 @@ extension AuthProviderProfile on AuthProvider {
       return {'success': false, 'message': 'No user logged in'};
     }
     try {
+      final askedAt = await _sendLanguageChangeFirst();
       final result = await AuthProfileApi.updatePushPreferences(
         pushCardCreationEnabled: pushCardCreationEnabled,
         pushCardsDueEnabled: pushCardsDueEnabled,
@@ -61,7 +25,7 @@ extension AuthProviderProfile on AuthProvider {
         dailyReminderMinutes: dailyReminderMinutes,
       );
       if (result['success'] == true && result['user'] != null) {
-        final user = result['user'] as User;
+        final user = _fromServer(result['user'] as User, askedAt);
         _mutateAuthState(() {
           _currentUser = user;
         });
@@ -88,13 +52,14 @@ extension AuthProviderProfile on AuthProvider {
     });
 
     try {
+      final askedAt = await _sendLanguageChangeFirst();
       final result = await AuthProfileApi.updateLeitnerConfig(
         _currentUser!.id,
         intervalStartHours,
       );
 
       if (result['success'] == true) {
-        final user = result['user'] as User;
+        final user = _fromServer(result['user'] as User, askedAt);
         _currentUser = user;
         await _saveUser(user);
       }
@@ -127,13 +92,14 @@ extension AuthProviderProfile on AuthProvider {
     });
 
     try {
+      final askedAt = await _sendLanguageChangeFirst();
       final result = await AuthProfileApi.updateDailyGoal(
         _currentUser!.id,
         dailyGoal,
       );
 
       if (result['success'] == true) {
-        final user = result['user'] as User;
+        final user = _fromServer(result['user'] as User, askedAt);
         _currentUser = user;
         await _saveUser(user);
       }
@@ -157,9 +123,9 @@ extension AuthProviderProfile on AuthProvider {
   /// password live in Firebase. Throws when the API refuses.
   Future<void> saveProfile({String? username, String? fullName, String? avatar}) async {
     if (_currentUser == null) return;
-    final user = User.fromJson(
-      await accountApi.updateProfile(username: username, fullName: fullName, avatar: avatar),
-    );
+    final askedAt = await _sendLanguageChangeFirst();
+    final json = await accountApi.updateProfile(username: username, fullName: fullName, avatar: avatar);
+    final user = _fromServer(User.fromJson(json), askedAt);
     _mutateAuthState(() => _currentUser = user);
     await _saveUser(user);
   }
@@ -167,15 +133,18 @@ extension AuthProviderProfile on AuthProvider {
   void syncTimezone() => unawaited(_refreshUserFromApi().catchError((_) {}));
 
   /// Sends the device timezone and saves the full user the API returns (the
-  /// API has no plain "current user" read). Dropped if the user changed meanwhile.
+  /// API has no plain "current user" read). Dropped if the user changed meanwhile. A change of
+  /// languages that waits goes first.
   Future<void> _refreshUserFromApi() async {
     final userId = _currentUser?.id;
     if (userId == null) return;
+    final askedAt = await _sendLanguageChangeFirst();
+    if (_currentUser?.id != userId) return;
     final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
     final json = await accountApi
         .updateProfile(extra: {'timezone': 'offset:$offsetMinutes'});
     if (_currentUser?.id != userId) return;
-    _currentUser = User.fromJson(json);
+    _currentUser = _fromServer(User.fromJson(json), askedAt);
     await _saveUser(_currentUser!);
   }
 
@@ -189,6 +158,7 @@ extension AuthProviderProfile on AuthProvider {
       return {'success': false, 'message': 'No user logged in'};
     }
     try {
+      final askedAt = await _sendLanguageChangeFirst();
       final result = await AuthProfileApi.registerSubscription(
         store: store,
         purchaseToken: purchaseToken,
@@ -196,7 +166,7 @@ extension AuthProviderProfile on AuthProvider {
         isRestore: isRestore,
       );
       if (result['success'] == true && result['user'] != null) {
-        final user = result['user'] as User;
+        final user = _fromServer(result['user'] as User, askedAt);
         _currentUser = user;
         await _saveUser(user);
         _mutateAuthState(() {});

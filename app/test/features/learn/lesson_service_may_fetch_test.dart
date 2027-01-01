@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -5,6 +7,7 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
+import 'package:archipelago/src/features/shared/data/language_change_store.dart';
 
 import 'lesson_pack_fakes.dart';
 
@@ -53,6 +56,39 @@ void main() {
     await LessonOutboxStore.put(pendingLesson(userId: 7));
     LessonService.send = (_) async => throw StateError('broken');
     expect(await LessonService.mayFetch(7), isFalse);
+  });
+
+  group('a language change', () {
+    Future<void> change(int userId) => LanguageChangeStore.write(userId,
+        native: 'en', learning: 'es', serverNative: 'en', serverLearning: 'it');
+
+    test('nothing may be fetched while one waits, and lessons are sent all the same', () async {
+      await change(7);
+      await LessonOutboxStore.put(pendingLesson(userId: 7));
+      expect(await LessonService.mayFetch(7), isFalse);
+      expect(sends, hasLength(1));
+      expect(await LessonService.mayFetch(8), isTrue); // it is not this user's
+
+      await LanguageChangeStore.clear(7);
+      expect(await LessonService.mayFetch(7), isTrue);
+    });
+
+    test('one being sent goes before the lessons', () async {
+      await change(7);
+      await LessonOutboxStore.put(pendingLesson(userId: 7));
+      final sent = Completer<void>();
+      LanguageChangeStore.sending = sent.future;
+      addTearDown(() => LanguageChangeStore.sending = null);
+
+      final may = LessonService.mayFetch(7);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(sends, isEmpty);
+
+      await LanguageChangeStore.clear(7);
+      sent.complete();
+      expect(await may, isTrue);
+      expect(sends, hasLength(1));
+    });
   });
 
   group('the sent signal', () {
