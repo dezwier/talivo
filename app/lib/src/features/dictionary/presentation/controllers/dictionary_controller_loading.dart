@@ -190,6 +190,7 @@ extension DictionaryControllerLoading on DictionaryController {
       }
       _finishFirstPageLoad(payload: result);
       await _writeDictionaryCache(userId, result, request);
+      unawaited(keepWholeList());
     } catch (e) {
       if (generation == _listGeneration) {
         _finishFirstPageLoad(
@@ -212,6 +213,7 @@ extension DictionaryControllerLoading on DictionaryController {
       final result = await _fetchDictionaryPage(1);
       if (generation != _listGeneration) return;
       await _writeDictionaryCache(userId, result, request);
+      unawaited(keepWholeList());
       if (generation != _listGeneration) return;
       if (_stateController.currentPage > 1 || !firstPageDiffers(cached, result)) {
         _settleCachedPage();

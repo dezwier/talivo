@@ -18,10 +18,12 @@ class DictionaryLocalConceptSync {
     await ConceptImageCache.evictConcept(conceptId);
   }
 
+  /// [pair]: the languages [itemJson] was asked for.
   static Future<void> onConceptUpdatedFromApi({
     required int? userId,
     required Map<String, dynamic> itemJson,
+    required ({String native, String learning}) pair,
   }) async {
-    await ApiResponseCache.instance.upsertDictionaryConcept(userId, itemJson);
+    await ApiResponseCache.instance.upsertDictionaryConcept(userId, itemJson, pair: pair);
   }
 }

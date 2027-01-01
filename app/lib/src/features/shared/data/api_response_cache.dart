@@ -260,45 +260,56 @@ class ApiResponseCache {
     }
   }
 
-  /// Cache names that store dictionary page-1 payloads for [userId]
-  /// (`dictionary` legacy + `dictionary_<native>_<learning>`, each also with the
-  /// [CardKind.storageSuffix] of Phrases).
-  Future<List<String>> _dictionaryCacheNamesForUser(int? userId) async => [
-        for (final name in _entries(await _userDirectory(userId)).keys)
-          if (name == 'dictionary' || name.startsWith('dictionary_')) name,
-      ];
+  /// Counts the cards changed in or removed from the kept lists. A list asked for before a change
+  /// may not know of it.
+  int get dictionaryChanges => _dictionaryChanges;
+  int _dictionaryChanges = 0;
 
-  /// Drops one concept from every cached dictionary page-1 payload, if present.
+  /// Runs [change] on every kept Cards list of [userId] and writes those it says it changed; true
+  /// when there was one. The lists: the first page per language pair (`dictionary_<native>_<learning>`,
+  /// or the legacy `dictionary`, with the [CardKind.storageSuffix] of Phrases) and the whole list
+  /// (`dictionary_all...`, `CardsListStore`). Nothing else is written in between.
+  Future<bool> _changeDictionaryLists(
+    int? userId,
+    bool Function(String name, Map<String, dynamic> json) change,
+  ) async {
+    _dictionaryChanges++;
+    final directory = await _userDirectory(userId);
+    var changedAny = false;
+    for (final MapEntry(key: name, value: file) in _entries(directory).entries) {
+      if (name != 'dictionary' && !name.startsWith('dictionary_')) continue;
+      final json = _readMap(file);
+      if (json == null || !change(name, json)) continue;
+      _write(file, json);
+      changedAny = true;
+    }
+    return changedAny;
+  }
+
+  static int? _conceptIdOf(Object? item) => switch (item) {
+        {'concept_id': final num id} => id.toInt(),
+        _ => null,
+      };
+
+  static void _addToTotal(Map<String, dynamic> json, int count) {
+    if (json['total'] case final num total) json['total'] = math.max(0, total.toInt() + count);
+  }
+
+  /// Takes the concept out of a kept list; false when it is not in it.
+  static bool _removeConcept(Map<String, dynamic> json, int conceptId) {
+    final items = json['items'] as List<dynamic>? ?? <dynamic>[];
+    final before = items.length;
+    items.removeWhere((item) => _conceptIdOf(item) == conceptId);
+    if (items.length == before) return false;
+    _addToTotal(json, -1);
+    return true;
+  }
+
+  /// Drops one concept from every kept Cards list, if present.
   Future<bool> removeConceptFromDictionary(int? userId, int conceptId) async {
     if (conceptId <= 0) return false;
     try {
-      var changedAny = false;
-      for (final name in await _dictionaryCacheNamesForUser(userId)) {
-        final raw = await get(name, userId);
-        if (raw == null || raw.isEmpty) continue;
-        final decoded = jsonDecode(raw) as Map<String, dynamic>?;
-        if (decoded == null) continue;
-        final items = (decoded['items'] as List<dynamic>?) ?? <dynamic>[];
-        final before = items.length;
-        items.removeWhere((entry) {
-          if (entry is! Map<String, dynamic>) return false;
-          final id = entry['concept_id'];
-          if (id is int) return id == conceptId;
-          if (id is num) return id.toInt() == conceptId;
-          return false;
-        });
-        if (items.length == before) continue;
-        decoded['items'] = items;
-        final total = decoded['total'];
-        if (total is int) {
-          decoded['total'] = math.max(0, total - 1);
-        } else if (total is num) {
-          decoded['total'] = math.max(0, total.toInt() - 1);
-        }
-        await set(name, userId, jsonEncode(decoded));
-        changedAny = true;
-      }
-      return changedAny;
+      return await _changeDictionaryLists(userId, (_, json) => _removeConcept(json, conceptId));
     } catch (error, stackTrace) {
       debugPrint(
         'ApiResponseCache.removeConceptFromDictionary failed concept=$conceptId: $error\n$stackTrace',
@@ -307,67 +318,64 @@ class ApiResponseCache {
     }
   }
 
-  /// Replaces or inserts a concept in cached dictionary list payloads.
+  /// Replaces or inserts a concept in the kept Cards lists of its kind, and takes it out of those of
+  /// the other kind (it was moved).
   ///
-  /// Updates every `dictionary*` entry of the concept's kind for the user; when none exist,
-  /// writes the legacy `dictionary` key (callers that know the active pair should prefer
-  /// writing via DictionaryController cache).
+  /// [pair]: the languages [itemJson] was asked for; a list of another pair is left as it is, for the
+  /// item does not have its words. When no list of the kind exists, writes the legacy `dictionary`
+  /// key (callers that know the active pair should prefer writing via DictionaryController cache).
   Future<void> upsertDictionaryConcept(
     int? userId,
-    Map<String, dynamic> itemJson,
-  ) async {
-    final conceptId = itemJson['concept_id'];
-    if (conceptId is! int && conceptId is! num) return;
-    final id = conceptId is int ? conceptId : conceptId.toInt();
+    Map<String, dynamic> itemJson, {
+    ({String native, String learning})? pair,
+  }) async {
+    final id = _conceptIdOf(itemJson) ?? 0;
     if (id <= 0) return;
+    bool isOfPair(Map<String, dynamic> json) {
+      final native = json['lang_native'];
+      final learning = json['lang_learning'];
+      if (pair == null || native is! String || learning is! String) return true;
+      return _sameLanguage(native, pair.native) && _sameLanguage(learning, pair.learning);
+    }
+
     try {
       final kind = CardKind.fromApi(itemJson['kind'] as String?);
-      final names = [
-        for (final name in await _dictionaryCacheNamesForUser(userId))
-          if (name.endsWith(CardKind.sentences.storageSuffix) == (kind == CardKind.sentences)) name,
-      ];
-      final targets = names.isEmpty ? <String>['dictionary${kind.storageSuffix}'] : names;
-      for (final name in targets) {
-        Map<String, dynamic> decoded;
-        final raw = await get(name, userId);
-        if (raw == null || raw.isEmpty) {
-          decoded = {
-            'items': <dynamic>[itemJson],
-            'page': 1,
-            'total': 1,
-            'has_next': false,
-          };
+      var hasListOfKind = false;
+      await _changeDictionaryLists(userId, (name, json) {
+        if (_kindOfList(name, json) != kind) return _removeConcept(json, id);
+        hasListOfKind = true;
+        if (!isOfPair(json)) return false;
+        final items = json['items'] as List<dynamic>? ?? <dynamic>[];
+        final index = items.indexWhere((item) => _conceptIdOf(item) == id);
+        if (index >= 0) {
+          items[index] = itemJson;
         } else {
-          decoded =
-              jsonDecode(raw) as Map<String, dynamic>? ?? <String, dynamic>{};
-          final items = (decoded['items'] as List<dynamic>?) ?? <dynamic>[];
-          final index = items.indexWhere((entry) {
-            if (entry is! Map<String, dynamic>) return false;
-            final cid = entry['concept_id'];
-            if (cid is int) return cid == id;
-            if (cid is num) return cid.toInt() == id;
-            return false;
-          });
-          if (index >= 0) {
-            items[index] = itemJson;
-          } else {
-            items.insert(0, itemJson);
-            final total = decoded['total'];
-            if (total is int) {
-              decoded['total'] = total + 1;
-            } else if (total is num) {
-              decoded['total'] = total.toInt() + 1;
-            }
-          }
-          decoded['items'] = items;
+          items.insert(0, itemJson);
+          _addToTotal(json, 1);
         }
-        await set(name, userId, jsonEncode(decoded));
-      }
+        json['items'] = items;
+        return true;
+      });
+      if (hasListOfKind) return;
+      await set('dictionary${kind.storageSuffix}', userId, {
+        'items': <dynamic>[itemJson],
+        'page': 1,
+        'total': 1,
+        'has_next': false,
+      });
     } catch (error, stackTrace) {
       debugPrint(
         'ApiResponseCache.upsertDictionaryConcept failed concept=$id: $error\n$stackTrace',
       );
     }
+  }
+
+  static bool _sameLanguage(String a, String b) => a.trim().toLowerCase() == b.trim().toLowerCase();
+
+  /// The whole list says its kind; the name of a first page ends with it.
+  static CardKind _kindOfList(String name, Map<String, dynamic> json) {
+    if (json['kind'] case final String kind) return CardKind.fromApi(kind);
+    return name.endsWith(CardKind.sentences.storageSuffix) ? CardKind.sentences : CardKind.words;
   }
 
   /// Removes all API cache entries (all users). Use for testing or global clear.

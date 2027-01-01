@@ -107,6 +107,37 @@ class DictionaryService {
     };
   }
 
+  /// Every card of [kind] the user has, as the API sends them, in course order: the largest pages
+  /// the API gives, one after the other.
+  ///
+  /// Throws [ApiException] when a page fails, and [StateError] once [stillWanted] says no.
+  Future<List<Map<String, dynamic>>> wholeList({
+    required int userId,
+    required CardKind kind,
+    required List<String> visibleLanguageCodes,
+    bool Function()? stillWanted,
+  }) async {
+    final items = <int, Map<String, dynamic>>{}; // a card that moved to a later page comes once
+    for (var page = 1, hasNext = true; hasNext; page++) {
+      if (stillWanted?.call() == false) throw StateError('The whole list is no longer wanted');
+      final result = await getDictionary(
+        userId: userId,
+        page: page,
+        pageSize: 100,
+        sortBy: 'pack',
+        visibleLanguageCodes: visibleLanguageCodes,
+        topicIds: null,
+        includeWithoutTopic: true,
+        cardKinds: kind.apiValue,
+      );
+      for (final item in (result['items'] as List<dynamic>).cast<Map<String, dynamic>>()) {
+        items[item['concept_id'] as int] = item;
+      }
+      hasNext = result['has_next'] as bool;
+    }
+    return items.values.toList();
+  }
+
   /// Cheap without-topic count for the filter sheet. Does not load cards.
   Future<int?> getFacetCounts({
     required int userId,

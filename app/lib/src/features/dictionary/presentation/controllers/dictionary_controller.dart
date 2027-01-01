@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/dictionary/data/cards_list_store.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/words_first_open_store.dart';
@@ -20,6 +21,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_c
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_search_controller.dart';
 
 part 'dictionary_controller_loading.dart';
+part 'dictionary_controller_whole_list.dart';
 
 /// Main dictionary controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing DictionaryScreen.
@@ -58,6 +60,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// Set on an account change: page 1 of the new user loads once no
   /// initialization is running (the screen applies their topics and filters).
   bool _reloadAfterInitialization = false;
+
+  /// Whose whole list is being fetched, and when the one last found kept was ([keepWholeList]).
+  _WholeListKey? _wholeListFetching;
+  (_WholeListKey, DateTime)? _wholeListFetched;
 
   DictionaryController(this._authProvider, {required this.kind})
       : _searchController = DictionarySearchController(),
@@ -103,6 +109,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     if (userChanged) {
       // Nothing of the previous account (or deleted data) may stay or land late.
       _listGeneration++;
+      _wholeListFetched = null; // signing out removed the file
       _stateController.clearItems();
       _stateController.setPagination(1, 0, false);
       _reloadAfterInitialization =
@@ -138,6 +145,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   @override
   void dispose() {
     _reloadAfterInitialization = false;
+    _wholeListFetching = null;
     _authProvider.removeListener(_onAuthChanged);
     _stateController.removeListener(notifyListeners);
     _filterController.removeListener(notifyListeners);
@@ -478,6 +486,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       _finishFirstPageLoad(payload: result);
       await _writeDictionaryCache(userId, result, request);
       unawaited(_loadConceptCountTotal());
+      unawaited(keepWholeList());
       notifyListeners();
     } catch (error, stackTrace) {
       debugPrint(
@@ -499,6 +508,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     int conceptId, {
     DictionaryConceptChrome? stableChrome,
   }) async {
+    // Whose card is asked for: the user or the pair may change before it is here.
+    final userId = _authProvider.currentUser?.id;
+    final pair = (native: _sourceLanguageCode ?? '', learning: _targetLanguageCode ?? '');
     try {
       PairedDictionaryItem? existingItem;
       for (final item in _stateController.pairedItems) {
@@ -532,6 +544,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       // Moved to the other subject: it does not come back to this list.
       if (updated.kind != kind) {
         _stateController.removeItemByConceptId(conceptId);
+        await DictionaryLocalConceptSync.onConceptUpdatedFromApi(userId: userId, itemJson: itemJson, pair: pair);
         notifyListeners();
         return false;
       }
@@ -550,10 +563,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       } else {
         _stateController.prependItem(updated);
       }
-      await DictionaryLocalConceptSync.onConceptUpdatedFromApi(
-        userId: _authProvider.currentUser?.id,
-        itemJson: itemJson,
-      );
+      await DictionaryLocalConceptSync.onConceptUpdatedFromApi(userId: userId, itemJson: itemJson, pair: pair);
       notifyListeners();
       return true;
     } catch (error, stackTrace) {

@@ -62,11 +62,11 @@ class MockApi {
   /// Added to what every bins request answers with.
   Map<String, dynamic> bins = {};
 
-  /// The `filter_config` of each card list request, oldest first.
+  /// The `filter_config` of each card list request, oldest first; not of those for the whole list
+  /// kept on the device (100 cards a page), which has no filter.
   List<Map<String, dynamic>> get listFilters => [
-        for (final request in requests)
-          if (request.method == 'POST' && request.url.path.endsWith('/dictionary'))
-            (jsonDecode(request.body) as Map<String, dynamic>)['filter_config'] as Map<String, dynamic>,
+        for (final body in bodiesTo('/dictionary'))
+          if (body['page_size'] != 100) body['filter_config'] as Map<String, dynamic>,
       ];
 
   /// The `filter_config` of each request to a path ending in [path], oldest first.
