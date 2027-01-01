@@ -59,9 +59,6 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   /// New and Review do not start from the board shown: they wait for the API's.
   bool get heldBack => _heldBack;
 
-  /// The board shown is held back as the kept one is, until the API's replaces it.
-  void holdBack() => _heldBack = _board != null;
-
   /// A load runs: the API's board may still replace the one shown. What it ends on is told.
   bool get updating => _updating;
 

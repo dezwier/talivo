@@ -181,6 +181,7 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
   /// Lessons may have answered theory cards meanwhile, or the language may have changed.
   void _resume({bool restart = false}) {
     if (!mounted || !widget.isCurrentTab) return;
+    sendLanguageChange();
     final user = _user;
     final fresh = restart || _restartOnResume;
     _restartOnResume = false;

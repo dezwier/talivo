@@ -265,6 +265,42 @@ void main() {
     expect(asked(tester), {'h.u'});
   });
 
+  testWidgets('the hub sends the change each time it is shown, and loads once it is sent', (tester) async {
+    await pumpHub(tester);
+    Future<void> show(bool isCurrentTab) async {
+      await pumpLocalizedApp(
+        tester,
+        LanguageChangeCoordinator(child: SymbolsScreen(service: SymbolsService(transport: api), isCurrentTab: isCurrentTab)),
+        providers: [
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+        ],
+        size: const Size(420, 1600),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    server
+      ..offline = false
+      ..languagesStatus = 503;
+    server.requests.clear();
+    await show(false);
+    expect(server.languageRequests, 0);
+    await show(true);
+    expect(server.languageRequests, 1);
+    await tester.pumpWidget(const SizedBox());
+    await show(true); // made anew, as at the first look at a subject
+    expect(server.languageRequests, 2);
+    expect(auth.languageChangeWaiting, isTrue);
+
+    server.languagesStatus = null;
+    api.board = newBoard();
+    await show(false);
+    await show(true);
+    expect(auth.languageChangeWaiting, isFalse);
+    expect(note, findsNothing);
+  });
+
   testWidgets('a switch made online holds nothing', (tester) async {
     server.offline = false;
     connectivity.online = true;
@@ -276,21 +312,6 @@ void main() {
     expect(note, findsNothing);
     await tapAndSettle(tester, reviewKey);
     expect(asked(tester), {'h.i'});
-  });
-
-  testWidgets('a board kept while the change waited is held once it is sent', (tester) async {
-    await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _board);
-    auth.debugSetCurrentUserForTest(User.fromJson(AccountServer.userJson(7)));
-    await auth.updateUserLanguages(null, 'jp');
-    await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _board);
-    Future<bool> held() async => (await const SymbolsService()
-            .keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'jp'))!
-        .heldBack;
-    expect(await held(), isFalse);
-    server.offline = false;
-    await auth.sendLanguageChange();
-    expect(auth.languageChangeWaiting, isFalse);
-    expect(await held(), isTrue);
   });
 
   testWidgets('switched away and back without a connection, the pair the API has is not held', (tester) async {

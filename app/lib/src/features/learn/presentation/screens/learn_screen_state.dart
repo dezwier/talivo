@@ -91,6 +91,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     (_topicsProviderRef, _onTopicsChanged),
     (_languagesProviderRef, _onLanguagesChanged),
     (_authProviderRef, _onAuthChanged),
+    (_authProviderRef.languageChangesSent, _onLanguageChangeSent),
     (_userCardsDataRefreshNotifier, _onUserCardsDataRefresh),
     (_connectivityProviderRef, _onConnectivityChanged),
     // Defer _loadTopics, _initializeController until tab is first shown (see build()).
@@ -112,7 +113,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     _languagesProviderRef = languagesProvider;
     _connectivityProviderRef = Provider.of<ConnectivityProvider>(context, listen: false);
     _wasOnline = _connectivityProviderRef.isOnline;
-    _controller = LearnController(authProvider, kind: widget.kind)..onLanguageChangeSent = _onLanguageChangeSent;
+    _controller = LearnController(authProvider, kind: widget.kind);
     _userCardsDataRefreshNotifier =
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
     for (final (notifier, listener) in _listeners) {

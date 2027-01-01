@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_header.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The bottom-nav "Learn" tab of one [kind] of cards (Words or Phrases): greeting and Tips above
@@ -35,6 +40,21 @@ class LearnTabScreen extends StatefulWidget {
 class LearnTabScreenState extends State<LearnTabScreen> {
   final GlobalKey<LearnScreenState> _learnKey = GlobalKey<LearnScreenState>();
   int _tutorialRunId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isCurrentTab) _sendLanguageChange();
+  }
+
+  @override
+  void didUpdateWidget(covariant LearnTabScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isCurrentTab && !oldWidget.isCurrentTab) _sendLanguageChange();
+  }
+
+  /// A change of languages that waits holds back New and Review: it is tried again when the hub shows.
+  void _sendLanguageChange() => unawaited(context.read<AuthProvider>().sendLanguageChange());
 
   /// Scrolls the Learn hub back to the top.
   void scrollToTop() => _learnKey.currentState?.scrollToTop();

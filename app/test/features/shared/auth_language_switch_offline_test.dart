@@ -148,6 +148,36 @@ void main() {
       expect(server.requests, hasLength(1));
     });
 
+    for (final status in [null, 422]) {
+      test('it waits until everyone is told of the answer (${status ?? 'taken'})', () async {
+        final auth = await switched();
+        server.languagesStatus = status;
+        var told = false;
+        auth.addListener(() => told = true);
+        final sending = auth.sendLanguageChange();
+        while (!told) {
+          for (var i = 0; i < 50 && !told; i++) {
+            expect(auth.languageChangeWaiting, isTrue);
+            expect(pair(auth.currentUser), 'en-es');
+            await Future<void>.microtask(() {});
+          }
+          await Future<void>.delayed(Duration.zero);
+        }
+        expect(auth.languageChangeWaiting, isFalse);
+        await sending;
+      });
+    }
+
+    test('signing out while the answer is taken leaves nobody signed in', () async {
+      final auth = await switched();
+      final sending = auth.sendLanguageChange();
+      while (await LanguageChangeStore.waiting(7)) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await Future.wait([sending, auth.logout()]);
+      expect(auth.currentUser, isNull);
+    });
+
     test('two triggers at once send it once', () async {
       final auth = await switched();
       await Future.wait([auth.sendLanguageChange(), auth.sendLanguageChange()]);

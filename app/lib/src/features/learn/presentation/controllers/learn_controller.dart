@@ -62,12 +62,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   /// The checks of the outbox before a pack fetch that run now ([LearnControllerPacks]).
   int _outboxChecks = 0;
 
-  /// [newAndReviewWait] when [_authProvider] last told of a change.
-  bool _newAndReviewWaited;
-
-  /// The API took the change of languages that waited, which held up the packs: LearnScreen loads.
-  VoidCallback? onLanguageChangeSent;
-
   /// A pack was not fetched because a lesson waited to be sent: [_onLessonsSent] makes up for it.
   bool _topUpHeldBack = false;
   final _sentCount = LessonService.sentCount;
@@ -90,8 +84,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   LearnController(
     this._authProvider, {
     required this.kind,
-  })  : _newAndReviewWaited = _authProvider.languageChangeWaiting,
-        _stateController = LearnStateController(),
+  })  : _stateController = LearnStateController(),
         _filterController = LearnFilterController(_authProvider, kind: kind),
         _lessonController = LearnLessonController() {
     // Listen to all sub-controllers
@@ -146,12 +139,6 @@ class LearnController extends ChangeNotifier implements FilterState {
       if (previousUserKey == null) resetFiltersToDefault();
       unawaited(sendSavedLessons());
     }
-
-    // With another pair (the change was refused), LearnScreen's switch loads it.
-    if (_newAndReviewWaited && !newAndReviewWait && currentUserKey != null && !userChanged && !languageOnlyChange) {
-      onLanguageChangeSent?.call();
-    }
-    _newAndReviewWaited = newAndReviewWait;
 
     _previousUserKey = currentUserKey;
     // Same-user language changes: LearnScreen freezes then clears display;

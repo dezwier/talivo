@@ -136,20 +136,21 @@ extension AuthProviderLanguages on AuthProvider {
     return refusal;
   }
 
-  /// The user is [user], with the pair the API has: nothing waits any more.
+  /// The user is [user], with the pair the API has: nothing waits any more, once everyone is told.
   Future<void> _takeServerPair(User user, {String? refusal}) async {
-    final sent = _languageChange;
-    _currentUser = user;
-    _languageChange = null;
-    _languageChangeRefusal = refusal;
-    _pairChanges++;
     await _saveUser(user);
-    // The change that waited was taken: again, for what was kept since.
-    if (sent != null && sent.native == user.langNative && sent.learning == user.langLearning) {
-      await _holdBackKept(user.id, sent.native, sent.learning);
-    }
     await LanguageChangeStore.clear(user.id);
-    _mutateAuthState(() {});
+    if (_currentUser?.id != user.id) return; // signed out meanwhile
+    final sent = _languageChange;
+    _mutateAuthState(() {
+      _currentUser = user;
+      _languageChange = null;
+      _languageChangeRefusal = refusal;
+      _pairChanges++;
+    });
+    if (sent != null && sent.native == user.langNative && sent.learning == user.langLearning) {
+      languageChangesSent.value++;
+    }
   }
 
   /// New and Review of the pair do not start from what is on the device now: each waits for what the

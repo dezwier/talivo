@@ -127,6 +127,7 @@ class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator 
 
   void _resume() {
     if (!mounted || !widget.isCurrentTab) return;
+    sendLanguageChange();
     final user = _user;
     unawaited(_controller.resume(
       userId: user?.id,

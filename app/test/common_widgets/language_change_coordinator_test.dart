@@ -123,6 +123,23 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('showing the Learn tab sends it', (tester) async {
+    await pumpHome(tester);
+    server
+      ..offline = false
+      ..languagesStatus = 503;
+    connectivity.online = true; // the moment it fails
+    await pumpHubFrames(tester);
+    server.languagesStatus = null;
+    await tester.tap(find.text('Cards').last);
+    await pumpHubFrames(tester);
+    await tester.tap(find.text('Learn').last);
+    await pumpHubFrames(tester);
+    expect(server.languageRequests, 2);
+    expect(harness.auth.languageChangeWaiting, isFalse);
+    await close(tester);
+  });
+
   for (final tab in ['Learn', 'Cards']) {
     testWidgets('pull to refresh on $tab sends it first', (tester) async {
       await pumpHome(tester);

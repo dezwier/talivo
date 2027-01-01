@@ -234,6 +234,44 @@ void main() {
     expect(lesson, findsOneWidget);
   });
 
+  testWidgets('the hub sends the change each time it is shown, and loads once it is sent', (tester) async {
+    await pumpHub(tester);
+    Future<void> show(bool isCurrentTab) async {
+      await pumpLocalizedApp(
+        tester,
+        LanguageChangeCoordinator(child: CourseScreen(service: service, isCurrentTab: isCurrentTab)),
+        providers: [
+          ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+        ],
+        size: const Size(420, 1600),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    server
+      ..offline = false
+      ..languagesStatus = 503;
+    server.requests.clear();
+    await show(false);
+    expect(server.languageRequests, 0);
+    await show(true);
+    expect(server.languageRequests, 1);
+    await tester.pumpWidget(const SizedBox());
+    await show(true); // made anew, as at the first look at a subject
+    expect(server.languageRequests, 2);
+    expect(auth.languageChangeWaiting, isTrue);
+
+    server.languagesStatus = null;
+    service
+      ..boardError = null
+      ..boards['en-es'] = service.kept['en-es']!;
+    await show(false);
+    await show(true);
+    expect(auth.languageChangeWaiting, isFalse);
+    expect(find.textContaining(l10n.needsConnection), findsNothing);
+  });
+
   testWidgets('sent during a Practice, the board is loaded too', (tester) async {
     await pumpHub(tester);
     await tapAndSettle(tester, byKey(CoursePathStrip.practiceCellKey));
@@ -331,7 +369,7 @@ void main() {
     expect(asked(tester), {13});
   });
 
-  testWidgets('a board that came while the change waited is loaded again before they start', (tester) async {
+  testWidgets('a board that came from the API while the change waited is that of the pair: they start once it is sent', (tester) async {
     final api = _Api()..board = _boardJson(due: [12], deck: [13], fresh: [21]);
     await pumpHub(tester, api: api);
     await ApiResponseCache.instance.remove('course_board_en_es', 7);
@@ -349,8 +387,10 @@ void main() {
     server.offline = false;
     unawaited(auth.sendLanguageChange());
     await tester.pumpAndSettle();
-    await expectHeld(tester);
-    api.hanging!.complete();
+    await tapAndSettle(tester, byKey(CoursePathStrip.reviewKey));
+    expect(asked(tester), {12});
+    await leave(tester);
+    api.hanging!.complete(); // it loads again all the same
     await tester.pumpAndSettle();
     await tapAndSettle(tester, byKey(CoursePathStrip.reviewKey));
     expect(asked(tester), {13});

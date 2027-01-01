@@ -25,9 +25,6 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
   late final ConnectivityProvider _connectivity;
   late bool _wasOnline;
 
-  /// Whose change of languages waits, and to which pair; null: none does.
-  String? _changeWaits;
-
   /// The last lesson being written into the kept board.
   Future<void> _lessonKept = Future.value();
 
@@ -58,31 +55,22 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
     _wasOnline = _connectivity.isOnline;
     _connectivity.addListener(_onConnectivityChanged);
     _authProvider = context.read<AuthProvider>();
-    _changeWaits = _waitingPair;
-    _authProvider.addListener(_onLanguageChange);
+    _authProvider.languageChangesSent.addListener(_onLanguageChangeSent);
+    if (tabInView) sendLanguageChange();
   }
 
   @override
   void dispose() {
     _connectivity.removeListener(_onConnectivityChanged);
-    _authProvider.removeListener(_onLanguageChange);
+    _authProvider.languageChangesSent.removeListener(_onLanguageChangeSent);
     super.dispose();
   }
 
-  String? get _waitingPair => _authProvider.languageChangeWaiting ? _pairInUse : null;
+  /// A change of languages that waits holds back New and Review: the hub tries it again when it shows.
+  void sendLanguageChange() => unawaited(_authProvider.sendLanguageChange());
 
-  String? get _pairInUse {
-    final user = _authProvider.currentUser;
-    return user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
-  }
-
-  /// The API took the change of languages that waited, which held up the board: it loads now. Another
-  /// pair (the change was refused) or user loads its own.
-  void _onLanguageChange() {
-    final waited = _changeWaits;
-    _changeWaits = _waitingPair;
-    if (waited == null || _changeWaits != null || waited != _pairInUse) return;
-    keptBoard.holdBack();
+  /// The API took the change of languages that waited, which held up the board: it loads now.
+  void _onLanguageChangeSent() {
     if (mounted && tabInView) unawaited(keptBoard.refresh());
   }
 

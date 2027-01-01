@@ -39,6 +39,10 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
   /// [LanguageChangeStore] keeps it. The pair of [_currentUser] is then the device's.
   LanguageChange? _languageChange;
 
+  /// Counts the changes that waited and that the API took; its listeners are told after those of
+  /// this provider. What the API chose for the account before that was for another pair.
+  final ValueNotifier<int> languageChangesSent = ValueNotifier(0);
+
   /// Counts the changes of the pair, for answers of the API asked for before one ([_fromServer]).
   int _pairChanges = 0;
 
