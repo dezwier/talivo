@@ -8,20 +8,21 @@ import 'package:archipelago/src/features/symbols/data/symbols_service.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_card.dart';
 import 'package:archipelago/src/features/symbols/domain/symbol_lesson.dart';
 
-/// Claims the player, then plays the absolute URL [resolveUrl] gives (unless it was stopped
-/// meanwhile), and keeps the clip as [keepAs]: [LemmaAudioService.playResolved]; replaced in tests.
+/// Claims the player, then plays the clip kept as [keepAs]; without one, the absolute URL
+/// [resolveUrl] gives (unless it was stopped meanwhile), which it keeps:
+/// [LemmaAudioService.playResolved]; replaced in tests.
 typedef SymbolClipPlayer = Future<void> Function(Future<String> Function() resolveUrl, {String? keepAs});
 
 /// The sound of a symbol: the clip's URL is asked once per language and symbol, kept in memory,
 /// and played on the vocab cards' player. A silent symbol plays nothing. The clips are kept on the
-/// device ([ClipStore]), once played or fetched ahead ([keepAhead]), and play without a connection.
+/// device ([ClipStore]), once played or fetched ahead ([keepAhead]), and then play with no request.
 class SymbolAudioService {
   SymbolAudioService({
     SymbolsService service = const SymbolsService(),
     SymbolClipPlayer? player,
     Future<Uint8List> Function(String url)? download,
   })  : _service = service,
-        _player = player ?? LemmaAudioService.playResolved,
+        _player = player ?? _playKeptFirst,
         _download = download ?? _fromApiClient;
 
   /// The one the lesson and the cards use; swapped in tests.
@@ -42,6 +43,9 @@ class SymbolAudioService {
 
   static Future<Uint8List> _fromApiClient(String url) async =>
       Uint8List.fromList(await ApiClient().getBytesFromUrl(url, skipAuth: true));
+
+  static Future<void> _playKeptFirst(Future<String> Function() resolveUrl, {String? keepAs}) =>
+      LemmaAudioService.playResolved(resolveUrl, keepAs: keepAs, keptFirst: true);
 
   static String _clipName(String language, String key) => ClipStore.nameOf('symbol', '$language|$key');
 

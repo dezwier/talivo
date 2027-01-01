@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
@@ -10,6 +11,7 @@ import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dar
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/shared/data/clip_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:audioplayers/audioplayers.dart' show BytesSource;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -124,6 +126,19 @@ void main() {
     test('a played clip is kept for its card, example and text', () async {
       await service.play(cardId: 11, index: 2, text: 'la nonna');
       expect(keptAs, ClipStore.nameOf('example', '11|2|la nonna'));
+    });
+
+    test('a kept clip plays at once on a network that hangs, and asks nothing', () async {
+      final played = <List<int>>[];
+      LemmaAudioService.debugPlaySource = (source) async => played.add((source as BytesSource).bytes);
+      addTearDown(() => LemmaAudioService.debugPlaySource = null);
+      await ClipStore.write(ClipStore.nameOf('example', '11|0|la nonna'), Uint8List.fromList([5]), url: 'https://x/1');
+      final hanging = _HeldTransport(Completer<Object?>().future);
+      await ExampleAudioService(transport: hanging)
+          .play(cardId: 11, index: 0, text: 'la nonna')
+          .timeout(const Duration(seconds: 2));
+      expect(played, [[5]]);
+      expect(hanging.posts, isEmpty);
     });
 
     test('the same example with another text (the card made again in place) is asked again', () async {

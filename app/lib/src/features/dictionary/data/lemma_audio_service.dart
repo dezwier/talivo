@@ -243,21 +243,30 @@ class LemmaAudioService {
   ///
   /// With [keepAs] (a [ClipStore] name) the clip is kept on the device with its link: that link
   /// then plays with no download, and when the link or the clip cannot be had, the kept clip plays.
-  static Future<void> playResolved(Future<String> Function() resolveUrl, {String? keepAs}) async {
+  /// With [keptFirst] too (the name itself says what is spoken) a kept clip plays at once, and the
+  /// link is not asked.
+  static Future<void> playResolved(
+    Future<String> Function() resolveUrl, {
+    String? keepAs,
+    bool keptFirst = false,
+  }) async {
     final epoch = ++_epoch;
     _resolve();
     _activeLemmaId = otherClipId;
     playingLemmaIdNotifier.value = otherClipId;
     try {
       String? url;
-      Uint8List? bytes;
-      try {
-        url = await resolveUrl();
-        if (epoch != _epoch) return;
-        if (debugPlayUrl == null) bytes = await _resolvedBytes(url, keepAs);
-      } catch (_) {
-        bytes = keepAs == null ? null : await ClipStore.read(keepAs);
-        if (bytes == null) rethrow;
+      var bytes = keptFirst && keepAs != null ? await ClipStore.read(keepAs) : null;
+      if (epoch != _epoch) return;
+      if (bytes == null) {
+        try {
+          url = await resolveUrl();
+          if (epoch != _epoch) return;
+          if (debugPlayUrl == null) bytes = await _resolvedBytes(url, keepAs);
+        } catch (_) {
+          bytes = keepAs == null ? null : await ClipStore.read(keepAs);
+          if (bytes == null) rethrow;
+        }
       }
       if (epoch != _epoch) return;
       if (bytes == null) {

@@ -36,6 +36,24 @@ void main() {
       expect(done.practiceCards.map((c) => c.symbol), ['い']);
     });
 
+    test('with more than 50 due, the sounds fetched ahead are of the lowest bins: those Review asks', () {
+      // Sixty due, the lowest bins at the end of the board: 20 in bin 5, 20 in bin 3, 20 in bin 1.
+      final due = [
+        for (var i = 0; i < 60; i++) kana('$i', 'x$i', 's$i', inDeck: true, bin: const [5, 3, 1][i ~/ 20], due: true),
+      ];
+      final counts = SymbolLessonCounts.of(SymbolBoard(learningLanguage: 'jp', decks: [
+        SymbolDeck(key: 'hiragana', name: 'H', groups: [SymbolGroup(key: 'vowels', kind: 'basic', symbols: due)]),
+      ]));
+      final heard = symbolsToHearNext(counts).map((c) => c.key).toList();
+      // Bin by bin, and within a bin as the board has them.
+      expect(heard, [
+        for (final i in [for (var i = 40; i < 60; i++) i, for (var i = 20; i < 40; i++) i, for (var i = 0; i < 10; i++) i])
+          'hiragana.$i',
+      ]);
+      final asked = symbolLessonCards(SymbolLessonKind.review, counts).map((c) => c.key);
+      expect(asked, heard.take(10));
+    });
+
     test('New takes the next four of the picked deck, in teaching order', () {
       final b = board(learned: {'hiragana.a', 'hiragana.i'});
       expect(SymbolLessonCounts.of(b).newCards.map((c) => c.symbol), ['う', 'え', 'お', 'か']);

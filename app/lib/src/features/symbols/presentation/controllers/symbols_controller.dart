@@ -54,21 +54,27 @@ class SymbolsController extends KeptBoardController<SymbolBoard> {
     notifyListeners();
   }
 
-  /// The board whose lessons were last fetched for.
+  /// The board, and its picked decks, whose lessons were last fetched for.
   SymbolBoard? _keptAheadOf;
+  Set<String> _keptAheadDecks = const {};
 
   /// Fetches ahead what the next lessons of the picked decks need from the network, once for each
-  /// board that came from the API: the sounds, and the handwriting model where symbols are drawn.
+  /// board that came from the API: the sounds (again for another pick), and the handwriting model
+  /// where symbols are drawn.
   void keepLessonsAhead() {
     final (board, user, native, learning) = (this.board, userId, nativeLanguage, learningLanguage);
-    if (board == null || user == null || !boardIsFresh || identical(board, _keptAheadOf)) return;
+    if (board == null || user == null || !boardIsFresh) return;
+    final decks = deckKeys;
+    final sameBoard = identical(board, _keptAheadOf);
+    if (sameBoard && setEquals(decks, _keptAheadDecks)) return;
     _keptAheadOf = board;
+    _keptAheadDecks = decks;
     unawaited(SymbolAudioService.instance.keepAhead(
       counts,
       learningLanguage: board.learningLanguage,
       wanted: () => isCurrent(user, native, learning),
     ));
-    if (board.symbols.any((card) => !card.traceOnly)) {
+    if (!sameBoard && board.symbols.any((card) => !card.traceOnly)) {
       MlKitHandwritingReader.instance.prepare(board.learningLanguage).ignore();
     }
   }

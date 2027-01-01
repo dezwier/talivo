@@ -19,11 +19,15 @@ class _Api implements CourseTransport {
   final asked = <String>[];
   bool offline = false;
 
+  /// A network that hangs: no ask is ever answered.
+  bool hangs = false;
+
   @override
   Future<dynamic> post(String path, {Object? body}) async {
     final key = (body! as Map)['key'] as String;
     asked.add(key);
     if (offline) throw NetworkException('offline');
+    if (hangs) await Completer<void>().future;
     return {'url': '/$key.mp3'};
   }
 
@@ -96,6 +100,21 @@ void main() {
     expect(played, [[1]]);
     await restarted.play(_card('n1'), learningLanguage: 'ja');
     expect(played, hasLength(1));
+  });
+
+  test('a kept clip plays at once on a network that hangs, and asks nothing', () async {
+    final played = <List<int>>[];
+    LemmaAudioService.debugPlaySource = (source) async => played.add((source as BytesSource).bytes);
+    addTearDown(() => LemmaAudioService.debugPlaySource = null);
+    await keepAhead(_counts(fresh: 1));
+    api
+      ..hangs = true
+      ..asked.clear();
+
+    final restarted = SymbolAudioService(service: SymbolsService(transport: api));
+    await restarted.play(_card('n0'), learningLanguage: 'ja').timeout(const Duration(seconds: 2));
+    expect(played, [[1]]);
+    expect(api.asked, isEmpty);
   });
 
   group('keepAhead', () {

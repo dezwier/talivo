@@ -99,6 +99,17 @@ class SymbolLessonCounts {
   final List<SymbolCard> dueCards;
   final List<SymbolCard> deckCards;
 
+  /// The due symbols in the order Review asks them: the lowest bins first, within a bin as the board
+  /// has them.
+  List<SymbolCard> get reviewOrder {
+    final bins = {for (final card in dueCards) card.leitnerBin}.toList()..sort();
+    return [
+      for (final bin in bins)
+        for (final card in dueCards)
+          if (card.leitnerBin == bin) card,
+    ];
+  }
+
   /// The symbols Practice picks from: in the deck and still being learned (not due for review,
   /// not graduated), as the Words' practice.
   List<SymbolCard> get practiceCards => [
@@ -108,12 +119,12 @@ class SymbolLessonCounts {
   final double masteredFraction;
 }
 
-/// The symbols whose sound the next lessons need: the next 20 new ones, up to 50 that are due and up
-/// to 100 to practise; not the silent ones.
+/// The symbols whose sound the next lessons need: the next 20 new ones, the 50 due ones
+/// Review asks first and up to 100 to practise; not the silent ones.
 List<SymbolCard> symbolsToHearNext(SymbolLessonCounts counts) => [
       for (final card in [
         ...counts.freshCards.take(20),
-        ...counts.dueCards.take(50),
+        ...counts.reviewOrder.take(50),
         ...counts.practiceCards.take(100),
       ])
         if (!card.silent) card,
@@ -132,9 +143,7 @@ SymbolDeck? symbolDeckToLearn(SymbolBoard board) {
 List<SymbolCard> symbolLessonCards(SymbolLessonKind kind, SymbolLessonCounts counts, {Random? random}) =>
     switch (kind) {
       SymbolLessonKind.learn => counts.newCards,
-      SymbolLessonKind.review => (List.of(counts.dueCards)..sort((a, b) => a.leitnerBin.compareTo(b.leitnerBin)))
-          .take(symbolReviewLessonSize)
-          .toList(),
+      SymbolLessonKind.review => counts.reviewOrder.take(symbolReviewLessonSize).toList(),
       SymbolLessonKind.practice =>
         (counts.practiceCards..shuffle(random ?? Random())).take(symbolReviewLessonSize).toList(),
     };

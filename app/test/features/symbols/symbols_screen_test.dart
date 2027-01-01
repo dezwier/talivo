@@ -330,8 +330,11 @@ void main() {
         'katakana.a', 'katakana.i', 'katakana.u', 'hiragana.i', 'hiragana.a',
       ]);
       expect(reader.prepared, ['jp']);
-      await filterOut(tester, 'hiragana');
-      expect(audio.ahead, hasLength(1));
+      await tester.tap(byKey(SymbolsScreen.filterKey));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(audio.ahead, hasLength(1), reason: 'the filter was opened, the pick is the same');
 
       service.shown = board(learned: {'hiragana.a'});
       await pump(tester, SymbolsScreen(service: service, isCurrentTab: false));
@@ -343,6 +346,17 @@ void main() {
       auth.debugSetCurrentUserForTest(null);
       await tester.pumpAndSettle();
       expect(fetched.wanted!(), isFalse, reason: 'signed out');
+    });
+
+    testWidgets('once more for another pick of decks: its next symbols, not the model again', (tester) async {
+      await pump(tester, SymbolsScreen(service: _FakeSymbols(board())));
+      await filterOut(tester, 'hiragana');
+      expect(audio.ahead, hasLength(2));
+      expect(audio.ahead.last.keys, ['katakana.a', 'katakana.i', 'katakana.u']);
+      expect(reader.prepared, ['jp']);
+      // The last deck on stays on: the same pick.
+      await filterOut(tester, 'katakana');
+      expect(audio.ahead, hasLength(2));
     });
 
     testWidgets('not for a kept board', (tester) async {
