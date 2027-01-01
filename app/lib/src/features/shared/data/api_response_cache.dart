@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -36,7 +37,7 @@ class ApiResponseCache {
   Future<Directory> _rootDirectory() => _root ??= _openRoot();
 
   Future<Directory> _openRoot() async {
-    await _removeOldEntries();
+    unawaited(_removeOldEntries()); // nothing read here is there
     try {
       return _debugRoot ??
           Directory('${(await getApplicationSupportDirectory()).path}/api_cache');

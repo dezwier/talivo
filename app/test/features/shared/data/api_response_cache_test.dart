@@ -62,6 +62,7 @@ void main() {
   test('entries left in SharedPreferences are removed once', () async {
     SharedPreferences.setMockInitialValues({'api_cache_profile_7': 'x', 'lesson_outbox_v1': '[]'});
     await cache.get('profile', 7);
+    await pumpEventQueue(); // the read does not wait for it
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), {'lesson_outbox_v1'});
   });
