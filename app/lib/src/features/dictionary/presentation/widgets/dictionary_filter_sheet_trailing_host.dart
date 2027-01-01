@@ -5,7 +5,6 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resourc
 import 'package:archipelago/src/common_widgets/learning_script_filter_trailing.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/sheets/visibility_options_sheet.dart';
-import 'package:archipelago/src/features/learn/data/learn_service.dart';
 
 /// Trailing content for the dictionary filter sheet: optional scripts + sort options.
 /// Hydrates scripts from cache/network without blocking sheet open.
@@ -52,22 +51,7 @@ class _DictionaryFilterSheetTrailingHostState
     final lang = widget.learningLanguageCode?.trim() ?? '';
     if (lang.isEmpty) return;
 
-    List<Map<String, dynamic>> rows;
-    final peeked =
-        FilterSheetResourceCache.instance.peekLanguageScripts(lang);
-    if (peeked != null) {
-      rows = List<Map<String, dynamic>>.from(peeked);
-    } else {
-      final fromDisk = await FilterSheetResourceCache.instance
-          .readLanguageScriptsFromDisk(lang);
-      if (fromDisk != null) {
-        FilterSheetResourceCache.instance.putLanguageScripts(lang, fromDisk);
-        rows = List<Map<String, dynamic>>.from(fromDisk);
-      } else {
-        rows = await LearnService.getLanguageScripts(languageCode: lang);
-        FilterSheetResourceCache.instance.putLanguageScripts(lang, rows);
-      }
-    }
+    final rows = await FilterSheetResourceCache.instance.loadLanguageScripts(lang);
 
     if (!mounted) return;
     final allCodes = rows

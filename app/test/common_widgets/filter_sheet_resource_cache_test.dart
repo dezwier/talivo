@@ -59,6 +59,14 @@ void main() {
     });
   });
 
+  test('the topic counts entry has the same name in every run', () {
+    // A literal: a name seeded per run could not match it.
+    expect(
+      FilterSheetResourceCache.topicCountsStorageName(['fr', 'en'], [1, 2]),
+      'filter_tc_3d0309d7',
+    );
+  });
+
   group('without a connection', () {
     test('topic counts are the kept ones', () async {
       final name = FilterSheetResourceCache.topicCountsStorageName(langs, [1, 2]);

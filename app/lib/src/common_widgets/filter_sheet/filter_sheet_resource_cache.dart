@@ -38,7 +38,17 @@ class FilterSheetResourceCache {
     List<int> sortedTopicIds,
   ) {
     final sortedLangs = [...languageCodes]..sort();
-    return 'filter_tc_${Object.hashAll(sortedLangs)}_${Object.hashAll(sortedTopicIds)}';
+    return 'filter_tc_${_digest('${sortedLangs.join(',')}|${sortedTopicIds.join(',')}')}';
+  }
+
+  /// 32-bit FNV-1a in hex. It names a file, so it is the same in every run, unlike
+  /// [Object.hashAll].
+  static String _digest(String text) {
+    var hash = 0x811c9dc5;
+    for (final unit in text.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return hash.toRadixString(16).padLeft(8, '0');
   }
 
   static List<int> sortedTopicIds(Iterable<Topic> topics) {
