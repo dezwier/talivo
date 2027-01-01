@@ -275,6 +275,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     _searchQuery = query;
     _searchPack = null;
     notifyListeners();
+    if (!_isSearching) unawaited(topUpHeldBackPacks()); // a search held those up
   }
 
   // ============================================================================

@@ -69,15 +69,15 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     unawaited(_controller.topUpPacks(force: force)); // the hub does not wait for a pack
   }
 
-  /// Cards that fell due wait for the next top-up of a Review pack that has a lesson.
+  /// Cards that fell due wait for the next top-up of a Review pack that has a lesson. Packs held
+  /// back are asked for again.
   Future<void> _refreshDueCounts() async {
     await _learnUnknownFilters();
     if (!mounted) return;
     await _loadLeitnerDistribution();
     if (!mounted) return;
-    if (LessonCountsSummary.dueCount(_leitnerDistribution) > 0) {
-      unawaited(_controller.topUpPacks(cardModes: const ['learned']));
-    }
+    final cardsDue = LessonCountsSummary.dueCount(_leitnerDistribution) > 0;
+    unawaited(_controller.topUpHeldBackPacks(cardsDue: cardsDue));
   }
 
   void _scheduleDueCountRefresh(LeitnerDistribution? distribution) {

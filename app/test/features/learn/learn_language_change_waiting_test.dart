@@ -372,6 +372,81 @@ void main() {
     await close(tester);
   });
 
+  Future<void> showTab(WidgetTester tester, bool shown) async {
+    await harness.pump(tester, learn: true, isCurrentTab: shown);
+    await pumpHubFrames(tester);
+  }
+
+  for (final due in [12, 0]) {
+    testWidgets('packs that did not load are asked for again when the tab is shown ($due due)', (tester) async {
+      await pumpHub(tester, age: const Duration(hours: 1));
+      if (due == 0) api.bins = {'distribution': <Object?>[]};
+      packsFail = true;
+      await sendChange(tester);
+      await pumpHubFrames(tester);
+      expect(note, findsNWidgets(2));
+
+      packsFail = false;
+      await showTab(tester, false);
+      asked.clear();
+      await showTab(tester, true);
+      expect(asked, ['learned', 'new']);
+      expect(note, findsNothing);
+      await startBy(tester, 'new');
+      expect(cardsOf(tester), contains(101));
+      await leave(tester);
+
+      asked.clear();
+      await showTab(tester, false);
+      await showTab(tester, true);
+      expect(asked, isNot(contains('new'))); // nothing is held any more
+      await close(tester);
+    });
+  }
+
+  testWidgets('packs that did not load are asked for again when the app is back, also of a hidden tab',
+      (tester) async {
+    await pumpHub(tester, age: const Duration(hours: 1));
+    packsFail = true;
+    await sendChange(tester);
+    await pumpHubFrames(tester);
+    await showTab(tester, false);
+
+    packsFail = false;
+    asked.clear();
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await pumpHubFrames(tester);
+    await pumpHubFrames(tester);
+    expect(asked, ['learned', 'new']);
+    await close(tester);
+  });
+
+  testWidgets('sent during a search, the packs come once the search is cleared', (tester) async {
+    await pumpHub(tester, age: const Duration(hours: 1));
+    await start(tester, practiceKey);
+    final controller = tester.widget<LearnLessonView>(lesson).controller;
+    await leave(tester);
+    controller.setSearchQuery('casa');
+    await sendChange(tester);
+    expect(asked, isEmpty);
+
+    controller.setSearchQuery('');
+    await pumpHubFrames(tester);
+    await pumpHubFrames(tester);
+    expect(asked, ['learned', 'new']);
+    expect(note, findsNothing);
+    await close(tester);
+  });
+
   testWidgets('sent before the decks are known, the packs come once they are', (tester) async {
     await pumpHub(tester, deckKept: false);
     connectivity.online = true; // says the phone; nothing gets through

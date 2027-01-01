@@ -19,6 +19,28 @@ void main() {
     expect(await LessonPackStore.read(userId: 8, kind: CardKind.words, cardMode: 'new', native: 'en', learning: 'fr'), isNull);
   });
 
+  test('holdBack marks the Review and New packs of Words and Phrases of that user and pair, not Practice', () async {
+    final packs = [
+      for (final kind in CardKind.values)
+        for (final mode in ['learned', 'new', 'practice'])
+          for (final (user, learning) in [(7, 'fr'), (7, 'es'), (8, 'fr')]) (kind, mode, user, learning),
+    ];
+    for (final (kind, mode, user, learning) in packs) {
+      await LessonPackStore.write(userId: user, kind: kind, native: 'en', learning: learning, pack: packOf(mode));
+    }
+    await LessonPackStore.holdBack(7, 'en', 'fr');
+    final held = [
+      for (final (kind, mode, user, learning) in packs)
+        if ((await LessonPackStore.read(userId: user, kind: kind, cardMode: mode, native: 'en', learning: learning))!
+            .heldBack)
+          (kind, mode, user, learning),
+    ];
+    expect(held, [
+      for (final kind in [CardKind.words, CardKind.sentences])
+        for (final mode in ['learned', 'new']) (kind, mode, 7, 'fr'),
+    ]);
+  });
+
   test('a pack that cannot be read is no pack', () async {
     for (final broken in ['{"cardMode":"ne', '{"cardMode":"new"}']) {
       await ApiResponseCache.instance.set('pack_words_new_en_fr', 7, broken);

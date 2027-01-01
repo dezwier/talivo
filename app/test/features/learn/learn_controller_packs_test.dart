@@ -567,6 +567,25 @@ void main() {
       }
     });
 
+    test('a fetch cut short replaces a fuller pack held back by a language switch, whose lessons may start again',
+        () async {
+      seed('new', lessons: 5);
+      await pumpEventQueue();
+      await LessonPackStore.holdBack(7, 'en', 'fr');
+      final restarted = newController();
+      await restarted.loadPacks();
+      expect(restarted.isHeldBack('new'), isTrue);
+      expect(canStart(restarted, 'new'), isFalse);
+
+      requestFor(fakeApi(concepts: 20, failExercisesAt: 2));
+      await restarted.topUpPacks(cardModes: const ['new']);
+      expect(restarted.isHeldBack('new'), isFalse);
+      expect(canStart(restarted, 'new'), isTrue);
+      final kept = (await readPack('new'))!;
+      expect(kept.lessons, hasLength(1));
+      expect(kept.heldBack, isFalse);
+    });
+
     test('two moments at once fetch once', () async {
       final api = fakeApi(concepts: 4);
       requestFor(api);

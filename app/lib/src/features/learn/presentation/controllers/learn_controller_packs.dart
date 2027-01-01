@@ -261,6 +261,13 @@ extension LearnControllerPacks on LearnController {
     if (held.isNotEmpty) await topUpPacks(cardModes: held);
   }
 
+  /// Fetches the packs whose lessons are held back ([isHeldBack]), whatever is due, and with
+  /// [cardsDue] the Review pack when it needs it.
+  Future<void> topUpHeldBackPacks({bool cardsDue = false}) => topUpPacks(cardModes: [
+        for (final cardMode in _cardModes)
+          if (isHeldBack(cardMode) || (cardsDue && cardMode == 'learned')) cardMode,
+      ]);
+
   /// The user made, changed or deleted cards: the next top-up replaces the packs, which
   /// may have those cards. Until then their lessons can still be started. Nothing is fetched here; the total of
   /// the filter sheet is asked for again when that opens.
