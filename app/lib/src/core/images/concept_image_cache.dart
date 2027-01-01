@@ -24,9 +24,10 @@ class ConceptImageCache {
 
   static final BaseCacheManager _deviceCache = CacheManager(
     Config(
-      // v3 made eviction cover CDN URLs (`media.talivo.org?...v=`); a new name leaves the
-      // entries of older stores behind. v4: room for the images of the lesson packs.
-      'concept_image_cache_v4',
+      // v3: eviction must cover CDN URLs (`media.talivo.org?...v=`), not only
+      // the API host. Bump the store so leftover v2 entries cannot resurface.
+      'concept_image_cache_v3',
+      // Room for the images of the lesson packs.
       stalePeriod: const Duration(days: 30),
       maxNrOfCacheObjects: 1000,
     ),
@@ -53,7 +54,6 @@ class ConceptImageCache {
       // It is fetched when it is shown.
     }
   }
-
 
   static final Map<int, int> _conceptRevisions = <int, int>{};
   static final Map<int, Set<String>> _cachedUrlsByConceptId =
@@ -171,10 +171,7 @@ class ConceptImageCache {
     try {
       final headers = await _buildHeaders(normalizedUrl);
       final file = await _cacheManager
-          .getSingleFile(
-        normalizedUrl,
-        headers: headers ?? const <String, String>{},
-      )
+          .getSingleFile(normalizedUrl, headers: headers ?? const <String, String>{})
           .onError((Object error, StackTrace stackTrace) async {
         // Past its age and not to be fetched again (no connection): the kept one still shows.
         final kept = await _cacheManager.getFileFromCache(normalizedUrl);
