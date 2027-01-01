@@ -20,7 +20,8 @@ connection is back.
   is checked by the phone when its handwriting reader is there; otherwise the learner judges
   the drawing, as now.
 - **Another language.** The language being learned is kept fresh. A language studied before
-  keeps what it last had, so switching back to it offline still works, with older lessons. A
+  keeps what it last had, and the learner can switch to it offline: its Cards and Practice
+  work at once; New and Review wait until the app has been online once after the switch. A
   language never opened on this device has nothing offline.
 - **Cards.** The whole list, read-only, with text search. Filters, sorting, editing, creating,
   deleting and anything that asks the AI are off, each with a short "needs a connection" note.
@@ -228,13 +229,27 @@ This is the Cards tab of Words and of Phrases.
 - Filters, sorting, edit, create, delete, export and AI actions are disabled offline with the
   "needs a connection" note. The Create tab shows the note in place of its form.
 
+### Switching language offline (added with plan 3)
+
+- The language pair is an account setting on the server. When the request that changes it
+  cannot reach the server, the app switches on the device at once, remembers the change and
+  sends it when the connection is back. The change made last wins: a change waiting on the
+  device is sent before the account is read from the server again.
+- While a change waits, New and Review do not start in any subject, with the "needs a
+  connection" note: what the device has for that pair may be from long ago. Practice and
+  Cards work with what is kept. Switching back offline to the pair the server has drops the
+  waiting change, and New and Review work again.
+- The list of languages is kept on the device, so the picker works offline.
+- The API records a lesson in the language of its cards, so lessons done before or after an
+  offline switch arrive right in any order.
+
 ### Order of work
 
 Three plans, each shippable on its own, in this order:
 
 1. Storage and word and phrase lessons (the pack, audio on disk, the hub offline, the note).
 2. Course and Symbol lessons (both keep a board and update it after a lesson offline).
-3. Cards.
+3. Cards, and switching language offline.
 
 ## Accepted limits
 
