@@ -31,8 +31,8 @@ User _user({int id = 7, String learning = 'fr'}) => User(
     );
 
 /// A lesson of [userId] with one answer, as the outbox keeps it.
-PendingLesson pendingLesson({required int userId, Duration age = Duration.zero}) => PendingLesson(
-      id: 'lesson-$userId',
+PendingLesson pendingLesson({required int userId, String? id, Duration age = Duration.zero}) => PendingLesson(
+      id: id ?? 'lesson-$userId',
       userId: userId,
       kind: 'new',
       exercises: const [
@@ -122,6 +122,18 @@ void main() {
       expect(await LessonOutboxStore.pending(), hasLength(1));
     });
   }
+
+  test('a lesson the API fails on since yesterday holds back no newer ones, nor the packs', () async {
+    LessonService.send = (lesson) async {
+      if (lesson.id == 'stuck') throw ServerException('broken', 500);
+    };
+    await LessonOutboxStore.put(pendingLesson(userId: 7, id: 'stuck', age: const Duration(hours: 25)));
+    await LessonOutboxStore.put(pendingLesson(userId: 7, id: 'second'));
+    await LessonOutboxStore.put(pendingLesson(userId: 7, id: 'third'));
+    await controller.topUpPacks(cardModes: const ['new']);
+    expect([for (final lesson in await LessonOutboxStore.pending()) lesson.id], ['stuck']);
+    expect(generates(), hasLength(1));
+  });
 
   test("another user's waiting lesson holds nothing up", () async {
     await LessonOutboxStore.put(pendingLesson(userId: 8));

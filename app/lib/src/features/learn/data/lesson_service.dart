@@ -8,8 +8,9 @@ import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/shared/data/answer_streak.dart';
 
-/// What happened to a lesson the app tried to send.
-enum _Sent { taken, refused, later }
+/// What happened to a lesson the app tried to send. [failed]: the API broke on this one, which waits;
+/// [later]: no lesson gets through now.
+enum _Sent { taken, refused, failed, later }
 
 /// Lesson completion: a lesson's results go to the outbox on the device first and from there
 /// to the API, again and again until it has them (see [LessonOutboxStore]).
@@ -91,7 +92,8 @@ class LessonService {
       if (lesson.userId != userId) continue;
       final sent = lesson.exercises.isEmpty && lesson.theoryExercises.isEmpty && lesson.symbolExercises.isEmpty
           ? _Sent.refused : await _trySend(lesson);
-      if (sent == _Sent.later) break; // no connection or the API is down: the rest waits too
+      if (sent == _Sent.later) break; // no connection: the rest waits too
+      if (sent == _Sent.failed) continue;
       await LessonOutboxStore.remove(lesson.id);
       if (sent == _Sent.taken) taken++;
     }
@@ -106,6 +108,7 @@ class LessonService {
       // A request the API will never take is not sent again; a sign-in, a time-out, a limit
       // or a server error is.
       final status = e.statusCode ?? 0;
+      if (status >= 500) return _Sent.failed;
       final refused = status >= 400 && status < 500 && !const {401, 408, 429}.contains(status);
       return refused ? _Sent.refused : _Sent.later;
     } catch (_) {

@@ -121,6 +121,25 @@ void main() {
     expect(await _waiting(), isEmpty);
   });
 
+  for (final (error, tried, left) in [
+    (ServerException('broken', 500), ['a', 'b', 'c'], ['a']),
+    (NetworkException('offline'), ['a'], ['a', 'b', 'c']),
+  ]) {
+    test('the first of three lessons fails (${error.message}): $tried tried, $left left', () async {
+      final tries = <String>[];
+      LessonService.send = (lesson) async {
+        tries.add(lesson.id);
+        if (lesson.id == 'a') throw error;
+      };
+      for (final id in ['a', 'b', 'c']) {
+        await LessonOutboxStore.put(_lesson(id));
+      }
+      expect(await LessonService.sendPending(7), tried.length - 1);
+      expect(tries, tried);
+      expect(await _waiting(), left);
+    });
+  }
+
   test("another account's lessons stay for that account", () async {
     final sent = <String>[];
     LessonService.send = (lesson) async => sent.add(lesson.id);
