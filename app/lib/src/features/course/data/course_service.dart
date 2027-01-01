@@ -63,6 +63,10 @@ class CourseService {
 
   static String _boardName(String native, String learning) => 'course_board_${_code(native)}_${_code(learning)}';
 
+  /// Holds back the board kept for [userId] and the pair ([holdBackKept]).
+  static Future<void> holdBackKeptBoard(int userId, String native, String learning) =>
+      holdBackKept(_boardName(native, learning), userId);
+
   /// The board [userId] last got for the pair, from the device; null when there is none it can
   /// read. No request.
   Future<CourseBoard?> keptBoard({

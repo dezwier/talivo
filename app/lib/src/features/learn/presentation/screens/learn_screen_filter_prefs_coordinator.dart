@@ -93,7 +93,7 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
       if (cur.isNotEmpty) {
         _controller.batchUpdateFilters(learningScriptCodes: <String>{});
         if (mounted && _controller.currentUser != null) {
-          await _afterShellSharedFilterApplyLearn();
+          await _topUpPacksAndLoadBins();
         }
       }
       return;
@@ -108,7 +108,7 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
       learningScriptCodes: next.isEmpty ? <String>{} : next,
     );
     if (mounted && _controller.currentUser != null) {
-      await _afterShellSharedFilterApplyLearn();
+      await _topUpPacksAndLoadBins();
     }
   }
 }

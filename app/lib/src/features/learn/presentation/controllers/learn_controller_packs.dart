@@ -156,13 +156,15 @@ extension LearnControllerPacks on LearnController {
     );
   }
 
-  /// No [cardMode] lesson starts now ([newAndReviewWait]).
-  bool _isHeldBack(String cardMode) => newAndReviewWait && cardMode != 'practice';
+  /// No [cardMode] lesson starts: a language switch made without a connection waits to be sent
+  /// ([newAndReviewWait]), or was and the pack is still the one from before it.
+  bool isHeldBack(String cardMode) =>
+      cardMode != 'practice' && (newAndReviewWait || (_packInUse(cardMode)?.heldBack ?? false));
 
   /// True when the [cardMode] pack has a lesson for the filters in use; puts it on the hub.
   /// False, and nothing changed, under a running lesson or its report.
   bool canStartLessonFromCurrentWorkout(String cardMode) {
-    if (_isHeldBack(cardMode)) return false;
+    if (isHeldBack(cardMode)) return false;
     final pack = _packInUse(cardMode);
     if (pack == null || !pack.hasLesson || _stateController.lessonInProgress) return false;
     return _putOnHub(pack);
@@ -172,7 +174,7 @@ extension LearnControllerPacks on LearnController {
   /// the start does not wait for a whole pack (the next top-up fetches that). True when it is
   /// there, so a lesson may start from it.
   Future<bool> generateWorkout(String cardMode) async {
-    if (_stateController.lessonInProgress || _isHeldBack(cardMode)) return false;
+    if (_stateController.lessonInProgress || isHeldBack(cardMode)) return false;
     if (_packPlace() == null) {
       _stateController.setNoLearningLanguageError();
       return false;
@@ -307,10 +309,11 @@ extension LearnControllerPacks on LearnController {
     if (_isOnScreen(cardMode) || (now != null && !identical(now, old))) return;
     // Cut short, it does not take the place of more lessons for the same filters (a pool of
     // Practice is cut in lessons too); the next top-up tries again.
-    if (fetched.partial && now?.scope == scope && now!.lessons.length > fetched.lessons.length) {
+    if (fetched.partial && now?.scope == scope && !now!.heldBack && now.lessons.length > fetched.lessons.length) {
       return _markOutdated(cardMode);
     }
     _setPack(fetched);
+    if (now?.heldBack ?? false) _notify(); // its lessons may start: the hub shows that
     // A kept pack is for use without a connection: so are its audio and images. Not awaited: a
     // lesson start waits on this fetch.
     if (!_isSearching) {

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:archipelago/src/features/learn/domain/lesson_pack.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/shared/data/kept_board_helper.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 
 /// The lesson packs kept on the device: one per user, kind of card, mode and language pair.
@@ -34,4 +35,14 @@ class LessonPackStore {
     required LessonPack pack,
   }) =>
       ApiResponseCache.instance.set(_name(kind, pack.cardMode, native, learning), userId, pack.toJson());
+
+  /// Holds back the Review and New packs of Words and Phrases kept for [userId] and the pair
+  /// ([holdBackKept]); Practice moves no bins.
+  static Future<void> holdBack(int userId, String native, String learning) async {
+    for (final kind in CardKind.values) {
+      for (final cardMode in const ['learned', 'new']) {
+        await holdBackKept(_name(kind, cardMode, native, learning), userId);
+      }
+    }
+  }
 }

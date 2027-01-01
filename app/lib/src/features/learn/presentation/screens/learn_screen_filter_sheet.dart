@@ -144,7 +144,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
           // No scripts known (they could not be loaded): the chosen one stays.
           learningScriptCodes: learningLang.isEmpty || allCodes.isEmpty ? null : scriptsForState,
         );
-        await _afterShellSharedFilterApplyLearn();
+        await _topUpPacksAndLoadBins();
         await persistPrefs();
       },
       topics: _topics,

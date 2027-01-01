@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/shared/domain/held_back.dart';
 
 List<Map<String, dynamic>> _maps(Object? value) => [
       if (value is List)
@@ -166,7 +167,11 @@ class SymbolBoard {
     this.decks = const [],
     this.leitner = const LeitnerSettings(),
     this.handwritingModel,
+    this.heldBack = false,
   });
+
+  /// Kept with [heldBackKey]: New and Review do not start from it.
+  final bool heldBack;
 
   final String learningLanguage;
   final List<SymbolDeck> decks;
@@ -191,6 +196,7 @@ class SymbolBoard {
       decks: kept,
       leitner: leitner,
       handwritingModel: handwritingModel,
+      heldBack: heldBack,
     );
   }
 
@@ -206,6 +212,7 @@ class SymbolBoard {
         decks: [for (final deck in _maps(json['decks'])) SymbolDeck.fromJson(deck)],
         leitner: LeitnerSettings.fromJson(json),
         handwritingModel: _str(json['handwriting_model']).isEmpty ? null : _str(json['handwriting_model']),
+        heldBack: json[heldBackKey] == true,
       );
 }
 

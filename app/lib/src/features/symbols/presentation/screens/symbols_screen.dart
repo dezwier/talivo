@@ -338,7 +338,8 @@ class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator 
           started: deckSize > 0,
           canStart: idle,
           countsRefreshing: beforeStart != null,
-          newAndReviewWait: newAndReviewWait,
+          newWaits: newAndReviewWait,
+          reviewWaits: newAndReviewWait,
           newLessonSize: counts.newCards.isEmpty ? symbolNewLessonSize : counts.newCards.length,
           learnSubtitle: counts.newCards.isEmpty ? l10n.symbolsNewAllInDeck : deck?.name,
           practiceSubtitle:

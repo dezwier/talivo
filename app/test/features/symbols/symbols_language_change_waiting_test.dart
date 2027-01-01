@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,9 +36,13 @@ class _Api implements CourseTransport {
   Map<String, dynamic>? board;
   int boardGets = 0;
 
+  /// While set, every request waits for it.
+  Completer<void>? hanging;
+
   @override
   Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async {
     boardGets++;
+    await hanging?.future;
     return board ?? (throw NetworkException('offline'));
   }
 
@@ -110,12 +115,20 @@ void main() {
   });
 
   /// The hub in Japanese: switched to just now, or ([waits] false) the pair the API has.
-  Future<void> pumpHub(WidgetTester tester, {bool waits = true}) async {
+  /// With [sentBefore] the API took the switch in an earlier run of the app, which closed before it
+  /// loaded anything; the API is reachable then.
+  Future<void> pumpHub(WidgetTester tester, {bool waits = true, bool sentBefore = false}) async {
     LessonOutboxStore.debugReset(); // in the test's own zone, or the board waits for it forever
     await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _board);
     auth.debugSetCurrentUserForTest(User.fromJson(AccountServer.userJson(7, learning: waits ? 'it' : 'jp')));
     if (waits) await auth.updateUserLanguages(null, 'jp');
     expect(auth.languageChangeWaiting, waits);
+    if (sentBefore) {
+      server.offline = false;
+      connectivity.online = true;
+      await auth.sendLanguageChange();
+      expect(auth.languageChangeWaiting, isFalse);
+    }
     await pumpLocalizedApp(
       tester,
       LanguageChangeCoordinator(child: SymbolsScreen(service: SymbolsService(transport: api))),
@@ -175,6 +188,119 @@ void main() {
     expect(isOn(tester, newKey), isTrue);
     await tapAndSettle(tester, reviewKey);
     expect(lesson, findsOneWidget);
+  });
+
+  /// The board of the API: `h.a` was learned and `h.i` reviewed on another device, `h.u` fell due.
+  Map<String, dynamic> newBoard() {
+    final board = jsonDecode(jsonEncode(_board)) as Map<String, dynamic>;
+    final symbols = (((board['decks'] as List).single as Map)['groups'] as List).single['symbols'] as List;
+    (symbols[0] as Map)
+      ..['in_deck'] = true
+      ..['leitner_bin'] = 1;
+    (symbols[1] as Map)['due'] = false;
+    (symbols[2] as Map)['due'] = true;
+    symbols.add({'key': 'h.e', 'symbol': 'え', 'romanization': 'e', 'in_deck': false, 'leitner_bin': 0});
+    return board;
+  }
+
+  Set<String?> asked(WidgetTester tester) => {
+        for (final exercise in tester.widget<SymbolLessonView>(lesson).controller.exercises) exercise.symbolTask?.card.key,
+      };
+
+  Future<void> leave(WidgetTester tester) async {
+    await tester.widget<SymbolLessonView>(lesson).controller.leave(save: false);
+    await tester.pumpAndSettle();
+  }
+
+  void expectHeld(WidgetTester tester) {
+    expect(note, findsNWidgets(2));
+    expect(isOn(tester, reviewKey), isFalse);
+    expect(isOn(tester, newKey), isFalse);
+    tester.widget<LearnHubSessionCards>(find.byType(LearnHubSessionCards)).onReview!();
+  }
+
+  for (final sentBefore in [false, true]) {
+    testWidgets('after the send New and Review stay off until the board of the API is there (next run: $sentBefore)',
+        (tester) async {
+      if (sentBefore) api.hanging = Completer<void>();
+      await pumpHub(tester, sentBefore: sentBefore);
+      api
+        ..board = newBoard()
+        ..hanging ??= Completer<void>();
+      server.offline = false;
+      unawaited(auth.sendLanguageChange());
+      await tester.pumpAndSettle();
+      expectHeld(tester);
+      await tester.pumpAndSettle();
+      expect(lesson, findsNothing);
+      await tapAndSettle(tester, practiceKey);
+      expect(lesson, findsOneWidget);
+      await leave(tester);
+
+      api.hanging!.complete();
+      await tester.pumpAndSettle();
+      expect(note, findsNothing);
+      await tapAndSettle(tester, reviewKey);
+      expect(asked(tester), {'h.u'});
+      await leave(tester);
+      await tapAndSettle(tester, newKey);
+      expect(asked(tester), contains('h.e'));
+      expect(asked(tester), isNot(contains('h.a')));
+    });
+  }
+
+  testWidgets('a board that does not load keeps them off; a pull to refresh gets it', (tester) async {
+    await pumpHub(tester);
+    server.offline = false;
+    unawaited(auth.sendLanguageChange());
+    await tester.pumpAndSettle();
+    expect(api.boardGets, 1);
+    expectHeld(tester);
+
+    api.board = newBoard();
+    unawaited(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).onRefresh());
+    await tester.pumpAndSettle();
+    expect(note, findsNothing);
+    await tapAndSettle(tester, reviewKey);
+    expect(asked(tester), {'h.u'});
+  });
+
+  testWidgets('a switch made online holds nothing', (tester) async {
+    server.offline = false;
+    connectivity.online = true;
+    await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _board);
+    auth.debugSetCurrentUserForTest(User.fromJson(AccountServer.userJson(7)));
+    await auth.updateUserLanguages(null, 'jp');
+    api.hanging = Completer<void>();
+    await pumpHub(tester, waits: false);
+    expect(note, findsNothing);
+    await tapAndSettle(tester, reviewKey);
+    expect(asked(tester), {'h.i'});
+  });
+
+  testWidgets('a board kept while the change waited is held once it is sent', (tester) async {
+    await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _board);
+    auth.debugSetCurrentUserForTest(User.fromJson(AccountServer.userJson(7)));
+    await auth.updateUserLanguages(null, 'jp');
+    await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _board);
+    Future<bool> held() async => (await const SymbolsService()
+            .keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'jp'))!
+        .heldBack;
+    expect(await held(), isFalse);
+    server.offline = false;
+    await auth.sendLanguageChange();
+    expect(auth.languageChangeWaiting, isFalse);
+    expect(await held(), isTrue);
+  });
+
+  testWidgets('switched away and back without a connection, the pair the API has is not held', (tester) async {
+    await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _board);
+    auth.debugSetCurrentUserForTest(User.fromJson(AccountServer.userJson(7, learning: 'jp')));
+    await auth.updateUserLanguages(null, 'it');
+    await auth.updateUserLanguages(null, 'jp');
+    expect(auth.languageChangeWaiting, isFalse);
+    expect((await const SymbolsService().keptBoard(userId: 7, nativeLanguage: 'en', learningLanguage: 'jp'))!.heldBack,
+        isFalse);
   });
 
   testWidgets('with no change waiting, offline New and Review start from what is kept, as before', (tester) async {

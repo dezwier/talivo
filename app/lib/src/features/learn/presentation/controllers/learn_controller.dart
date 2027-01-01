@@ -65,6 +65,9 @@ class LearnController extends ChangeNotifier implements FilterState {
   /// [newAndReviewWait] when [_authProvider] last told of a change.
   bool _newAndReviewWaited;
 
+  /// The API took the change of languages that waited, which held up the packs: LearnScreen loads.
+  VoidCallback? onLanguageChangeSent;
+
   /// A pack was not fetched because a lesson waited to be sent: [_onLessonsSent] makes up for it.
   bool _topUpHeldBack = false;
   final _sentCount = LessonService.sentCount;
@@ -144,10 +147,9 @@ class LearnController extends ChangeNotifier implements FilterState {
       unawaited(sendSavedLessons());
     }
 
-    // The change of languages that held up the packs was sent. With another pair (it was refused),
-    // LearnScreen's switch tops up.
+    // With another pair (the change was refused), LearnScreen's switch loads it.
     if (_newAndReviewWaited && !newAndReviewWait && currentUserKey != null && !userChanged && !languageOnlyChange) {
-      unawaited(topUpPacks());
+      onLanguageChangeSent?.call();
     }
     _newAndReviewWaited = newAndReviewWait;
 
@@ -186,6 +188,9 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.setNativeLanguage(null);
     }
   }
+
+  /// For the parts of this class.
+  void _notify() => _disposed ? null : notifyListeners();
 
   @override
   void dispose() {

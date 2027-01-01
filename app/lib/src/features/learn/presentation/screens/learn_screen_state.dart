@@ -112,7 +112,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     _languagesProviderRef = languagesProvider;
     _connectivityProviderRef = Provider.of<ConnectivityProvider>(context, listen: false);
     _wasOnline = _connectivityProviderRef.isOnline;
-    _controller = LearnController(authProvider, kind: widget.kind);
+    _controller = LearnController(authProvider, kind: widget.kind)..onLanguageChangeSent = _onLanguageChangeSent;
     _userCardsDataRefreshNotifier =
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
     for (final (notifier, listener) in _listeners) {
@@ -447,7 +447,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 _controller.currentUser?.leitnerIntervalStart ?? 23,
             isOnline: isOnline,
             usesKept: _usesKept,
-            newAndReviewWait: !effectiveIsLoggedOut && _controller.newAndReviewWait,
+            isHeldBack: effectiveIsLoggedOut ? null : _controller.isHeldBack,
             keptCards: effectiveIsLoggedOut ? null : _controller.keptCards,
             keptDueCards: effectiveIsLoggedOut ? null : _controller.keptDueCards,
           );

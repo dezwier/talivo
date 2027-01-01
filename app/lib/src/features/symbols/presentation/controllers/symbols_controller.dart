@@ -80,6 +80,9 @@ class SymbolsController extends KeptBoardController<SymbolBoard> {
   }
 
   @override
+  bool isHeldBack(SymbolBoard board) => board.heldBack;
+
+  @override
   Future<SymbolBoard?> readKept(int userId, String native, String learning) =>
       _service.keptBoard(userId: userId, nativeLanguage: native, learningLanguage: learning);
 

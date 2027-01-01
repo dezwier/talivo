@@ -39,9 +39,10 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
 
   bool get isOnline => _connectivity.isOnline;
 
-  /// A language switch made without a connection waits to be sent: what the device has of that pair
-  /// may be from long ago, so New and Review do not start. Practice does.
-  bool get newAndReviewWait => _authProvider.languageChangeWaiting;
+  /// A language switch made without a connection waits to be sent, or was and the API's board is not
+  /// there yet: what the device has of that pair may be from long ago, so New and Review do not
+  /// start. Practice does.
+  bool get newAndReviewWait => _authProvider.languageChangeWaiting || keptBoard.heldBack;
 
   /// What a lesson start waits for, so that it is never built from a board without the last lesson:
   /// the device alone, unless no board is kept there. Null: nothing.
@@ -57,7 +58,7 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
     _wasOnline = _connectivity.isOnline;
     _connectivity.addListener(_onConnectivityChanged);
     _authProvider = context.read<AuthProvider>();
-    _changeWaits = newAndReviewWait ? _pairInUse : null;
+    _changeWaits = _waitingPair;
     _authProvider.addListener(_onLanguageChange);
   }
 
@@ -68,6 +69,8 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
     super.dispose();
   }
 
+  String? get _waitingPair => _authProvider.languageChangeWaiting ? _pairInUse : null;
+
   String? get _pairInUse {
     final user = _authProvider.currentUser;
     return user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
@@ -77,8 +80,9 @@ mixin KeptBoardCoordinator<W extends StatefulWidget> on State<W> {
   /// pair (the change was refused) or user loads its own.
   void _onLanguageChange() {
     final waited = _changeWaits;
-    _changeWaits = newAndReviewWait ? _pairInUse : null;
-    if (waited == null || newAndReviewWait || waited != _pairInUse) return;
+    _changeWaits = _waitingPair;
+    if (waited == null || _changeWaits != null || waited != _pairInUse) return;
+    keptBoard.holdBack();
     if (mounted && tabInView) unawaited(keptBoard.refresh());
   }
 

@@ -46,6 +46,11 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     }));
   }
 
+  Future<void> _onLanguageChangeSent() async {
+    await _learnUnknownFilters();
+    if (mounted) await _topUpPacksAndLoadBins();
+  }
+
   Future<void> _pullToRefresh() => _handleRefresh(force: true);
 
   /// [force]: fresh packs are fetched again too.
@@ -89,7 +94,7 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     });
   }
 
-  Future<void> _afterShellSharedFilterApplyLearn() async {
+  Future<void> _topUpPacksAndLoadBins() async {
     // Not awaited: the bins do not wait for the packs.
     unawaited(_controller.topUpPacks());
     await _loadLeitnerDistribution();

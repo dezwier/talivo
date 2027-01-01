@@ -65,6 +65,7 @@ extension AuthProviderLanguages on AuthProvider {
     if (isServers) {
       await LanguageChangeStore.clear(user.id);
     } else {
+      await _holdBackKept(user.id, native, learning);
       await LanguageChangeStore.write(
         user.id,
         native: change.native,
@@ -137,13 +138,28 @@ extension AuthProviderLanguages on AuthProvider {
 
   /// The user is [user], with the pair the API has: nothing waits any more.
   Future<void> _takeServerPair(User user, {String? refusal}) async {
+    final sent = _languageChange;
     _currentUser = user;
     _languageChange = null;
     _languageChangeRefusal = refusal;
     _pairChanges++;
     await _saveUser(user);
+    // The change that waited was taken: again, for what was kept since.
+    if (sent != null && sent.native == user.langNative && sent.learning == user.langLearning) {
+      await _holdBackKept(user.id, sent.native, sent.learning);
+    }
     await LanguageChangeStore.clear(user.id);
     _mutateAuthState(() {});
+  }
+
+  /// New and Review of the pair do not start from what is on the device now: each waits for what the
+  /// API sends in its place once it took the change. Switching back leaves it so until that pair is
+  /// loaded again.
+  Future<void> _holdBackKept(int userId, String native, String? learning) async {
+    if (learning == null) return;
+    await LessonPackStore.holdBack(userId, native, learning);
+    await CourseService.holdBackKeptBoard(userId, native, learning);
+    await SymbolsService.holdBackKeptBoard(userId, native, learning);
   }
 
   /// What a write answers without the user it is for.

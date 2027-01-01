@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
+import 'package:archipelago/src/features/shared/domain/held_back.dart';
 
 /// How many cards a pack asks for, and how many make a lesson.
 class LessonPackSize {
@@ -96,6 +97,9 @@ class LessonPack {
   /// changed: the next top-up replaces it.
   final bool partial;
 
+  /// Kept with [heldBackKey]: no lesson of it starts, and the next top-up replaces it.
+  final bool heldBack;
+
   const LessonPack({
     required this.cardMode,
     required this.scope,
@@ -104,16 +108,17 @@ class LessonPack {
     required this.counts,
     this.usedCards = 0,
     this.partial = false,
+    this.heldBack = false,
   });
 
   bool get _isPractice => cardMode == 'practice';
 
   bool get hasLesson => lessons.isNotEmpty;
 
-  /// [partial], less than one lesson left, older than 24 hours (or fetched in the future), or another scope.
+  /// [partial], [heldBack], less than one lesson left, older than 24 hours (or fetched in the future), or another scope.
   bool needsTopUp({required String scope, required DateTime now}) {
     final age = now.difference(fetchedAt);
-    return partial || !hasLesson || age.isNegative || age > _maxAge || scope != this.scope;
+    return partial || heldBack || !hasLesson || age.isNegative || age > _maxAge || scope != this.scope;
   }
 
   /// The lesson to start: the first one; for practice, one drawn from the whole pool.
@@ -170,6 +175,7 @@ class LessonPack {
         counts: counts,
         usedCards: usedCards,
         partial: partial ?? this.partial,
+        heldBack: heldBack,
       );
 
   /// `due_cards_count` of the fetch, minus [usedCards] in a Review pack (the cards of the others
@@ -185,6 +191,7 @@ class LessonPack {
         'counts': counts,
         'usedCards': usedCards,
         'partial': partial,
+        if (heldBack) heldBackKey: true,
       };
 
   /// Null for anything that is not a pack.
@@ -215,6 +222,7 @@ class LessonPack {
         counts: counts,
         usedCards: usedCards,
         partial: json['partial'] == true,
+        heldBack: json[heldBackKey] == true,
       );
     }
     return null;

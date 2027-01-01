@@ -1,5 +1,6 @@
 import 'package:archipelago/src/features/course/domain/theory_question_payload.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/shared/domain/held_back.dart';
 
 int _int(Object? value) {
   if (value is int) return value;
@@ -284,7 +285,11 @@ class CourseBoard {
     this.hasGeneration = false,
     this.steps = const [],
     this.leitner = const LeitnerSettings(),
+    this.heldBack = false,
   });
+
+  /// Kept with [heldBackKey]: New and Review do not start from it.
+  final bool heldBack;
 
   final String nativeLanguage;
   final String learningLanguage;
@@ -302,5 +307,6 @@ class CourseBoard {
         hasGeneration: json['generation'] != null,
         steps: [for (final item in _maps(json['steps'])) CourseStep.fromJson(item)],
         leitner: LeitnerSettings.fromJson(json),
+        heldBack: json[heldBackKey] == true,
       );
 }

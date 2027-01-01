@@ -25,6 +25,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   bool _failed = false;
   bool _updating = false;
   bool _noneKept = false;
+  bool _heldBack = false;
   int _ticket = 0;
   bool _disposed = false;
 
@@ -39,6 +40,10 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
   @protected
   void boardChanged({required bool keepSelection}) {}
 
+  /// [board] is kept from before a language switch made without a connection.
+  @protected
+  bool isHeldBack(B board) => false;
+
   /// The board is gone (another user or pair): what the subject holds of it goes too.
   @protected
   void boardDropped() {}
@@ -50,6 +55,12 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
 
   /// The board shown came from the API in this run; false for a kept one.
   bool get boardIsFresh => _fresh;
+
+  /// New and Review do not start from the board shown: they wait for the API's.
+  bool get heldBack => _heldBack;
+
+  /// The board shown is held back as the kept one is, until the API's replaces it.
+  void holdBack() => _heldBack = _board != null;
 
   /// A load runs: the API's board may still replace the one shown. What it ends on is told.
   bool get updating => _updating;
@@ -105,6 +116,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
     _failed = false;
     _updating = false;
     _noneKept = false;
+    _heldBack = false;
     boardDropped();
     notifyListeners();
   }
@@ -203,6 +215,7 @@ abstract class KeptBoardController<B> extends ChangeNotifier {
       return false;
     }
     _fresh = fresh;
+    _heldBack = isHeldBack(board);
     _failed = false;
     notifyListeners();
     return true;

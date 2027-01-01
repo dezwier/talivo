@@ -1,8 +1,13 @@
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/shared/domain/held_back.dart';
 
 /// The maps in a JSON list; none when [value] is not one.
 Iterable<Map<String, dynamic>> jsonMaps(Object? value) =>
     value is List ? value.whereType<Map<String, dynamic>>() : const [];
+
+/// Marks the board or pack kept as [name] with [heldBackKey]; nothing when there is none.
+Future<void> holdBackKept(String name, int userId) =>
+    ApiResponseCache.instance.patch(name, userId, (json) => json[heldBackKey] = true);
 
 /// Writes a lesson the API does not have yet into the board kept as [name], so its cards are not
 /// offered again: a card in [learned] is in the deck, in the first bin; one in [reviewed] is no

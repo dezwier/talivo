@@ -34,6 +34,9 @@ class CourseController extends KeptBoardController<CourseBoard> {
   CourseStop? get currentStop => _path.current;
 
   @override
+  bool isHeldBack(CourseBoard board) => board.heldBack;
+
+  @override
   Future<CourseBoard?> readKept(int userId, String native, String learning) =>
       _service.keptBoard(userId: userId, nativeLanguage: native, learningLanguage: learning);
 

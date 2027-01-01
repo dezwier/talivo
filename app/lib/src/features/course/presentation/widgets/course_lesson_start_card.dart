@@ -59,7 +59,8 @@ class CourseLessonStartCard extends StatelessWidget {
         canStart: start != null,
         startingScenario: starting?.scenario,
         countsRefreshing: refreshing,
-        newAndReviewWait: newAndReviewWait,
+        newWaits: newAndReviewWait,
+        reviewWaits: newAndReviewWait,
         // New learns what is left of the current stop: its title counts those.
         newLessonSize: counts.canLearn ? counts.newCardIds.length : courseNewLessonSize,
         learnSubtitle: learnSubtitle,

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/common_widgets/language_change_coordinator.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/app_session.dart';
+import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_board_view.dart';
@@ -16,6 +17,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/board/cours
 import 'package:archipelago/src/features/course/presentation/widgets/lesson/course_lesson_view.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
@@ -26,6 +28,54 @@ import '../../support/fake_connectivity.dart';
 import '../../support/pump_app.dart';
 import 'course_fakes.dart';
 import 'theory_card_fixtures.dart';
+
+/// The API of the Course: [board] as it stands there; null: no connection.
+class _Api implements CourseTransport {
+  Map<String, dynamic>? board;
+  int boardGets = 0;
+
+  /// While set, the board waits for it.
+  Completer<void>? hanging;
+
+  @override
+  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async {
+    if (path != '/course') return const <String, dynamic>{};
+    boardGets++;
+    await hanging?.future;
+    return board ?? (throw NetworkException('offline'));
+  }
+
+  @override
+  Future<dynamic> post(String path, {Object? body}) async =>
+      [for (final id in (body! as Map)['card_ids'] as List<int>) _cardJson(id)];
+
+  @override
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
+}
+
+Map<String, dynamic> _cardJson(int id) => id < 20 ? questionFirstJson(id: id) : ruleFirstJson(id: id);
+
+/// `GET /course`: the cards of [due] and [deck] are in the deck, those of [fresh] are new.
+Map<String, dynamic> _boardJson({required List<int> due, required List<int> deck, required List<int> fresh}) => {
+      'native_language': 'en',
+      'learning_language': 'es',
+      'generation': 1,
+      'steps': [
+        for (final id in [...due, ...deck, ...fresh])
+          {
+            'id': id,
+            'name': 'n$id',
+            'category': 'morphology',
+            'cefr': 'A1',
+            'step': id,
+            'title': 'Card $id',
+            'has_card': true,
+            'in_deck': !fresh.contains(id),
+            'leitner_bin': fresh.contains(id) ? 0 : 2,
+            'due': due.contains(id),
+          },
+      ],
+    };
 
 /// The Rules hub after a switch from Italian to Spanish made without a connection, with the board
 /// and the cards of Spanish kept on the device.
@@ -65,15 +115,37 @@ void main() {
       ], learning: 'es');
 
   /// The hub in Spanish: switched to just now, or ([waits] false) the pair the API has.
-  Future<void> pumpHub(WidgetTester tester, {bool waits = true, bool due = true}) async {
+  /// With [api] its board and cards are on the device as the app keeps them, not in [service]. With
+  /// [sentBefore] the API took the switch in an earlier run of the app, which closed before it loaded
+  /// anything; the API is reachable then.
+  Future<void> pumpHub(
+    WidgetTester tester, {
+    bool waits = true,
+    bool due = true,
+    _Api? api,
+    bool sentBefore = false,
+  }) async {
     LessonOutboxStore.debugReset(); // in the test's own zone, or the board waits for it forever
     keepBoard(due: due);
+    if (api != null) {
+      await ApiResponseCache.instance.set('course_board_en_es', 7, _boardJson(due: [12], deck: [13], fresh: [21]));
+      await ApiResponseCache.instance.set('course_cards_en_es', 7, {
+        'written_at': DateTime.now().toIso8601String(),
+        'cards': {for (final id in [12, 13, 21, 22]) '$id': _cardJson(id)},
+      });
+    }
     auth.debugSetCurrentUserForTest(User.fromJson(AccountServer.userJson(7, learning: waits ? 'it' : 'es')));
     if (waits) await auth.updateUserLanguages(null, 'es');
     expect(auth.languageChangeWaiting, waits);
+    if (sentBefore) {
+      server.offline = false;
+      connectivity.online = true;
+      await auth.sendLanguageChange();
+      expect(auth.languageChangeWaiting, isFalse);
+    }
     await pumpLocalizedApp(
       tester,
-      LanguageChangeCoordinator(child: CourseScreen(service: service)),
+      LanguageChangeCoordinator(child: CourseScreen(service: api == null ? service : CourseService(transport: api))),
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
         ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
@@ -194,6 +266,105 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.boardCalls, ['en-it']);
     expect(isOn(tester, CoursePathStrip.learnKey), isTrue);
+  });
+
+  /// The board of the API: 21 was learned and 12 reviewed on another device, 13 fell due.
+  final newBoard = _boardJson(due: [13], deck: [12, 21], fresh: [22]);
+
+  Set<int?> asked(WidgetTester tester) => {
+        for (final exercise in tester.widget<CourseLessonView>(lesson).controller.exercises) exercise.theoryCard?.id,
+      };
+
+  Future<void> leave(WidgetTester tester) => tapAndSettle(tester, find.byTooltip('Dismiss lesson'));
+
+  Future<void> expectHeld(WidgetTester tester) async {
+    expect(find.textContaining(l10n.needsConnection), findsNWidgets(2));
+    expect(isOn(tester, CoursePathStrip.reviewKey), isFalse);
+    expect(isOn(tester, CoursePathStrip.learnCellKey), isFalse);
+    tester.widget<CoursePathStrip>(find.byType(CoursePathStrip)).onStart!(CourseLessonKind.review);
+    await tester.pumpAndSettle();
+    expect(lesson, findsNothing);
+  }
+
+  for (final sentBefore in [false, true]) {
+    testWidgets('after the send New and Review stay off until the board of the API is there (next run: $sentBefore)',
+        (tester) async {
+      final api = _Api();
+      if (sentBefore) api.hanging = Completer<void>();
+      await pumpHub(tester, api: api, sentBefore: sentBefore);
+      api
+        ..board = newBoard
+        ..hanging ??= Completer<void>();
+      server.offline = false;
+      unawaited(auth.sendLanguageChange());
+      await tester.pumpAndSettle();
+      await expectHeld(tester);
+      await tapAndSettle(tester, byKey(CoursePathStrip.practiceCellKey));
+      expect(lesson, findsOneWidget);
+      await leave(tester);
+
+      api.hanging!.complete();
+      await tester.pumpAndSettle();
+      expect(find.textContaining(l10n.needsConnection), findsNothing);
+      await tapAndSettle(tester, byKey(CoursePathStrip.reviewKey));
+      expect(asked(tester), {13});
+      await leave(tester);
+      await tapAndSettle(tester, byKey(CoursePathStrip.learnCellKey));
+      expect(asked(tester), {22});
+    });
+  }
+
+  testWidgets('a board that does not load keeps them off; a pull to refresh gets it', (tester) async {
+    final api = _Api();
+    await pumpHub(tester, api: api);
+    api.boardGets = 0;
+    server.offline = false;
+    unawaited(auth.sendLanguageChange());
+    await tester.pumpAndSettle();
+    expect(api.boardGets, 1);
+    await expectHeld(tester);
+
+    api.board = newBoard;
+    unawaited(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).onRefresh());
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, byKey(CoursePathStrip.reviewKey));
+    expect(asked(tester), {13});
+  });
+
+  testWidgets('a board that came while the change waited is loaded again before they start', (tester) async {
+    final api = _Api()..board = _boardJson(due: [12], deck: [13], fresh: [21]);
+    await pumpHub(tester, api: api);
+    await ApiResponseCache.instance.remove('course_board_en_es', 7);
+    await tester.pumpWidget(const SizedBox());
+    await pumpLocalizedApp(tester, CourseScreen(service: CourseService(transport: api)), providers: [
+      ChangeNotifierProvider<AuthProvider>.value(value: auth),
+      ChangeNotifierProvider<ConnectivityProvider>.value(value: connectivity),
+    ], size: const Size(420, 1600));
+    await tester.pumpAndSettle();
+    await expectHeld(tester);
+
+    api
+      ..board = newBoard
+      ..hanging = Completer<void>();
+    server.offline = false;
+    unawaited(auth.sendLanguageChange());
+    await tester.pumpAndSettle();
+    await expectHeld(tester);
+    api.hanging!.complete();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, byKey(CoursePathStrip.reviewKey));
+    expect(asked(tester), {13});
+  });
+
+  testWidgets('a switch made online holds nothing', (tester) async {
+    server.offline = false;
+    connectivity.online = true;
+    auth.debugSetCurrentUserForTest(User.fromJson(AccountServer.userJson(7)));
+    await auth.updateUserLanguages(null, 'es');
+    await pumpHub(tester, waits: false, api: _Api()..hanging = Completer<void>());
+    expect(find.textContaining(l10n.needsConnection), findsNothing);
+    await tapAndSettle(tester, byKey(CoursePathStrip.reviewKey));
+    expect(asked(tester), {12});
   });
 
   testWidgets('with no change waiting, offline New and Review start from what is kept, as before', (tester) async {
