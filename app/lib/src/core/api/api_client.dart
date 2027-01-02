@@ -409,6 +409,7 @@ class ApiClient {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
+    Duration? timeout,
   }) async {
     final response = await _sendBytes(
       'GET',
@@ -416,6 +417,7 @@ class ApiClient {
       additionalHeaders: additionalHeaders,
       skipAuth: skipAuth,
       authTokenOverride: authTokenOverride,
+      timeout: timeout,
     );
     return response.bodyBytes;
   }

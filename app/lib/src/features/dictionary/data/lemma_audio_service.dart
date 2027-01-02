@@ -17,18 +17,31 @@ typedef GeneratedAudio = ({
 /// Service for retrieving and playing lemma audio.
 ///
 /// Clips are kept in memory and on the device ([ClipStore]), under the path they were fetched
-/// for. CDN `https://` paths without a kept clip play immediately via [UrlSource]. Missing audio hits
-/// `POST /lemma-audio/generate` (skip-if-exists unless `force`) and plays the
-/// returned bytes. Native start/stop is serialized, but waiting for a clip to
+/// for. A clip that is not kept is downloaded by the app (a CDN `https://` path), or made first
+/// (`POST /lemma-audio/generate`, skip-if-exists unless `force`). The player only ever gets a file
+/// on the device ([ClipStore.playable]), never a link: the iOS player waits without end on a link
+/// that does not answer, and plays no clip after it.
+///
+/// Native start/stop is serialized, but waiting for a clip to
 /// *finish* is not — otherwise the next lesson card would sit silent until
-/// the previous clip's `onPlayerComplete` (often seconds later).
+/// the previous clip's `onPlayerComplete` (often seconds later). Every native call has a time
+/// limit: a player that does not answer is replaced ([_replacePlayer]).
 class LemmaAudioService {
   static const String _audioMimeType = 'audio/mpeg';
-  static const Duration _playStartTimeout = Duration(seconds: 8);
   static const Duration _playCompleteTimeout = Duration(seconds: 15);
+  static const Duration _downloadTimeout = Duration(seconds: 12);
 
-  static final AudioPlayer _player = AudioPlayer();
-  static bool _listening = false;
+  /// How long the player gets to start a clip, and to answer any other call; tests shorten them.
+  @visibleForTesting
+  static Duration playStartTimeout = const Duration(seconds: 4);
+  @visibleForTesting
+  static Duration stopTimeout = const Duration(seconds: 2);
+
+  static AudioPlayer _player = AudioPlayer();
+
+  /// Whether [_player] was asked to play anything: one that was not has nothing to stop.
+  static bool _playerUsed = false;
+  static final List<StreamSubscription<void>> _listeners = [];
   static Completer<void>? _completer;
   static int? _activeLemmaId;
 
@@ -92,9 +105,9 @@ class LemmaAudioService {
 
   /// Plays the lemma's audio.
   ///
-  /// A clip of [audioPath] in memory or on the device plays from there; without one, CDN URLs
-  /// start immediately via [UrlSource]. Otherwise
-  /// `POST /lemma-audio/generate` (skip-if-exists unless [forceRegenerate]).
+  /// A clip of [audioPath] in memory or on the device plays from there; without one, a CDN URL
+  /// is downloaded. Otherwise `POST /lemma-audio/generate` (skip-if-exists unless
+  /// [forceRegenerate]).
   ///
   /// [onAudioBackfilled] fires after playback ends if the caller's
   /// [audioPath] was empty, so the lemma model can be updated without
@@ -131,11 +144,7 @@ class LemmaAudioService {
         );
         if (epoch != _epoch) return null;
         await _keepBytes(lemmaId, url, audio.bytes);
-        await _playSource(
-          BytesSource(audio.bytes, mimeType: _audioMimeType),
-          lemmaId,
-          epoch,
-        );
+        await _playClip(audio.bytes, lemmaId, epoch);
         return audio.ttsInputText == null && audio.termOverrideSent == null
             ? null
             : (
@@ -147,43 +156,7 @@ class LemmaAudioService {
 
       final cached = _cachedBytes(lemmaId, url);
       if (cached != null) {
-        await _playSource(
-          BytesSource(cached, mimeType: _audioMimeType),
-          lemmaId,
-          epoch,
-        );
-        return null;
-      }
-
-      if (_isRemoteHttpUrl(trimmed)) {
-        final stored = await ClipStore.read(_storeName(lemmaId), url: url);
-        if (epoch != _epoch) return null;
-        if (stored != null) {
-          _putCachedBytes(lemmaId, url, stored);
-          await _playSource(
-            BytesSource(stored, mimeType: _audioMimeType),
-            lemmaId,
-            epoch,
-          );
-          return null;
-        }
-        unawaited(
-          _bytesForLemma(
-            lemmaId: lemmaId,
-            audioPath: trimmed,
-            term: term,
-            description: description,
-            languageCode: languageCode,
-            useTermOverride: useTermOverride,
-            force: false,
-          ).then<void>(
-            (_) {},
-            // Only warms the cache for a replay: the URL plays on its own.
-            onError: (Object _) {},
-          ),
-        );
-        await _playSource(
-            UrlSource(trimmed, mimeType: _audioMimeType), lemmaId, epoch);
+        await _playClip(cached, lemmaId, epoch);
         return null;
       }
 
@@ -191,11 +164,7 @@ class LemmaAudioService {
       if (inflight != null) {
         final bytes = await inflight;
         if (epoch != _epoch) return null;
-        await _playSource(
-          BytesSource(bytes, mimeType: _audioMimeType),
-          lemmaId,
-          epoch,
-        );
+        await _playClip(bytes, lemmaId, epoch);
         return null;
       }
 
@@ -209,11 +178,7 @@ class LemmaAudioService {
         force: false,
       );
       if (epoch != _epoch) return null;
-      await _playSource(
-        BytesSource(bytes, mimeType: _audioMimeType),
-        lemmaId,
-        epoch,
-      );
+      await _playClip(bytes, lemmaId, epoch);
       if (trimmed.isEmpty) {
         onAudioBackfilled?.call(audioPathFor(lemmaId, preferred: audioPath));
       }
@@ -258,7 +223,7 @@ class LemmaAudioService {
       if (epoch != _epoch) return;
       if (kept != null) {
         try {
-          return await _playSource(BytesSource(kept, mimeType: _audioMimeType), otherClipId, epoch);
+          return await _playClip(kept, otherClipId, epoch);
         } catch (_) {
           await ClipStore.remove(keepAs!);
           if (epoch != _epoch) return;
@@ -274,7 +239,7 @@ class LemmaAudioService {
       }
       if (kept != null) _clipBytes.remove(url); // it may be the clip that could not be played
       final bytes = await _resolvedBytes(url);
-      await _playSource(BytesSource(bytes, mimeType: _audioMimeType), otherClipId, epoch);
+      await _playClip(bytes, otherClipId, epoch);
       if (keepAs != null) await ClipStore.write(keepAs, bytes, url: url);
     } catch (e) {
       if (epoch == _epoch) _resolve(error: e);
@@ -285,7 +250,7 @@ class LemmaAudioService {
   /// The clip at [url]: downloaded, then played from memory, since a clip the API serves itself
   /// (not the CDN) comes without byte ranges, and the iOS player does not play such a URL.
   static Future<Uint8List> _resolvedBytes(String url) async {
-    final bytes = _clipBytes[url] ??= Uint8List.fromList(await ApiClient().getBytesFromUrl(url, skipAuth: true));
+    final bytes = _clipBytes[url] ??= await _download(url);
     if (_clipBytes.length > _maxClips) _clipBytes.remove(_clipBytes.keys.first);
     return bytes;
   }
@@ -372,9 +337,7 @@ class LemmaAudioService {
       }
       try {
         if (!force && _isRemoteHttpUrl(audioPath)) {
-          final urlBytes =
-              await ApiClient().getBytesFromUrl(audioPath, skipAuth: true);
-          final bytes = Uint8List.fromList(urlBytes);
+          final bytes = await _download(audioPath);
           await _keepBytes(lemmaId, url, bytes);
           return bytes;
         }
@@ -406,6 +369,10 @@ class LemmaAudioService {
 
   static bool _isRemoteHttpUrl(String path) =>
       path.startsWith('http://') || path.startsWith('https://');
+
+  /// The clip at [url], within [_downloadTimeout]: a tap does not wait longer for a sound.
+  static Future<Uint8List> _download(String url) async =>
+      Uint8List.fromList(await ApiClient().getBytesFromUrl(url, skipAuth: true, timeout: _downloadTimeout));
 
   static Future<
           ({Uint8List bytes, String? ttsInputText, String? termOverrideSent})>
@@ -444,10 +411,8 @@ class LemmaAudioService {
         throw StateError('lemma-audio generate returned JSON without job_id');
       }
       final audioUrl = await _pollAudioJob(jobId);
-      final urlBytes =
-          await ApiClient().getBytesFromUrl(audioUrl, skipAuth: true);
       return (
-        bytes: Uint8List.fromList(urlBytes),
+        bytes: await _download(audioUrl),
         ttsInputText: null,
         termOverrideSent: shouldSendTermOverride ? normalizedTerm : null,
       );
@@ -494,21 +459,17 @@ class LemmaAudioService {
     throw TimeoutException('Audio generation timed out');
   }
 
-  static Future<void> _playSource(
-    Source source,
-    int lemmaId,
-    int epoch,
-  ) async {
+  static Future<void> _playClip(Uint8List bytes, int lemmaId, int epoch) async {
     if (epoch != _epoch) return;
     if (debugPlaySource case final debug?) {
-      await debug(source);
+      await debug(BytesSource(bytes, mimeType: _audioMimeType));
       if (epoch == _epoch) _resolve();
       return;
     }
-    await _ensureConfigured();
     final completer = Completer<void>();
     await _withPlayer(() async {
       if (epoch != _epoch) return;
+      await _ensureConfigured();
       await _stopPlayerIgnoringComplete();
       if (epoch != _epoch) return;
 
@@ -517,7 +478,7 @@ class LemmaAudioService {
       playingLemmaIdNotifier.value = lemmaId;
 
       try {
-        await _player.play(source).timeout(_playStartTimeout);
+        await _start(DeviceFileSource((await ClipStore.playable(bytes)).path), epoch);
       } catch (e, st) {
         if (epoch != _epoch || !identical(_completer, completer)) return;
         if (kDebugMode) {
@@ -541,6 +502,35 @@ class LemmaAudioService {
     }
   }
 
+  /// Starts [source]. A player that does not start it in time is replaced, and the other one is
+  /// asked once, unless the learner moved on meanwhile.
+  static Future<void> _start(Source source, int epoch) async {
+    for (var attempt = 1;; attempt++) {
+      await _ensureConfigured();
+      _playerUsed = true;
+      try {
+        return await _player.play(source).timeout(playStartTimeout);
+      } on TimeoutException {
+        _replacePlayer();
+        if (attempt == 2 || epoch != _epoch) rethrow;
+      }
+    }
+  }
+
+  /// A player that does not answer a call (its native side waits on a clip that never loads)
+  /// answers none after it: another takes its place, and the old one is let go without waiting.
+  static void _replacePlayer() {
+    final old = _player;
+    for (final listener in _listeners) {
+      unawaited(listener.cancel());
+    }
+    _listeners.clear();
+    _configureFuture = null;
+    _playerUsed = false;
+    _player = AudioPlayer();
+    unawaited(old.dispose().then<void>((_) {}, onError: (Object _) {}));
+  }
+
   static Future<T> _withPlayer<T>(Future<T> Function() op) {
     final previous = _playerChain;
     final gate = Completer<void>();
@@ -551,11 +541,14 @@ class LemmaAudioService {
   }
 
   static Future<void> _stopPlayerIgnoringComplete() async {
+    if (!_playerUsed) return;
     _ignoreComplete++;
     try {
-      await _player.stop();
+      await _player.stop().timeout(stopTimeout);
       // Let the complete event from this stop land while still ignored.
       await Future<void>.delayed(Duration.zero);
+    } on TimeoutException {
+      _replacePlayer();
     } catch (_) {
       // Stopping an idle player is not an error.
     } finally {
@@ -564,13 +557,12 @@ class LemmaAudioService {
   }
 
   static void _ensureListener() {
-    if (_listening) return;
-    _listening = true;
-    _player.onPlayerComplete.listen((_) {
+    if (_listeners.isNotEmpty) return;
+    _listeners.add(_player.onPlayerComplete.listen((_) {
       if (_ignoreComplete > 0) return;
       _resolve();
-    });
-    _player.eventStream.listen(
+    }));
+    _listeners.add(_player.eventStream.listen(
       (_) {},
       onError: (Object e, [StackTrace? st]) {
         if (_ignoreComplete > 0) return;
@@ -579,7 +571,7 @@ class LemmaAudioService {
         }
         _resolve(error: e);
       },
-    );
+    ));
   }
 
   static Future<void>? _configureFuture;
@@ -591,8 +583,8 @@ class LemmaAudioService {
 
   static Future<void> _configurePlayer() async {
     try {
-      await AudioPlayer.global.setAudioContext(AudioContextConfig().build());
-      await _player.setReleaseMode(ReleaseMode.stop);
+      await AudioPlayer.global.setAudioContext(AudioContextConfig().build()).timeout(stopTimeout);
+      await _player.setReleaseMode(ReleaseMode.stop).timeout(stopTimeout);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('LemmaAudioService.configure error: $e\n$st');
@@ -610,6 +602,7 @@ class LemmaAudioService {
   static Future<void> stop() async {
     _epoch++;
     _resolve();
+    if (!_playerUsed) return;
     await _ensureConfigured();
     await _withPlayer(_stopPlayerIgnoringComplete);
   }

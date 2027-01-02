@@ -29,6 +29,28 @@ void main() {
     expect(await ClipStore.has(_name(7)), isFalse);
   });
 
+  test('a clip to play is an .mp3 file, another one at every call, and no kept clip', () async {
+    final first = await ClipStore.playable(_clip(1));
+    final second = await ClipStore.playable(_clip(2));
+    expect(first.path, endsWith('.mp3'));
+    expect(second.path, isNot(first.path));
+    expect(first.readAsBytesSync(), [1]);
+    expect(second.readAsBytesSync(), [2]);
+
+    // Four files in turn: the fifth call takes the first one's place.
+    await ClipStore.playable(_clip(3));
+    await ClipStore.playable(_clip(4));
+    final fifth = await ClipStore.playable(_clip(5));
+    expect(fifth.path, first.path);
+    expect(first.readAsBytesSync(), [5]);
+
+    // The next run finds no clip among them.
+    ClipStore.debugUseDirectory(root);
+    expect(await ClipStore.has('0'), isFalse);
+    await ClipStore.write(_name(7), _clip(9));
+    expect(await ClipStore.read(_name(7)), [9]);
+  });
+
   test('one clip per name, read by the address it was fetched for', () async {
     await ClipStore.write(_name(7), _clip(1), url: '/assets/audio/7/a.mp3?v=1');
     expect(await ClipStore.read(_name(7), url: '/assets/audio/7/a.mp3?v=1'), [1]);

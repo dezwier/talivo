@@ -79,11 +79,10 @@ void main() {
     expect(requests, isEmpty);
   });
 
-  test('without a clip on the device the link is played, and its bytes are kept', () async {
+  test('without a clip on the device the link is downloaded by the app, played and kept', () async {
     answerClipRequestsWith(Uint8List.fromList([5]));
-    final played = await playAndCapture(lemmaId: 44, audioPath: link(44));
-    expect(played, isA<UrlSource>());
-    await pumpEventQueue();
+    expect(bytesOf(await playAndCapture(lemmaId: 44, audioPath: link(44))), [5]);
+    expect('${requests.single.url}', link(44));
     expect(await ClipStore.read(_name(44)), [5]);
   });
 
@@ -94,23 +93,20 @@ void main() {
     test('a clip of another link is not played: $name', () async {
       await keepClip(id, link(id), 1);
       answerClipRequestsWith(Uint8List.fromList([2]));
-      final played = await playAndCapture(lemmaId: id, audioPath: changed);
-      expect((played! as UrlSource).url, changed);
-      await pumpEventQueue();
+      expect(bytesOf(await playAndCapture(lemmaId: id, audioPath: changed)), [2]);
+      expect('${requests.single.url}', changed);
       expect(await ClipStore.read(_name(id)), [2]);
       // From memory now, and only for its own link.
       expect(bytesOf(await playAndCapture(lemmaId: id, audioPath: changed)), [2]);
       answerClipRequestsWith(Uint8List.fromList([3]));
-      expect(await playAndCapture(lemmaId: id, audioPath: link(id, v: 9)), isA<UrlSource>());
-      await pumpEventQueue();
+      expect(bytesOf(await playAndCapture(lemmaId: id, audioPath: link(id, v: 9))), [3]);
     });
   }
 
   test('a clip of another link is not played offline either', () async {
     await keepClip(49, link(49), 1);
     goOffline();
-    expect(await playAndCapture(lemmaId: 49, audioPath: link(49, v: 2)), isA<UrlSource>());
-    await pumpEventQueue();
+    await expectLater(playAndCapture(lemmaId: 49, audioPath: link(49, v: 2)), throwsA(isA<NetworkException>()));
     expect(await ClipStore.read(_name(49)), [1]);
   });
 

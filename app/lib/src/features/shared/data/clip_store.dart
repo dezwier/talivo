@@ -11,10 +11,12 @@ import 'package:archipelago/src/utils/stable_digest.dart';
 /// fetched for (a lemma's text, and so its clip, can change). At most 1,000 clips, the least
 /// recently written go first.
 ///
-/// Nothing here throws: without its folder there is no clip. The files are small, so they are read
-/// and written synchronously: a write is never interleaved with another.
+/// Nothing here throws but [playable]: without its folder there is no clip. The files are small, so
+/// they are read and written synchronously: a write is never interleaved with another.
 class ClipStore {
   static const int _maxClips = 1000;
+  static const int _playableFiles = 4;
+  static int _played = 0;
   static final RegExp _fileName = RegExp(r'([^/\\]+)\.mp3$');
 
   static Directory? _debugRoot;
@@ -126,6 +128,16 @@ class ClipStore {
     } catch (error) {
       debugPrint('ClipStore.remove failed for $name: $error');
     }
+  }
+
+  /// [bytes] as an `.mp3` file for a player to open: `clips/playing/<0-3>.mp3`, the next one at
+  /// every call, since a player does not load again the path it has loaded. Throws when the file
+  /// cannot be written.
+  static Future<File> playable(Uint8List bytes) async {
+    final folder = Directory('${(await _directory()).path}/playing')..createSync(recursive: true);
+    final file = File('${folder.path}/${_played++ % _playableFiles}.mp3');
+    _put(file, bytes);
+    return file;
   }
 
   /// Renamed into place: the file is the old one or the new one, never half of it.
