@@ -63,11 +63,6 @@ def test_admin_daily_quota_returns_large_limit(client: TestClient, test_user):
     assert data["limit"] == ADMIN_EFFECTIVE_DAILY_QUOTA
     assert data["remaining_today"] == ADMIN_EFFECTIVE_DAILY_QUOTA - data["created_today"]
 
-    gb = client.get("/api/v1/grammar-breakdown/daily-quota", headers=headers)
-    assert gb.status_code == 200
-    gbj = gb.json()
-    assert gbj["limit"] == ADMIN_EFFECTIVE_DAILY_QUOTA
-
 
 def test_admin_create_concept_beyond_normal_daily_cap(client: TestClient, test_user):
     """Admins can create more concepts per day than daily_limit_free."""

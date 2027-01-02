@@ -231,7 +231,6 @@
   "commonTutorialPrevious": "Previous",
   "grammarBreakdownTooltip": "Grammar breakdown",
   "grammarBreakdownLoadError": "Could not load language feature breakdown",
-  "grammarBreakdownPhraseLanguageMismatch": "Add a translation in your learning language so explanations can stay in your native language.",
   "grammarBreakdownDailyLimitReached": "Daily limit reached. Resets at midnight in your timezone.",
   "createAdvancedLabel": "Advanced",
   "createAttributionHint": "e.g. author or photo credit",
@@ -253,7 +252,6 @@
   "createCardsButton": "Create Cards",
   "createDrawerIncompleteSlots": "{count, plural, one{{count} card needs an image and/or caption.} other{{count} cards need an image and/or caption.}}",
   "createGenerateCaptions": "Generate captions",
-  "createGenerateButtonLabel": "Generate",
   "createGenerateCaptionsNoImages": "No images without caption to generate.",
   "createGenerateCaptionDialogTitle": "Generate caption",
   "createGenerateCaptionThisImageOnly": "Only this image",
@@ -300,8 +298,6 @@
   "dictionaryCardShowLess": "Show less",
   "dictionaryCardsFabLearningMode": "Learning",
   "dictionaryCardsFabTestingMode": "Testing",
-  "dictionaryConceptPlural": "concepts",
-  "dictionaryConceptSingular": "concept",
   "dictionaryExportButton": "Export",
   "dictionaryExportFlashcardsTitle": "Export Cards",
   "dictionaryExportWeeklyLimitReached": "As a free user you can export up to {limit} per week. Get premium for unlimited exports.",
@@ -313,19 +309,12 @@
     }
   },
   "dictionaryExportArrangeForA4Description": "8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.",
-  "dictionaryFilteredLabel": "filtered",
   "dictionaryLongPressEditDisabled": "You can only edit cards you created or cards of topics shared with you as co-owner.",
   "dictionaryLongPressLearnSetLanguage": "Set your learning language in Profile to learn this card.",
   "dictionaryLongPressLearnNoLemma": "Add a translation in your learning language first.",
   "dictionaryLogInToBrowseCards": "Log in to browse your cards",
   "dictionaryCardContentPending": "Translation pending",
-  "dictionaryHowToUseDictionary": "How to use the Dictionary",
-  "dictionaryScreenDescription": "Browse and manage your vocabulary. Search, filter, and organise your flashcards by topic, language, and more.",
   "dictionarySetNativeAndLearningLanguageToExport": "Enable at least two languages in the filter's visibility settings to export.",
-  "dictionaryTutorialFilter": "Filter which cards are shown by topic, learning status, and search.",
-  "dictionaryTutorialGenerated": "This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.",
-  "dictionaryTutorialImageCaption": "This is the image and caption you (or somebody else) provided.",
-  "dictionaryTutorialIntro": "Dictionary\n\nThis is your Dictionary—all the cards you're learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.",
   "dictionaryVisibilityLabel": "Visibility",
   "dictionaryVisibilitySortLabel": "SORT",
   "dictionarySortRandom": "Random",
@@ -366,7 +355,6 @@
   "filterStatusGraduated": "Graduated",
   "filterStatusLearning": "Learning",
   "filterTypeSectionLabel": "TYPE",
-  "filterWordTypeSectionLabel": "POS",
   "langAr": "Arabic (MSA)",
   "langEg": "Arabic (Egyptian)",
   "langPd": "Arabic (Palestinian)",
@@ -578,8 +566,6 @@
   "learnReportOthersSection": "Others",
   "learnTotalLabel": "Total",
   "learnTutorialBins": "These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 8 for a card to graduate it!",
-  "learnTutorialCounters": "This gives you an overview of how many cards are new, how many you are learning, graduated and due for review.",
-  "learnTutorialIntro": "This is your learning hub. Learn your cards and move them up your Leitner bins by doing exercises.",
   "learnTutorialLearnBinButton": "Learn 4 new cards in a tailored lesson that maximises retention.",
   "learnTutorialPracticeButton": "Practise your learned cards freely, without tracking results.",
   "learnTutorialDueButton": "Test your retention by reviewing due cards at specific time intervals. Succeeding reviews move your cards to the next bins.",
@@ -619,7 +605,6 @@
     }
   },
   "courseHubIntroGeneric": "Learn the basics",
-  "navDictionary": "Dictionary",
   "navLearn": "Learn",
   "navCourse": "Course",
   "navProfile": "Profile",
@@ -730,8 +715,6 @@
   },
   "profileDeleteLanguageProgressFailed": "Failed to delete learning progress",
   "profileLanguagesTitle": "Languages",
-  "profileLanguagesWords": "Words",
-  "profileLanguagesGraduated": "Graduated",
   "profileLanguagesCurrent": "Learning now",
   "profileLanguagesEmpty": "No languages yet",
   "profileNewPassword": "New Password",
@@ -885,7 +868,6 @@
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Your account has been deleted.",
   "privacyPolicy": "Privacy policy",
-  "premiumTitle": "Premium",
   "premiumFree": "Free",
   "premiumMember": "Premium",
   "premiumCreationLimit": "Daily AI generations",
@@ -961,7 +943,6 @@
   "premiumPurchaseStillProcessing": "The store is still processing your purchase. Premium unlocks as soon as it completes.",
   "premiumRestoreNoneFound": "No subscription to restore was found for this store account.",
   "premiumRestoreSuccess": "Your Premium subscription was restored.",
-  "premiumSectionCards": "Card creation",
   "premiumInfoCreationLimit": "Each new card, lemma regeneration, or grammar breakdown counts as one generation. Premium includes a much higher daily limit.",
   "premiumInfoExportPrint": "Export and print physical flashcards! With options to design cards the way you want them.",
   "premiumInfoTopicIslands": "Topic Decks bundle related cards together and let you become fluent in particular topics.",
@@ -1272,7 +1253,6 @@
       }
     }
   },
-  "premiumSectionLearn": "Learning",
   "premiumTheory": "Theory course",
   "premiumInfoTheory": "The course teaches grammar and more, step by step, from A1 to C2. Free: all of A1. Premium: every level. Cards you've already added stay yours to review.",
   "premiumAlwaysFree": "Always free",
@@ -1297,14 +1277,6 @@
   "@premiumSavePercent": {
     "placeholders": {
       "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "premiumTrialDays": "{days, plural, one{{days} day free} other{{days} days free}}",
-  "@premiumTrialDays": {
-    "placeholders": {
-      "days": {
         "type": "int"
       }
     }

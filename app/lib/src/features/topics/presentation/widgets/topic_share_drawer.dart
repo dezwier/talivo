@@ -10,7 +10,7 @@ import 'package:archipelago/src/common_widgets/compact_search_field.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
 
 /// Inline share section: "Shared with" list + "Share with" search and user list.
-/// Can be embedded in the edit-topic sheet or used inside [TopicShareDrawer].
+/// Embedded in the edit-topic sheet.
 class TopicShareContent extends StatefulWidget {
   final Topic topic;
   final User currentUser;
@@ -405,86 +405,6 @@ class _TopicShareContentState extends State<TopicShareContent> {
                   ),
             ),
           ),
-      ],
-    );
-  }
-}
-
-class TopicShareDrawer extends StatelessWidget {
-  final Topic topic;
-  final User currentUser;
-  final ValueChanged<Topic>? onTopicUpdated;
-
-  const TopicShareDrawer({
-    super.key,
-    required this.topic,
-    required this.currentUser,
-    this.onTopicUpdated,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(
-          child: Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Row(
-            children: [
-              Text(
-                topic.icon ?? '📚',
-                style: const TextStyle(fontSize: 18),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${AppLocalizations.of(context)!.topicsShareTopicIslandTitle} ${topic.name}',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color:
-                Theme.of(context).colorScheme.outline.withValues(alpha: 0.25),
-          ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16.0, 16, 16.0, 24.0),
-            child: TopicShareContent(
-              topic: topic,
-              currentUser: currentUser,
-              onTopicUpdated: onTopicUpdated,
-            ),
-          ),
-        ),
       ],
     );
   }

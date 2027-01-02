@@ -7,15 +7,11 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import Session, select
 
-from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import GrammarBreakdown, Lemma, User
 from app.schemas.common import ExistsResponse
-from app.schemas.grammar_breakdown import (
-    GrammarBreakdownDailyQuotaResponse,
-    GrammarBreakdownResponse,
-)
+from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.services.ai_model_service import current_model, model_order
 from app.services.concept_service import (
     get_daily_concept_creation_count,
@@ -76,33 +72,6 @@ def delete_grammar_breakdown(
 
     session.commit()
     return None
-
-
-@router.get("/daily-quota", response_model=GrammarBreakdownDailyQuotaResponse)
-def get_grammar_breakdown_daily_quota(
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """
-    Get daily grammar breakdown quota (today = user's timezone).
-    Shares the daily generation limit with card creation and lemma regen.
-    """
-    used_today = get_daily_concept_creation_count(
-        session, current_user.id, timezone_str=current_user.timezone
-    )
-    is_sub = is_user_subscriber(session, current_user.id)
-    is_admin = getattr(current_user, "is_admin", False)
-    limit = (
-        ADMIN_EFFECTIVE_DAILY_QUOTA
-        if is_admin
-        else get_daily_concept_limit(is_sub)
-    )
-    return GrammarBreakdownDailyQuotaResponse(
-        used_today=used_today,
-        limit=limit,
-        remaining_today=max(0, limit - used_today),
-        is_subscriber=is_sub,
-    )
 
 
 @router.get("/{lemma_id}/exists", response_model=ExistsResponse)

@@ -39,10 +39,3 @@ class LeaderboardResponse(BaseModel):
     page: int  # Current page (1-based)
     page_size: int  # Items per page
     total_pages: int  # Total number of pages
-
-
-class UserLanguageStat(BaseModel):
-    """Statistics for a user's language."""
-    language_code: str
-    lemma_count: int
-    unique_words_count: int

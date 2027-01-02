@@ -2,7 +2,6 @@
 
 # pylint: disable=no-member,not-callable
 
-from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import and_, case, func, or_
@@ -338,33 +337,3 @@ def query_your_islands(
         topics=[build_topic_response(t, session, current_user, precomputed) for t in topics_ordered],
         total=total,
     )
-
-
-def query_shared_by_me(
-    *,
-    session: Session,
-    current_user: User,
-) -> TopicsResponse:
-    """Topics owned by current user that are shared with other users."""
-    topics_shared_with_other = select(UserTopic.topic_id).where(
-        UserTopic.user_id != current_user.id,
-        or_(
-            and_(
-                UserTopic.shared == True,  # noqa: E712
-                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
-            ),
-            UserTopic.share_status == TopicShareStatus.PENDING.value,
-        ),
-    )
-    shared_topics = session.exec(
-        select(Topic)
-        .join(
-            UserTopic,
-            and_(Topic.id == UserTopic.topic_id, UserTopic.user_id == current_user.id, UserTopic.owner == True),  # noqa: E712
-        )
-        .where(Topic.id.in_(topics_shared_with_other))
-        .distinct()
-    ).all()
-    topic_responses = [build_topic_response(topic, session, current_user) for topic in shared_topics]
-    topic_responses.sort(key=lambda topic: topic.created_at or datetime.min, reverse=True)
-    return TopicsResponse(topics=topic_responses)

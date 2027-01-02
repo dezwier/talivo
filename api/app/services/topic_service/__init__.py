@@ -9,7 +9,6 @@ from .quota import (
 from .read_queries import (
     build_topics_query,
     execute_topics_query,
-    query_shared_by_me,
     query_shared_with_me,
     query_your_islands,
 )
@@ -45,7 +44,6 @@ __all__ = [
     "user_owns_topic",
     "build_topics_query",
     "execute_topics_query",
-    "query_shared_by_me",
     "query_shared_with_me",
     "query_your_islands",
 ]

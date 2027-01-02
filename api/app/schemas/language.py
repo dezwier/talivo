@@ -35,10 +35,3 @@ class LanguageScriptResponse(BaseModel):
 class LanguageScriptsResponse(BaseModel):
     """List of scripts configured for a language."""
     scripts: List[LanguageScriptResponse]
-
-
-
-class FirstLearnerResponse(BaseModel):
-    """The signed-in user's languages no other user has, and whether nobody else has their pair."""
-    languages: List[str]
-    pair: bool

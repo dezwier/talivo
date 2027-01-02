@@ -51,7 +51,6 @@ void main() {
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(find.text(l10n.filterWordTypeSectionLabel), findsNothing);
     expect(find.byKey(const ValueKey('filter_word_type_noun')), findsNothing);
     expect(find.byKey(const ValueKey('filter_status_new')), findsNothing);
     expect(find.text(l10n.filterTypeSectionLabel), findsNothing);

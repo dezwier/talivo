@@ -34,11 +34,7 @@ from sqlmodel import Session
 
 from app.crons.topic_filter import topic_level_key
 from app.models.models import ConceptTopic, Topic
-from app.services.admin_cards.filters import (
-    CardsFilter,
-    users_by_language,
-    users_by_pair,
-)
+from app.services.admin_cards.filters import CardsFilter
 
 CHUNK = 5000
 NO_TOPIC = (1, topic_level_key(None))
@@ -56,16 +52,6 @@ class Candidate:
     speakers: int = 0  # speakers of its language (lemma); a card's: ``pair_rank.pair_reach``
     group: str = field(default="")  # its language or pair: tied ones take turns
     learning_speakers: int = 0  # a card's: the second part of its ``pair_reach``
-
-
-def language_users(session: Session) -> dict[str, int]:
-    """Language -> users who speak or learn it."""
-    return {code: c["native"] + c["learning"] for code, c in users_by_language(session).items()}
-
-
-def pair_users(session: Session) -> dict[tuple[str, str], int]:
-    """(learning language, native language) -> users with that pair."""
-    return {(learning, native): n for (native, learning), n in users_by_pair(session).items()}
 
 
 def topic_order(session: Session, f: CardsFilter, concept_ids: list[int]) -> dict[int, tuple]:

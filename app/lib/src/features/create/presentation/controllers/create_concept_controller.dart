@@ -279,11 +279,6 @@ class CreateConceptController extends ChangeNotifier {
     _selectedTopics = List.from(topics);
     notifyListeners();
   }
-  
-  void removeSelectedTopic(Topic topic) {
-    _selectedTopics.removeWhere((t) => t.id == topic.id);
-    notifyListeners();
-  }
 
   /// Refresh topics from provider
   Future<void> loadTopics() async {
