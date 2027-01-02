@@ -877,7 +877,7 @@
   "offlineReconnectToContinue": "Vuelve a conectarte para continuar.",
   "offlineReconnectAndRetry": "Vuelve a conectarte y vuelve a intentarlo.",
   "offlinePlaceholderTitle": "Sin conexión",
-  "offlineInfo": "Estás sin conexión.\n\nPuedes hacer las lecciones que ya están en este dispositivo y ver y buscar tus tarjetas. Tus respuestas se envían cuando vuelvas a tener conexión.\n\nNo puedes crear ni editar tarjetas, ni cargar nada nuevo.",
+  "offlineInfo": "Estás sin conexión\n\nLas lecciones de este dispositivo y tus tarjetas siguen funcionando. Tus respuestas se sincronizan cuando vuelvas a tener conexión.\n\nCrear, editar y cargar contenido nuevo está en pausa.",
   "needsConnection": "Requiere conexión",
   "forceUpdateTitle": "Actualización obligatoria",
   "forceUpdateBody": "Esta versión de Talivo ya no es compatible. Actualiza para continuar.",

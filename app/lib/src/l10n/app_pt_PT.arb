@@ -300,7 +300,7 @@
   "offlineReconnectToContinue": "Volta a ligar-te para continuar.",
   "offlineReconnectAndRetry": "Volta a ligar-te e tenta novamente.",
   "offlinePlaceholderTitle": "Sem ligação",
-  "offlineInfo": "Estás sem ligação.\n\nPodes fazer as lições que já estão neste dispositivo e ver e pesquisar os teus cartões. As tuas respostas são enviadas quando a ligação voltar.\n\nNão podes criar nem editar cartões, nem carregar nada novo.",
+  "offlineInfo": "Estás sem ligação\n\nAs lições neste dispositivo e os teus cartões continuam a funcionar. As tuas respostas são sincronizadas quando a ligação voltar.\n\nCriar, editar e carregar conteúdo novo está em pausa.",
   "needsConnection": "Requer ligação",
   "forceUpdateBody": "Esta versão do Talivo já não é suportada. Atualiza para continuar.",
   "exportTooManyCards": "Os teus filtros incluem {count} cartões. São exportados os primeiros {max}.",

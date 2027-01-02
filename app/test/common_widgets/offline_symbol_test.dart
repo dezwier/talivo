@@ -14,11 +14,13 @@ void main() {
       ),
     );
     final info = lookupAppLocalizations(const Locale('en')).offlineInfo;
-    expect(find.text(info), findsNothing);
+    final title = find.textContaining(info.split('\n\n').first, findRichText: true);
+    expect(title, findsNothing);
 
     await tester.tap(find.byType(OfflineSymbol));
     await tester.pump();
-    expect(find.text(info), findsOneWidget);
+    expect(title, findsOneWidget);
+    expect(find.textContaining(info.split('\n\n').last, findRichText: true), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

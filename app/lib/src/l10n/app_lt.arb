@@ -877,7 +877,7 @@
   "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",
   "offlineReconnectAndRetry": "Prisijunkite ir bandykite dar kartą.",
   "offlinePlaceholderTitle": "Nėra ryšio",
-  "offlineInfo": "Nėra ryšio.\n\nGalite atlikti pamokas, kurios jau yra šiame įrenginyje, ir peržiūrėti bei ieškoti savo kortelių. Atsakymai išsiunčiami, kai ryšys atsiranda.\n\nNegalite kurti ar redaguoti kortelių, nei įkelti ko nors naujo.",
+  "offlineInfo": "Nėra ryšio\n\nPamokos šiame įrenginyje ir jūsų kortelės veikia toliau. Atsakymai sinchronizuojami, kai ryšys atsiranda.\n\nKūrimas, redagavimas ir naujo turinio įkėlimas pristabdyti.",
   "needsConnection": "Reikia ryšio",
   "forceUpdateTitle": "Būtina atnaujinti",
   "forceUpdateBody": "Ši Talivo versija nebepalaikoma. Atnaujinkite, kad tęstumėte.",

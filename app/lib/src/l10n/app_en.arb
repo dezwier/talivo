@@ -1002,7 +1002,7 @@
   "offlineReconnectToContinue": "Reconnect to continue.",
   "offlineReconnectAndRetry": "Reconnect and try again.",
   "offlinePlaceholderTitle": "No connection",
-  "offlineInfo": "You're offline.\n\nYou can do the lessons already on this device and browse and search your cards. Your answers are sent when you're back online.\n\nYou can't create or edit cards, or load anything new.",
+  "offlineInfo": "You're offline\n\nLessons on this device and your cards still work. Your answers sync when you're back online.\n\nCreating, editing and loading new content are paused.",
   "needsConnection": "Needs a connection",
   "forceUpdateTitle": "Update required",
   "forceUpdateBody": "This version of Talivo is no longer supported. Please update to continue.",
