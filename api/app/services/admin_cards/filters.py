@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, fields
@@ -169,18 +169,6 @@ def _follows():
 def followed_topics():
     """The ids of the topics some user has (``_follows``), as a subquery."""
     return select(UserTopic.topic_id).where(_follows())
-
-
-def topic_followers(session: Session, topic_ids: Iterable[int]) -> dict[int, int]:
-    """Topic id -> users who have it (``_follows``; a words pack and a sentences pack alike)."""
-    ids = sorted({int(t) for t in topic_ids})
-    if not ids:
-        return {}
-    rows = session.exec(
-        select(UserTopic.topic_id, func.count(func.distinct(UserTopic.user_id)))
-        .where(UserTopic.topic_id.in_(ids), _follows()).group_by(UserTopic.topic_id)
-    ).all()
-    return {int(topic_id): int(n) for topic_id, n in rows}
 
 
 def lemma_has_users(topic_ids: tuple[int, ...] = ()):

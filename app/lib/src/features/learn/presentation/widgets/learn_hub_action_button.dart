@@ -118,40 +118,6 @@ class LearnHubTileChrome {
   }
 }
 
-/// Circular chevron used on hub mini-cards (Learn / Practice / catalog / favorites).
-class LearnHubCardCaret extends StatelessWidget {
-  const LearnHubCardCaret({super.key, this.enabled = true});
-
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: 0.92),
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Icon(
-        Icons.chevron_right_rounded,
-        size: 18,
-        color: enabled
-            ? scheme.onSurface.withValues(alpha: 0.55)
-            : scheme.onSurface.withValues(alpha: 0.28),
-      ),
-    );
-  }
-}
-
 /// Filled circular glyph used on hub mini-cards (Learn / Practice / catalog / favorites).
 class LearnHubIconWell extends StatelessWidget {
   const LearnHubIconWell({

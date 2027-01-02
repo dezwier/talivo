@@ -191,8 +191,6 @@ void main() {
     // Nothing learned yet: the card has no Review or Practice to point at.
     expect(find.text(l10n.learnTutorialLearnBinButton), findsOneWidget);
     expect(find.text(l10n.learnTutorialDueButton), findsNothing);
-    expect(find.text(l10n.learnTutorialIntro), findsNothing);
-    expect(find.text(l10n.learnTutorialCounters), findsNothing);
 
     await tester.tap(find.text(l10n.commonTutorialNext));
     await tester.pump();

@@ -22,7 +22,6 @@ from app.services.subscription_service import is_user_subscriber
 from app.services.topic_service import (
     build_topics_query,
     execute_topics_query,
-    query_shared_by_me,
     query_shared_with_me,
     query_your_islands,
 )
@@ -91,15 +90,6 @@ def get_your_topic_islands(
     return query_your_islands(
         session=session, current_user=current_user, limit=limit, offset=offset, word_type=word_type
     )
-
-
-@router.get("/shared-by-me", response_model=TopicsResponse)
-def get_shared_topics(
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Get topics created by current user that are shared with other users."""
-    return query_shared_by_me(session=session, current_user=current_user)
 
 
 @router.get("/quota", response_model=TopicQuotaResponse)

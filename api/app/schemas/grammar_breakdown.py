@@ -4,17 +4,6 @@ from typing import Optional
 from pydantic import BaseModel, Field, model_validator
 
 
-class GrammarBreakdownDailyQuotaResponse(BaseModel):
-    """Daily grammar breakdown quota (breakdowns per day, user timezone)."""
-    used_today: int = Field(..., description="Breakdowns requested today")
-    limit: int = Field(
-        ...,
-        description="Daily grammar breakdown limit for the user's tier",
-    )
-    remaining_today: int = Field(..., description="Remaining breakdowns allowed today")
-    is_subscriber: bool = Field(..., description="Whether the user is a subscriber (for client UX)")
-
-
 class GrammarBreakdownItem(BaseModel):
     """One bullet: either a lemma-language chunk (sentences) or a native-language feature label (words)."""
 

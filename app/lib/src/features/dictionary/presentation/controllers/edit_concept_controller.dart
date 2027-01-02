@@ -310,13 +310,6 @@ class EditConceptController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setSelectedTopics(List<Topic> topics) {
-    if (selectedTopics != topics) {
-      selectedTopics = List<Topic>.from(topics);
-      notifyListeners();
-    }
-  }
-
   void toggleTopic(Topic topic) {
     final index = selectedTopics.indexWhere((t) => t.id == topic.id);
     if (index >= 0) {
@@ -324,11 +317,6 @@ class EditConceptController extends ChangeNotifier {
     } else {
       selectedTopics.add(topic);
     }
-    notifyListeners();
-  }
-
-  void removeSelectedTopic(Topic topic) {
-    selectedTopics.removeWhere((t) => t.id == topic.id);
     notifyListeners();
   }
 

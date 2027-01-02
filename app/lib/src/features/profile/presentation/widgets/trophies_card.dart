@@ -8,7 +8,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Inner content for trophies: loading, empty, or one row of cups, all subjects together (each
 /// cup's emblem says its subject).
-/// Used inside [TrophiesCard] or inside the summary card.
+/// Used inside the summary card.
 /// When [trophyOwner] and [onTrophyGroupTap] are set, tapping a cup opens the trophy detail drawer.
 class TrophiesContent extends StatelessWidget {
   final List<Trophy> trophies;
@@ -183,50 +183,6 @@ class _TrophiesPlaceholderRow extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Card showing user trophies (standalone card). For embedding in summary card, use [TrophiesContent].
-class TrophiesCard extends StatelessWidget {
-  final List<Trophy> trophies;
-  final bool isLoading;
-  final double horizontalMargin;
-
-  const TrophiesCard({
-    super.key,
-    required this.trophies,
-    this.isLoading = false,
-    this.horizontalMargin = 0.0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: TrophiesContent(
-          trophies: trophies,
-          isLoading: isLoading,
-        ),
       ),
     );
   }

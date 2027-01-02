@@ -329,48 +329,6 @@ class TopicDeckTile extends StatelessWidget {
   }
 }
 
-/// Solid deck tile used for "All" (and any other non-topic leading box).
-class TopicDeckAllTile extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final double width;
-  final double height;
-  final VoidCallback onPressed;
-
-  const TopicDeckAllTile({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.width,
-    required this.height,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const tint = LearnHubActionButton.createTint;
-    return TopicDeckBox(
-      width: width,
-      height: height,
-      tint: tint,
-      selected: selected,
-      onPressed: enabled ? onPressed : null,
-      child: _TopicDeckRow(
-        leading: _TopicDeckGlyph(
-          icon: Icons.layers_outlined,
-          tint: tint,
-          enabled: enabled,
-        ),
-        label: label,
-        selected: selected,
-        tint: tint,
-      ),
-    );
-  }
-}
-
 /// "New Deck" tile used on the create screen.
 class TopicDeckNewTile extends StatelessWidget {
   final String label;
