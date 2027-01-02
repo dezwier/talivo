@@ -11,7 +11,6 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
-import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_loading_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
@@ -124,7 +123,6 @@ class DictionaryScreenBody extends StatelessWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   if (hubHeader != null) SliverToBoxAdapter(child: hubHeader),
-                  const SliverToBoxAdapter(child: OfflineNote()),
                   if (showCardPlaceholders)
                     DictionaryCardsLoadingSliver(kind: controller.kind)
                   else if (hasItems)

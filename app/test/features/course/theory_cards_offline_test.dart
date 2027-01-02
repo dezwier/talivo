@@ -83,14 +83,11 @@ void main() {
     return service;
   }
 
-  testWidgets('offline with a kept board: the cards show under the Offline note, and open', (tester) async {
+  testWidgets('offline with a kept board: the cards show, and open', (tester) async {
     connectivity.online = false;
     final service = unreachable();
     await pumpScreen(tester, service);
-    final note = find.text(l10n.offlineNote);
-    expect(note, findsOneWidget);
     expect(tiles, findsNWidgets(2));
-    expect(tester.getBottomLeft(note).dy, lessThan(tester.getTopLeft(tiles.first).dy));
     expect(failed, findsNothing);
 
     await tester.tap(tiles.first);
@@ -102,17 +99,15 @@ void main() {
     expect(service.cardCalls, isEmpty);
   });
 
-  testWidgets('the phone says online but nothing gets through: the kept cards show, without the note', (tester) async {
+  testWidgets('the phone says online but nothing gets through: the kept cards show', (tester) async {
     await pumpScreen(tester, unreachable());
     expect(tiles, findsNWidgets(2));
-    expect(find.text(l10n.offlineNote), findsNothing);
     expect(failed, findsNothing);
   });
 
   testWidgets('offline with nothing kept: "needs a connection", no Retry', (tester) async {
     connectivity.online = false;
     await pumpScreen(tester, unreachable(kept: false));
-    expect(find.text(l10n.offlineNote), findsOneWidget);
     expect(find.descendant(of: failed, matching: find.text(l10n.needsConnection)), findsOneWidget);
     expect(find.text(l10n.courseBoardLoadFailed), findsNothing);
     expect(find.text(l10n.commonRetry), findsNothing);
@@ -133,7 +128,6 @@ void main() {
     connectivity.online = true;
     await tester.pumpAndSettle();
     expect(service.boardCalls, hasLength(2));
-    expect(find.text(l10n.offlineNote), findsNothing);
     expect(find.byType(CardStackView), findsOneWidget);
     connectivity.online = true; // told again, online all along
     await tester.pumpAndSettle();
@@ -150,7 +144,6 @@ void main() {
     final service = unreachable(kept: false);
     await pumpScreen(tester, service);
     expect(find.descendant(of: failed, matching: find.text(l10n.courseBoardLoadFailed)), findsOneWidget);
-    expect(find.text(l10n.offlineNote), findsNothing);
 
     service
       ..boardError = null

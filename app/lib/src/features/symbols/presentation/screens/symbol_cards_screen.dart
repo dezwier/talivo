@@ -10,7 +10,6 @@ import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/common_widgets/floating_round_button.dart';
-import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/features/symbols/presentation/widgets/symbol_filter_sheet.dart';
 import 'package:archipelago/src/features/shared/presentation/coordinators/kept_board_coordinator.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -30,7 +29,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// ([SymbolsSort]): as taught, or each deck shuffled into one grid.
 /// In the two views that test (the symbol alone, the sound alone) the symbols of a kind stand in
 /// a new random order each time the view is picked, so their place gives nothing away.
-/// Without a connection the kept board's symbols show under the [OfflineNote]; nothing here changes
+/// Without a connection the kept board's symbols show; nothing here changes
 /// data, so every control stays.
 class SymbolCardsScreen extends StatefulWidget {
   const SymbolCardsScreen({super.key, this.isCurrentTab = true, this.service = const SymbolsService()});
@@ -176,13 +175,7 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> with KeptBoardCoor
           loadFailed: l10n.symbolsLoadFailed,
         );
         if (noBoard != null) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const OfflineNote(),
-              Expanded(child: Center(child: SingleChildScrollView(child: noBoard))),
-            ],
-          );
+          return Center(child: SingleChildScrollView(child: noBoard));
         }
         if (board == null || all == null) return const Center(child: CircularProgressIndicator());
         return Stack(
@@ -195,7 +188,6 @@ class SymbolCardsScreenState extends State<SymbolCardsScreen> with KeptBoardCoor
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  const SliverToBoxAdapter(child: OfflineNote()),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
                     sliver: SliverList.list(

@@ -12,7 +12,6 @@ import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
-import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
@@ -253,18 +252,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     super.dispose();
   }
 
-  /// The greeting, with a note under it while there is no connection.
-  Widget? _header() {
-    if (widget.isOnline) return widget.header;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.header != null) widget.header!,
-        const OfflineNote(),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -285,7 +272,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_header() case final header?) header,
+          if (widget.header case final header?) header,
           _hubRow(const LearnHubLoadingPlaceholder(), top: 16),
           ...banners,
         ],

@@ -7,7 +7,6 @@ import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/cards/card_stack_view.dart';
 import 'package:archipelago/src/common_widgets/cards/card_tile.dart';
 import 'package:archipelago/src/common_widgets/floating_round_button.dart';
-import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/features/shared/providers/cards_view_provider.dart';
 import 'package:archipelago/src/common_widgets/cards/cards_view_button.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
@@ -30,7 +29,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// and names its topic ([TheoryDeckTile]); a tap opens the full cards over the tab at that card
 /// ([CardStackView]), the view button picks what their fronts show ([CardsView]), the filter
 /// button which of them show ([RulesFilter]: a search on the title, the subject, the type).
-/// Without a connection the kept board's cards show under the [OfflineNote]; nothing here changes
+/// Without a connection the kept board's cards show; nothing here changes
 /// data, so every control stays.
 class TheoryCardsScreen extends StatefulWidget {
   const TheoryCardsScreen({
@@ -171,7 +170,6 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> with KeptBoardCoor
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: CardsTitleBar(cardCountListenable: _count)),
-                const SliverToBoxAdapter(child: OfflineNote()),
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
                 ..._content(context, l10n),
                 // Past the end, room for Apple's floating tab bar.

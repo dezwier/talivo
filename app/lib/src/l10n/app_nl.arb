@@ -877,7 +877,7 @@
   "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",
   "offlineReconnectAndRetry": "Maak opnieuw verbinding en probeer opnieuw.",
   "offlinePlaceholderTitle": "Geen verbinding",
-  "offlineNote": "Offline",
+  "offlineInfo": "Je bent offline.\n\nJe kunt de lessen doen die al op dit apparaat staan en je kaarten bekijken en doorzoeken. Je antwoorden worden verstuurd zodra je weer online bent.\n\nKaarten maken of bewerken en iets nieuws laden kan niet.",
   "needsConnection": "Verbinding nodig",
   "forceUpdateTitle": "Update vereist",
   "forceUpdateBody": "Deze versie van Talivo wordt niet meer ondersteund. Update om verder te gaan.",

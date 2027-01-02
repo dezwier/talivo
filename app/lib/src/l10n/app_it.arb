@@ -877,7 +877,7 @@
   "offlineReconnectToContinue": "Riconnettiti per continuare.",
   "offlineReconnectAndRetry": "Riconnettiti e riprova.",
   "offlinePlaceholderTitle": "Nessuna connessione",
-  "offlineNote": "Offline",
+  "offlineInfo": "Sei offline.\n\nPuoi fare le lezioni già presenti su questo dispositivo e sfogliare e cercare le tue carte. Le tue risposte vengono inviate quando torni online.\n\nNon puoi creare o modificare carte, né caricare nulla di nuovo.",
   "needsConnection": "Serve una connessione",
   "forceUpdateTitle": "Aggiornamento obbligatorio",
   "forceUpdateBody": "Questa versione di Talivo non è più supportata. Aggiorna per continuare.",

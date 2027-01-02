@@ -92,13 +92,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('offline with a kept board: the cards show under the Offline note, and open', (tester) async {
+  testWidgets('offline with a kept board: the cards show, and open', (tester) async {
     connectivity.online = false;
     await pumpScreen(tester, _FakeSymbols()..kept = board(learned: {'hiragana.a'}));
-    final note = find.text(l10n.offlineNote);
-    expect(note, findsOneWidget);
     expect(tiles, findsNWidgets(10));
-    expect(tester.getBottomLeft(note).dy, lessThan(tester.getTopLeft(find.text('Hiragana')).dy));
     expect(failed, findsNothing);
 
     await tester.tap(tiles.first);
@@ -106,17 +103,15 @@ void main() {
     expect(find.byType(SymbolFlipCard), findsWidgets);
   });
 
-  testWidgets('the phone says online but nothing gets through: the kept cards show, without the note', (tester) async {
+  testWidgets('the phone says online but nothing gets through: the kept cards show', (tester) async {
     await pumpScreen(tester, _FakeSymbols()..kept = board());
     expect(tiles, findsNWidgets(10));
-    expect(find.text(l10n.offlineNote), findsNothing);
     expect(failed, findsNothing);
   });
 
   testWidgets('offline with nothing kept: "needs a connection", no Retry', (tester) async {
     connectivity.online = false;
     await pumpScreen(tester, _FakeSymbols());
-    expect(find.text(l10n.offlineNote), findsOneWidget);
     expect(find.descendant(of: failed, matching: find.text(l10n.needsConnection)), findsOneWidget);
     expect(find.text(l10n.symbolsLoadFailed), findsNothing);
     expect(find.text(l10n.commonRetry), findsNothing);
@@ -135,7 +130,6 @@ void main() {
     connectivity.online = true;
     await tester.pumpAndSettle();
     expect(service.boardCalls, 2);
-    expect(find.text(l10n.offlineNote), findsNothing);
     expect(find.byType(CardStackView), findsOneWidget);
     connectivity.online = true; // told again, online all along
     await tester.pumpAndSettle();
@@ -152,7 +146,6 @@ void main() {
     final service = _FakeSymbols();
     await pumpScreen(tester, service);
     expect(find.descendant(of: failed, matching: find.text(l10n.symbolsLoadFailed)), findsOneWidget);
-    expect(find.text(l10n.offlineNote), findsNothing);
     expect(tester.getCenter(failed), const Offset(210, 600));
 
     service.shown = board();

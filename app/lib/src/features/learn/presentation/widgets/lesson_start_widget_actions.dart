@@ -8,7 +8,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     final l10n = AppLocalizations.of(context)!;
     final showFilter = widget.onFilterPressed != null;
     final body = LearnHubLayout(
-      header: _header(),
+      header: widget.header,
       sessionCards: _buildSessionCards(),
       chart: leitnerChart,
       chartKey: _tutorialLeitnerKey,

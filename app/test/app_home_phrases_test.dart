@@ -20,9 +20,11 @@ import 'package:archipelago/src/features/shared/providers/language_activity_prov
 import 'package:archipelago/src/features/shared/providers/study_mode_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/common_widgets/notification_bell.dart';
+import 'package:archipelago/src/common_widgets/offline_symbol.dart';
 
 import 'support/cards_screen_harness.dart';
 import 'support/exercise_fixtures.dart';
+import 'support/fake_connectivity.dart';
 import 'support/mock_api.dart';
 
 final _user = User(
@@ -56,8 +58,17 @@ void main() {
   });
 
   /// The whole home shell of a signed-in user, open on Learn in Words.
-  Future<StudyModeProvider> pumpHome(WidgetTester tester, {List<KindSuggestion> suggestions = const []}) async {
-    final harness = CardsScreenHarness(user: _user, decks: const [], suggestions: suggestions);
+  Future<StudyModeProvider> pumpHome(
+    WidgetTester tester, {
+    List<KindSuggestion> suggestions = const [],
+    FakeConnectivity? connectivity,
+  }) async {
+    final harness = CardsScreenHarness(
+      user: _user,
+      decks: const [],
+      suggestions: suggestions,
+      connectivity: connectivity,
+    );
     final studyMode = StudyModeProvider(harness.auth, hasCourse: (_, __) async => false);
     final activity = LanguageActivityProvider(harness.auth);
     final notifications = UserNotificationStore();
@@ -182,6 +193,23 @@ void main() {
     // One lesson asked for: the Words hub does not ask too.
     expect(api.singleCardLessons, [5]);
     expect(tester.takeException(), isNull);
+    await close(tester);
+  });
+
+  testWidgets('without a connection the offline symbol takes the bell\'s place', (tester) async {
+    final connectivity = FakeConnectivity();
+    await pumpHome(tester, connectivity: connectivity);
+    expect(find.byType(NotificationBell), findsOneWidget);
+    expect(find.byType(OfflineSymbol), findsNothing);
+
+    connectivity.online = false;
+    await pumpHubFrames(tester);
+    expect(find.byType(NotificationBell), findsNothing);
+    expect(find.byType(OfflineSymbol), findsOneWidget);
+
+    connectivity.online = true;
+    await pumpHubFrames(tester);
+    expect(find.byType(NotificationBell), findsOneWidget);
     await close(tester);
   });
 

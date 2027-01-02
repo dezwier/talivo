@@ -135,11 +135,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     super.dispose();
   }
 
-  /// The bell; on the wide shell (no bottom bar) also the mode switch and the language flag.
+  /// The bell, without a connection the offline symbol; on the wide shell (no bottom bar) also the mode switch and the language flag.
   List<Widget> _homeAppBarActions(BuildContext context, {required bool wide}) {
-    final icon = NotificationBell(
-      onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-    );
+    final icon = context.watch<ConnectivityProvider>().isOnline
+        ? NotificationBell(onTapItem: (type, payload) => _onNotificationTap(type, payload, context))
+        : const OfflineSymbol();
     // On Apple's glass (iOS 26) bar buttons sit in a glass bubble.
     final bell = Padding(
       padding: const EdgeInsets.only(right: 8),

@@ -502,12 +502,11 @@ void main() {
       }
     }
 
-    testWidgets('offline: the note shows, and New, Review and Practice start', (tester) async {
+    testWidgets('offline: New, Review and Practice start', (tester) async {
       connectivity.online = false;
       LessonService.send = (_) async => throw NetworkException('offline');
       await ApiResponseCache.instance.set('symbols_board_en_jp', 7, _boardJson());
       await pump(tester, SymbolsScreen(service: SymbolsService(transport: _Api())));
-      expect(find.text(l10n.offlineNote), findsOneWidget);
       await doLesson(tester, () => learn(tester));
       await doLesson(tester, () => review(tester));
       await doLesson(
@@ -528,7 +527,6 @@ void main() {
       await letItRecord(tester);
       expect(api.boardGets, 2);
       expect(offered(tester), (0, 1, 1));
-      expect(find.text(l10n.offlineNote), findsNothing);
       connectivity.online = true; // told again, online all along
       await letItRecord(tester);
       expect(api.boardGets, 2);
@@ -562,7 +560,6 @@ void main() {
       connectivity.online = false;
       await tester.pump();
       expect(skeleton, findsNothing);
-      expect(find.text(l10n.offlineNote), findsOneWidget);
       expect(find.descendant(of: failed, matching: find.text(l10n.needsConnection)), findsOneWidget);
       api.hanging!.complete();
       api.hanging = null;

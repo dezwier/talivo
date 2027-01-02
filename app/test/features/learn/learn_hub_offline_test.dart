@@ -225,9 +225,8 @@ void main() {
     await pumpHubFrames(tester);
   }
 
-  testWidgets('offline with packs: Review starts, the note shows', (tester) async {
+  testWidgets('offline with packs: Review starts', (tester) async {
     await pumpHub(tester, online: false, packs: (scope) => [packOf('learned', lessons: 2, scope: scope)]);
-    expect(find.text('Offline'), findsOneWidget);
     await start(tester, reviewStartKey);
     expect(lesson(tester).exercises, hasLength(10));
     await close(tester);
@@ -307,13 +306,9 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('online: no note, and nothing needs a connection', (tester) async {
+  testWidgets('online: nothing needs a connection', (tester) async {
     await pumpHub(tester, online: true);
-    expect(find.text('Offline'), findsNothing);
     expect(find.text('Needs a connection'), findsNothing);
-    connectivity.online = false;
-    await tester.pump();
-    expect(find.text('Offline'), findsOneWidget);
     await close(tester);
   });
 
@@ -391,7 +386,6 @@ void main() {
         await tester.pump(const Duration(seconds: 5)); // the retries of the first requests
         await pumpHubFrames(tester);
         expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
-        expect(find.text('Offline'), findsNothing);
         expect(find.text('Needs a connection'), findsNothing);
 
         api.requests.clear();
@@ -472,7 +466,6 @@ void main() {
       await pumpHub(tester, online: true);
       expect(find.text('Review 12 cards'), findsOneWidget);
       expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
-      expect(find.text('Offline'), findsNothing);
       // Which filters are in use is not known yet: nothing to start, so nothing fetched for others.
       expect(tester.widget<InkWell>(find.byKey(reviewStartKey)).onTap, isNull);
 

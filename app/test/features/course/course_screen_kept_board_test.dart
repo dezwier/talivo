@@ -341,12 +341,11 @@ void main() {
       }
     }
 
-    testWidgets('offline with a kept board: the note shows, and New, Review and Practice start', (tester) async {
+    testWidgets('offline with a kept board: New, Review and Practice start', (tester) async {
       connectivity.online = false;
       await ApiResponseCache.instance.set('course_board_en_it', 7, _boardJson(learned: true));
       await keepCards([12, 21]);
       await pumpScreen(tester, CourseService(transport: _Api()));
-      expect(find.text(l10n.offlineNote), findsOneWidget);
       final practice = find.byKey(const ValueKey<String>(CoursePathStrip.practiceCellKey));
       for (final start in [_reviewMini, practice]) {
         await tapAndSettle(tester, start);
@@ -365,7 +364,6 @@ void main() {
     testWidgets('a start without kept cards: offline it needs a connection, online it did not load', (tester) async {
       await ApiResponseCache.instance.set('course_board_en_it', 7, _boardJson());
       await pumpScreen(tester, CourseService(transport: _Api()));
-      expect(find.text(l10n.offlineNote), findsNothing);
       await tapAndSettle(tester, _learnStart);
       expect(find.text(l10n.courseLessonLoadFailed), findsOneWidget);
       expect(find.text(l10n.needsConnection), findsNothing);
@@ -400,7 +398,6 @@ void main() {
       expect(sent, hasLength(1));
       expect(api.boardGets, 2);
       expect(offered(tester), 'new [], deck [12, 21], due 0');
-      expect(find.text(l10n.offlineNote), findsNothing);
 
       connectivity.online = true; // told again, online all along
       await letItRecord(tester);
@@ -432,7 +429,6 @@ void main() {
       connectivity.online = false;
       final api = _Api();
       await pumpScreen(tester, CourseService(transport: api));
-      expect(find.text(l10n.offlineNote), findsOneWidget);
       expect(find.descendant(of: failed, matching: find.text(l10n.needsConnection)), findsOneWidget);
       expect(find.text(l10n.commonRetry), findsNothing);
 

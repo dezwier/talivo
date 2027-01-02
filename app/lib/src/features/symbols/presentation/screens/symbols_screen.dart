@@ -8,7 +8,6 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/clear_of_bottom_bar.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
-import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_layout.dart';
@@ -298,15 +297,9 @@ class SymbolsScreenState extends State<SymbolsScreen> with KeptBoardCoordinator 
   Widget _hub(BuildContext context, AppLocalizations l10n) {
     final learning = _user?.langLearning?.trim().toLowerCase();
     final board = _controller.board;
-    final greeting = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: HubGreeting(languageCode: learning, subtitle: l10n.symbolsHubDescription),
-        ),
-        const OfflineNote(),
-      ],
+    final greeting = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: HubGreeting(languageCode: learning, subtitle: l10n.symbolsHubDescription),
     );
     Widget alone(Widget child) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

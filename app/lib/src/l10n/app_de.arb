@@ -877,7 +877,7 @@
   "offlineReconnectToContinue": "Stell die Verbindung wieder her, um fortzufahren.",
   "offlineReconnectAndRetry": "Stell die Verbindung wieder her und versuch es noch einmal.",
   "offlinePlaceholderTitle": "Keine Verbindung",
-  "offlineNote": "Offline",
+  "offlineInfo": "Du bist offline.\n\nDu kannst die Lektionen machen, die schon auf diesem Gerät sind, und deine Karten ansehen und durchsuchen. Deine Antworten werden gesendet, sobald du wieder online bist.\n\nKarten erstellen oder bearbeiten und Neues laden geht nicht.",
   "needsConnection": "Verbindung erforderlich",
   "forceUpdateTitle": "Update erforderlich",
   "forceUpdateBody": "Diese Version von Talivo wird nicht mehr unterstützt. Bitte aktualisiere die App, um fortzufahren.",

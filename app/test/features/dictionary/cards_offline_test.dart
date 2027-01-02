@@ -135,13 +135,12 @@ void main() {
     return tester.widget<DictionaryItemWidget>(find.byType(DictionaryItemWidget).first);
   }
 
-  testWidgets('offline cold start shows the whole kept list and the Offline note', (tester) async {
+  testWidgets('offline cold start shows the whole kept list', (tester) async {
     goOffline();
     await open(tester, kept: 130);
 
     expect(listRequests().last['sort_by'], 'random');
     expect((listRequests().last['filter_config'] as Map)['topic_ids'], '1');
-    expect(find.text(l10n.offlineNote), findsOneWidget);
     expect(count(130), findsOneWidget);
     expect(find.byType(WordCardTile), findsWidgets);
     expect(find.byType(DictionaryErrorView), findsNothing);
@@ -261,7 +260,6 @@ void main() {
     await open(tester);
     expect(find.descendant(of: find.byType(DictionaryFabButtons), matching: find.byIcon(Icons.add)), findsOneWidget);
     expect(find.byType(CommunityDecksCardSection), findsOneWidget);
-    expect(find.text(l10n.offlineNote), findsNothing);
     final card = await openFirstCard(tester);
     await tester.longPress(find.byType(DictionaryItemWidget).first, warnIfMissed: false);
     await pumpHubFrames(tester);
@@ -371,7 +369,6 @@ void main() {
     expect((listRequests().single['filter_config'] as Map)['topic_ids'], '1', reason: 'the saved filter applies again');
     expect(controllerOf(tester).showsKeptList, isFalse);
     expect(count(2), findsOneWidget);
-    expect(find.text(l10n.offlineNote), findsNothing);
     expect(find.descendant(of: find.byType(DictionaryFabButtons), matching: find.byIcon(Icons.add)), findsOneWidget);
     await closeApp(tester);
   });
@@ -621,7 +618,6 @@ void main() {
     api.offline = true;
     await open(tester, kept: 130);
     expect(count(130), findsOneWidget);
-    expect(find.text(l10n.offlineNote), findsNothing);
     expect(find.descendant(of: find.byType(DictionaryFabButtons), matching: find.byIcon(Icons.add)), findsOneWidget);
     await closeApp(tester);
   });

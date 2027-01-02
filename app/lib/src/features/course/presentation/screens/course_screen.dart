@@ -9,7 +9,6 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/hub_note.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
-import 'package:archipelago/src/common_widgets/offline_note.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/data/new_course_store.dart';
@@ -582,18 +581,12 @@ class CourseScreenState extends State<CourseScreen> with KeptBoardCoordinator {
     final learning = _user?.langLearning?.trim().toLowerCase();
     final hasPair = (learning ?? '').isNotEmpty && (_user?.langNative ?? '').trim().isNotEmpty;
     final board = _controller.board;
-    final greeting = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: HubGreeting(
-            languageCode: learning,
-            subtitle: courseHubIntroSubtitle(l10n, _learningLanguageName(context, learning)),
-          ),
-        ),
-        const OfflineNote(),
-      ],
+    final greeting = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: HubGreeting(
+        languageCode: learning,
+        subtitle: courseHubIntroSubtitle(l10n, _learningLanguageName(context, learning)),
+      ),
     );
     Widget alone(Widget child) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
